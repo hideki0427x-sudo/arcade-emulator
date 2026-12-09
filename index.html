@@ -1,0 +1,2603 @@
+<!doctype html>
+<html lang="ja">
+<head><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b1026"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="アーケード"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>アーケード エミュレータ（5タイトル統合版）</title>
+<style>
+  :root{
+    --bg:#0d0f14; --panel:#171b23; --panel2:#1f242f; --line:#2c333f;
+    --text:#e8ecf1; --dim:#9aa5b1; --accent:#ffb300; --accent2:#29b6f6;
+    --danger:#ef5350; --ok:#66bb6a;
+  }
+  /* touch-action:manipulation on every element kills double-tap zoom
+     page-wide (rapid button mashing must never zoom the whole screen);
+     the stick opts back out to touch-action:none below. */
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;}
+  /* No text selection / iOS long-press callout anywhere on the page, so
+     mashing or holding the game controls never pops up copy menus. */
+  body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;}
+  button,[role="button"],select,input{font:inherit;}
+  button{min-height:2.75rem;touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
+  .wrap{max-width:520px;margin:0 auto;padding:8px 6px 24px;}
+  h1{font-size:1.05rem;margin:6px 2px 2px;letter-spacing:.02em;}
+  .sub{color:var(--dim);font-size:.8rem;margin:0 2px 10px;line-height:1.5;}
+  .screenBox{background:#000;border:1px solid var(--line);border-radius:10px;margin-top:8px;
+    display:flex;align-items:center;justify-content:center;padding:4px;
+    -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
+  canvas#screen{width:100%;max-width:460px;aspect-ratio:240/256;image-rendering:pixelated;background:#000;display:block;}
+  .statusBar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:6px 2px;font-size:.78rem;color:var(--dim);}
+  .statusBar b{color:var(--text);}
+  .dot{display:inline-block;width:.6em;height:.6em;border-radius:50%;background:#555;vertical-align:middle;margin-right:4px;}
+  .dot.on{background:var(--ok);}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;}
+  .panel h2{font-size:.9rem;margin:0 0 8px;}
+  .panel p{font-size:.8rem;color:var(--dim);line-height:1.6;margin:6px 0;}
+  .fileBtns{display:flex;flex-wrap:wrap;gap:8px;}
+  .btn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);
+    border-radius:8px;padding:.55em 1em;cursor:pointer;font-weight:600;}
+  .btn:active{transform:translateY(1px);}
+  .btn.primary{background:var(--accent);border-color:#cc8f00;color:#1a1200;}
+  .btn.blue{background:var(--accent2);border-color:#0288d1;color:#00141f;}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+  .btn.small{min-height:2.25rem;padding:.35em .7em;font-size:.85rem;}
+  .crcList{font-family:ui-monospace,Menlo,monospace;font-size:.72rem;line-height:1.7;
+    max-height:180px;overflow:auto;background:#0a0c10;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:8px;white-space:pre-wrap;word-break:break-all;}
+  .crcOk{color:var(--ok);} .crcBad{color:var(--danger);} .crcMiss{color:var(--dim);}
+  .setBtns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  /* controls */
+  .controls{margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;
+    -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
+  .coinRow{display:flex;gap:8px;margin-top:6px;}
+  .coinRow .btn{flex:1;font-size:1rem;min-height:3.4rem;}
+  #btnCoin{background:#8d6e00;border-color:#ffb300;color:#fff8e1;}
+  #btnStart{background:#1b5e20;border-color:#66bb6a;color:#e8f5e9;}
+  #btnStart2{background:#263238;border-color:#546e7a;}
+  .padRow{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;}
+  .stickWrap{width:168px;height:168px;flex:0 0 auto;}
+  .stickBase{position:relative;width:168px;height:168px;border-radius:50%;
+    background:radial-gradient(circle at 50% 42%,#2a3038,#14171d 72%);border:1px solid var(--line);touch-action:none;
+    -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
+  .stickKnob{position:absolute;left:50%;top:50%;width:74px;height:74px;border-radius:50%;
+    background:radial-gradient(circle at 38% 32%,#5a636e,#262b33 70%);border:1px solid #454e59;
+    transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 4px 10px rgba(0,0,0,.5);}
+  .dirLabels{position:absolute;inset:0;pointer-events:none;color:#5f6b78;font-size:.7rem;}
+  .dirLabels span{position:absolute;}
+  .abBtns{display:flex;gap:14px;align-items:center;}
+  .abCluster{display:flex;flex-direction:column;gap:8px;padding-bottom:14px;}
+  .abBtnWide{width:100%;height:52px;border-radius:999px;border:1px solid rgba(0,0,0,.4);
+    font-size:1.15rem;font-weight:800;color:#fff;cursor:pointer;touch-action:manipulation;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+    background:linear-gradient(90deg,#c62828 0%,#7b1fa2 50%,#1565c0 100%);}
+  .abBtnWide.active{filter:brightness(1.5);}
+  .abBtn{width:76px;height:76px;border-radius:50%;border:1px solid rgba(0,0,0,.4);
+    font-size:1.3rem;font-weight:800;color:#fff;cursor:pointer;touch-action:manipulation;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+  #btnA{background:radial-gradient(circle at 35% 30%,#ef9a9a,#c62828 75%);}
+  #btnB{background:radial-gradient(circle at 35% 30%,#90caf9,#1565c0 75%);}
+  .abBtn.active{filter:brightness(1.5);}
+  .abLabel{text-align:center;font-size:.72rem;color:var(--dim);margin-top:4px;}
+  .sysRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;align-items:center;}
+  .sysRow .btn.small{min-height:2rem;padding:.25em .6em;font-size:.78rem;}
+  .sysRow label{font-size:.8rem;color:var(--dim);display:flex;align-items:center;gap:6px;}
+  input[type=range]{min-height:2rem;}
+  .dipGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:6px;}
+  .dipGrid label{font-size:.78rem;color:var(--dim);display:flex;flex-direction:column;gap:4px;}
+  .dipGrid select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;min-height:2.4rem;padding:0 .4em;}
+  .keys{font-size:.78rem;color:var(--dim);line-height:1.8;}
+  .keys b{color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 .35em;font-weight:600;}
+  .warn{color:#ffcc80;font-size:.78rem;line-height:1.6;}
+  /* ===== 統合版：ゲーム選択メニュー ===== */
+  .gameGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .gameBtn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);
+    border-radius:10px;padding:10px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:4.2rem;}
+  .gameBtn:disabled{opacity:.45;cursor:not-allowed;}
+  .gameBtn.playing{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;}
+  .gameBtn .gname{font-weight:700;font-size:.95rem;}
+  .gameBtn .gmeta{font-size:.72rem;color:var(--dim);}
+  .gameBtn .gstat{font-size:.72rem;color:var(--accent2);}
+  .gameBtn .gstat.miss{color:var(--dim);}
+  /* ===== WASM画面・ステータス ===== */
+  .screenBoxWasm{background:#000;border:1px solid var(--line);border-radius:10px;margin-top:8px;overflow:hidden;line-height:0;}
+  .screenBoxWasm iframe{display:block;width:100%;border:0;background:#000;}
+  .wasmStatus{display:flex;gap:8px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);
+    border-radius:10px;padding:8px 10px;margin-top:8px;font-size:.82rem;line-height:1.5;}
+  .wasmStatus .dot{flex:0 0 auto;margin-top:5px;}
+  .wasmStatus.busy .dot{background:var(--accent);}
+  .wasmStatus.ok .dot{background:var(--ok);}
+  .wasmStatus.err{border-color:var(--danger);}
+  .wasmStatus.err .dot{background:var(--danger);}
+  .wasmStatus.err #wasmMsg{color:#ffb3b8;}
+  /* Once the engine is running (status .ok), the progress bar is always
+     hidden — belt-and-braces next to the JS hide in wasmMarkRunning, so a
+     stale inline display:block from the loader can never resurrect it.
+     It only comes back when an error status replaces .ok. */
+  .wasmStatus.ok ~ #wasmProgress{display:none !important;}
+  #wasmProgress{margin-top:8px;}
+  #wasmProgress .bar{height:10px;background:var(--panel2);border:1px solid var(--line);border-radius:5px;overflow:hidden;}
+  #wasmProgress .fill{height:100%;width:0%;background:var(--accent);transition:width .15s;}
+  #wasmProgress .pct{font-size:.75rem;color:var(--dim);margin-top:3px;}
+  #wasmRetry{flex:0 0 auto;align-self:center;appearance:none;border:1px solid var(--danger);background:var(--panel2);
+    color:#ffb3b8;border-radius:8px;padding:7px 14px;font-weight:700;font-size:.82rem;cursor:pointer;}
+  #wasmDetail{margin-top:8px;background:var(--panel);border:1px solid var(--danger);border-radius:10px;padding:8px 10px;}
+  #wasmDetail .wdHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;}
+  #wasmDetail .wdHead span{font-weight:700;font-size:.82rem;color:#ffb3b8;}
+  #wasmCopy{flex:0 0 auto;appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);
+    border-radius:8px;padding:6px 12px;font-weight:700;font-size:.78rem;cursor:pointer;}
+  #wasmDetailText{margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.68rem;line-height:1.55;
+    color:#b9c6d8;white-space:pre-wrap;word-break:break-all;-webkit-user-select:text;user-select:text;}
+  #wasmLog{background:#0a0c10;border:1px solid var(--line);border-radius:8px;color:#b9c6d8;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.68rem;line-height:1.5;
+    height:120px;overflow-y:auto;padding:8px 10px;white-space:pre-wrap;word-break:break-all;
+    -webkit-user-select:text;user-select:text;}
+  #wasmLog .err{color:#ff8a8e;}
+  /* ===== WASM用デッキ（Punk Shot / Rave Racer） ===== */
+  .wasmDeck{margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;
+    -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
+  .deckMain{display:flex;gap:10px;align-items:stretch;}
+  .steerBtns{display:flex;gap:8px;flex:1 1 0;}
+  .steerBtns button{flex:1 1 0;font-size:1.5rem;min-height:76px;}
+  .pedalBtns{display:flex;gap:8px;flex:1.2 1 0;}
+  .pedalBtns button{flex:1 1 0;min-height:76px;font-size:1rem;line-height:1.25;}
+  #rvAccel{background:#14532d;border-color:#1f7a43;flex-grow:1.4;}
+  #rvAccel.active{background:#1f7a43;}
+  #rvBrake{background:#5b1a1d;border-color:#93343a;}
+  #rvBrake.active{background:#93343a;}
+  .deckSub{display:flex;gap:8px;margin-top:8px;}
+  .deckSub .btn{flex:1;min-height:3rem;font-size:.92rem;}
+  .wbtn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);
+    border-radius:10px;font-weight:600;cursor:pointer;touch-action:none;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+  .wbtn.active{background:#3d4c6e;}
+  .coinGold{background:#6b5310 !important;border-color:#a37f14 !important;}
+  .coinGold.active{background:#a37f14 !important;}
+  @media (max-width:420px){ .stickWrap,.stickBase{width:150px;height:150px;} .abBtn{width:68px;height:68px;} }
+  /* Landscape phones (e.g. iPhone 844x390): the wrap becomes a
+     full-viewport flex column and the visual order is rearranged into a
+     play stage — status / system row / coin row across the top, the game
+     screen centered in the middle, the control deck as one row (stick
+     left, buttons right) at the very bottom. The screen area is flex:1
+     with min-height:0, so it takes exactly the height the chrome leaves:
+     portrait games (240x256) scale up to that height, landscape games
+     (288x224 / 4:3) grow until height or width runs out. The setup
+     panels (game select, ROM, DIP, keys — all .panel) are hidden in
+     this mode so the stage always fits one screenful with no sideways
+     overflow; rotate back to portrait to reach them. Pure CSS, so
+     rotating back and forth re-layouts instantly with nothing to undo. */
+  @media (orientation:landscape) and (max-height:620px){
+    /* Play stage as a grid so the top chrome collapses to the minimum:
+       row 1 = status bar (left) + system buttons (right) on ONE line,
+       row 2 = coin row (JS games) or the one-line WASM status (WASM
+       games) — never both visible at once, so they share the row,
+       row 3 = progress bar (only while loading / on error; hidden once
+       running, so this row collapses to 0), row 4 = error detail (only
+       on error), row 5 = the game screen (1fr: everything left over),
+       row 6 = the slim one-row control deck. Empty auto rows collapse,
+       so at 844x390 the screen gets ~240px instead of ~55px. The setup
+       panels stay hidden; rotate back to portrait to reach them. */
+    .wrap{max-width:none;width:100%;height:100vh;height:100dvh;
+      display:grid;grid-template-columns:minmax(0,1fr) auto;
+      grid-template-rows:auto auto auto auto minmax(0,1fr) auto;
+      row-gap:3px;column-gap:8px;padding:3px 8px 5px;overflow:hidden;}
+    h1,.sub,.panel{display:none;}
+    .statusBar{grid-column:1;grid-row:1;align-self:center;margin:0;
+      flex-wrap:nowrap;white-space:nowrap;overflow:hidden;font-size:.7rem;gap:2px 8px;}
+    .sysRow{grid-column:2;grid-row:1;align-self:center;justify-self:end;
+      flex-wrap:nowrap;margin:0;gap:4px;}
+    .sysRow .btn.small{min-height:1.55rem;padding:.1em .45em;font-size:.7rem;}
+    .sysRow label{font-size:.7rem;gap:4px;}
+    .sysRow input[type=range]{width:52px !important;min-height:1.2rem;}
+    .coinRow{grid-column:1/-1;grid-row:2;margin:0;gap:6px;}
+    .coinRow .btn{min-height:1.6rem;font-size:.8rem;padding:.15em .5em;}
+    /* WASM status collapsed to a single truncated line in landscape;
+       the full text (and the error detail block) is for portrait /
+       error states. */
+    #wasmStatus{grid-column:1/-1;grid-row:2;margin:0;padding:3px 8px;
+      font-size:.72rem;line-height:1.25;align-items:center;flex-wrap:nowrap;}
+    #wasmStatus .dot{margin-top:0;}
+    #wasmMsg{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    #wasmRetry{min-height:1.6rem;padding:3px 10px;font-size:.75rem;}
+    #wasmProgress{grid-column:1/-1;grid-row:3;margin:0;
+      display:flex;align-items:center;gap:8px;}
+    #wasmProgress .bar{flex:1 1 auto;height:6px;}
+    #wasmProgress .pct{margin:0;font-size:.68rem;white-space:nowrap;}
+    #wasmDetail{grid-column:1/-1;grid-row:4;margin:0;max-height:32vh;max-height:32dvh;overflow-y:auto;}
+    .screenBox,#screenBoxWasm{grid-column:1/-1;grid-row:5;min-height:0;min-width:0;margin:0;}
+    .screenBox{padding:2px;}
+    canvas#screen{width:auto;height:100%;max-width:100%;max-height:100%;}
+    #screenBoxWasm{display:flex;align-items:center;justify-content:center;}
+    .screenBoxWasm iframe{width:auto;height:100%;max-width:100%;max-height:100%;}
+    /* Slim one-row decks: stick shrunk to 72px, A/B + A+B side by side,
+       and the coin/start sub-row folded INTO the deck row as a compact
+       vertical stack on the right (Punk) / 2x2 grid (Rave) instead of a
+       second row under the stick. Deck height ≈ 82px (was 161px). */
+    .controls,.wasmDeck{grid-column:1/-1;grid-row:6;margin:0;padding:4px 8px;}
+    .wasmDeck{display:flex;flex-direction:row;align-items:center;gap:8px;}
+    .wasmDeck .padRow{flex:1 1 auto;align-items:center;}
+    .controls .padRow{align-items:center;}
+    .stickWrap,.stickBase{width:72px;height:72px;}
+    .stickKnob{width:38px;height:38px;}
+    .dirLabels{font-size:.55rem;}
+    .abBtns{gap:8px;}
+    .abCluster{flex-direction:row;align-items:center;gap:8px;padding-bottom:0;}
+    .abBtnWide{width:58px;height:48px;border-radius:10px;font-size:.82rem;}
+    .abLabel{display:none;}
+    .abBtn{width:48px;height:48px;font-size:1rem;}
+    .deckSub{margin:0;flex:0 0 104px;flex-direction:column;gap:4px;}
+    .deckSub .btn{flex:0 0 auto;min-height:32px;font-size:.78rem;padding:.15em .4em;}
+    #deckRave .deckMain{flex:1 1 auto;}
+    #deckRave .deckSub{display:grid;grid-template-columns:1fr 1fr;flex:0 0 172px;gap:4px;}
+    #deckRave .deckSub .btn{min-height:30px;font-size:.72rem;}
+    .steerBtns button,.pedalBtns button{min-height:62px;}
+    .pedalBtns button{font-size:.85rem;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>アーケード エミュレータ（5タイトル統合版）</h1>
+  <p class="sub">5タイトル対応の統合エミュレータです。『Exciting Hour』『Mat Mania』『出世大相撲』は軽量な自作JSコア、『Punk Shot』『Rave Racer』はMAMEのWASMコアで動きます。お手持ちのROMファイルを選ぶと、この端末の中だけで実行します（どのゲームのzipでも、まとめて選んでもOK。中身をCRCで照合して自動で振り分けます）。音が出ないときは「🔊 音声を有効化」ボタンを押してください（iPhoneでは音声の開始にタップが必要です）。</p>
+
+  <div class="statusBar">
+    <span><span class="dot" id="runDot"></span><b id="runState">ROM未読み込み</b></span>
+    <span>セット: <b id="curSet">-</b></span>
+    <span>FPS: <b id="fpsVal">0</b></span>
+    <span>音声: <b id="audState">未有効化</b></span>
+  </div>
+
+  <!-- ゲーム選択メニュー（5タイトル）。ROMが揃ったゲームだけ押せる。 -->
+  <div class="panel" style="margin-top:2px">
+    <h2>ゲーム選択</h2>
+    <div class="gameGrid">
+      <button class="gameBtn" id="gmExct" disabled><span class="gname">Exciting Hour</span><span class="gmeta">テクノス／JSコア</span><span class="gstat miss" id="gsExct">ROM未読込</span></button>
+      <button class="gameBtn" id="gmMat" disabled><span class="gname">Mat Mania</span><span class="gmeta">テクノス／JSコア</span><span class="gstat miss" id="gsMat">ROM未読込</span></button>
+      <button class="gameBtn" id="gmSso" disabled><span class="gname">出世大相撲</span><span class="gmeta">テクノス／JSコア</span><span class="gstat miss" id="gsSso">ROM未読込</span></button>
+      <button class="gameBtn" id="gmPunk" disabled><span class="gname">Punk Shot</span><span class="gmeta">コナミ 2on2バスケ／MAME WASM</span><span class="gstat miss" id="gsPunk">ROM未読込</span></button>
+      <button class="gameBtn" id="gmRave" disabled><span class="gname">Rave Racer</span><span class="gmeta">ナムコ レース／MAME WASM</span><span class="gstat miss" id="gsRave">ROM未読込</span></button>
+    </div>
+    <p>WASMコアのゲームは、初回起動時にエンジン（約38MB）を読み込みます（読み込み中は進捗を表示します）。ゲームを切り替えると、前のコアは終了します。</p>
+  </div>
+
+  <!-- System buttons live up here by the status bar, far from the A/B
+       cluster at the bottom right, so they can't be hit by accident
+       while playing. -->
+  <div class="sysRow">
+    <button class="btn small" id="btnPause">⏸ ポーズ (P)</button>
+    <button class="btn small" id="btnReset">↺ リセット (R)</button>
+    <button class="btn small" id="btnFull">⛶ 全画面</button>
+    <label>音量 <input type="range" id="vol" min="0" max="100" value="100" style="width:90px" /></label>
+    <button class="btn small" id="btnAudioOn">🔊 音声を有効化</button>
+    <button class="btn small" id="btnMute">🔊 音声ON</button>
+  </div>
+
+  <!-- Coin / start row: up here with the system buttons, above the
+       screen, so the row directly under the screen is stick + A/B only. -->
+  <div class="coinRow">
+    <button class="btn" id="btnCoin">🪙 コイン (C)</button>
+    <button class="btn" id="btnStart">▶ スタート 1P (Enter)</button>
+    <button class="btn" id="btnStart2">スタート 2P</button>
+  </div>
+
+  <!-- Game screen, with the control deck directly underneath it. -->
+  <div class="screenBox" id="screenBoxJs"><canvas id="screen" width="240" height="256"></canvas></div>
+  <div class="controls">
+    <div class="padRow">
+      <div class="stickWrap">
+        <div class="stickBase" id="stick">
+          <div class="dirLabels"><span style="left:50%;top:4px;transform:translateX(-50%)">▲</span><span style="left:50%;bottom:4px;transform:translateX(-50%)">▼</span><span style="left:6px;top:50%;transform:translateY(-50%)">◀</span><span style="right:6px;top:50%;transform:translateY(-50%)">▶</span></div>
+          <div class="stickKnob" id="knob"></div>
+        </div>
+      </div>
+      <div class="abCluster">
+        <div class="abBtns">
+          <div><button class="abBtn" id="btnB">B</button><div class="abLabel">ボタン2 (X)</div></div>
+          <div><button class="abBtn" id="btnA">A</button><div class="abLabel">ボタン1 (Z)</div></div>
+        </div>
+        <div class="abWideWrap"><button class="abBtnWide" id="btnAB">A＋B</button><div class="abLabel">同時押し (V)</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== WASMゲーム（Punk Shot / Rave Racer）用 ===== -->
+  <div class="wasmStatus" id="wasmStatus" style="display:none" role="status" aria-live="polite">
+    <span class="dot"></span><span id="wasmMsg">WASMゲームはまだ起動していません。</span>
+    <button id="wasmRetry" type="button" style="display:none">↻ 再試行</button>
+  </div>
+  <div id="wasmProgress" style="display:none">
+    <div class="bar"><div class="fill" id="wasmFill"></div></div>
+    <div class="pct" id="wasmPct">読み込み中…</div>
+  </div>
+  <div id="wasmDetail" style="display:none">
+    <div class="wdHead"><span>起動エラーの詳細</span><button id="wasmCopy" type="button">詳細をコピー</button></div>
+    <pre id="wasmDetailText"></pre>
+  </div>
+  <div class="screenBoxWasm" id="screenBoxWasm" style="display:none"></div>
+
+  <!-- Punk Shot デッキ（画面の真下） -->
+  <div class="wasmDeck" id="deckPunk" style="display:none">
+    <div class="padRow">
+      <div class="stickWrap">
+        <div class="stickBase" id="pstick">
+          <div class="dirLabels"><span style="left:50%;top:4px;transform:translateX(-50%)">▲</span><span style="left:50%;bottom:4px;transform:translateX(-50%)">▼</span><span style="left:6px;top:50%;transform:translateY(-50%)">◀</span><span style="right:6px;top:50%;transform:translateY(-50%)">▶</span></div>
+          <div class="stickKnob" id="pknob"></div>
+        </div>
+      </div>
+      <div class="abCluster">
+        <div class="abBtns">
+          <div><button class="abBtn" id="pkB">B</button><div class="abLabel">パス (Alt)</div></div>
+          <div><button class="abBtn" id="pkA">A</button><div class="abLabel">ショット (Ctrl)</div></div>
+        </div>
+        <div class="abWideWrap"><button class="abBtnWide" id="pkAB">A＋B</button><div class="abLabel">同時押し</div></div>
+      </div>
+    </div>
+    <div class="deckSub">
+      <button class="btn coinGold" id="pkCoin">🪙 コイン (5)</button>
+      <button class="btn" id="pkStart">▶ スタート (1)</button>
+    </div>
+  </div>
+
+  <!-- Rave Racer デッキ（画面の真下） -->
+  <div class="wasmDeck" id="deckRave" style="display:none">
+    <div class="deckMain">
+      <div class="steerBtns">
+        <button class="wbtn" id="rvLeft" aria-label="ハンドル左">◀</button>
+        <button class="wbtn" id="rvRight" aria-label="ハンドル右">▶</button>
+      </div>
+      <div class="pedalBtns">
+        <button class="wbtn" id="rvBrake">ブレーキ<br />(Alt)</button>
+        <button class="wbtn" id="rvAccel">アクセル<br />(Ctrl)</button>
+      </div>
+    </div>
+    <div class="deckSub">
+      <button class="btn coinGold" id="rvCoin">🪙 コイン (5)</button>
+      <button class="btn" id="rvView">視点切替 (Shift)</button>
+      <button class="btn" id="rvShiftDown">シフト ▼</button>
+      <button class="btn" id="rvShiftUp">シフト ▲</button>
+    </div>
+  </div>
+
+  <div class="panel" id="romPanel">
+    <h2>ROM読み込み（全ゲーム共通の入口）</h2>
+    <p>どのゲームのzipでも、まとめて選んでもOKです。中身をCRC32で照合して、ゲームごとに自動で振り分けます。Exciting Hourは親セットmatmania.zip側のグラフィック／サウンドROMも必要です（excthour.zip と matmania.zip の2つ、または中身をまとめたzip 1つ、または展開済みファイル群）。Mat Mania単体でも起動できます。『出世大相撲』は ssozumo.zip 単体、『Punk Shot』は punkshot.zip（日本版は punkshotj.zip）、『Rave Racer』は全部入りの raveracj.zip 1つ（または raveracej.zip／raverace.zip／namcoc74.zip）で起動できます。</p>
+    <div class="fileBtns">
+      <button class="btn primary" id="btnPick">📁 ROMファイルを選ぶ</button>
+      <button class="btn" id="btnPick2">別のファイルを追加</button>
+      <input type="file" id="fileInput" multiple accept=".zip,.bin" style="display:none" />
+    </div>
+    <p class="warn">ROMはこの端末のメモリ上でのみ保持し、外部へ送信しません。ページを再読み込みすると消えます。</p>
+    <div class="crcList" id="crcList">まだ読み込んでいません。</div>
+    <div class="setBtns">
+      <button class="btn blue" id="btnSetExct" disabled>▶ Exciting Hour で起動</button>
+      <button class="btn blue" id="btnSetMat" disabled>▶ Mat Mania で起動</button>
+      <button class="btn blue" id="btnSetSso" disabled>▶ 出世大相撲 で起動</button>
+      <button class="btn blue" id="btnSetPunk" disabled>▶ Punk Shot で起動</button>
+      <button class="btn blue" id="btnSetRave" disabled>▶ Rave Racer で起動</button>
+    </div>
+  </div>
+
+  <div class="panel" id="wasmLogPanel" style="display:none">
+    <h2>WASMステータスログ</h2>
+    <div id="wasmLog"></div>
+  </div>
+
+  <div class="panel" id="dipPanelSso" style="display:none">
+    <h2>DIPスイッチ設定（出世大相撲）</h2>
+    <p>出世大相撲基板のDIPスイッチです。変更は即時反映されます。</p>
+    <div class="dipGrid">
+      <label>Coin A（コイン1）
+        <select id="dipSsoCoinA"><option value="0">2コイン/1クレジット</option><option value="12" selected>1コイン/1クレジット</option><option value="8">1コイン/2クレジット</option><option value="4">1コイン/3クレジット</option></select></label>
+      <label>Coin B（コイン2）
+        <select id="dipSsoCoinB"><option value="0">2コイン/1クレジット</option><option value="3" selected>1コイン/1クレジット</option><option value="2">1コイン/2クレジット</option><option value="1">1コイン/3クレジット</option></select></label>
+      <label>Cabinet（筐体）
+        <select id="dipSsoCab"><option value="0" selected>Upright</option><option value="32">Cocktail</option></select></label>
+      <label>Controls（操作系）
+        <select id="dipSsoCtrl"><option value="0" selected>Single</option><option value="64">Dual</option></select></label>
+      <label>Difficulty（難易度）
+        <select id="dipSsoDiff"><option value="1" selected>Normal</option><option value="0">Hard</option></select></label>
+      <label>Demo Sounds（デモ音）
+        <select id="dipSsoDemo"><option value="0" selected>ON</option><option value="2">OFF</option></select></label>
+    </div>
+  </div>
+
+  <div class="panel" id="dipPanelMat">
+    <h2>DIPスイッチ設定</h2>
+    <p>基板のDIPスイッチです。変更は即時反映されます（ServiceをONにした場合はリセットでセルフテストに入ります）。</p>
+    <div class="dipGrid">
+      <label>Coin A（コイン1）
+        <select id="dipCoinA"><option value="0">2コイン/1クレジット</option><option value="3" selected>1コイン/1クレジット</option><option value="2">1コイン/2クレジット</option><option value="1">1コイン/3クレジット</option></select></label>
+      <label>Coin B（コイン2）
+        <select id="dipCoinB"><option value="0">2コイン/1クレジット</option><option value="12" selected>1コイン/1クレジット</option><option value="8">1コイン/2クレジット</option><option value="4">1コイン/3クレジット</option></select></label>
+      <label>Demo Sounds（デモ音）
+        <select id="dipDemo"><option value="16" selected>ON</option><option value="0">OFF</option></select></label>
+      <label>Cabinet（筐体）
+        <select id="dipCab"><option value="0" selected>Upright</option><option value="32">Cocktail</option></select></label>
+      <label>Difficulty（難易度）
+        <select id="dipDiff"><option value="3">Easy</option><option value="2" selected>Medium</option><option value="1">Hard</option><option value="0">Hardest</option></select></label>
+      <label>Tournament Time（試合時間）
+        <select id="dipTime"><option value="0">2:12</option><option value="4">2:24</option><option value="8">2:30</option><option value="12" selected>2:36</option></select></label>
+      <label>Service（セルフテスト）
+        <select id="dipService"><option value="off" selected>OFF</option><option value="on">ON（リセットで起動）</option></select></label>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>キー操作</h2>
+    <p class="keys">
+      1P移動: <b>←↑↓→</b> / <b>WASD</b>　ボタン1: <b>Z</b>　ボタン2: <b>X</b>　A+B同時押し: <b>V</b><br />
+      2P移動: <b>I J K L</b>　ボタン1: <b>N</b>　ボタン2: <b>M</b><br />
+      コイン: <b>C</b>　1Pスタート: <b>Enter</b>　2Pスタート: <b>Shift</b>　ポーズ: <b>P</b>　リセット: <b>R</b>
+    </p>
+    <p>対応ROM（CRC32で照合します）: Exciting Hour = e29/e28/e27/e30/e31/e32/e5/e3 ＋ 親セット共通分（k4-0/k5-0/ks-02/k6-00〜kq-00/PROM 4種）。Mat Mania = k0-03/k1-03/k2-03/ku-02/kv-02/kw-02/kt-02/kr-02 ＋ 共通分。出世大相撲 = ssozumo.zip の36ファイル（ic61.g01〜ic57.g41ほか、親セット不要）。Punk Shot = punkshot.zip／punkshotj.zip の各8ファイル。Rave Racer = raverace／raveracej／namcoc74 の計51ファイル。</p>
+    <p class="keys">
+      <b>Punk Shot:</b> 移動: <b>←↑↓→</b>　A ショット: <b>Ctrl</b>　B パス: <b>Alt</b>　コイン: <b>5</b>　スタート: <b>1</b>（コイン投入後、Aボタンでも開始できます）　2P（キーボードのみ）: 移動 <b>R F D G</b>、A: <b>A</b>、B: <b>S</b>、スタート: <b>2</b><br />
+      <b>Rave Racer:</b> ハンドル: <b>←→</b>　アクセル: <b>Ctrl</b>　ブレーキ: <b>Alt</b>　視点: <b>Shift</b>　コイン: <b>5</b>　シフト: <b>↑↓</b><br />
+      WASMゲームのポーズは <b>P</b>、リセットは <b>F3</b> でも操作できます（上部のボタンも連動します）。
+    </p>
+  </div>
+</div>
+<script>
+'use strict';
+/* ===== CRC32 ===== */
+var CRC_TABLE = (function(){ var t=new Uint32Array(256); for(var n=0;n<256;n++){ var c=n; for(var k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; } return t; })();
+function crc32(data){ var c=0xFFFFFFFF; for(var i=0;i<data.length;i++) c=CRC_TABLE[(c^data[i])&0xFF]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+
+/* ===== raw DEFLATE inflate (RFC1951) ===== */
+function InflateError(m){ this.message=m; }
+function inflateRaw(input){
+  var out=[]; var pos=0, bitbuf=0, bitcnt=0;
+  function getbit(){ if(bitcnt===0){ bitbuf=input[pos++]; bitcnt=8; } var b=bitbuf&1; bitbuf>>=1; bitcnt--; return b; }
+  function getbits(n){ var v=0; for(var i=0;i<n;i++) v|=getbit()<<i; return v; }
+  function Huffman(lengths){
+    this.counts=new Array(16).fill(0); this.symbols=[];
+    for(var i=0;i<lengths.length;i++) this.counts[lengths[i]]++;
+    this.counts[0]=0;
+    var offs=new Array(16).fill(0);
+    for(var i=1;i<16;i++) offs[i]=offs[i-1]+this.counts[i-1];
+    for(var s=0;s<lengths.length;s++) if(lengths[s]) this.symbols[offs[lengths[s]]++]=s;
+  }
+  Huffman.prototype.decode=function(){
+    var code=0, cur=0, first=0, index=0;
+    for(var len=1;len<16;len++){
+      code|=getbit(); cur=this.counts[len];
+      if(code-first<cur) return this.symbols[index+(code-first)];
+      index+=cur; first=(first+cur)<<1; code<<=1;
+    }
+    throw new InflateError('bad huffman code');
+  };
+  var LEN_BASE=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+  var LEN_EXT=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+  var DIST_BASE=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+  var DIST_EXT=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+  function inflateBlock(litH, distH){
+    for(;;){
+      var sym=litH.decode();
+      if(sym<256){ out.push(sym); }
+      else if(sym===256){ return; }
+      else {
+        var li=sym-257; if(li>=29) throw new InflateError('bad length sym');
+        var len=LEN_BASE[li]+getbits(LEN_EXT[li]);
+        var dsym=distH.decode(); if(dsym>=30) throw new InflateError('bad dist sym');
+        var dist=DIST_BASE[dsym]+getbits(DIST_EXT[dsym]);
+        if(dist>out.length) throw new InflateError('dist too far');
+        var start=out.length-dist;
+        for(var i=0;i<len;i++) out.push(out[start+i]);
+      }
+    }
+  }
+  for(;;){
+    var bfinal=getbit(); var btype=getbits(2);
+    if(btype===0){
+      bitcnt=0; bitbuf=0;
+      var len=input[pos]|(input[pos+1]<<8); pos+=4; // skip LEN+NLEN (pos at NLEN after 2)
+      // after getbits alignment: pos currently after LEN low? we consumed bytes manually:
+      // NOTE: we reset bit buffer; input[pos-4..] handling: simpler: pos was at LEN byte
+      for(var i=0;i<len;i++) out.push(input[pos++]);
+    } else if(btype===1){
+      var ll=new Array(288); for(var j=0;j<144;j++) ll[j]=8; for(j=144;j<256;j++) ll[j]=9; for(j=256;j<280;j++) ll[j]=7; for(j=280;j<288;j++) ll[j]=8;
+      var dd=new Array(30); for(j=0;j<30;j++) dd[j]=5;
+      inflateBlock(new Huffman(ll), new Huffman(dd));
+    } else if(btype===2){
+      var hlit=getbits(5)+257, hdist=getbits(5)+1, hclen=getbits(4)+4;
+      var order=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+      var cl=new Array(19).fill(0);
+      for(var k=0;k<hclen;k++) cl[order[k]]=getbits(3);
+      var clH=new Huffman(cl);
+      var lengths=new Array(hlit+hdist).fill(0); var idx=0;
+      while(idx<hlit+hdist){
+        var s=clH.decode();
+        if(s<16){ lengths[idx++]=s; }
+        else if(s===16){ var prev=lengths[idx-1]; var rep=3+getbits(2); while(rep-->0) lengths[idx++]=prev; }
+        else if(s===17){ var rep2=3+getbits(3); while(rep2-->0) lengths[idx++]=0; }
+        else { var rep3=11+getbits(7); while(rep3-->0) lengths[idx++]=0; }
+      }
+      inflateBlock(new Huffman(lengths.slice(0,hlit)), new Huffman(lengths.slice(hlit)));
+    } else throw new InflateError('bad btype');
+    if(bfinal) break;
+  }
+  return new Uint8Array(out);
+}
+
+/* ===== ZIP reader (stored + deflate, pure JS) ===== */
+function parseZip(buf){
+  var files={}; var view=new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  // find End Of Central Directory
+  var eocd=-1;
+  for(var i=buf.length-22;i>=0 && i>buf.length-22-66000;i--){ if(view.getUint32(i,true)===0x06054b50){ eocd=i; break; } }
+  if(eocd<0) throw new Error('ZIP形式ではありません（EOCDが見つかりません）');
+  var cdOff=view.getUint32(eocd+16,true); var count=view.getUint16(eocd+10,true);
+  var p=cdOff;
+  for(var n=0;n<count;n++){
+    if(view.getUint32(p,true)!==0x02014b50) break;
+    var method=view.getUint16(p+10,true);
+    var csize=view.getUint32(p+20,true);
+    var nameLen=view.getUint16(p+28,true), extraLen=view.getUint16(p+30,true), commentLen=view.getUint16(p+32,true);
+    var lho=view.getUint32(p+42,true);
+    var name=''; for(var j=0;j<nameLen;j++) name+=String.fromCharCode(buf[p+46+j]);
+    // local header
+    var lnLen=view.getUint16(lho+26,true), leLen=view.getUint16(lho+28,true);
+    var dataStart=lho+30+lnLen+leLen;
+    var comp=buf.subarray(dataStart, dataStart+csize);
+    var data;
+    if(method===0) data=new Uint8Array(comp);
+    else if(method===8) data=inflateRaw(comp);
+    else throw new Error('未対応のZIP圧縮形式です: method '+method);
+    var base=name.split('/').pop().toLowerCase();
+    if(base) files[base]=data;
+    p+=46+nameLen+extraLen+commentLen;
+  }
+  return files;
+}
+
+/* ===== MOS 6502 CPU ===== */
+var F_C=0x01,F_Z=0x02,F_I=0x04,F_D=0x08,F_B=0x10,F_U=0x20,F_V=0x40,F_N=0x80;
+// addressing modes: 0 imp,1 acc,2 imm,3 zp,4 zpx,5 zpy,6 abs,7 abx,8 aby,9 izx,10 izy,11 rel,12 ind
+var OPINFO=(function(){
+  var info=new Array(256);
+  function set(op,mn,mode,cyc){ info[op]={mn:mn,mode:mode,cyc:cyc}; }
+  var alu=['ORA','AND','EOR','ADC','STA','LDA','CMP','SBC'];
+  var aluModes=[9,3,2,6,10,4,8,7]; // izx,zp,imm,abs,izy,zpx,aby,abx
+  var aluCyc=[6,3,2,4,5,4,4,4];
+  for(var a=0;a<8;a++) for(var b=0;b<8;b++){
+    var op=(a<<5)|(b<<2)|0x01;
+    if(alu[a]==='STA'&&b===2) continue; // 0x89 = NOP
+    var c=aluCyc[b]; if((alu[a]==='LDA'||alu[a]==='ADC'||alu[a]==='SBC'||alu[a]==='CMP'||alu[a]==='AND'||alu[a]==='ORA'||alu[a]==='EOR')&&(b===4||b===6||b===7)) c+=0; // page-cross handled dynamically (+1 noted via mode)
+    set(op,alu[a],aluModes[b],c);
+  }
+  // cc=10 group
+  var g2=['ASL','ROL','LSR','ROR','STX','LDX','DEC','INC'];
+  for(var a2=0;a2<8;a2++){
+    var mn2=g2[a2];
+    if(mn2==='STX'){ set((a2<<5)|(1<<2)|0x02,mn2,3,3); set((a2<<5)|(3<<2)|0x02,mn2,6,4); set((a2<<5)|(5<<2)|0x02,mn2,5,4); }
+    else if(mn2==='LDX'){ set((a2<<5)|(0<<2)|0x02,mn2,2,2); set((a2<<5)|(1<<2)|0x02,mn2,3,3); set((a2<<5)|(3<<2)|0x02,mn2,6,4); set((a2<<5)|(5<<2)|0x02,mn2,5,4); set((a2<<5)|(7<<2)|0x02,mn2,8,4); }
+    else if(mn2==='DEC'||mn2==='INC'){ set((a2<<5)|(1<<2)|0x02,mn2,3,5); set((a2<<5)|(3<<2)|0x02,mn2,6,6); set((a2<<5)|(5<<2)|0x02,mn2,4,6); set((a2<<5)|(7<<2)|0x02,mn2,7,7); }
+    else { set((a2<<5)|(1<<2)|0x02,mn2,3,5); set((a2<<5)|(2<<2)|0x02,mn2,1,2); set((a2<<5)|(3<<2)|0x02,mn2,6,6); set((a2<<5)|(5<<2)|0x02,mn2,4,6); set((a2<<5)|(7<<2)|0x02,mn2,7,7); }
+  }
+  // cc=00 group
+  set(0x00,'BRK',0,7); set(0x08,'PHP',0,3); set(0x18,'CLC',0,2); set(0x28,'PLP',0,4); set(0x38,'SEC',0,2);
+  set(0x48,'PHA',0,3); set(0x58,'CLI',0,2); set(0x68,'PLA',0,4); set(0x78,'SEI',0,2); set(0x88,'DEY',0,2);
+  set(0x8A,'TXA',0,2); set(0x98,'TYA',0,2); set(0x9A,'TXS',0,2); set(0xA8,'TAY',0,2); set(0xAA,'TAX',0,2);
+  set(0xB8,'CLV',0,2); set(0xBA,'TSX',0,2); set(0xC8,'INY',0,2); set(0xCA,'DEX',0,2); set(0xD8,'CLD',0,2);
+  set(0xE8,'INX',0,2); set(0xEA,'NOP',0,2); set(0xF8,'SED',0,2);
+  set(0x40,'RTI',0,6); set(0x60,'RTS',0,6); set(0x4C,'JMP',6,3); set(0x6C,'JMP',12,5); set(0x20,'JSR',6,6);
+  set(0x24,'BIT',3,3); set(0x2C,'BIT',6,4);
+  set(0x84,'STY',3,3); set(0x8C,'STY',6,4); set(0x94,'STY',4,4);
+  set(0xA0,'LDY',2,2); set(0xA4,'LDY',3,3); set(0xAC,'LDY',6,4); set(0xB4,'LDY',4,4); set(0xBC,'LDY',7,4);
+  set(0xC0,'CPY',2,2); set(0xC4,'CPY',3,3); set(0xCC,'CPY',6,4);
+  set(0xE0,'CPX',2,2); set(0xE4,'CPX',3,3); set(0xEC,'CPX',6,4);
+  var branches={0x10:'BPL',0x30:'BMI',0x50:'BVC',0x70:'BVS',0x90:'BCC',0xB0:'BCS',0xD0:'BNE',0xF0:'BEQ'};
+  for(var bo in branches) set(parseInt(bo),'BR',11,2);
+  info[0x10].cond=function(c){return !(c.p&F_N);}; info[0x30].cond=function(c){return !!(c.p&F_N);};
+  info[0x50].cond=function(c){return !(c.p&F_V);}; info[0x70].cond=function(c){return !!(c.p&F_V);};
+  info[0x90].cond=function(c){return !(c.p&F_C);}; info[0xB0].cond=function(c){return !!(c.p&F_C);};
+  info[0xD0].cond=function(c){return !(c.p&F_Z);}; info[0xF0].cond=function(c){return !!(c.p&F_Z);};
+  for(var i=0;i<256;i++) if(!info[i]) info[i]={mn:'NOP',mode:0,cyc:2};
+  return info;
+})();
+
+function CPU6502(read, write){
+  this.read=read; this.write=write;
+  this.reset();
+}
+CPU6502.prototype.reset=function(){
+  this.a=0; this.x=0; this.y=0; this.sp=0xFD; this.p=F_U|F_I;
+  this.pc=this.read(0xFFFC)|(this.read(0xFFFD)<<8);
+  this.irqLine=false; this.nmiPending=false; this.cycles=0;
+};
+CPU6502.prototype.push=function(v){ this.write(0x100|(this.sp&0xFF), v&0xFF); this.sp=(this.sp-1)&0xFF; };
+CPU6502.prototype.pop=function(){ this.sp=(this.sp+1)&0xFF; return this.read(0x100|(this.sp&0xFF)); };
+CPU6502.prototype.setZN=function(v){ this.p=(this.p&~(F_Z|F_N))|(v===0?F_Z:0)|((v&0x80)?F_N:0); };
+CPU6502.prototype.interrupt=function(vector, isNmi){
+  this.push((this.pc>>8)&0xFF); this.push(this.pc&0xFF);
+  this.push((this.p&~F_B)|F_U);
+  this.p|=F_I;
+  this.pc=this.read(vector)|(this.read(vector+1)<<8);
+  this.cycles+=7;
+};
+CPU6502.prototype.step=function(){
+  if(this.nmiPending){ this.nmiPending=false; this.interrupt(0xFFFA,true); }
+  else if(this.irqLine && !(this.p&F_I)){ this.interrupt(0xFFFE,false); }
+  var opAddr=this.pc;
+  var opcode=this.read(this.pc); this.pc=(this.pc+1)&0xFFFF;
+  var inf=OPINFO[opcode];
+  this.cycles+=inf.cyc;
+  var addr=0, pageCross=false;
+  var lo,hi;
+  switch(inf.mode){
+    case 0: break;
+    case 1: addr=-1; break; // accumulator
+    case 2: addr=this.pc; this.pc=(this.pc+1)&0xFFFF; break;
+    case 3: addr=this.read(this.pc); this.pc=(this.pc+1)&0xFFFF; break;
+    case 4: addr=(this.read(this.pc)+this.x)&0xFF; this.pc=(this.pc+1)&0xFFFF; break;
+    case 5: addr=(this.read(this.pc)+this.y)&0xFF; this.pc=(this.pc+1)&0xFFFF; break;
+    case 6: lo=this.read(this.pc); hi=this.read((this.pc+1)&0xFFFF); addr=lo|(hi<<8); this.pc=(this.pc+2)&0xFFFF; break;
+    case 7: lo=this.read(this.pc); hi=this.read((this.pc+1)&0xFFFF); var base7=lo|(hi<<8); addr=(base7+this.x)&0xFFFF; pageCross=((base7&0xFF00)!==(addr&0xFF00)); this.pc=(this.pc+2)&0xFFFF; break;
+    case 8: lo=this.read(this.pc); hi=this.read((this.pc+1)&0xFFFF); var base8=lo|(hi<<8); addr=(base8+this.y)&0xFFFF; pageCross=((base8&0xFF00)!==(addr&0xFF00)); this.pc=(this.pc+2)&0xFFFF; break;
+    case 9: var zp9=(this.read(this.pc)+this.x)&0xFF; addr=this.read(zp9)|(this.read((zp9+1)&0xFF)<<8); this.pc=(this.pc+1)&0xFFFF; break;
+    case 10: var zp10=this.read(this.pc); var b10=this.read(zp10)|(this.read((zp10+1)&0xFF)<<8); addr=(b10+this.y)&0xFFFF; pageCross=((b10&0xFF00)!==(addr&0xFF00)); this.pc=(this.pc+1)&0xFFFF; break;
+    case 11: var off=this.read(this.pc); if(off&0x80) off-=0x100; addr=(this.pc+1+off)&0xFFFF; this.pc=(this.pc+1)&0xFFFF; break;
+    case 12: lo=this.read(this.pc); hi=this.read((this.pc+1)&0xFFFF); var ptr=lo|(hi<<8); addr=this.read(ptr)|(this.read((ptr&0xFF00)|((ptr+1)&0xFF))<<8); this.pc=(this.pc+2)&0xFFFF; break;
+  }
+  if(pageCross && (inf.mn==='LDA'||inf.mn==='LDX'||inf.mn==='LDY'||inf.mn==='ORA'||inf.mn==='AND'||inf.mn==='EOR'||inf.mn==='ADC'||inf.mn==='SBC'||inf.mn==='CMP')) this.cycles+=1;
+  var rd=function(){ return addr===-1?this.a:this.read(addr); }.bind(this);
+  var wr=function(v){ if(addr===-1) this.a=v&0xFF; else this.write(addr,v&0xFF); }.bind(this);
+  var v,tmp;
+  switch(inf.mn){
+    case 'NOP': break;
+    case 'BRK': this.pc=(this.pc+1)&0xFFFF; this.push((this.pc>>8)&0xFF); this.push(this.pc&0xFF); this.push(this.p|F_B|F_U); this.p|=F_I; this.pc=this.read(0xFFFE)|(this.read(0xFFFF)<<8); break;
+    case 'RTI': this.p=(this.pop()&~F_B)|F_U; lo=this.pop(); hi=this.pop(); this.pc=lo|(hi<<8); break;
+    case 'RTS': lo=this.pop(); hi=this.pop(); this.pc=((lo|(hi<<8))+1)&0xFFFF; break;
+    case 'JSR': this.push(((this.pc-1)>>8)&0xFF); this.push((this.pc-1)&0xFF); this.pc=addr; break;
+    case 'JMP': this.pc=addr; break;
+    case 'BR': if(inf.cond(this)){ this.cycles+=1; if((this.pc&0xFF00)!==(addr&0xFF00)) this.cycles+=1; this.pc=addr; } break;
+    case 'PHA': this.push(this.a); break;
+    case 'PHP': this.push(this.p|F_B|F_U); break;
+    case 'PLA': this.a=this.pop(); this.setZN(this.a); break;
+    case 'PLP': this.p=(this.pop()&~F_B)|F_U; break;
+    case 'CLC': this.p&=~F_C; break; case 'SEC': this.p|=F_C; break;
+    case 'CLI': this.p&=~F_I; break; case 'SEI': this.p|=F_I; break;
+    case 'CLD': this.p&=~F_D; break; case 'SED': this.p|=F_D; break;
+    case 'CLV': this.p&=~F_V; break;
+    case 'TAX': this.x=this.a; this.setZN(this.x); break;
+    case 'TAY': this.y=this.a; this.setZN(this.y); break;
+    case 'TXA': this.a=this.x; this.setZN(this.a); break;
+    case 'TYA': this.a=this.y; this.setZN(this.a); break;
+    case 'TSX': this.x=this.sp; this.setZN(this.x); break;
+    case 'TXS': this.sp=this.x; break;
+    case 'INX': this.x=(this.x+1)&0xFF; this.setZN(this.x); break;
+    case 'INY': this.y=(this.y+1)&0xFF; this.setZN(this.y); break;
+    case 'DEX': this.x=(this.x-1)&0xFF; this.setZN(this.x); break;
+    case 'DEY': this.y=(this.y-1)&0xFF; this.setZN(this.y); break;
+    case 'LDA': this.a=rd(); this.setZN(this.a); break;
+    case 'LDX': this.x=rd(); this.setZN(this.x); break;
+    case 'LDY': this.y=rd(); this.setZN(this.y); break;
+    case 'STA': this.write(addr,this.a); break;
+    case 'STX': this.write(addr,this.x); break;
+    case 'STY': this.write(addr,this.y); break;
+    case 'ORA': this.a|=rd(); this.setZN(this.a); break;
+    case 'AND': this.a&=rd(); this.setZN(this.a); break;
+    case 'EOR': this.a^=rd(); this.setZN(this.a); break;
+    case 'ADC': case 'SBC': {
+      v=rd(); if(inf.mn==='SBC') v^=0xFF;
+      var carry=(this.p&F_C)?1:0;
+      if(this.p&F_D){
+        var low=(this.a&0x0F)+(v&0x0F)+carry;
+        if(low>9) low+=6;
+        var high=(this.a>>4)+(v>>4)+(low>0x0F?1:0);
+        var binres=this.a+v+carry;
+        this.p=(this.p&~F_V)|((((this.a^binres)&(v^binres))&0x80)?F_V:0);
+        if(high>9) high+=6;
+        this.p=(this.p&~F_C)|(high>0x0F?F_C:0);
+        var dres=((high<<4)|(low&0x0F))&0xFF;
+        this.p=(this.p&~(F_Z|F_N))|((binres&0xFF)===0?F_Z:0)|((binres&0x80)?F_N:0);
+        this.a=dres;
+      } else {
+        tmp=this.a+v+carry;
+        this.p=(this.p&~F_V)|((((this.a^tmp)&(v^tmp))&0x80)?F_V:0);
+        this.p=(this.p&~F_C)|(tmp>0xFF?F_C:0);
+        this.a=tmp&0xFF; this.setZN(this.a);
+      }
+      break; }
+    case 'CMP': v=rd(); tmp=(this.a-v)&0x1FF; this.p=(this.p&~F_C)|(this.a>=v?F_C:0); this.setZN(tmp&0xFF); break;
+    case 'CPX': v=rd(); this.p=(this.p&~F_C)|(this.x>=v?F_C:0); this.setZN((this.x-v)&0xFF); break;
+    case 'CPY': v=rd(); this.p=(this.p&~F_C)|(this.y>=v?F_C:0); this.setZN((this.y-v)&0xFF); break;
+    case 'BIT': v=rd(); this.p=(this.p&~(F_N|F_V|F_Z))|(v&0xC0)|((this.a&v)===0?F_Z:0); break;
+    case 'ASL': v=rd(); this.p=(this.p&~F_C)|((v&0x80)?F_C:0); v=(v<<1)&0xFF; this.setZN(v); wr(v); break;
+    case 'LSR': v=rd(); this.p=(this.p&~F_C)|((v&0x01)?F_C:0); v=(v>>1)&0xFF; this.setZN(v); wr(v); break;
+    case 'ROL': v=rd(); tmp=(this.p&F_C)?1:0; this.p=(this.p&~F_C)|((v&0x80)?F_C:0); v=((v<<1)|tmp)&0xFF; this.setZN(v); wr(v); break;
+    case 'ROR': v=rd(); tmp=(this.p&F_C)?0x80:0; this.p=(this.p&~F_C)|((v&0x01)?F_C:0); v=((v>>1)|tmp)&0xFF; this.setZN(v); wr(v); break;
+    case 'INC': v=(rd()+1)&0xFF; this.setZN(v); wr(v); break;
+    case 'DEC': v=(rd()-1)&0xFF; this.setZN(v); wr(v); break;
+    default: break;
+  }
+  return opcode;
+};
+
+/* ===== AY-3-8910 (x2) ===== */
+function AY8910(clock){
+  this.clock=clock; this.reg=new Uint8Array(16); this.addr=0;
+  this.tonePhase=[0,0,0]; this.toneOut=[1,1,1];
+  this.noisePhase=0; this.noiseRng=1; this.noiseOut=1;
+  this.envPhase=0; this.envLevel=0; this.envDir=1; this.envHold=false;
+  this.volTable=[]; for(var i=0;i<16;i++) this.volTable.push(Math.pow(2,(i-15)/2)*0.5);
+  this.volTable[0]=0;
+}
+AY8910.prototype.writeAddr=function(v){ this.addr=v&0x0F; };
+AY8910.prototype.writeData=function(v){
+  this.reg[this.addr]=v;
+  if(this.addr===13){ this.envPhase=0; this.envHold=false; var shape=v&0x0F; this.envDir=(shape&0x04)?1:-1; this.envLevel=(shape&0x04)?0:15; }
+};
+AY8910.prototype.render=function(out, n, sampleRate){
+  var r=this.reg;
+  var tonePer=[ (r[0]|((r[1]&0x0F)<<8))||1, (r[2]|((r[3]&0x0F)<<8))||1, (r[4]|((r[5]&0x0F)<<8))||1 ];
+  var toneFreq=[ this.clock/(16*tonePer[0]), this.clock/(16*tonePer[1]), this.clock/(16*tonePer[2]) ];
+  var noisePer=(r[6]&0x1F)||1; var noiseFreq=this.clock/(16*noisePer);
+  var envPer=(r[11]|(r[12]<<8))||1; var envFreq=this.clock/(256*envPer);
+  var mixer=r[7];
+  for(var i=0;i<n;i++){
+    var sum=0;
+    for(var ch=0;ch<3;ch++){
+      this.tonePhase[ch]+=toneFreq[ch]/sampleRate;
+      if(this.tonePhase[ch]>=1){ this.tonePhase[ch]-=1; this.toneOut[ch]^=1; }
+      var toneEn=!(mixer&(1<<ch)), noiseEn=!(mixer&(8<<ch));
+      var gate=(!toneEn||this.toneOut[ch])&&(!noiseEn||this.noiseOut);
+      var volReg=r[8+ch];
+      var amp;
+      if(volReg&0x10) amp=this.volTable[this.envLevel&0x0F];
+      else amp=this.volTable[volReg&0x0F];
+      if(gate) sum+=amp;
+    }
+    this.noisePhase+=noiseFreq/sampleRate;
+    if(this.noisePhase>=1){ this.noisePhase-=1; var bit=(this.noiseRng&1)^((this.noiseRng>>3)&1); this.noiseRng=(this.noiseRng>>1)|(bit<<16); this.noiseOut=this.noiseRng&1; }
+    if(!this.envHold){
+      this.envPhase+=envFreq/sampleRate;
+      if(this.envPhase>=1){
+        this.envPhase-=1;
+        var shape=r[13]&0x0F;
+        this.envLevel+=this.envDir;
+        if(this.envLevel>15||this.envLevel<0){
+          if(!(shape&0x08)){ this.envLevel=(this.envDir>0)?15:0; this.envHold=true; }
+          else if(shape&0x02){ this.envDir*=-1; this.envLevel+=this.envDir*2; if(this.envLevel>15)this.envLevel=15; if(this.envLevel<0)this.envLevel=0; }
+          else if(shape&0x01){ this.envLevel=(shape&0x04)?0:15; this.envHold=true; }
+          else { this.envLevel=(this.envDir>0)?0:15; }
+        }
+      }
+    }
+    out[i]+=sum*0.5;
+  }
+};
+
+/* Final-mix limiter: linear up to |v|=0.65, then a tanh knee that
+   asymptotically approaches 0.85 and can never reach it. Peaks therefore
+   always stay below 0.85, leaving headroom for the phone's own output
+   path (sample-rate conversion / speaker DSP) so nothing hard-clips
+   downstream even at maximum volume-slider gain (1.0). */
+function softClip(v){
+  var a=v<0?-v:v;
+  if(a<=0.65) return v;
+  var sg=v<0?-1:1;
+  return sg*(0.65+0.20*Math.tanh((a-0.65)/0.20));
+}
+
+/* Shared final mix for both machines: AY bus x0.90 + DAC x0.60, then a
+   one-pole DC blocker, then softClip. The DAC is dac_8bit_r2r
+   write_signed8 (MAME): the input byte is full-range unsigned scaled to a
+   signed output, so 0x80 (the value the sound program parks on the DAC
+   when idle) is exactly silence. The AY chips output a unipolar signal
+   (0..+max), so without the DC blocker the mix carries a large positive
+   DC offset (~+0.05 measured) that eats headroom on the positive side;
+   the real board's output is AC-coupled, and the blocker (~12 Hz
+   high-pass, state kept on the machine) reproduces that. The blocker
+   removes that inaudible DC power, so the bus gains carry a x1.1 makeup
+   over the previous build (AY x0.75 -> x0.825, DAC x0.50 -> x0.55,
+   balance unchanged) to hold the perceived loudness; softClip's 0.85
+   ceiling guarantees the peaks regardless of how hard the mix is driven. */
+function mixSegment(mach, seg, n, audio, audioPos, dcR){
+  var dac=(mach.dacValue-128)/128*0.55;
+  var x0=mach.dcX, y0=mach.dcY;
+  for(var s=0;s<n;s++){
+    var raw=seg[s]*0.825+dac;
+    var y=raw-x0+dcR*y0; x0=raw; y0=y;
+    var val=softClip(y);
+    audio[audioPos+s]=val; mach.audioEnergy+=Math.abs(val);
+  }
+  mach.dcX=x0; mach.dcY=y0;
+  mach.audioSamples+=n;
+}
+
+/* ===== ROM set definitions ===== */
+var SPR_FILES=['k6-00','k7-00','k8-00','k9-00','ka-00','kb-00','kc-00','kd-00','ke-00','kf-00','kg-00','kh-00','ki-00','kj-00','kk-00','kl-00','km-00','kn-00','ko-00','kp-00','kq-00'];
+var EXPECTED={
+  'e29':0xc453e855,'e28':0x17b63708,'e27':0x269ab3bc,'e30':0xb2875329,'e31':0xc9506de8,'e32':0x00d1635f,'e5':0x0604dc55,'e3':0xebd273c6,
+  'k0-03':0x314ab8a4,'k1-03':0x3b3c3f08,'k2-03':0x286c0917,'ku-02':0x613c8698,'kv-02':0x274ce14b,'kw-02':0x7588a9c4,'kt-02':0x5d817c70,'kr-02':0xb057d3e3,
+  'k4-0':0x86dab489,'k5-0':0x4c41cdba,'ks-02':0x2e9f3ba0,
+  'k6-00':0x294d0878,'k7-00':0x0908c2f5,'k8-00':0xae8341e1,'k9-00':0x752ac2c6,'ka-00':0x46a9cb16,'kb-00':0xbf016772,'kc-00':0x8d08bce7,'kd-00':0xaf1d6a60,'ke-00':0x614f19b0,'kf-00':0xbdf58c18,'kg-00':0x2189f5cf,'kh-00':0x6b11ed1f,'ki-00':0xd7ac4ec5,'kj-00':0x2caee05d,'kk-00':0xeb54f010,'kl-00':0xfa4c7e0c,'km-00':0x6d2369b6,'kn-00':0xc55733e2,'ko-00':0xed3c3476,'kp-00':0x9c84a969,'kq-00':0xfa2f0003,
+  'matmania.1':0x1b58f01f,'matmania.5':0x2029f85f,'matmania.2':0xb6ac1fd5,'matmania.16':0x09325dc2,
+  'ic61.g01':0x86968f46,'ic60.g11':0x1a5143dd,'ic59.g21':0xd3df04d7,'ic58.g31':0x0ee43a78,'ic57.g41':0xac77aa4c,
+  'ic47.g50':0xb64ec829,'ic46.g60':0x630d7380,'ic45.g70':0x1854b657,'ic44.g80':0x40b9a0da,'ic43.g90':0x20262064,'ic42.ga0':0x98d7e998,
+  'ic22.gq0':0xb4c7e612,'ic23.gr0':0x90bb9fda,'ic21.gs0':0xd8cd5c78,
+  'ic69.gt0':0x771116ca,'ic59.gu0':0x68035bfd,'ic81.gv0':0xcdda1f9f,
+  'ic06.gg0':0xd2342c50,'ic05.gh0':0x14a3cb10,'ic04.gi0':0x169276c1,'ic03.gj0':0xe71b9f28,'ic02.gk0':0x6e94773c,
+  'ic29.gl0':0x40f67cc4,'ic28.gm0':0x8c97b1a2,'ic27.gn0':0xbe8bb3dd,'ic26.go0':0x9c098a2c,'ic25.gp0':0xf73f8a76,
+  'ic44.gb0':0xcdd7f2eb,'ic43.gc0':0x7b4c632e,'ic42.gd0':0xcd1c8fe6,'ic41.ge0':0x935578d0,'ic40.gf0':0x5a3bf1ba,
+  'ic33.gz0':0x523d29ad,'ic30.gz2':0x0de202e1,'ic32.gz1':0x6fbff4d2,'ic31.gz3':0x18e7fe63
+};
+var SSO_FILES=['ic61.g01','ic60.g11','ic59.g21','ic58.g31','ic57.g41','ic47.g50','ic46.g60','ic45.g70','ic44.g80','ic43.g90','ic42.ga0','ic22.gq0','ic23.gr0','ic21.gs0','ic69.gt0','ic59.gu0','ic81.gv0','ic06.gg0','ic05.gh0','ic04.gi0','ic03.gj0','ic02.gk0','ic29.gl0','ic28.gm0','ic27.gn0','ic26.go0','ic25.gp0','ic44.gb0','ic43.gc0','ic42.gd0','ic41.ge0','ic40.gf0','ic33.gz0','ic30.gz2','ic32.gz1','ic31.gz3'];
+var SSO_SPR_FILES=['ic06.gg0','ic05.gh0','ic04.gi0','ic03.gj0','ic02.gk0','ic29.gl0','ic28.gm0','ic27.gn0','ic26.go0','ic25.gp0','ic44.gb0','ic43.gc0','ic42.gd0','ic41.ge0','ic40.gf0'];
+var SHARED_FILES=['k4-0','k5-0','ks-02'].concat(SPR_FILES).concat(['matmania.1','matmania.5','matmania.2','matmania.16']);
+var EXCT_FILES=['e29','e28','e27','e30','e31','e32','e5','e3'];
+var MAT_FILES=['k0-03','k1-03','k2-03','ku-02','kv-02','kw-02','kt-02','kr-02'];
+
+/* ===== GFX decode ===== */
+function decodeGfx(region, total, w, h, planeByteOffs, xoffsBits, yoffsBits, charIncBytes){
+  var pix=new Uint8Array(total*w*h);
+  for(var c=0;c<total;c++){
+    for(var y=0;y<h;y++){
+      for(var x=0;x<w;x++){
+        var val=0;
+        for(var pl=0;pl<3;pl++){
+          var bitOff=planeByteOffs[pl]*8 + c*charIncBytes*8 + yoffsBits[y] + xoffsBits[x];
+          var byte=region[bitOff>>3];
+          var bit=(byte>>(7-(bitOff&7)))&1;
+          val|=bit<<(2-pl);
+        }
+        pix[c*w*h+y*w+x]=val;
+      }
+    }
+  }
+  return pix;
+}
+
+/* ===== Machine ===== */
+/* audiocpu clock is 1.2 MHz per the MAME matmania driver (was 1.0 MHz: music tempo/pitch drift) */
+var MAIN_HZ=1500000, SND_HZ=1200000, FPS=57.444853;
+function Machine(files, setName){
+  this.setName=setName;
+  var mainROM=new Uint8Array(0x10000), sndROM=new Uint8Array(0x10000);
+  var chars=new Uint8Array(0x6000), tiles=new Uint8Array(0xC000), sprites=new Uint8Array(0x54000), proms=new Uint8Array(0x80);
+  function put(dst, name, off){ var d=files[name]; if(d) dst.set(d.subarray(0, dst.length-off), off); }
+  if(setName==='excthour'){
+    put(mainROM,'e29',0x4000); put(mainROM,'e28',0x8000); put(mainROM,'e27',0xC000);
+    put(chars,'e30',0); put(chars,'e31',0x2000); put(chars,'e32',0x4000);
+    put(tiles,'e5',0); put(tiles,'ks-02',0x4000); put(tiles,'e3',0x8000);
+  } else {
+    put(mainROM,'k0-03',0x4000); put(mainROM,'k1-03',0x8000); put(mainROM,'k2-03',0xC000);
+    put(chars,'ku-02',0); put(chars,'kv-02',0x2000); put(chars,'kw-02',0x4000);
+    put(tiles,'kt-02',0); put(tiles,'ks-02',0x4000); put(tiles,'kr-02',0x8000);
+  }
+  put(sndROM,'k4-0',0x8000); put(sndROM,'k5-0',0xC000);
+  for(var i=0;i<SPR_FILES.length;i++) put(sprites, SPR_FILES[i], i*0x4000);
+  put(proms,'matmania.1',0); put(proms,'matmania.5',0x20); put(proms,'matmania.2',0x40); put(proms,'matmania.16',0x60);
+  this.mainROM=mainROM; this.sndROM=sndROM; this.proms=proms;
+
+  // gfx decode: charlayout planes bytes {16384,8192,0}; tile/sprite {32768|114688...}
+  var x8=[0,1,2,3,4,5,6,7], y8=[0,8,16,24,32,40,48,56];
+  this.charPix=decodeGfx(chars,1024,8,8,[16384,8192,0],x8,y8,8);
+  var x16=[128,129,130,131,132,133,134,135,0,1,2,3,4,5,6,7];
+  var y16=[0,8,16,24,32,40,48,56,64,72,80,88,96,104,112,120];
+  this.tilePix=decodeGfx(tiles,512,16,16,[32768,16384,0],x16,y16,32);
+  this.sprPix=decodeGfx(sprites,3584,16,16,[229376,114688,0],x16,y16,32);
+
+  // palette from PROMs (pens 0..63)
+  this.palette=new Uint8Array(80*3);
+  for(var pi=0;pi<64;pi++){
+    var rg=proms[pi], b=proms[64+pi];
+    this.palette[pi*3]=0x0e*(rg&1)+0x1f*((rg>>1)&1)+0x43*((rg>>2)&1)+0x8f*((rg>>3)&1);
+    this.palette[pi*3+1]=0x0e*((rg>>4)&1)+0x1f*((rg>>5)&1)+0x43*((rg>>6)&1)+0x8f*((rg>>7)&1);
+    this.palette[pi*3+2]=0x0e*(b&1)+0x1f*((b>>1)&1)+0x43*((b>>2)&1)+0x8f*((b>>3)&1);
+  }
+
+  this.ram=new Uint8Array(0x8000); // covers RAM+VRAM mirrors below 0x8000 usage
+  this.paletteram=new Uint8Array(0x30);
+  this.pageselect=0; this.scroll=0;
+  this.in0=0xFF; this.in1=0xFF;
+  this.dsw1=0x5F; this.dsw2=0xFE; // defaults: coin1C, demo on, service off(bit6=1), diff medium, time 2:36, unused=1
+  this.vblank=false;
+  this.soundLatch=0; this.latchPending=false; this.nmiEnable=false; this.dacValue=128; this.dcX=0; this.dcY=0;
+  this.nmiPhase=0; // free-running 900 Hz NMI phase accumulator for the sound CPU (see runFrame)
+  this.ay1=new AY8910(1500000); this.ay2=new AY8910(1500000);
+  this.audioEnergy=0; this.audioSamples=0;
+
+  var self=this;
+  this.maincpu=new CPU6502(function(a){ return self.mainRead(a); }, function(a,v){ self.mainWrite(a,v); });
+  this.sndcpu=new CPU6502(function(a){ return self.sndRead(a); }, function(a,v){ self.sndWrite(a,v); });
+  this.fbNative=new Uint8Array(256*240); // pen indices
+  this.bgTmp=[new Uint8Array(256*512), new Uint8Array(256*512)];
+}
+Machine.prototype.updateSpritePalette=function(off){
+  var idx=off&0x0F;
+  var rv=this.paletteram[idx], gv=this.paletteram[idx|0x10], bv=this.paletteram[idx|0x20];
+  function comp(v){ return 0x0e*(v&1)+0x1f*((v>>1)&1)+0x43*((v>>2)&1)+0x8f*((v>>3)&1); }
+  var pen=64+idx;
+  this.palette[pen*3]=comp(rv); this.palette[pen*3+1]=comp(gv); this.palette[pen*3+2]=comp(bv);
+};
+Machine.prototype.mainRead=function(a){
+  a&=0xFFFF;
+  if(a>=0x4000) return this.mainROM[a];
+  if(a===0x3000) return this.in0;
+  if(a===0x3010) return this.in1;
+  if(a===0x3020) return this.dsw2;
+  if(a===0x3030) return (this.dsw1&0x7F)|(this.vblank?0x80:0);
+  if(a>=0x3050&&a<=0x307F) return this.paletteram[a-0x3050];
+  if(a<0x8000) return this.ram[a];
+  return 0xFF;
+};
+Machine.prototype.mainWrite=function(a,v){
+  a&=0xFFFF; v&=0xFF;
+  if(a>=0x4000) return;
+  if(a===0x3000){ this.pageselect=v; return; }
+  if(a===0x3010){ this.soundLatch=v; this.latchPending=true; this.sndcpu.irqLine=true; return; }
+  if(a===0x3020){ this.scroll=v; return; }
+  if(a===0x3030){ return; }
+  if(a>=0x3050&&a<=0x307F){ this.paletteram[a-0x3050]=v; this.updateSpritePalette(a-0x3050); return; }
+  if(a<0x8000) this.ram[a]=v;
+};
+Machine.prototype.sndRead=function(a){
+  a&=0xFFFF;
+  if(a>=0x8000) return this.sndROM[a];
+  if(a===0x2007){ var v=this.soundLatch; this.latchPending=false; this.sndcpu.irqLine=false; return v; }
+  if(a<0x2000) return this.ram[0x4000+a]; // sound RAM in separate area of shared array
+  return 0xFF;
+};
+Machine.prototype.sndWrite=function(a,v){
+  a&=0xFFFF; v&=0xFF;
+  if(a>=0x8000) return;
+  // AY-3-8910 ports use MAME's data_address_w wiring: EVEN offset = data,
+  // ODD offset = register address. This was wired the other way round, so every
+  // music register write latched note data as a register number and register
+  // numbers as data: the AYs produced no music at all.
+  if(a===0x2000){ this.ay1.writeData(v); return; }
+  if(a===0x2001){ this.ay1.writeAddr(v); return; }
+  if(a===0x2002){ this.ay2.writeData(v); return; }
+  if(a===0x2003){ this.ay2.writeAddr(v); return; }
+  if(a===0x2004){ this.dacValue=v; return; }
+  if(a===0x2005){ this.nmiEnable=!!(v&1); return; }
+  if(a<0x2000) this.ram[0x4000+a]=v;
+};
+Machine.prototype.reset=function(){
+  this.ram.fill(0);
+  this.maincpu.reset(); this.sndcpu.reset();
+  this.latchPending=false; this.sndcpu.irqLine=false; this.nmiEnable=false; this.nmiPhase=0;
+  this.dacValue=128; this.dcX=0; this.dcY=0;
+};
+/* Run one frame; returns audio Float32Array (mono) if sampleRate given */
+Machine.prototype.runFrame=function(sampleRate){
+  var mainPerLine=MAIN_HZ/FPS/272, sndPerLine=SND_HZ/FPS/272;
+  var mainAcc=0, sndAcc=0;
+  var audio=null, audioPos=0, audioPerLine=0;
+  // Exactly one frame's worth of samples. The old +64 pad made every buffer
+  // ~7.7% longer than the frame period, so scheduled audio ran ahead of real
+  // time until the player's timeline reset overlapped buffers (see
+  // playAudioBuffer) and the summed output hard-clipped.
+  if(sampleRate){ audio=new Float32Array(Math.round(sampleRate/FPS)); audioPerLine=audio.length/272; }
+  var dcR=sampleRate?Math.exp(-2*Math.PI*12/sampleRate):0;
+  for(var line=0;line<272;line++){
+    // events
+    if(line===248){ this.vblank=true; this.maincpu.irqLine=true; }
+    if(line===8){ this.vblank=false; }
+    // Sound CPU NMI: on the real board (MAME matmania driver) the audiocpu gets a
+    // free-running periodic NMI at 15*60 = 900 Hz, independent of any register write.
+    // The music/voice sequencer is ticked by this NMI, so gating it on a $2005 write
+    // (an address that is unmapped on the board) starved the sequencer: no BGM at all.
+    this.nmiPhase+=900/(FPS*272);
+    if(this.nmiPhase>=1){ this.nmiPhase-=1; this.sndcpu.nmiPending=true; }
+    mainAcc+=mainPerLine; sndAcc+=sndPerLine;
+    var targetM=this.maincpu.cycles+Math.floor(mainAcc); mainAcc-=Math.floor(mainAcc);
+    // cycles counters are cumulative; use local budget instead:
+    // (we track budget by executing until cycles exceed frame-local target)
+    // Simpler: execute with budget counters stored on cpu
+    this.runCpuUntil(this.maincpu, mainPerLine);
+    this.runCpuUntil(this.sndcpu, sndPerLine);
+    if(audio){
+      var n=Math.floor(audioPerLine*(line+1))-Math.floor(audioPerLine*line);
+      if(n>0){
+        var seg=new Float32Array(n);
+        this.ay1.render(seg,n,sampleRate); this.ay2.render(seg,n,sampleRate);
+        mixSegment(this, seg, n, audio, audioPos, dcR);
+        audioPos+=n;
+      }
+    }
+  }
+  if(audio&&audioPos<audio.length){
+    // per-line floor() distribution can leave the buffer a sample short
+    var tn=audio.length-audioPos;
+    var tseg=new Float32Array(tn);
+    this.ay1.render(tseg,tn,sampleRate); this.ay2.render(tseg,tn,sampleRate);
+    mixSegment(this, tseg, tn, audio, audioPos, dcR);
+    audioPos+=tn;
+  }
+  this.maincpu.irqLine=false;
+  this.renderVideo();
+  return audio;
+};
+Machine.prototype.runCpuUntil=function(cpu, budget){
+  var end=cpu.cycles+budget;
+  var guard=0;
+  while(cpu.cycles<end && guard++<100000){ cpu.step(); }
+};
+/* ===== Video ===== */
+Machine.prototype.renderVideo=function(){
+  var ram=this.ram;
+  // BG tmp bitmaps: bank0 = VRAM0 (0x2000), bank1 = VRAM2 (0x2400)
+  for(var bank=0;bank<2;bank++){
+    var vrBase=bank===0?0x2000:0x2400, crBase=bank===0?0x2200:0x2600;
+    var tmp=this.bgTmp[bank];
+    for(var offs=0;offs<512;offs++){
+      var code=ram[vrBase+offs]+((ram[crBase+offs]&0x08)<<5);
+      var color=(ram[crBase+offs]&0x30)>>4;
+      var penBase=32+color*8;
+      var sx=15-(offs>>5), sy=offs&31;
+      var flipY=sy>=16;
+      var dx=16*sx, dy=16*sy;
+      var srcBase=(code&0x1FF)*256;
+      for(var y=0;y<16;y++){
+        var srcY=flipY?(15-y):y;
+        var rowOff=srcBase+srcY*16;
+        var dstOff=(dy+y)*256+dx;
+        for(var x=0;x<16;x++){
+          tmp[dstOff+x]=penBase+this.tilePix[rowOff+x];
+        }
+      }
+    }
+  }
+  var fb=this.fbNative;
+  var page=(this.pageselect&0x01)?1:0;
+  var tmp2=this.bgTmp[page];
+  var scroll=this.scroll;
+  for(var y=0;y<240;y++){
+    // copyscrollbitmap: scrolly = -scroll; sample with wrap over 480 rows
+    var srcY=(y+scroll)%480;
+    var srcOff=srcY*256, dstOff=y*256;
+    for(var x=0;x<256;x++) fb[dstOff+x]=tmp2[srcOff+x];
+  }
+  // sprites
+  for(var offs=0x0780;offs<0x07E0;offs+=4){
+    var attr=ram[offs];
+    if(!(attr&0x01)) continue;
+    var code=(ram[offs+1]+((attr&0xF0)<<4))%3584;
+    var color=(attr&0x08)>>3;
+    var penBaseS=64+color*8;
+    var flipX=!!(attr&0x04), flipY2=!!(attr&0x02);
+    var sxp=239-ram[offs+3];
+    var syp=(240-ram[offs+2])&0xFF;
+    var srcB=code*256;
+    for(var yy=0;yy<16;yy++){
+      var dy2=syp+yy; if(dy2>=240) continue;
+      var srcYY=flipY2?(15-yy):yy;
+      var rowO=srcB+srcYY*16;
+      var dstO=dy2*256;
+      for(var xx=0;xx<16;xx++){
+        var dx2=sxp+xx; if(dx2<0||dx2>=256) continue;
+        var srcXX=flipX?(15-xx):xx;
+        var pv=this.sprPix[rowO+srcXX];
+        if(pv!==0) fb[dstO+dx2]=penBaseS+pv;
+      }
+    }
+  }
+  // char layer (front)
+  for(var offs2=0;offs2<1024;offs2++){
+    var code2=(ram[0x1000+offs2]+256*(ram[0x1400+offs2]&0x07))&0x3FF;
+    var color2=(ram[0x1400+offs2]&0x30)>>4;
+    var penBaseC=color2*8;
+    var cx=8*(31-(offs2>>5)), cy=8*(offs2&31);
+    if(cy>=240) continue;
+    var srcBC=code2*64;
+    for(var y2=0;y2<8;y2++){
+      var dy3=cy+y2; if(dy3>=240) continue;
+      var rowOC=srcBC+y2*8;
+      var dstOC=dy3*256;
+      for(var x2=0;x2<8;x2++){
+        var pv2=this.charPix[rowOC+x2];
+        if(pv2!==0) fb[dstOC+cx+x2]=penBaseC+pv2;
+      }
+    }
+  }
+};
+
+/* ===== Syusse Oozumou (ssozumo, Technos 1984) machine =====
+   Per MAME driver src/mame/technos/ssozumo.cpp:
+   maincpu 6502 @1.5MHz, audiocpu 6502 @975kHz, YM2149 x2 @1.5MHz, 8bit DAC.
+   Main map: RAM 0000-07FF (0780-07FF spriteram), FG vram 2000-23FF / colorram 2400-27FF,
+   BG vram 3000-31FF / colorram 3200-33FF, RAM 3400-37FF, P1 read + flipscreen/colorbank write @4000,
+   P2 read + soundlatch write @4010, DSW2 read + BG scroll write @4020, DSW1 read @4030
+   (bit7 = vblank, active low), paletteram 4050-407F, ROM 6000-FFFF.
+   Coin insertion pulses the main CPU NMI line (INPUT_CHANGED coin_inserted).
+   Sound map (same as Tag Team): RAM 0000-01FF, AY1 2000-2001, AY2 2002-2003
+   (even offset = data, odd = register address, via data_address_w), DAC 2004,
+   sound NMI mask 2005, soundlatch read 2007 (clears the audiocpu IRQ), ROM 4000-FFFF.
+   The audiocpu NMI is driven by a scanline timer (start line 8, every 16 lines,
+   while scanline < 256) gated by the mask register written at 2005. */
+var SSO_SND_HZ=975000;
+function SsoMachine(files){
+  this.isSso=true; this.setName='ssozumo';
+  var mainROM=new Uint8Array(0x10000), sndROM=new Uint8Array(0x10000);
+  var fg=new Uint8Array(0x6000), bg=new Uint8Array(0x6000), spr=new Uint8Array(0x1E000), proms=new Uint8Array(0x80);
+  function put(dst, name, off){ var d=files[name]; if(d) dst.set(d.subarray(0, dst.length-off), off); }
+  put(mainROM,'ic61.g01',0x6000); put(mainROM,'ic60.g11',0x8000); put(mainROM,'ic59.g21',0xA000); put(mainROM,'ic58.g31',0xC000); put(mainROM,'ic57.g41',0xE000);
+  put(sndROM,'ic47.g50',0x4000); put(sndROM,'ic46.g60',0x6000); put(sndROM,'ic45.g70',0x8000); put(sndROM,'ic44.g80',0xA000); put(sndROM,'ic43.g90',0xC000); put(sndROM,'ic42.ga0',0xE000);
+  put(fg,'ic22.gq0',0); put(fg,'ic23.gr0',0x2000); put(fg,'ic21.gs0',0x4000);
+  put(bg,'ic69.gt0',0); put(bg,'ic59.gu0',0x2000); put(bg,'ic81.gv0',0x4000);
+  for(var i=0;i<SSO_SPR_FILES.length;i++) put(spr, SSO_SPR_FILES[i], i*0x2000);
+  put(proms,'ic33.gz0',0); put(proms,'ic30.gz2',0x20); put(proms,'ic32.gz1',0x40); put(proms,'ic31.gz3',0x60);
+  this.mainROM=mainROM; this.sndROM=sndROM; this.proms=proms;
+
+  var x8=[0,1,2,3,4,5,6,7], y8=[0,8,16,24,32,40,48,56];
+  var x16=[128,129,130,131,132,133,134,135,0,1,2,3,4,5,6,7];
+  var y16=[0,8,16,24,32,40,48,56,64,72,80,88,96,104,112,120];
+  // fgtiles: gfx_8x8x3_planar (planes {16384,8192,0} bytes, 1024 chars)
+  this.fgPix=decodeGfx(fg,1024,8,8,[16384,8192,0],x8,y8,8);
+  // bgtiles: tilelayout (256 tiles, planes {16384,8192,0} bytes)
+  this.bgPix=decodeGfx(bg,256,16,16,[16384,8192,0],x16,y16,32);
+  // sprites: spritelayout (1280 sprites, planes {81920,40960,0} bytes)
+  this.sprPix=decodeGfx(spr,1280,16,16,[81920,40960,0],x16,y16,32);
+
+  // palette_init: pens 0-63, RG from proms[i], B from proms[64+i]
+  this.palette=new Uint8Array(80*3);
+  for(var pi=0;pi<64;pi++){
+    var rg=proms[pi], b=proms[64+pi];
+    this.palette[pi*3]=0x0e*(rg&1)+0x1f*((rg>>1)&1)+0x43*((rg>>2)&1)+0x8f*((rg>>3)&1);
+    this.palette[pi*3+1]=0x0e*((rg>>4)&1)+0x1f*((rg>>5)&1)+0x43*((rg>>6)&1)+0x8f*((rg>>7)&1);
+    this.palette[pi*3+2]=0x0e*(b&1)+0x1f*((b>>1)&1)+0x43*((b>>2)&1)+0x8f*((b>>3)&1);
+  }
+
+  this.ram=new Uint8Array(0x4000);
+  this.sndRam=new Uint8Array(0x200);
+  this.paletteram=new Uint8Array(0x30);
+  this.in0=0xFF; this.in1=0xFF;
+  this.dsw1=0x1F; this.dsw2=0xFD; // Coin A/B 1C/1C, unknown bits on, difficulty Normal, demo sounds On
+  this.scroll=0; this.colorBank=0; this.flipScreen=false; this.vblank=false;
+  this.soundLatch=0; this.nmiMask=0; this.dacValue=128; this.dcX=0; this.dcY=0;
+  this.ay1=new AY8910(1500000); this.ay2=new AY8910(1500000);
+  this.audioEnergy=0; this.audioSamples=0;
+
+  var self=this;
+  this.maincpu=new CPU6502(function(a){ return self.mainRead(a); }, function(a,v){ self.mainWrite(a,v); });
+  this.sndcpu=new CPU6502(function(a){ return self.sndRead(a); }, function(a,v){ self.sndWrite(a,v); });
+  this.fbNative=new Uint8Array(256*240);
+  this.bgTmp=new Uint8Array(256*512);
+}
+SsoMachine.prototype.updateSpritePalette=function(off){
+  var idx=off&0x0F;
+  var rv=this.paletteram[idx], gv=this.paletteram[idx|0x10], bv=this.paletteram[idx|0x20];
+  function comp(v){ return 0x0e*(v&1)+0x1f*((v>>1)&1)+0x43*((v>>2)&1)+0x8f*((v>>3)&1); }
+  var pen=64+idx;
+  this.palette[pen*3]=comp(rv); this.palette[pen*3+1]=comp(gv); this.palette[pen*3+2]=comp(bv);
+};
+SsoMachine.prototype.mainRead=function(a){
+  a&=0xFFFF;
+  if(a>=0x6000) return this.mainROM[a];
+  if(a===0x4000) return this.in0;
+  if(a===0x4010) return this.in1;
+  if(a===0x4020) return this.dsw2;
+  if(a===0x4030) return (this.dsw1&0x7F)|(this.vblank?0:0x80);
+  if(a>=0x4050&&a<=0x407F) return this.paletteram[a-0x4050];
+  if(a<0x4000) return this.ram[a];
+  return 0xFF;
+};
+SsoMachine.prototype.mainWrite=function(a,v){
+  a&=0xFFFF; v&=0xFF;
+  if(a>=0x6000) return;
+  if(a===0x4000){ this.flipScreen=!!(v&0x80); this.colorBank=v&3; return; }
+  if(a===0x4010){ this.soundLatch=v; this.sndcpu.irqLine=true; return; }
+  if(a===0x4020){ this.scroll=v; return; }
+  if(a>=0x4050&&a<=0x407F){ this.paletteram[a-0x4050]=v; this.updateSpritePalette(a-0x4050); return; }
+  if(a<0x4000) this.ram[a]=v;
+};
+SsoMachine.prototype.sndRead=function(a){
+  a&=0xFFFF;
+  if(a>=0x4000) return this.sndROM[a];
+  if(a===0x2007){ var v=this.soundLatch; this.sndcpu.irqLine=false; return v; }
+  if(a<0x200) return this.sndRam[a];
+  return 0xFF;
+};
+SsoMachine.prototype.sndWrite=function(a,v){
+  a&=0xFFFF; v&=0xFF;
+  if(a>=0x4000) return;
+  if(a===0x2000){ this.ay1.writeData(v); return; }
+  if(a===0x2001){ this.ay1.writeAddr(v); return; }
+  if(a===0x2002){ this.ay2.writeData(v); return; }
+  if(a===0x2003){ this.ay2.writeAddr(v); return; }
+  if(a===0x2004){ this.dacValue=v; return; }
+  if(a===0x2005){ this.nmiMask=v&1; return; }
+  if(a<0x200) this.sndRam[a]=v;
+};
+SsoMachine.prototype.coinInserted=function(){ this.maincpu.nmiPending=true; };
+SsoMachine.prototype.reset=function(){
+  this.ram.fill(0); this.sndRam.fill(0);
+  this.maincpu.reset(); this.sndcpu.reset();
+  this.sndcpu.irqLine=false; this.nmiMask=0;
+  this.dacValue=128; this.dcX=0; this.dcY=0;
+};
+SsoMachine.prototype.runCpuUntil=Machine.prototype.runCpuUntil;
+SsoMachine.prototype.runFrame=function(sampleRate){
+  var mainPerLine=MAIN_HZ/FPS/272, sndPerLine=SSO_SND_HZ/FPS/272;
+  var audio=null, audioPos=0, audioPerLine=0;
+  if(sampleRate){ audio=new Float32Array(Math.round(sampleRate/FPS)); audioPerLine=audio.length/272; }
+  var dcR=sampleRate?Math.exp(-2*Math.PI*12/sampleRate):0;
+  for(var line=0;line<272;line++){
+    if(line===248){ this.vblank=true; this.maincpu.irqLine=true; }
+    if(line===8){ this.vblank=false; }
+    // scanline timer: start 8, every 16 lines, scanline < 256, gated by the
+    // $2005 NMI mask register (ssozumo.cpp TIMER_DEVICE_CALLBACK scanline)
+    if(this.nmiMask && line>=8 && line<256 && ((line-8)%16)===0){ this.sndcpu.nmiPending=true; }
+    this.runCpuUntil(this.maincpu, mainPerLine);
+    this.runCpuUntil(this.sndcpu, sndPerLine);
+    if(audio){
+      var n=Math.floor(audioPerLine*(line+1))-Math.floor(audioPerLine*line);
+      if(n>0){
+        var seg=new Float32Array(n);
+        this.ay1.render(seg,n,sampleRate); this.ay2.render(seg,n,sampleRate);
+        mixSegment(this, seg, n, audio, audioPos, dcR);
+        audioPos+=n;
+      }
+    }
+  }
+  if(audio&&audioPos<audio.length){
+    var tn2=audio.length-audioPos;
+    var tseg2=new Float32Array(tn2);
+    this.ay1.render(tseg2,tn2,sampleRate); this.ay2.render(tseg2,tn2,sampleRate);
+    mixSegment(this, tseg2, tn2, audio, audioPos, dcR);
+    audioPos+=tn2;
+  }
+  this.maincpu.irqLine=false;
+  this.renderVideo();
+  return audio;
+};
+SsoMachine.prototype.renderVideo=function(){
+  var ram=this.ram;
+  // BG tilemap (videoram[0] @3000, colorram[0] @3200), TILEMAP_SCAN_COLS_FLIP_X
+  var tmp=this.bgTmp;
+  for(var offs=0;offs<512;offs++){
+    var code=(ram[0x3000+offs]+((ram[0x3200+offs]&0x08)<<5))&0xFF;
+    var color=(ram[0x3200+offs]&0x30)>>4;
+    var penBase=32+color*8;
+    var sx=15-(offs>>5), sy=offs&31;
+    var flipY=sy>=16;
+    var dx=16*sx, dy=16*sy;
+    var srcBase=code*256;
+    for(var y=0;y<16;y++){
+      var srcY=flipY?(15-y):y;
+      var rowOff=srcBase+srcY*16;
+      var dstOff=(dy+y)*256+dx;
+      for(var x=0;x<16;x++) tmp[dstOff+x]=penBase+this.bgPix[rowOff+x];
+    }
+  }
+  var fb=this.fbNative;
+  var scroll=this.scroll;
+  for(var yy=0;yy<240;yy++){
+    var srcY2=(yy+scroll)%512;
+    var srcOff=srcY2*256, dstOff2=yy*256;
+    for(var xx=0;xx<256;xx++) fb[dstOff2+xx]=tmp[srcOff+xx];
+  }
+  // FG tilemap (videoram[1] @2000, colorram[1] @2400); color = color_bank (flipscreen_w bits 0-1)
+  var penBaseC=this.colorBank*8;
+  for(var o2=0;o2<1024;o2++){
+    var code2=(ram[0x2000+o2]+256*(ram[0x2400+o2]&0x07))&0x3FF;
+    var cx=8*(31-(o2>>5)), cy=8*(o2&31);
+    if(cy>=240) continue;
+    var srcBC=code2*64;
+    for(var y2=0;y2<8;y2++){
+      var dy3=cy+y2; if(dy3>=240) continue;
+      var rowOC=srcBC+y2*8;
+      var dstOC=dy3*256;
+      for(var x2=0;x2<8;x2++){
+        var pv2=this.fgPix[rowOC+x2];
+        if(pv2!==0) fb[dstOC+cx+x2]=penBaseC+pv2;
+      }
+    }
+  }
+  // sprites are drawn last (screen_update order: bg, fg, sprites)
+  for(var o3=0x0780;o3<0x0800;o3+=4){
+    var attr=ram[o3];
+    if(!(attr&0x01)) continue;
+    var code3=(ram[o3+1]+((attr&0xF0)<<4))%1280;
+    var color3=(attr&0x08)>>3;
+    var penBaseS=64+color3*8;
+    var flipX=!!(attr&0x04), flipY2=!!(attr&0x02);
+    var sxp=239-ram[o3+3];
+    var syp=(240-ram[o3+2])&0xFF;
+    var srcB=code3*256;
+    for(var y3=0;y3<16;y3++){
+      var dy4=syp+y3; if(dy4>=240) continue;
+      var srcYY=flipY2?(15-y3):y3;
+      var rowO=srcB+srcYY*16;
+      var dstO=dy4*256;
+      for(var x3=0;x3<16;x3++){
+        var dx4=sxp+x3; if(dx4<0||dx4>=256) continue;
+        var srcXX=flipX?(15-x3):x3;
+        var pv=this.sprPix[rowO+srcXX];
+        if(pv!==0) fb[dstO+dx4]=penBaseS+pv;
+      }
+    }
+  }
+  if(this.flipScreen){
+    var flipped=new Uint8Array(256*240);
+    for(var fy=0;fy<240;fy++) for(var fx=0;fx<256;fx++) flipped[fy*256+fx]=fb[(239-fy)*256+(255-fx)];
+    this.fbNative=flipped;
+  }
+};
+
+if(typeof module!=='undefined' && module.exports){ module.exports={crc32:crc32, parseZip:parseZip, inflateRaw:inflateRaw, CPU6502:CPU6502, Machine:Machine, SsoMachine:SsoMachine, EXPECTED:EXPECTED, SHARED_FILES:SHARED_FILES, EXCT_FILES:EXCT_FILES, MAT_FILES:MAT_FILES, SPR_FILES:SPR_FILES, SSO_FILES:SSO_FILES}; }
+
+/* ===== Browser UI glue ===== */
+(function(){
+'use strict';
+var canvas=document.getElementById('screen');
+var ctx=canvas.getContext('2d');
+var imgData=ctx.createImageData(240,256);
+var nativeCanvas=document.createElement('canvas'); nativeCanvas.width=256; nativeCanvas.height=240;
+var nctx=nativeCanvas.getContext('2d');
+var nativeImg=nctx.createImageData(256,240);
+
+var files={}; // name -> Uint8Array
+var machine=null, curSetName=null, running=false, paused=false;
+var audioCtx=null, gainNode=null, nextAudioTime=0, muted=false, volume=1.0;
+var in0state={right:false,left:false,up:false,down:false,b1:false,b2:false,coin1:0,coin2:0};
+var in1state={right:false,left:false,up:false,down:false,b1:false,b2:false,start1:0,start2:0};
+
+var elRunDot=document.getElementById('runDot'), elRunState=document.getElementById('runState'),
+    elCurSet=document.getElementById('curSet'), elFps=document.getElementById('fpsVal'),
+    elAud=document.getElementById('audState'), elCrc=document.getElementById('crcList'),
+    btnSetExct=document.getElementById('btnSetExct'), btnSetMat=document.getElementById('btnSetMat'),
+    btnSetSso=document.getElementById('btnSetSso'), btnSetPunk=document.getElementById('btnSetPunk'),
+    btnSetRave=document.getElementById('btnSetRave');
+
+var buffersPlayed=0, lastBufferPeak=0;
+function refreshAudioUI(){
+  var btn=document.getElementById('btnAudioOn');
+  if(!audioCtx){ elAud.textContent='未有効化'; if(btn) btn.textContent='🔊 音声を有効化'; return; }
+  if(audioCtx.state==='running'){
+    elAud.textContent=muted?'ミュート':'再生中';
+    if(btn) btn.textContent='🔊 音声ON';
+  } else {
+    // 'suspended' or iOS 'interrupted': not actually audible yet, say so honestly
+    elAud.textContent='停止中（タップで有効化）';
+    if(btn) btn.textContent='🔊 音声を有効化';
+  }
+}
+function ensureAudio(){
+  if(!audioCtx){
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(AC){
+      try{ audioCtx=new AC(); }catch(e){ audioCtx=null; }
+      if(audioCtx){
+        gainNode=audioCtx.createGain(); gainNode.gain.value=muted?0:volume; gainNode.connect(audioCtx.destination);
+        nextAudioTime=audioCtx.currentTime+0.05;
+        audioCtx.onstatechange=refreshAudioUI;
+      }
+    }
+  }
+  if(audioCtx&&audioCtx.state!=='running'){
+    // iOS Safari/WebView unlock: a context created outside a user gesture (e.g. after
+    // the async file read in handleFiles) stays 'suspended' and everything scheduled
+    // on it is silent. Play a 1-sample silent buffer inside the gesture and resume;
+    // this is re-attempted on every pointerdown/click/keydown (see listeners below).
+    try{
+      var b=audioCtx.createBuffer(1,1,audioCtx.sampleRate);
+      var s=audioCtx.createBufferSource(); s.buffer=b; s.connect(gainNode||audioCtx.destination); s.start(0);
+    }catch(e){}
+    try{ var p=audioCtx.resume(); if(p&&p.catch) p.catch(function(){}); }catch(e){}
+  }
+  refreshAudioUI();
+}
+function playAudioBuffer(samples){
+  if(!audioCtx||audioCtx.state!=='running'||!samples||samples.length===0) return;
+  var peak=0; for(var i=0;i<samples.length;i++){ var av=Math.abs(samples[i]); if(av>peak) peak=av; }
+  lastBufferPeak=peak;
+  // If the queue ever runs far ahead of the output clock, drop this buffer
+  // instead of restarting the timeline. The old guard (nextAudioTime =
+  // currentTime+0.05 once the queue passed 0.35 s) scheduled new buffers on
+  // top of buffers still waiting to play, so two buffers summed at the
+  // destination and hard-clipped — the crackling distortion heard on the
+  // phone even though each buffer on its own peaked at ~0.56-0.77.
+  if(nextAudioTime-audioCtx.currentTime>0.25) return;
+  var buf=audioCtx.createBuffer(1,samples.length,audioCtx.sampleRate);
+  buf.copyToChannel(samples,0);
+  var src=audioCtx.createBufferSource(); src.buffer=buf; src.connect(gainNode);
+  var t=Math.max(nextAudioTime, audioCtx.currentTime+0.02);
+  src.start(t); nextAudioTime=t+buf.duration;
+  buffersPlayed++;
+}
+
+function applyInputs(){
+  if(!machine) return;
+  var v=0xFF;
+  if(in0state.right)v&=~0x01; if(in0state.left)v&=~0x02; if(in0state.up)v&=~0x04; if(in0state.down)v&=~0x08;
+  if(in0state.b1)v&=~0x10; if(in0state.b2)v&=~0x20;
+  if(in0state.coin2>0)v&=~0x40; if(in0state.coin1>0)v&=~0x80;
+  machine.in0=v;
+  var w=0xFF;
+  if(in1state.right)w&=~0x01; if(in1state.left)w&=~0x02; if(in1state.up)w&=~0x04; if(in1state.down)w&=~0x08;
+  if(in1state.b1)w&=~0x10; if(in1state.b2)w&=~0x20;
+  if(in1state.start1>0)w&=~0x40; if(in1state.start2>0)w&=~0x80;
+  machine.in1=w;
+}
+function tickPulses(){
+  ['coin1','coin2'].forEach(function(k){ if(in0state[k]>0) in0state[k]--; });
+  ['start1','start2'].forEach(function(k){ if(in1state[k]>0) in1state[k]--; });
+}
+function pulse(which){ ensureAudio(); if(which==='coin1')in0state.coin1=8; else if(which==='coin2')in0state.coin2=8; else if(which==='start1')in1state.start1=8; else if(which==='start2')in1state.start2=8;
+  // ssozumo: coin insertion also pulses the main CPU NMI line (coin_inserted)
+  if((which==='coin1'||which==='coin2')&&machine&&machine.coinInserted) machine.coinInserted();
+}
+
+function drawFrame(){
+  if(!machine) return;
+  var fb=machine.fbNative, pal=machine.palette, d=nativeImg.data;
+  for(var i=0;i<256*240;i++){
+    var pen=fb[i]; var o=i*4, po=pen*3;
+    d[o]=pal[po]; d[o+1]=pal[po+1]; d[o+2]=pal[po+2]; d[o+3]=255;
+  }
+  nctx.putImageData(nativeImg,0,0);
+  // rotate native (256x240) -> portrait (240x256): portrait(dx,dy)=native(255-dy,dx)
+  var pd=imgData.data;
+  for(var dy=0;dy<256;dy++){
+    var nx=255-dy;
+    for(var dx=0;dx<240;dx++){
+      var ny=dx;
+      var so=(ny*256+nx)*4, dofs=(dy*240+dx)*4;
+      pd[dofs]=d[so]; pd[dofs+1]=d[so+1]; pd[dofs+2]=d[so+2]; pd[dofs+3]=255;
+    }
+  }
+  ctx.putImageData(imgData,0,0);
+}
+
+var lastTs=0, accum=0, fpsCount=0, fpsTime=0;
+var FRAME_MS=1000/57.444853;
+function loop(ts){
+  requestAnimationFrame(loop);
+  if(!running||paused||!machine){ lastTs=ts; return; }
+  if(!lastTs) lastTs=ts;
+  var dt=ts-lastTs; lastTs=ts;
+  if(dt>250) dt=250;
+  accum+=dt; fpsTime+=dt;
+  var frames=0;
+  while(accum>=FRAME_MS&&frames<3){
+    applyInputs();
+    var audio=machine.runFrame(audioCtx?audioCtx.sampleRate:0);
+    tickPulses();
+    if(audio) playAudioBuffer(audio);
+    accum-=FRAME_MS; frames++; fpsCount++;
+  }
+  if(frames===3&&accum>=FRAME_MS) accum=0; // drop backlog beyond 3 frames
+  if(frames>0) drawFrame();
+  if(fpsTime>=500){ elFps.textContent=String(Math.round(fpsCount*1000/fpsTime)); fpsCount=0; fpsTime=0; }
+}
+requestAnimationFrame(loop);
+
+/* ===== DIP switches ===== */
+function applyDips(){
+  if(!machine) return;
+  if(machine.isSso){
+    var sCoinA=parseInt(document.getElementById('dipSsoCoinA').value,10);
+    var sCoinB=parseInt(document.getElementById('dipSsoCoinB').value,10);
+    var sCab=parseInt(document.getElementById('dipSsoCab').value,10);
+    var sCtrl=parseInt(document.getElementById('dipSsoCtrl').value,10);
+    machine.dsw1=(sCoinA|sCoinB|sCab|sCtrl|0x10)&0xFF;
+    var sDiff=parseInt(document.getElementById('dipSsoDiff').value,10);
+    var sDemo=parseInt(document.getElementById('dipSsoDemo').value,10);
+    machine.dsw2=(sDiff|sDemo|0xFC)&0xFF;
+    return;
+  }
+  var coinA=parseInt(document.getElementById('dipCoinA').value,10);
+  var coinB=parseInt(document.getElementById('dipCoinB').value,10);
+  var demo=parseInt(document.getElementById('dipDemo').value,10);
+  var cab=parseInt(document.getElementById('dipCab').value,10);
+  var service=document.getElementById('dipService').value==='on';
+  machine.dsw1=(coinA|coinB|demo|cab|(service?0:0x40))&0xFF;
+  var diff=parseInt(document.getElementById('dipDiff').value,10);
+  var time=parseInt(document.getElementById('dipTime').value,10);
+  machine.dsw2=(diff|time|0xF0)&0xFF;
+}
+['dipCoinA','dipCoinB','dipDemo','dipCab','dipDiff','dipTime','dipService','dipSsoCoinA','dipSsoCoinB','dipSsoCab','dipSsoCtrl','dipSsoDiff','dipSsoDemo'].forEach(function(id){
+  document.getElementById(id).addEventListener('change',applyDips);
+});
+function updateDipPanels(){
+  var sso=(curSetName==='ssozumo');
+  document.getElementById('dipPanelSso').style.display=sso?'':'none';
+  document.getElementById('dipPanelMat').style.display=sso?'none':'';
+}
+
+/* ===== ROM loading ===== */
+function setAvailability(){
+  var exctOk=EXCT_FILES.concat(SHARED_FILES).every(function(n){return !!files[n];});
+  var matOk=MAT_FILES.concat(SHARED_FILES).every(function(n){return !!files[n];});
+  var ssoOk=SSO_FILES.every(function(n){return !!files[n];});
+  btnSetExct.disabled=!exctOk; btnSetMat.disabled=!matOk; btnSetSso.disabled=!ssoOk;
+  var w=wasmAvailability();
+  btnSetPunk.disabled=!w.punkOk; btnSetRave.disabled=!w.raveOk;
+  refreshGameMenu({exctOk:exctOk,matOk:matOk,ssoOk:ssoOk}, w);
+  return {exctOk:exctOk,matOk:matOk,ssoOk:ssoOk,punkOk:w.punkOk,raveOk:w.raveOk};
+}
+function reportFiles(){
+  var lines=[];
+  var names=Object.keys(files).sort();
+  lines.push('読み込み済みファイル: '+names.length+'件');
+  function group(title,list){
+    lines.push('--- '+title+' ---');
+    list.forEach(function(n){
+      var d=files[n];
+      if(!d) lines.push(n+'  … 不足');
+      else{
+        var c=crc32(d), exp=EXPECTED[n];
+        if(exp!==undefined&&c===exp) lines.push(n+'  CRC '+c.toString(16).padStart(8,'0')+'  ✓ OK');
+        else if(exp!==undefined) lines.push(n+'  CRC '+c.toString(16).padStart(8,'0')+'  ✗ 不一致（期待値 '+exp.toString(16).padStart(8,'0')+'）');
+        else lines.push(n+'  ('+d.length+' bytes)');
+      }
+    });
+  }
+  group('Exciting Hour 専用',EXCT_FILES);
+  group('Mat Mania 専用',MAT_FILES);
+  group('共通（親セット）',SHARED_FILES);
+  group('出世大相撲（単独セット）',SSO_FILES);
+  // WASMセット（Punk Shot / Rave Racer）はCRC照合結果から不足分を列挙する
+  var wa=wasmAvailability();
+  function wgroup(title, sets){
+    lines.push('--- '+title+' ---');
+    sets.forEach(function(sn){
+      var miss=wa.missing[sn]||[];
+      if(!miss.length) lines.push(sn+': 全ROM OK');
+      else lines.push(sn+': 不足 '+miss.length+'件 → '+miss.join(', '));
+    });
+  }
+  wgroup('Punk Shot（MAME）',['punkshot','punkshotj']);
+  wgroup('Rave Racer（MAME）',['raverace','raveracej','namcoc74']);
+  elCrc.textContent=lines.join('\n');
+  var av=setAvailability();
+  if(av.exctOk) lines.push('\nExciting Hour: 起動できます');
+  if(av.matOk) lines.push('\nMat Mania: 起動できます');
+  if(av.ssoOk) lines.push('\n出世大相撲: 起動できます');
+  if(av.punkOk) lines.push('\nPunk Shot: 起動できます（'+(wa.punkDriver==='punkshotj'?'日本版 punkshotj':'US版 punkshot')+'）');
+  if(av.raveOk) lines.push('\nRave Racer: 起動できます');
+  elCrc.textContent=lines.join('\n');
+}
+function autoStart(addedNames){
+  var av=setAvailability();
+  // If the files just added complete the ssozumo set, start that game
+  // (its file names are distinct from the matmania-family sets).
+  if(addedNames&&av.ssoOk&&addedNames.some(function(n){return SSO_FILES.indexOf(n)>=0;})){ startSet('ssozumo'); return; }
+  if(av.exctOk) startSet('excthour');
+  else if(av.matOk) startSet('matmania');
+  else if(av.ssoOk) startSet('ssozumo');
+}
+async function handleFiles(fileList){
+  var errs=[];
+  var added=[];
+  for(var i=0;i<fileList.length;i++){
+    var f=fileList[i];
+    try{
+      var buf=new Uint8Array(await f.arrayBuffer());
+      if(/\.zip$/i.test(f.name)){
+        var parsed=parseZip(buf);
+        Object.keys(parsed).forEach(function(k){ files[k]=parsed[k]; added.push(k); noteFileForWasm(parsed[k]); });
+      } else {
+        files[f.name.toLowerCase()]=buf;
+        added.push(f.name.toLowerCase());
+        noteFileForWasm(buf);
+      }
+    }catch(e){ errs.push(f.name+': '+(e.message||e)); }
+  }
+  reportFiles();
+  if(errs.length) elCrc.textContent+='\n\nエラー:\n'+errs.join('\n');
+  autoStart(added);
+}
+var fileInput=document.getElementById('fileInput');
+document.getElementById('btnPick').addEventListener('click',function(){ ensureAudio(); fileInput.click(); });
+document.getElementById('btnPick2').addEventListener('click',function(){ ensureAudio(); fileInput.click(); });
+fileInput.addEventListener('change',function(){ var fs=Array.from(fileInput.files); fileInput.value=''; if(fs.length) handleFiles(fs); });
+document.addEventListener('dragover',function(e){ e.preventDefault(); });
+document.addEventListener('drop',function(e){ e.preventDefault(); if(e.dataTransfer&&e.dataTransfer.files.length) handleFiles(Array.from(e.dataTransfer.files)); });
+
+function startSet(name){
+  teardownWasm(); // WASMコアが動いていれば終了してからJSコアを起動する
+  showGameUI('js');
+  curGameId=name; markPlaying();
+  ensureAudio();
+  machine=(name==='ssozumo')?new SsoMachine(files):new Machine(files,name);
+  curSetName=name;
+  applyDips();
+  machine.reset();
+  running=true; paused=false;
+  elRunDot.classList.add('on');
+  elRunState.textContent='実行中';
+  elCurSet.textContent=(name==='excthour'?'Exciting Hour':(name==='ssozumo'?'出世大相撲':'Mat Mania'));
+  updateDipPanels();
+  document.getElementById('btnPause').textContent='⏸ ポーズ (P)';
+  drawFrame();
+}
+btnSetExct.addEventListener('click',function(){ startSet('excthour'); });
+btnSetMat.addEventListener('click',function(){ startSet('matmania'); });
+btnSetSso.addEventListener('click',function(){ startSet('ssozumo'); });
+
+/* ===== Buttons / keys ===== */
+function holdable(id, on, off){
+  var el=document.getElementById(id);
+  el.addEventListener('pointerdown',function(e){ e.preventDefault(); ensureAudio(); el.classList.add('active'); on(); });
+  ['pointerup','pointercancel','pointerleave'].forEach(function(ev){ el.addEventListener(ev,function(){ el.classList.remove('active'); off(); }); });
+}
+document.getElementById('btnCoin').addEventListener('click',function(){ pulse('coin1'); });
+document.getElementById('btnStart').addEventListener('click',function(){ pulse('start1'); });
+document.getElementById('btnStart2').addEventListener('click',function(){ pulse('start2'); });
+/* A / B / A+B buttons: each input source (touch/mouse on A, on B, on the
+   A+B wide button, and the Z / X / V keys) is tracked as its own flag and
+   the effective b1/b2 are the OR of the sources. Releasing A+B therefore
+   never cancels an A or B that is still held by another finger or key,
+   and pressing A+B lights up the A and B buttons as well. */
+var elBtnA=document.getElementById('btnA'), elBtnB=document.getElementById('btnB'), elBtnAB=document.getElementById('btnAB');
+var srcBtnA=false, srcBtnB=false, srcBtnAB=false, srcKeyB1=false, srcKeyB2=false, srcKeyAB=false;
+function syncButtons(){
+  in0state.b1=srcBtnA||srcBtnAB||srcKeyB1||srcKeyAB;
+  in0state.b2=srcBtnB||srcBtnAB||srcKeyB2||srcKeyAB;
+  elBtnA.classList.toggle('active',in0state.b1);
+  elBtnB.classList.toggle('active',in0state.b2);
+  elBtnAB.classList.toggle('active',srcBtnAB||srcKeyAB);
+}
+function holdBtn(el,set){
+  el.addEventListener('pointerdown',function(e){ e.preventDefault(); ensureAudio(); set(true); syncButtons(); });
+  ['pointerup','pointercancel','pointerleave'].forEach(function(ev){ el.addEventListener(ev,function(){ set(false); syncButtons(); }); });
+}
+holdBtn(elBtnA,function(v){ srcBtnA=v; });
+holdBtn(elBtnB,function(v){ srcBtnB=v; });
+holdBtn(elBtnAB,function(v){ srcBtnAB=v; });
+document.getElementById('btnPause').addEventListener('click',function(){
+  if(wasmIsActive()){ wasmPauseToggle(this); return; }
+  if(!machine) return;
+  paused=!paused;
+  this.textContent=paused?'▶ 再開 (P)':'⏸ ポーズ (P)';
+  elRunState.textContent=paused?'ポーズ中':'実行中';
+});
+document.getElementById('btnReset').addEventListener('click',function(){
+  if(wasmIsActive()){ wasmTapKey('F3',122); elRunState.textContent='実行中（リセット）'; return; }
+  if(!machine) return;
+  ensureAudio(); applyDips(); machine.reset(); paused=false;
+  document.getElementById('btnPause').textContent='⏸ ポーズ (P)';
+  elRunState.textContent='実行中';
+});
+document.getElementById('btnFull').addEventListener('click',function(){
+  var el=wasmIsActive()?document.getElementById('screenBoxWasm'):document.querySelector('.screenBox');
+  var p=null;
+  try{
+    if(el.requestFullscreen) p=el.requestFullscreen();
+    else if(canvas.requestFullscreen) p=canvas.requestFullscreen();
+  }catch(e){}
+  // On phones, hold the fullscreen view in landscape (best effort: some
+  // browsers/iframes refuse the lock, the CSS landscape layout still applies
+  // whenever the device itself is rotated).
+  var lockLandscape=function(){
+    try{ if(screen.orientation&&screen.orientation.lock){ var r=screen.orientation.lock('landscape'); if(r&&r.catch) r.catch(function(){}); } }catch(e){}
+  };
+  if(p&&p.then) p.then(lockLandscape).catch(function(){});
+  else lockLandscape();
+});
+document.getElementById('vol').addEventListener('input',function(){
+  volume=this.value/100;
+  if(gainNode&&!muted) gainNode.gain.value=volume;
+});
+document.getElementById('btnAudioOn').addEventListener('click',function(){ ensureAudio(); if(wasmIsActive()) wasmResumeAudio(); });
+document.getElementById('btnMute').addEventListener('click',function(){
+  ensureAudio();
+  muted=!muted;
+  this.textContent=muted?'🔇 音声OFF':'🔊 音声ON';
+  if(gainNode) gainNode.gain.value=muted?0:volume;
+  refreshAudioUI();
+});
+/* Long-press / right-click menus and text selection get in the way of the
+   game controls (iOS callout, Android copy popup): suppress them page-wide. */
+document.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+document.addEventListener('selectstart',function(e){ e.preventDefault(); });
+/* Rapid button mashing must never zoom the whole page: on top of
+   touch-action:manipulation on every element and the viewport's
+   maximum-scale=1.0 / user-scalable=no, block iOS gesture zoom and
+   double-click zoom explicitly. (The stick keeps touch-action:none
+   and its own pointer handling, so it is unaffected.) */
+document.addEventListener('gesturestart',function(e){ e.preventDefault(); });
+document.addEventListener('gesturechange',function(e){ e.preventDefault(); });
+document.addEventListener('dblclick',function(e){ e.preventDefault(); });
+/* Any user gesture anywhere re-attempts the audio unlock (iOS requirement). */
+['pointerdown','touchend','click','keydown'].forEach(function(ev){
+  document.addEventListener(ev,function(){ if(!audioCtx||audioCtx.state!=='running') ensureAudio(); },{passive:true});
+});
+
+/* stick (8-way) */
+var stick=document.getElementById('stick'), knob=document.getElementById('knob');
+var stickPointer=null;
+function stickUpdate(e){
+  var r=stick.getBoundingClientRect();
+  var cx=r.left+r.width/2, cy=r.top+r.height/2;
+  var dx=e.clientX-cx, dy=e.clientY-cy;
+  var max=r.width/2;
+  var dist=Math.hypot(dx,dy);
+  var dead=max*0.22;
+  var kx=0,ky=0;
+  if(dist>dead){
+    var ang=Math.atan2(dy,dx);
+    var snap=Math.round(ang/(Math.PI/4))*(Math.PI/4);
+    var mag=Math.min(dist,max*0.42);
+    kx=Math.cos(snap)*mag; ky=Math.sin(snap)*mag;
+    in0state.right=Math.cos(snap)>0.4; in0state.left=Math.cos(snap)<-0.4;
+    in0state.down=Math.sin(snap)>0.4; in0state.up=Math.sin(snap)<-0.4;
+  } else {
+    in0state.right=in0state.left=in0state.up=in0state.down=false;
+  }
+  knob.style.transform='translate(calc(-50% + '+kx+'px), calc(-50% + '+ky+'px))';
+}
+function stickRelease(){
+  stickPointer=null;
+  in0state.right=in0state.left=in0state.up=in0state.down=false;
+  knob.style.transform='translate(-50%,-50%)';
+}
+stick.addEventListener('pointerdown',function(e){ e.preventDefault(); ensureAudio(); stickPointer=e.pointerId; try{stick.setPointerCapture(e.pointerId);}catch(err){} stickUpdate(e); });
+stick.addEventListener('pointermove',function(e){ if(stickPointer===e.pointerId) stickUpdate(e); });
+stick.addEventListener('pointerup',function(e){ if(stickPointer===e.pointerId) stickRelease(); });
+stick.addEventListener('pointercancel',stickRelease);
+
+/* keyboard */
+var KEYMAP={
+  ArrowLeft:'p1left',ArrowRight:'p1right',ArrowUp:'p1up',ArrowDown:'p1down',
+  KeyA:'p1left',KeyD:'p1right',KeyW:'p1up',KeyS:'p1down',KeyZ:'p1b1',KeyX:'p1b2',KeyV:'p1ab',
+  KeyJ:'p2left',KeyL:'p2right',KeyI:'p2up',KeyK:'p2down',KeyN:'p2b1',KeyM:'p2b2'
+};
+function setKey(action,down){
+  switch(action){
+    case 'p1left': in0state.left=down; break;
+    case 'p1right': in0state.right=down; break;
+    case 'p1up': in0state.up=down; break;
+    case 'p1down': in0state.down=down; break;
+    case 'p1b1': srcKeyB1=down; syncButtons(); break;
+    case 'p1b2': srcKeyB2=down; syncButtons(); break;
+    case 'p1ab': srcKeyAB=down; syncButtons(); break;
+    case 'p2left': in1state.left=down; break;
+    case 'p2right': in1state.right=down; break;
+    case 'p2up': in1state.up=down; break;
+    case 'p2down': in1state.down=down; break;
+    case 'p2b1': in1state.b1=down; break;
+    case 'p2b2': in1state.b2=down; break;
+  }
+}
+document.addEventListener('keydown',function(e){
+  if(e.target&&(e.target.tagName==='SELECT'||e.target.tagName==='INPUT')) return;
+  if(wasmIsActive()){ wasmForwardKey(e,'keydown'); return; }
+  var a=KEYMAP[e.code];
+  if(a){ e.preventDefault(); ensureAudio(); setKey(a,true); return; }
+  if(e.code==='KeyC'&&!e.repeat) pulse('coin1');
+  else if(e.code==='Enter'&&!e.repeat){ e.preventDefault(); pulse('start1'); }
+  else if(e.code==='ShiftLeft'||e.code==='ShiftRight'){ if(!e.repeat) pulse('start2'); }
+  else if(e.code==='KeyP'&&!e.repeat) document.getElementById('btnPause').click();
+  else if(e.code==='KeyR'&&!e.repeat) document.getElementById('btnReset').click();
+});
+document.addEventListener('keyup',function(e){
+  if(wasmIsActive()){ wasmForwardKey(e,'keyup'); return; }
+  var a=KEYMAP[e.code];
+  if(a) setKey(a,false);
+});
+
+/* ===== 統合版：MAME WASMコア（Punk Shot / Rave Racer） =====
+   WASMコアは遅延ロード：ゲームを選んだ時だけ assets/ から取得する。
+   実行は srcdoc iframe の中で行い、ゲーム切替時は iframe ごと破棄して
+   WASMメモリを解放してから次のコアを起動する（ページ内再初期化）。 */
+var WASM_SETS={
+  punkshot:[["907-j02.i7",131072,"dbb3a23b"],["907-j03.i10",131072,"2151d1ab"],["907f01.e8",32768,"f040c484"],["907d06.e23",262144,"f5cc38f4"],["907d05.e22",262144,"e25774c1"],["907d07.k2",1048576,"b0fe4543"],["907d08.k7",1048576,"d5ac8d9d"],["907d04.d3",524288,"090feb5e"]],
+  punkshotj:[["907z02.i7",131072,"7a3a5c89"],["907z03.i10",131072,"22a3d9d6"],["907f01.e8",32768,"f040c484"],["907d06.e23",262144,"f5cc38f4"],["907d05.e22",262144,"e25774c1"],["907d07.k2",1048576,"b0fe4543"],["907d08.k7",1048576,"d5ac8d9d"],["907d04.d3",524288,"090feb5e"]],
+  raverace:[["rv2_prgllb.4d",524288,"3017cd1e"],["rv2_prglmb.2d",524288,"894be0c3"],["rv2_prgumb.8d",524288,"6414a800"],["rv2_prguub.6d",524288,"a9f18714"],["rv1data.6r",524288,"d358ec20"],["rv1cg0.1a",2097152,"c518f06b"],["rv1cg1.1c",2097152,"6628f792"],["rv1cg2.1d",2097152,"0b707cc5"],["rv1cg3.1e",2097152,"39b62921"],["rv1cg4.1f",2097152,"a9791ea2"],["rv1cg5.1j",2097152,"b2c79ec1"],["rv1cg6.1k",2097152,"8cddedc2"],["rv1cg7.1n",2097152,"b39147ca"],["rv1cg0.2a",2097152,"c518f06b"],["rv1cg1.2c",2097152,"6628f792"],["rv1cg2.2d",2097152,"0b707cc5"],["rv1cg3.2e",2097152,"39b62921"],["rv1cg4.2f",2097152,"a9791ea2"],["rv1cg5.2j",2097152,"b2c79ec1"],["rv1cg6.2k",2097152,"8cddedc2"],["rv1cg7.2n",2097152,"b39147ca"],["rv1ccrl.5a",2097152,"bc634f72"],["rv1ccrh.5c",524288,"a741b262"],["rv1ccrl.5l",2097152,"bc634f72"],["rv1ccrh.5j",524288,"a741b262"],["rv1potl0.5b",524288,"de2ce519"],["rv1potl1.4b",524288,"2215cb5a"],["rv1potl2.3b",524288,"ddb15bf7"],["rv1potl3.2b",524288,"fa9361ca"],["rv1potm0.5c",524288,"3c024f3a"],["rv1potm1.4c",524288,"b1a32a68"],["rv1potm2.3c",524288,"a414fe15"],["rv1potm3.2c",524288,"2953bbb4"],["rv1potu0.5d",524288,"b9eaf3cc"],["rv1potu1.4d",524288,"a5c55258"],["rv1potu2.3d",524288,"c18fcb74"],["rv1potu3.2d",524288,"79735aaa"],["rv1wav0.10r",1048576,"5aef8143"],["rv1wav1.10p",1048576,"9ed9e6b3"],["rv1wav2.10n",1048576,"5af9dc83"],["rv1wav3.10l",1048576,"ffb9ad75"],["rr1gam.2d",256,"b2161bce"],["rr1gam.3d",256,"b2161bce"],["rr1gam.4d",256,"b2161bce"],["rv1eeprm.9e",8192,"e00dd412"],["c71.bin",8192,"47c623ab"]],
+  raveracej:[["rv1_prgllb.4d",524288,"71da3eea"],["rv1_prglmb.2d",524288,"6ab7e9ce"],["rv1_prgumb.8d",524288,"375fabcf"],["rv1_prguub.6d",524288,"92f834d6"]],
+  namcoc74:[["c74.bin",16384,"a3dce360"]]
+};
+var WASM_TARGETS={}; // "size:crc" -> [{set,name}...]
+Object.keys(WASM_SETS).forEach(function(set){
+  WASM_SETS[set].forEach(function(row){
+    var key=row[1]+':'+row[2];
+    if(!WASM_TARGETS[key]) WASM_TARGETS[key]=[];
+    WASM_TARGETS[key].push({set:set,name:row[0]});
+  });
+});
+var wasmStore={}; // set -> {name -> Uint8Array}
+function noteFileForWasm(data){
+  if(!data||!data.length) return;
+  var key=data.length+':'+('00000000'+crc32(data).toString(16)).slice(-8);
+  var targets=WASM_TARGETS[key];
+  if(!targets) return;
+  targets.forEach(function(t){
+    if(!wasmStore[t.set]) wasmStore[t.set]={};
+    if(!wasmStore[t.set][t.name]) wasmStore[t.set][t.name]=data;
+  });
+}
+function wasmMissing(set){
+  var have=wasmStore[set]||{};
+  return WASM_SETS[set].filter(function(r){ return !have[r[0]]; }).map(function(r){ return r[0]; });
+}
+function wasmAvailability(){
+  var missing={};
+  Object.keys(WASM_SETS).forEach(function(s){ missing[s]=wasmMissing(s); });
+  var punkDriver = missing.punkshotj.length===0 ? 'punkshotj' : (missing.punkshot.length===0 ? 'punkshot' : null);
+  return {
+    missing:missing,
+    punkOk: !!punkDriver,
+    punkDriver: punkDriver,
+    raveOk: missing.raverace.length===0 && missing.raveracej.length===0 && missing.namcoc74.length===0,
+    totalFiles: Object.keys(wasmStore).reduce(function(n,s){ return n+Object.keys(wasmStore[s]).length; },0)
+  };
+}
+function refreshGameMenu(av, w){
+  function stat(id, ok, missCount, anyLoaded){
+    var el=document.getElementById(id);
+    if(ok){ el.textContent='起動できます'; el.className='gstat'; }
+    else if(anyLoaded){ el.textContent='不足 '+missCount+' 件'; el.className='gstat miss'; }
+    else { el.textContent='ROM未読込'; el.className='gstat miss'; }
+  }
+  var anyJs=Object.keys(files).length>0;
+  function jsMiss(list){ return list.filter(function(n){ return !files[n]; }).length; }
+  stat('gsExct', av.exctOk, jsMiss(EXCT_FILES.concat(SHARED_FILES)), anyJs);
+  stat('gsMat', av.matOk, jsMiss(MAT_FILES.concat(SHARED_FILES)), anyJs);
+  stat('gsSso', av.ssoOk, jsMiss(SSO_FILES), anyJs);
+  var anyW=w.totalFiles>0;
+  stat('gsPunk', w.punkOk, Math.min(w.missing.punkshot.length, w.missing.punkshotj.length), anyW);
+  stat('gsRave', w.raveOk, w.missing.raverace.length+w.missing.raveracej.length+w.missing.namcoc74.length, anyW);
+  document.getElementById('gmExct').disabled=!av.exctOk;
+  document.getElementById('gmMat').disabled=!av.matOk;
+  document.getElementById('gmSso').disabled=!av.ssoOk;
+  document.getElementById('gmPunk').disabled=!w.punkOk;
+  document.getElementById('gmRave').disabled=!w.raveOk;
+  markPlaying();
+}
+var curGameId=null;
+function markPlaying(){
+  var map={gmExct:'excthour',gmMat:'matmania',gmSso:'ssozumo',gmPunk:'punkshot',gmRave:'raveracer'};
+  Object.keys(map).forEach(function(id){
+    var el=document.getElementById(id);
+    if(el) el.classList.toggle('playing', map[id]===curGameId);
+  });
+}
+
+/* --- 画面・デッキの出し分け --- */
+function showGameUI(kind){
+  var js=(kind==='js');
+  document.getElementById('screenBoxJs').style.display=js?'':'none';
+  document.querySelector('.controls').style.display=js?'':'none';
+  document.querySelector('.coinRow').style.display=js?'':'none';
+  document.getElementById('screenBoxWasm').style.display=js?'none':'';
+  document.getElementById('wasmStatus').style.display=js?'none':'';
+  document.getElementById('wasmLogPanel').style.display=js?'none':'';
+  document.getElementById('deckPunk').style.display=(kind==='punk')?'':'none';
+  document.getElementById('deckRave').style.display=(kind==='rave')?'':'none';
+  if(js){ document.getElementById('wasmProgress').style.display='none'; updateDipPanels(); }
+  else {
+    document.getElementById('dipPanelSso').style.display='none';
+    document.getElementById('dipPanelMat').style.display='none';
+  }
+}
+
+/* --- WASMステータス／ログ --- */
+var wasmLogEl=document.getElementById('wasmLog');
+function wasmLog(text, isErr){
+  var div=document.createElement('div');
+  if(isErr) div.className='err';
+  div.textContent=text;
+  wasmLogEl.appendChild(div);
+  while(wasmLogEl.childNodes.length>300) wasmLogEl.removeChild(wasmLogEl.firstChild);
+  wasmLogEl.scrollTop=wasmLogEl.scrollHeight;
+}
+function setWasmStatus(kind, msg){
+  var bar=document.getElementById('wasmStatus');
+  bar.className='wasmStatus'+(kind?' '+kind:'');
+  document.getElementById('wasmMsg').textContent=msg;
+  /* Running means the load is over: hide the progress bar (it only ever
+     comes back on an error, via wasmBootFailed). */
+  if(kind==='ok') document.getElementById('wasmProgress').style.display='none';
+}
+
+/* --- WASM再試行ボタン --- */
+var lastWasmDef=null;
+function showWasmRetry(){ var b=document.getElementById('wasmRetry'); if(b&&lastWasmDef) b.style.display=''; }
+function hideWasmRetry(){ var b=document.getElementById('wasmRetry'); if(b) b.style.display='none'; }
+document.getElementById('wasmRetry').addEventListener('click',function(){ if(lastWasmDef) bootWasm(lastWasmDef); });
+
+/* --- WASM実行（iframe） --- */
+var wasmFrame=null, wasmPhase='idle', wasmPaused=false, wasmWatchdog=0, wasmOutChars=0, wasmHintTimer=0;
+var wasmAbortReason=null, wasmExitCode=null, wasmGlInfo='不明', wasmFailReason='', wasmPhaseAtFail='';
+function wasmPhaseLabel(p){
+  switch(p){
+    case 'loading': return 'エンジン取得中';
+    case 'starting': return 'コンパイル・初期化／実行開始';
+    case 'running': return '実行中';
+    case 'failed': return '失敗処理中';
+    default: return p||'不明';
+  }
+}
+function wasmMemoryMB(){
+  try{
+    var w=wasmFrame&&wasmFrame.contentWindow;
+    if(w&&w.wasmMemory&&w.wasmMemory.buffer) return (w.wasmMemory.buffer.byteLength/1048576).toFixed(0)+'MB';
+  }catch(e){}
+  return '不明';
+}
+function wasmLogTail(n){
+  var out=[], nodes=wasmLogEl.childNodes;
+  for(var i=Math.max(0,nodes.length-n);i<nodes.length;i++) out.push(nodes[i].textContent);
+  return out;
+}
+function renderWasmDetail(){
+  var pre=document.getElementById('wasmDetailText');
+  var box=document.getElementById('wasmDetail');
+  if(!pre||!box) return;
+  var lines=[];
+  lines.push('【起動エラーの詳細】');
+  if(lastWasmDef) lines.push('ゲーム: '+lastWasmDef.title);
+  lines.push('失敗した段階: '+wasmPhaseLabel(wasmPhaseAtFail||wasmPhase));
+  if(wasmFailReason) lines.push('理由: '+wasmFailReason);
+  if(wasmAbortReason) lines.push('エンジンの終了理由（onAbort）: '+wasmAbortReason);
+  if(wasmExitCode!==null&&wasmExitCode!==undefined) lines.push('MAMEの終了コード: '+wasmExitCode);
+  lines.push('WebGL: '+wasmGlInfo);
+  lines.push('エンジンのメモリ使用量: '+wasmMemoryMB());
+  lines.push('端末・ブラウザ: '+navigator.userAgent);
+  lines.push('― MAMEの出力（末尾10行）―');
+  var tail=wasmLogTail(10);
+  lines.push(tail.length?tail.join('\n'):'（出力なし）');
+  pre.textContent=lines.join('\n');
+  box.style.display='';
+}
+function hideWasmDetail(){
+  var box=document.getElementById('wasmDetail');
+  if(box) box.style.display='none';
+}
+document.getElementById('wasmCopy').addEventListener('click',function(){
+  var btn=this;
+  var t=(document.getElementById('wasmDetailText')||{}).textContent||'';
+  function done(){ btn.textContent='コピーしました'; setTimeout(function(){ btn.textContent='詳細をコピー'; },2000); }
+  function fallback(){
+    var ta=document.createElement('textarea');
+    ta.value=t; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); done(); }catch(e){}
+    ta.remove();
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done,fallback);
+  else fallback();
+});
+var wasmUiPtr=0, wasmFpsRetry=0;
+function wasmIsActive(){ return !!wasmFrame; }
+var MAME_HOST=[
+'<!doctype html>',
+'<html><head><meta charset="utf-8">',
+'<style>html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%;background:#000;touch-action:none}</style>',
+'</head><body>',
+'<canvas id="canvas" width="640" height="480"></canvas>',
+'<script>',
+'window.__startMame=function(cfg){',
+'  var H=cfg.hooks;',
+'  var canvas=document.getElementById("canvas");',
+'  canvas.width=cfg.canvasW; canvas.height=cfg.canvasH;',
+'  window.addEventListener("error",function(e){ var m=(e&&e.message)||"不明なエラー"; try{ H.log("子画面エラー: "+m, true); }catch(_){} try{ if(H.fatal) H.fatal(m); }catch(_){} });',
+'  window.addEventListener("unhandledrejection",function(e){ var r=e&&e.reason; var m="非同期エラー: "+((r&&(r.message||r.name))||String(r||"不明")); try{ H.log(m, true); }catch(_){} try{ if(H.fatal) H.fatal(m); }catch(_){} });',
+'  try{ var __tc=document.createElement("canvas"); var __gl=null; try{ __gl=__tc.getContext("webgl")||__tc.getContext("experimental-webgl"); }catch(e2){} H.log("WebGL: "+(__gl?"利用可（ただし描画はソフトウェア描画に固定しています）":"利用不可（描画はソフトウェア描画です）")); }catch(e){}',
+'  function resumeAudio(){',
+'    try{ if(window.jsmame_web_audio&&window.jsmame_web_audio.get_context){ var ctx=window.jsmame_web_audio.get_context(); if(ctx&&ctx.resume){ var p=ctx.resume(); if(p&&p.catch) p.catch(function(){}); } } }catch(e){}',
+'    try{ if(window.jsmame_set_mastervolume) window.jsmame_set_mastervolume(0); }catch(e){}',
+'  }',
+'  window.__resumeAudio=resumeAudio;',
+'  var __frameCount=0, __frameSent=false;',
+'  function __noteFrame(){',
+'    __frameCount++;',
+'    if(!__frameSent&&__frameCount>=45){ __frameSent=true; try{ H.frame(); }catch(e){} }',
+'  }',
+'  var __origRaf=window.requestAnimationFrame;',
+'  window.requestAnimationFrame=function(cb){',
+'    return __origRaf.call(window,function(t){ __noteFrame(); return cb(t); });',
+'  };',
+'  var __origGetContext=canvas.getContext;',
+'  var __glBlockLogged=false;',
+'  canvas.getContext=function(type){',
+'    if(type==="webgl"||type==="webgl2"||type==="experimental-webgl"){',
+'      if(!__glBlockLogged){ __glBlockLogged=true; try{ H.log("描画経路: ソフトウェア描画（Canvas 2D）に固定しました。WebGLは使いません。"); }catch(e){} }',
+'      return null;',
+'    }',
+'    var ctx=__origGetContext.apply(canvas,arguments);',
+'    if(ctx){',
+'      ["putImageData","drawImage","drawArrays","drawElements","drawArraysInstanced","drawElementsInstanced"].forEach(function(m){',
+'        if(typeof ctx[m]==="function"){',
+'          var __orig=ctx[m];',
+'          try{ ctx[m]=function(){ __noteFrame(); return __orig.apply(ctx,arguments); }; }catch(e){}',
+'        }',
+'      });',
+'    }',
+'    return ctx;',
+'  };',
+'  canvas.addEventListener("pointerdown",resumeAudio);',
+'  document.addEventListener("pointerdown",resumeAudio);',
+'  window.Module={',
+'    canvas:canvas,',
+'    arguments:cfg.args,',
+'    wasmBinary:cfg.wasmBinary,',
+'    locateFile:function(path){ return cfg.assetBase+path; },',
+'    preRun:[function(){',
+'      try{ Module.FS.mkdir("/roms"); }catch(e){}',
+'      try{ Module.FS.mkdir("/cfg"); }catch(e){}',
+'      try{ Module.FS.mkdir("/nvram"); }catch(e){}',
+'      cfg.romFiles.forEach(function(r){',
+'        var parts=r.path.split("/"); var dir="";',
+'        for(var i=1;i<parts.length-1;i++){ dir+="/"+parts[i]; try{ Module.FS.mkdir(dir); }catch(e){} }',
+'        Module.FS.writeFile(r.path, r.data);',
+'      });',
+'      H.log("ROM配置: "+cfg.romFiles.length+" ファイル");',
+'    }],',
+'    print:function(t){ H.log(String(t),false); },',
+'    printErr:function(t){ H.log(String(t),true); },',
+'    onRuntimeInitialized:function(){ H.ready(); resumeAudio(); },',
+'    onAbort:function(w){ H.abort(String(w)); },',
+'    onExit:function(s){ H.exit(s); },',
+'    setStatus:function(t){ if(t) H.log("[status] "+t,false); }',
+'  };',
+'  function __injectJs(){',
+'    try{',
+'      var s=document.createElement("script");',
+'      s.textContent=cfg.jsSource;',
+'      document.body.appendChild(s);',
+'    }catch(e){',
+'      H.abort("エンジン本体の注入に失敗しました（"+((e&&e.name)||"Error")+": "+((e&&e.message)||String(e))+"）");',
+'      return;',
+'    }',
+'    H.started();',
+'  }',
+'  var __jsIdx=0;',
+'  function __loadJs(){',
+'    if(__jsIdx>=cfg.jsUrls.length){ H.abort("エンジン本体の読み込みに失敗しました（試したURL: "+cfg.jsUrls.join(", ")+"）"); return; }',
+'    var s=document.createElement("script");',
+'    s.src=cfg.jsUrls[__jsIdx++];',
+'    s.onload=function(){ H.started(); };',
+'    s.onerror=function(){ H.log("エンジン本体の読み込み失敗: "+s.src+" → 別のURLで再試行します", true); __loadJs(); };',
+'    document.body.appendChild(s);',
+'  }',
+'  if(cfg.jsSource){',
+'    H.log("エンジン本体: 親ページが取得したソース（"+cfg.jsSource.length+"文字）をインライン注入します（script srcは使いません）");',
+'    __injectJs();',
+'  } else {',
+'    __loadJs();',
+'  }',
+'};',
+'<\/script>',
+'</body></html>'
+].join('\n');
+
+function teardownWasm(){
+  if(wasmWatchdog){ clearTimeout(wasmWatchdog); wasmWatchdog=0; }
+  if(wasmHintTimer){ clearTimeout(wasmHintTimer); wasmHintTimer=0; }
+  if(wasmFpsRetry){ clearInterval(wasmFpsRetry); wasmFpsRetry=0; }
+  if(wasmFrame){ try{ wasmFrame.remove(); }catch(e){} wasmFrame=null; }
+  var box=document.getElementById('screenBoxWasm');
+  if(box) box.innerHTML='';
+  wasmPhase='idle'; wasmPaused=false; wasmUiPtr=0; wasmOutChars=0;
+  wasmAbortReason=null; wasmExitCode=null; wasmGlInfo='不明'; wasmFailReason=''; wasmPhaseAtFail='';
+  hideWasmDetail();
+  hideWasmRetry();
+  for(var k in wasmKeyState) delete wasmKeyState[k];
+  document.getElementById('wasmProgress').style.display='none';
+  document.getElementById('btnPause').textContent='⏸ ポーズ (P)';
+}
+function wasmBootFailed(reason){
+  wasmFailReason=reason;
+  if(wasmPhase==='failed'){ renderWasmDetail(); return; }
+  wasmPhaseAtFail=wasmPhase;
+  var wasRunning=(wasmPhase==='running');
+  wasmPhase='failed';
+  if(wasmWatchdog){ clearTimeout(wasmWatchdog); wasmWatchdog=0; }
+  if(wasmHintTimer){ clearTimeout(wasmHintTimer); wasmHintTimer=0; }
+  setWasmStatus('err',(wasRunning?'エンジンが終了しました：':'起動できませんでした：')+reason+'　下の「起動エラーの詳細」に原因の手がかりを表示しています。ゲーム選択からもう一度選ぶか、ページを再読み込みして試してください。');
+  /* The progress bar, hidden while running, is shown again only here —
+     on error — alongside the detail block. */
+  document.getElementById('wasmProgress').style.display='block';
+  showWasmRetry();
+  wasmLog('起動失敗: '+reason, true);
+  elRunState.textContent='起動失敗';
+  elRunDot.classList.remove('on');
+  renderWasmDetail();
+}
+window.addEventListener('error',function(e){
+  if(wasmPhase==='loading'||wasmPhase==='starting'){
+    wasmBootFailed('エラーが発生しました（'+(e.message||'不明なエラー')+'）');
+  }
+});
+/* 資産ベースURLの候補。配信パス（末尾スラッシュ有無・srcdocの基準URL）の違いで
+   相対解決が外れる実機ケースに備え、複数を順に試す。 */
+function assetBaseCandidates(){
+  var list=[];
+  function push(u){ if(u&&list.indexOf(u)<0) list.push(u); }
+  try{ push(new URL('assets/', document.baseURI).href); }catch(e){}
+  try{ var b=document.baseURI||''; if(b) push(b+(b.charAt(b.length-1)==='/'?'':'/')+'assets/'); }catch(e){}
+  push('assets/');
+  return list;
+}
+function urlTail(u){ var s=String(u); return s.length>52?'…'+s.slice(-52):s; }
+function fetchWasmOnce(url, sizeLabel){
+  var fill=document.getElementById('wasmFill'), pct=document.getElementById('wasmPct');
+  document.getElementById('wasmProgress').style.display='block';
+  fill.style.width='0%';
+  var ctype='不明';
+  return fetch(url).then(function(res){
+    ctype=res.headers.get('Content-Type')||'不明';
+    if(!res.ok) throw new Error('HTTP '+res.status+'（'+urlTail(url)+'）');
+    wasmLog('エンジン取得開始: HTTP '+res.status+' / Content-Type: '+ctype+' / '+urlTail(url));
+    var total=parseInt(res.headers.get('Content-Length')||'0',10);
+    if(!res.body||!res.body.getReader) return res.arrayBuffer();
+    var reader=res.body.getReader(), received=0, chunks=[];
+    function pump(){
+      return reader.read().then(function(r){
+        if(r.done){
+          var all=new Uint8Array(received), off=0;
+          chunks.forEach(function(c){ all.set(c,off); off+=c.length; });
+          return all.buffer;
+        }
+        chunks.push(r.value); received+=r.value.length;
+        if(total>0){
+          var p=Math.floor(received/total*100);
+          fill.style.width=p+'%';
+          pct.textContent='エンジン読み込み中… '+p+'%（'+(received/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' MB）';
+          if(wasmPhase==='loading') setWasmStatus('busy','エンジン（'+sizeLabel+'）を読み込んでいます… '+p+'%');
+        } else {
+          pct.textContent='エンジン読み込み中… '+(received/1048576).toFixed(1)+' MB';
+        }
+        return pump();
+      });
+    }
+    return pump();
+  }).then(function(buf){
+    var u8=new Uint8Array(buf);
+    if(u8.length<8||u8[0]!==0||u8[1]!==0x61||u8[2]!==0x73||u8[3]!==0x6d){
+      throw new Error('取得データがWebAssemblyではありません（Content-Type: '+ctype+' / '+urlTail(url)+'）');
+    }
+    return {buffer:buf, bytes:u8.length, contentType:ctype};
+  });
+}
+function fetchWasmWithProgress(def){
+  var file=def.wasmUrl.split('/').pop();
+  var bases=assetBaseCandidates();
+  var attempts=[];
+  var idx=0;
+  function tryNext(){
+    if(idx>=bases.length){
+      var err=new Error(attempts.join(' ／ '));
+      err.detail=attempts.join(' ／ ');
+      throw err;
+    }
+    var url=bases[idx++]+file;
+    return fetchWasmOnce(url, def.sizeLabel).then(function(r){
+      r.base=url.slice(0,url.length-file.length);
+      r.url=url;
+      return r;
+    }).catch(function(e){
+      var msg=(e&&e.name?e.name+': ':'')+((e&&e.message)||String(e));
+      if(msg.indexOf(urlTail(url))<0) msg+='（'+urlTail(url)+'）';
+      attempts.push(msg);
+      wasmLog('エンジン取得に失敗（試行'+idx+'/'+bases.length+'）: '+msg, true);
+      if(wasmPhase==='loading') setWasmStatus('busy','エンジンの取得に失敗しました。別のURLで再試行しています…（'+idx+'/'+bases.length+'）');
+      return tryNext();
+    });
+  }
+  return tryNext();
+}
+/* エンジン本体スクリプト（.js）を親ページでfetchしてテキストで取得する。
+   子iframe（srcdoc）から <script src> で読むと、カスタムスキーム配信
+   （hatch-spaces://）のWKWebViewで読み込みが通らないため、取得済みの
+   ソースを子iframeへインライン注入する方式に切り替えた。 */
+function fetchEngineJs(def, preferredBase){
+  var file=def.jsUrl.split('/').pop();
+  var bases=[];
+  function push(u){ if(u&&bases.indexOf(u)<0) bases.push(u); }
+  push(preferredBase);
+  assetBaseCandidates().forEach(push);
+  var attempts=[], idx=0;
+  wasmLog('エンジン本体スクリプトを取得します: '+file);
+  function tryNext(){
+    if(idx>=bases.length){
+      var err=new Error(attempts.join(' ／ '));
+      err.detail=attempts.join(' ／ ');
+      throw err;
+    }
+    var url=bases[idx++]+file;
+    return fetch(url).then(function(res){
+      var ctype=res.headers.get('Content-Type')||'不明';
+      var status=res.status;
+      if(!res.ok) throw new Error('HTTP '+status+'（'+urlTail(url)+'）');
+      return res.text().then(function(text){
+        var bytes=0;
+        try{ bytes=new Blob([text]).size; }catch(e){ bytes=text.length; }
+        if(!text||text.length<10000||text.charAt(0)==='<'||text.indexOf('Module')<0){
+          throw new Error('取得データがエンジン本体スクリプトではないようです（HTTP '+status+' / '+bytes+'バイト / Content-Type: '+ctype+' / '+urlTail(url)+'）');
+        }
+        wasmLog('エンジン本体取得完了: HTTP '+status+' / '+bytes+'バイト（'+(bytes/1024).toFixed(0)+'KB） / Content-Type: '+ctype+' / '+urlTail(url));
+        return {text:text, bytes:bytes, base:url.slice(0,url.length-file.length), url:url};
+      });
+    }).catch(function(e){
+      var msg=(e&&e.name?e.name+': ':'')+((e&&e.message)||String(e));
+      if(msg.indexOf(urlTail(url))<0) msg+='（'+urlTail(url)+'）';
+      attempts.push(msg);
+      wasmLog('エンジン本体の取得に失敗（試行'+idx+'/'+bases.length+'）: '+msg, true);
+      if(wasmPhase==='loading') setWasmStatus('busy','エンジン本体の取得に失敗しました。別のURLで再試行しています…（'+idx+'/'+bases.length+'）');
+      return tryNext();
+    });
+  }
+  return tryNext();
+}
+function wasmMarkRunning(){
+  if(wasmPhase!=='starting') return;
+  hideWasmRetry();
+  document.getElementById('wasmProgress').style.display='none';
+  wasmPhase='running';
+  if(wasmWatchdog){ clearTimeout(wasmWatchdog); wasmWatchdog=0; }
+  if(wasmHintTimer){ clearTimeout(wasmHintTimer); wasmHintTimer=0; }
+  elRunDot.classList.add('on');
+  elRunState.textContent='実行中';
+  setWasmStatus('ok', wasmRunningHint);
+  wasmLog('起動完了（フレーム描画を確認）');
+}
+function wasmScanOutput(text){
+  var exitMatch=/program exited \(with status: (\d+)\)/.exec(text);
+  if(exitMatch&&wasmExitCode===null) wasmExitCode=parseInt(exitMatch[1],10);
+  if(wasmPhase!=='starting'&&wasmPhase!=='running') return;
+  if(/Failed to grow the heap|bad_alloc/.test(text)){
+    wasmBootFailed('エンジンのメモリ確保に失敗しました（端末のメモリ不足）');
+    return;
+  }
+  if(exitMatch){
+    wasmBootFailed(wasmPhase==='running'?'実行中にMAMEが終了しました':'MAMEが起動途中で終了しました');
+    return;
+  }
+  wasmOutChars+=text.length;
+  if(wasmPhase==='starting'){
+    if(/NOT FOUND|required files are missing|cannot be run|Fatal error/i.test(text)){
+      wasmBootFailed('ROMの中身が読み込めませんでした。選択したzipが正しいROMセットか確認してください。');
+      return;
+    }
+    if(wasmOutChars>3000) wasmMarkRunning();
+  }
+}
+var wasmRunningHint='';
+var PUNK_DEF={id:'punkshot', title:'Punk Shot', jsUrl:'assets/punkshot.js', wasmUrl:'assets/punkshot.wasm', sizeLabel:'約38MB', canvasW:288, canvasH:224, aspect:'288 / 224', deck:'punk'};
+var RAVE_DEF={id:'raveracer', title:'Rave Racer', jsUrl:'assets/raveracer.js', wasmUrl:'assets/raveracer.wasm', sizeLabel:'約39MB', canvasW:640, canvasH:480, aspect:'4 / 3', deck:'rave'};
+function bootWasm(def){
+  lastWasmDef=def;
+  hideWasmRetry();
+  var av=wasmAvailability();
+  var driver=null, romSets=null, args=null;
+  if(def===PUNK_DEF){
+    driver=av.punkDriver;
+    if(!driver){ setWasmStatus('err','Punk ShotのROMが不足しています。下のROM一覧で不足ファイルを確認してください。'); showGameUI('punk'); return; }
+    romSets=['punkshot','punkshotj'];
+    args=[driver,'-rompath','/roms','-skip_gameinfo','-numprocessors','1','-cfg_directory','/cfg','-nvram_directory','/nvram','-video','soft','-window'];
+    wasmRunningHint='起動しました。コイン投入 → Aボタン（ショット）またはスタートで試合開始です。音が出ない場合は画面をタップするか「音声を有効化」を押してください。';
+  } else {
+    if(!av.raveOk){ setWasmStatus('err','Rave RacerのROMが不足しています。下のROM一覧で不足ファイルを確認してください。'); showGameUI('rave'); return; }
+    driver='raveracej';
+    romSets=['raverace','raveracej','namcoc74'];
+    args=['raveracej','-rompath','/roms','-skip_gameinfo','-numprocessors','1','-video','soft','-window','-autoframeskip','-cfg_directory','/cfg','-nvram_directory','/nvram'];
+    wasmRunningHint='起動しました。コイン投入 → アクセルでスタートできます。音が出ない場合は画面をタップするか「音声を有効化」を押してください。';
+  }
+  teardownWasm();
+  machine=null; running=false; paused=false;
+  curGameId=def.id; markPlaying();
+  showGameUI(def.deck);
+  elCurSet.textContent=def.title+(def===PUNK_DEF&&driver==='punkshotj'?'（日本版）':'');
+  elRunState.textContent='起動中';
+  elRunDot.classList.remove('on');
+  if(typeof WebAssembly==='undefined'){
+    setWasmStatus('err','このブラウザではWebAssemblyが使えないため起動できません。最新のSafariで開いてください。');
+    return;
+  }
+  wasmPhase='loading';
+  setWasmStatus('busy','エンジン（'+def.sizeLabel+'）を読み込んでいます…');
+  wasmLog(def.title+' のエンジン（'+def.sizeLabel+'）を読み込んでいます…');
+  wasmHintTimer=setTimeout(function(){
+    if(wasmPhase==='starting'){
+      setWasmStatus('busy','起動が進んでいません。端末の空きメモリが少ないと、エンジンのメモリ確保に失敗して止まることがあります。そのままもう少し待つか、他のアプリを閉じてから再試行してください。');
+      wasmLog('起動ヒント: 90秒経っても初期化が完了しません。メモリ不足で止まっている可能性があります。', true);
+    }
+  },90000);
+  wasmWatchdog=setTimeout(function(){
+    if(wasmPhase==='loading'||wasmPhase==='starting'){
+      wasmLog('起動ウォッチドッグ: 4分経っても起動が完了しませんでした。', true);
+      wasmBootFailed('起動がタイムアウトしました（4分経過）。端末の空きメモリ不足の可能性があります');
+    }
+  },240000);
+  fetchWasmWithProgress(def).then(function(got){
+    setWasmStatus('busy','エンジン取得完了（'+(got.bytes/1048576).toFixed(1)+'MB）。エンジン本体スクリプトを取得しています…');
+    return fetchEngineJs(def, got.base).then(function(jsGot){
+      got.jsText=jsGot.text;
+      return got;
+    });
+  }).then(function(got){
+    var wasmBuffer=got.buffer;
+    document.getElementById('wasmFill').style.width='100%';
+    document.getElementById('wasmPct').textContent='読み込み完了。MAMEを起動します…';
+    wasmLog('エンジン取得完了: '+(got.bytes/1048576).toFixed(1)+'MB / Content-Type: '+got.contentType+' / '+urlTail(got.url));
+    wasmPhase='starting';
+    setWasmStatus('busy','エンジン取得完了（'+(got.bytes/1048576).toFixed(1)+'MB）。エンジン本体を読み込んでいます…');
+    var romFiles=[];
+    romSets.forEach(function(sn){
+      var store=wasmStore[sn]||{};
+      Object.keys(store).forEach(function(name){ romFiles.push({path:'/roms/'+sn+'/'+name, data:store[name]}); });
+    });
+    var box=document.getElementById('screenBoxWasm');
+    var frame=document.createElement('iframe');
+    frame.setAttribute('title', def.title+' 画面');
+    frame.style.aspectRatio=def.aspect;
+    box.appendChild(frame);
+    wasmFrame=frame;
+    requestAnimationFrame(wasmFpsLoop);
+    var booted=false;
+    frame.addEventListener('load',function(){
+      if(booted) return; booted=true;
+      var w=frame.contentWindow;
+      if(!w||typeof w.__startMame!=='function'){ wasmBootFailed('エンジン画面の初期化に失敗しました。'); return; }
+      var cfg={
+        jsSource:got.jsText,
+        jsUrls:[got.base+def.jsUrl.split('/').pop()].concat(assetBaseCandidates().filter(function(b){ return b!==got.base; }).map(function(b){ return b+def.jsUrl.split('/').pop(); })), wasmBinary:wasmBuffer, assetBase:got.base,
+        canvasW:def.canvasW, canvasH:def.canvasH, args:args, romFiles:romFiles,
+        hooks:{
+          log:function(t,err){
+            if(typeof t==='string'&&t.indexOf('WebGL: ')===0) wasmGlInfo=t.slice(7);
+            wasmLog(t,err); wasmScanOutput(t);
+          },
+          fatal:function(msg){
+            wasmLog('エンジン画面の致命的エラー: '+msg, true);
+            if(wasmPhase==='loading'||wasmPhase==='starting') wasmBootFailed('エンジン画面でエラーが発生しました');
+            else if(wasmPhase==='running') wasmBootFailed('実行中にエンジン画面でエラーが発生しました');
+          },
+          started:function(){
+            wasmLog('エンジン本体スクリプト読み込み完了。コンパイル・初期化中…');
+            if(wasmPhase==='starting') setWasmStatus('busy','エンジンをコンパイル・初期化しています。iPhoneでは1〜2分かかることがあります。画面が黒いまま、しばらくお待ちください。');
+          },
+          frame:function(){ wasmMarkRunning(); },
+          ready:function(){
+            wasmLog('MAMEランタイム初期化完了。');
+            if(wasmPhase==='starting') setWasmStatus('busy','MAMEを起動しています…');
+            wasmApplyFpsWithRetry();
+          },
+          abort:function(what){
+            wasmAbortReason=String(what);
+            wasmLog('エンジンが異常終了しました（onAbort）: '+wasmAbortReason, true);
+            if(wasmPhase==='running') wasmBootFailed('実行中にエンジンが異常終了しました');
+            else wasmBootFailed('エンジンが異常終了しました');
+          },
+          exit:function(status){
+            wasmExitCode=status;
+            if(wasmWatchdog){ clearTimeout(wasmWatchdog); wasmWatchdog=0; }
+            if(wasmHintTimer){ clearTimeout(wasmHintTimer); wasmHintTimer=0; }
+            if(wasmPhase!=='running'&&wasmPhase!=='failed'){
+              wasmBootFailed('MAMEが起動途中で終了しました');
+            } else if(wasmPhase==='running'){
+              wasmPhase='exited';
+              wasmFailReason='MAMEが終了しました';
+              wasmPhaseAtFail='running';
+              setWasmStatus('err','MAMEが終了しました。もう一度遊ぶにはゲーム選択から選び直してください。');
+              document.getElementById('wasmProgress').style.display='block';
+              wasmLog('MAMEが終了しました（終了コード '+status+'）。', true);
+              elRunState.textContent='終了';
+              elRunDot.classList.remove('on');
+              renderWasmDetail();
+            }
+          }
+        }
+      };
+      try{ w.__startMame(cfg); }
+      catch(e){ wasmBootFailed('起動に失敗しました（'+(e&&e.message||e)+'）'); }
+    });
+    frame.srcdoc=MAME_HOST;
+  }).catch(function(e){
+    var detail=(e&&(e.detail||e.message))||String(e);
+    wasmLog('エンジン読み込み失敗: '+detail, true);
+    wasmBootFailed('エンジン（'+def.sizeLabel+'）の読み込みに失敗しました［'+detail+'］。通信環境を確認するか、「再試行」ボタンでもう一度試してください。');
+  });
+}
+
+/* --- WASM FPS（JS側カウンタ＋MAME内表示） --- */
+var wasmFpsFrames=0, wasmFpsLast=0;
+function wasmFpsLoop(t){
+  if(!wasmFrame) return;
+  requestAnimationFrame(wasmFpsLoop);
+  wasmFpsFrames++;
+  if(!wasmFpsLast) wasmFpsLast=t;
+  if(t-wasmFpsLast>=1000){
+    elFps.textContent=String(Math.round(wasmFpsFrames*1000/(t-wasmFpsLast)));
+    wasmFpsFrames=0; wasmFpsLast=t;
+  }
+}
+function wasmModuleObj(){
+  try{ return (wasmFrame&&wasmFrame.contentWindow)?wasmFrame.contentWindow.Module:null; }catch(e){ return null; }
+}
+function wasmSetMameFps(on){
+  try{
+    var M=wasmModuleObj();
+    if(!M||!M.ccall) return false;
+    if(typeof M['__ZN15running_machine17emscripten_get_uiEv']!=='function') return false;
+    if(typeof M['__ZN15mame_ui_manager12set_show_fpsEb']!=='function') return false;
+    if(!wasmUiPtr) wasmUiPtr=M.ccall('_ZN15running_machine17emscripten_get_uiEv','number',[],[]);
+    if(wasmUiPtr){ M.ccall('_ZN15mame_ui_manager12set_show_fpsEb',null,['number','number'],[wasmUiPtr,on?1:0]); return true; }
+  }catch(e){ wasmLog('FPS表示の設定に失敗: '+e, true); }
+  return false;
+}
+function wasmApplyFpsWithRetry(){
+  var tries=0;
+  if(wasmFpsRetry) clearInterval(wasmFpsRetry);
+  wasmFpsRetry=setInterval(function(){
+    tries++;
+    if(wasmSetMameFps(true)||tries>=20){
+      clearInterval(wasmFpsRetry); wasmFpsRetry=0;
+    }
+  },500);
+}
+
+/* --- WASM入力（キー注入） --- */
+var wasmKeyState={};
+function wasmDispatch(type, code, keyCode){
+  if(!wasmFrame||!wasmFrame.contentWindow) return;
+  var w=wasmFrame.contentWindow, d=w.document, ev;
+  try{ ev=new w.KeyboardEvent(type,{code:code,key:code,bubbles:true,cancelable:true}); }
+  catch(e){ ev=d.createEvent('Event'); ev.initEvent(type,true,true); }
+  try{ Object.defineProperty(ev,'keyCode',{value:keyCode}); }catch(e){}
+  try{ Object.defineProperty(ev,'which',{value:keyCode}); }catch(e){}
+  try{ Object.defineProperty(ev,'code',{value:code}); }catch(e){}
+  d.dispatchEvent(ev);
+}
+function wasmSendKey(type, code, keyCode){
+  var down=(type==='keydown');
+  if(wasmKeyState[code]===down) return;
+  wasmKeyState[code]=down;
+  wasmDispatch(type, code, keyCode);
+}
+function wasmTapKey(code, keyCode){
+  if(wasmKeyState[code]) wasmSendKey('keyup', code, keyCode);
+  wasmSendKey('keydown', code, keyCode);
+  setTimeout(function(){ wasmSendKey('keyup', code, keyCode); },130);
+}
+var WASM_KEYCODES={ArrowLeft:37,ArrowRight:39,ArrowUp:38,ArrowDown:40,ControlLeft:17,ControlRight:17,AltLeft:18,AltRight:18,ShiftLeft:16,ShiftRight:16,Space:32,Enter:13,KeyP:80,F3:122,Digit1:49,Digit2:50,Digit5:53,Digit6:54,KeyR:82,KeyF:70,KeyD:68,KeyG:71,KeyA:65,KeyS:83,KeyQ:81,KeyW:87,KeyE:69};
+function wasmForwardKey(e){
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].indexOf(e.code)>=0) e.preventDefault();
+  wasmSendKey(e.type, e.code, e.keyCode||WASM_KEYCODES[e.code]||0);
+}
+function wasmPauseToggle(btn){
+  wasmPaused=!wasmPaused;
+  wasmTapKey('KeyP',80);
+  btn.textContent=wasmPaused?'▶ 再開 (P)':'⏸ ポーズ (P)';
+  elRunState.textContent=wasmPaused?'ポーズ中':'実行中';
+}
+function wasmResumeAudio(){
+  try{
+    var w=wasmFrame&&wasmFrame.contentWindow;
+    if(w&&typeof w.__resumeAudio==='function'){ w.__resumeAudio(); elAud.textContent='有効化済み（WASM）'; }
+  }catch(e){}
+}
+function bindWasmHold(id, code, keyCode){
+  var el=document.getElementById(id);
+  el.addEventListener('pointerdown',function(e){ e.preventDefault(); wasmResumeAudio(); el.classList.add('active'); wasmSendKey('keydown',code,keyCode); });
+  ['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(function(ev){
+    el.addEventListener(ev,function(){ el.classList.remove('active'); wasmSendKey('keyup',code,keyCode); });
+  });
+  el.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+}
+function bindWasmTap(id, code, keyCode){
+  var el=document.getElementById(id);
+  el.addEventListener('pointerdown',function(e){
+    e.preventDefault(); wasmResumeAudio();
+    el.classList.add('active'); wasmTapKey(code,keyCode);
+    setTimeout(function(){ el.classList.remove('active'); },150);
+  });
+  el.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+}
+/* Punk Shot デッキ */
+bindWasmHold('pkA','ControlLeft',17);
+bindWasmHold('pkB','AltLeft',18);
+(function(){
+  var el=document.getElementById('pkAB');
+  el.addEventListener('pointerdown',function(e){
+    e.preventDefault(); wasmResumeAudio(); el.classList.add('active');
+    document.getElementById('pkA').classList.add('active');
+    document.getElementById('pkB').classList.add('active');
+    wasmSendKey('keydown','ControlLeft',17); wasmSendKey('keydown','AltLeft',18);
+  });
+  ['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(function(ev){
+    el.addEventListener(ev,function(){
+      el.classList.remove('active');
+      document.getElementById('pkA').classList.remove('active');
+      document.getElementById('pkB').classList.remove('active');
+      wasmSendKey('keyup','ControlLeft',17); wasmSendKey('keyup','AltLeft',18);
+    });
+  });
+  el.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+})();
+bindWasmTap('pkCoin','Digit5',53);
+bindWasmTap('pkStart','Digit1',49);
+/* Punk Shot スティック（8方向→矢印キー） */
+var pstick=document.getElementById('pstick'), pknob=document.getElementById('pknob');
+var pstickPointer=null;
+var pkDirs={up:false,down:false,left:false,right:false};
+var PK_DIRKEYS={up:['ArrowUp',38],down:['ArrowDown',40],left:['ArrowLeft',37],right:['ArrowRight',39]};
+function pkSetDir(d,on){
+  if(pkDirs[d]===on) return;
+  pkDirs[d]=on;
+  wasmSendKey(on?'keydown':'keyup', PK_DIRKEYS[d][0], PK_DIRKEYS[d][1]);
+}
+function pstickUpdate(e){
+  var r=pstick.getBoundingClientRect();
+  var cx=r.left+r.width/2, cy=r.top+r.height/2;
+  var dx=e.clientX-cx, dy=e.clientY-cy;
+  var max=r.width/2, dist=Math.hypot(dx,dy), dead=max*0.22;
+  var kx=0,ky=0;
+  if(dist>dead){
+    var ang=Math.atan2(dy,dx);
+    var snap=Math.round(ang/(Math.PI/4))*(Math.PI/4);
+    var mag=Math.min(dist,max*0.42);
+    kx=Math.cos(snap)*mag; ky=Math.sin(snap)*mag;
+    pkSetDir('right',Math.cos(snap)>0.4); pkSetDir('left',Math.cos(snap)<-0.4);
+    pkSetDir('down',Math.sin(snap)>0.4); pkSetDir('up',Math.sin(snap)<-0.4);
+  } else {
+    pkSetDir('right',false); pkSetDir('left',false); pkSetDir('down',false); pkSetDir('up',false);
+  }
+  pknob.style.transform='translate(calc(-50% + '+kx+'px), calc(-50% + '+ky+'px))';
+}
+function pstickRelease(){
+  pstickPointer=null;
+  pkSetDir('right',false); pkSetDir('left',false); pkSetDir('down',false); pkSetDir('up',false);
+  pknob.style.transform='translate(-50%,-50%)';
+}
+pstick.addEventListener('pointerdown',function(e){ e.preventDefault(); wasmResumeAudio(); pstickPointer=e.pointerId; try{pstick.setPointerCapture(e.pointerId);}catch(err){} pstickUpdate(e); });
+pstick.addEventListener('pointermove',function(e){ if(pstickPointer===e.pointerId) pstickUpdate(e); });
+pstick.addEventListener('pointerup',function(e){ if(pstickPointer===e.pointerId) pstickRelease(); });
+pstick.addEventListener('pointercancel',pstickRelease);
+/* Rave Racer デッキ */
+bindWasmHold('rvLeft','ArrowLeft',37);
+bindWasmHold('rvRight','ArrowRight',39);
+bindWasmHold('rvAccel','ControlLeft',17);
+bindWasmHold('rvBrake','AltLeft',18);
+bindWasmTap('rvCoin','Digit5',53);
+bindWasmTap('rvView','ShiftLeft',16);
+bindWasmTap('rvShiftUp','ArrowDown',40);
+bindWasmTap('rvShiftDown','ArrowUp',38);
+/* ゲーム選択／起動ボタン */
+document.getElementById('gmExct').addEventListener('click',function(){ startSet('excthour'); });
+document.getElementById('gmMat').addEventListener('click',function(){ startSet('matmania'); });
+document.getElementById('gmSso').addEventListener('click',function(){ startSet('ssozumo'); });
+document.getElementById('gmPunk').addEventListener('click',function(){ bootWasm(PUNK_DEF); });
+document.getElementById('gmRave').addEventListener('click',function(){ bootWasm(RAVE_DEF); });
+btnSetPunk.addEventListener('click',function(){ bootWasm(PUNK_DEF); });
+btnSetRave.addEventListener('click',function(){ bootWasm(RAVE_DEF); });
+window.__multi={
+  bootWasm:function(id){ bootWasm(id==='raveracer'?RAVE_DEF:PUNK_DEF); },
+  teardownWasm:teardownWasm,
+  tapKey:wasmTapKey,
+  sendKey:wasmSendKey,
+  state:function(){
+    var av=wasmAvailability();
+    return {phase:wasmPhase, game:curGameId, punkOk:av.punkOk, punkDriver:av.punkDriver, raveOk:av.raveOk,
+      missing:av.missing, hasFrame:!!wasmFrame};
+  }
+};
+
+/* debug / test hook */
+window.__emu={
+  get machine(){ return machine; },
+  files:files,
+  loadBytes:function(name,bytes){ files[name.toLowerCase()]=bytes; noteFileForWasm(bytes); reportFiles(); },
+  loadZipBytes:async function(bytes){ var p=parseZip(bytes); var added=Object.keys(p); added.forEach(function(k){ files[k]=p[k]; noteFileForWasm(p[k]); }); reportFiles(); autoStart(added); },
+  startSet:startSet,
+  pulse:pulse,
+  ensureAudio:ensureAudio,
+  renderStats:function(frames,sr){
+    if(!machine) return null;
+    var peak=0,sum=0,cnt=0;
+    for(var i=0;i<frames;i++){
+      var a=machine.runFrame(sr||44100);
+      if(a) for(var j=0;j<a.length;j++){ var v=a[j]; var av=Math.abs(v); if(av>peak)peak=av; sum+=v*v; cnt++; }
+    }
+    return {peak:peak, rms:cnt?Math.sqrt(sum/cnt):0, samples:cnt};
+  },
+  state:function(){ return {running:running,paused:paused,set:curSetName,audioEnergy:machine?machine.audioEnergy:0,
+    inputs:{b1:in0state.b1,b2:in0state.b2,up:in0state.up,down:in0state.down,left:in0state.left,right:in0state.right,
+      in0:machine?machine.in0:null,in1:machine?machine.in1:null},
+    audioCtxState:audioCtx?audioCtx.state:'none', audioSampleRate:audioCtx?audioCtx.sampleRate:0,
+    buffersPlayed:buffersPlayed, lastBufferPeak:lastBufferPeak}; }
+};
+})();
+</script>
+</body>
+</html>
