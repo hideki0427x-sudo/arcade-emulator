@@ -266,15 +266,18 @@
       flex:0 0 auto;flex-direction:row;gap:6px;margin:0 0 2px;}
     .wrap.wasmStage #deckPunk .deckSub .btn{flex:0 0 auto;min-height:36px;font-size:.82rem;
       padding:.2em .7em;white-space:nowrap;}
-    /* Rave Racer: steering left (two big buttons stacked), pedals right
-       (tall column), view/shift + coin as a compact 2x2 grid at the
-       bottom of the right column. */
+    /* Rave Racer: steering left — ◀ ▶ side by side in ONE row at the
+       same height, so the left thumb pushes left/right instead of
+       up/down; pedals right — brake and accel side by side in ONE row
+       (brake left, accel right); view/shift + coin as a compact 2x2
+       grid at the bottom of the right column. Both clusters are wide
+       (196px), so each main button is ~93px wide x 124px tall. */
     .wrap.wasmStage #deckRave .deckMain{display:contents;}
     .wrap.wasmStage #deckRave .steerBtns{grid-column:1;grid-row:5;align-self:center;justify-self:center;
-      flex:0 0 auto;flex-direction:column;gap:10px;width:104px;height:216px;}
+      flex:0 0 auto;flex-direction:row;gap:10px;width:196px;height:124px;}
     .wrap.wasmStage #deckRave .steerBtns button{flex:1 1 0;font-size:2rem;min-height:0;}
     .wrap.wasmStage #deckRave .pedalBtns{grid-column:3;grid-row:5;align-self:center;justify-self:center;
-      flex:0 0 auto;flex-direction:column;gap:10px;width:156px;height:172px;}
+      flex:0 0 auto;flex-direction:row;gap:10px;width:196px;height:124px;}
     .wrap.wasmStage #deckRave .pedalBtns button{flex:1 1 0;font-size:1rem;min-height:0;}
     .wrap.wasmStage #deckRave .deckSub{grid-column:3;grid-row:5;align-self:end;justify-self:center;
       display:grid;grid-template-columns:1fr 1fr;flex:0 0 auto;width:172px;gap:4px;margin:0 0 2px;}
