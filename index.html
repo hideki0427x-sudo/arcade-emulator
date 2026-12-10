@@ -234,6 +234,51 @@
     #deckRave .deckSub .btn{min-height:30px;font-size:.72rem;}
     .steerBtns button,.pedalBtns button{min-height:62px;}
     .pedalBtns button{font-size:.85rem;}
+    /* ===== WASM titles (Punk Shot / Rave Racer) in landscape: three-
+       column stage — left control cluster / game screen / right control
+       cluster — instead of the slim bottom deck, which was too small to
+       play on. Active only while a WASM game is shown (.wrap.wasmStage
+       is toggled by showGameUI); JS titles keep the layout above and
+       portrait is untouched. The deck boxes are flattened with
+       display:contents so the clusters become direct grid items in the
+       stage row (row 5), flanking the screen. Status + system buttons
+       stay on the single top row (both span the full width, status
+       left / system right), the WASM status stays one line in row 2. */
+    .wrap.wasmStage{grid-template-columns:auto minmax(0,1fr) auto;}
+    .wrap.wasmStage .statusBar{grid-column:1/-1;grid-row:1;justify-self:start;}
+    .wrap.wasmStage .sysRow{grid-column:1/-1;grid-row:1;justify-self:end;}
+    .wrap.wasmStage #screenBoxWasm{grid-column:2;grid-row:5;}
+    .wrap.wasmStage .wasmDeck{display:contents;}
+    /* Punk Shot: stick left (132px), A/B + A+B right, coin/start at the
+       bottom of the right column where a mashing thumb won't reach. */
+    .wrap.wasmStage #deckPunk .padRow{display:contents;}
+    .wrap.wasmStage #deckPunk .stickWrap{grid-column:1;grid-row:5;align-self:center;justify-self:center;
+      width:132px;height:132px;}
+    .wrap.wasmStage #deckPunk .stickBase{width:132px;height:132px;}
+    .wrap.wasmStage #deckPunk .stickKnob{width:62px;height:62px;}
+    .wrap.wasmStage #deckPunk .dirLabels{font-size:.68rem;}
+    .wrap.wasmStage #deckPunk .abCluster{grid-column:3;grid-row:5;align-self:center;justify-self:center;
+      flex-direction:column;align-items:center;gap:10px;padding-bottom:0;}
+    .wrap.wasmStage #deckPunk .abBtns{gap:14px;}
+    .wrap.wasmStage #deckPunk .abBtn{width:76px;height:76px;font-size:1.3rem;}
+    .wrap.wasmStage #deckPunk .abBtnWide{width:150px;height:54px;border-radius:12px;font-size:1.05rem;}
+    .wrap.wasmStage #deckPunk .deckSub{grid-column:3;grid-row:5;align-self:end;justify-self:center;
+      flex:0 0 auto;flex-direction:row;gap:6px;margin:0 0 2px;}
+    .wrap.wasmStage #deckPunk .deckSub .btn{flex:0 0 auto;min-height:36px;font-size:.82rem;
+      padding:.2em .7em;white-space:nowrap;}
+    /* Rave Racer: steering left (two big buttons stacked), pedals right
+       (tall column), view/shift + coin as a compact 2x2 grid at the
+       bottom of the right column. */
+    .wrap.wasmStage #deckRave .deckMain{display:contents;}
+    .wrap.wasmStage #deckRave .steerBtns{grid-column:1;grid-row:5;align-self:center;justify-self:center;
+      flex:0 0 auto;flex-direction:column;gap:10px;width:104px;height:216px;}
+    .wrap.wasmStage #deckRave .steerBtns button{flex:1 1 0;font-size:2rem;min-height:0;}
+    .wrap.wasmStage #deckRave .pedalBtns{grid-column:3;grid-row:5;align-self:center;justify-self:center;
+      flex:0 0 auto;flex-direction:column;gap:10px;width:156px;height:172px;}
+    .wrap.wasmStage #deckRave .pedalBtns button{flex:1 1 0;font-size:1rem;min-height:0;}
+    .wrap.wasmStage #deckRave .deckSub{grid-column:3;grid-row:5;align-self:end;justify-self:center;
+      display:grid;grid-template-columns:1fr 1fr;flex:0 0 auto;width:172px;gap:4px;margin:0 0 2px;}
+    .wrap.wasmStage #deckRave .deckSub .btn{min-height:30px;height:30px;font-size:.72rem;padding:.1em .3em;}
   }
 </style>
 </head>
@@ -1854,6 +1899,8 @@ function markPlaying(){
 /* --- 画面・デッキの出し分け --- */
 function showGameUI(kind){
   var js=(kind==='js');
+  /* Landscape three-column stage applies only to the WASM titles. */
+  document.querySelector('.wrap').classList.toggle('wasmStage', kind==='punk'||kind==='rave');
   document.getElementById('screenBoxJs').style.display=js?'':'none';
   document.querySelector('.controls').style.display=js?'':'none';
   document.querySelector('.coinRow').style.display=js?'':'none';
