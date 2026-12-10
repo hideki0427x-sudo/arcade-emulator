@@ -4,6 +4,40 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
+<meta name="app-build" content="v2026-12-10c" />
+<script>
+/* ===== ビルド自動更新チェック =====
+   ホーム画面アプリ（スタンドアロン表示）やブラウザのキャッシュに
+   古いHTMLが残ると、修正済みの版がいつまでも届かない。起動時に
+   キャッシュ回避クエリ付き・no-store で自ページのHTMLを取り直し、
+   app-build メタが自分の版より新しければ1回だけ自動リロードする。
+   リロード後のURLには _uv=<新版> を付けておき、再チェックで同じ
+   新版を見ても二度目はリロードしない（無限ループ防止）。取得や
+   解析に失敗したときは何もしない（通常起動を妨げない）。 */
+(function(){
+  var meta=document.querySelector('meta[name="app-build"]');
+  var myVer=meta?meta.getAttribute('content'):'';
+  if(!myVer||!window.fetch) return;
+  function check(){
+    try{
+      fetch(location.pathname+'?_vc='+Date.now(),{cache:'no-store',credentials:'same-origin'})
+      .then(function(res){ return res.ok?res.text():null; })
+      .then(function(txt){
+        if(!txt) return;
+        var m=/<meta name="app-build" content="([^"]+)"/.exec(txt);
+        if(!m) return;
+        var newVer=m[1];
+        if(newVer===myVer) return;
+        if(location.search.indexOf('_uv='+encodeURIComponent(newVer))>=0) return;
+        var sep=location.search?'&':'?';
+        location.replace(location.pathname+location.search+sep+'_uv='+encodeURIComponent(newVer)+location.hash);
+      }).catch(function(){});
+    }catch(e){}
+  }
+  if(document.readyState==='complete') setTimeout(check,1200);
+  else window.addEventListener('load',function(){ setTimeout(check,1200); });
+})();
+</script>
 <link rel="icon" href="data:," />
 <title>アーケード エミュレータ（5タイトル統合版）</title>
 <style>
@@ -283,6 +317,68 @@
       display:grid;grid-template-columns:1fr 1fr;flex:0 0 auto;width:172px;gap:4px;margin:0 0 2px;}
     .wrap.wasmStage #deckRave .deckSub .btn{min-height:30px;height:30px;font-size:.72rem;padding:.1em .3em;}
   }
+  /* ===== 横画面フォールバック（JSの .land クラス連動） =====
+     上のメディアクエリ (orientation:landscape) and (max-height:620px)
+     が想定外のビューポート（高さ620px超の横画面など）で外れても、
+     「横向き＝幅>高さ」かつ「WASMタイトル表示中（.wasmStage）」なら
+     同じ3カラムステージを適用する。条件はピクセル寸法ではなく
+     向きだけに依存するので、機種ごとの解像度差で ◀▶ やペダルが
+     上下積みに逆戻りしない。JSが resize / orientationchange の
+     たびに .wrap へ .land を付け外しする。値はメディアクエリ側と
+     同一（両方当たれば同じ値で上書きされるだけ）。 */
+  .wrap.land.wasmStage{max-width:none;width:100%;height:100vh;height:100dvh;
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-rows:auto auto auto auto minmax(0,1fr) auto;
+    row-gap:3px;column-gap:8px;padding:3px 8px 5px;overflow:hidden;}
+  .wrap.land.wasmStage h1,.wrap.land.wasmStage .sub,.wrap.land.wasmStage .panel{display:none;}
+  .wrap.land.wasmStage .statusBar{grid-column:1/-1;grid-row:1;justify-self:start;align-self:center;margin:0;
+    flex-wrap:nowrap;white-space:nowrap;overflow:hidden;font-size:.7rem;gap:2px 8px;}
+  .wrap.land.wasmStage .sysRow{grid-column:1/-1;grid-row:1;justify-self:end;align-self:center;
+    flex-wrap:nowrap;margin:0;gap:4px;}
+  .wrap.land.wasmStage .sysRow .btn.small{min-height:1.55rem;padding:.1em .45em;font-size:.7rem;}
+  .wrap.land.wasmStage .sysRow label{font-size:.7rem;gap:4px;}
+  .wrap.land.wasmStage .sysRow input[type=range]{width:52px !important;min-height:1.2rem;}
+  .wrap.land.wasmStage #wasmStatus{grid-column:1/-1;grid-row:2;margin:0;padding:3px 8px;
+    font-size:.72rem;line-height:1.25;align-items:center;flex-wrap:nowrap;}
+  .wrap.land.wasmStage #wasmStatus .dot{margin-top:0;}
+  .wrap.land.wasmStage #wasmMsg{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .wrap.land.wasmStage #wasmRetry{min-height:1.6rem;padding:3px 10px;font-size:.75rem;}
+  .wrap.land.wasmStage #wasmProgress{grid-column:1/-1;grid-row:3;margin:0;
+    display:flex;align-items:center;gap:8px;}
+  .wrap.land.wasmStage #wasmProgress .bar{flex:1 1 auto;height:6px;}
+  .wrap.land.wasmStage #wasmProgress .pct{margin:0;font-size:.68rem;white-space:nowrap;}
+  .wrap.land.wasmStage #wasmDetail{grid-column:1/-1;grid-row:4;margin:0;max-height:32vh;max-height:32dvh;overflow-y:auto;}
+  .wrap.land.wasmStage #screenBoxWasm{grid-column:2;grid-row:5;min-height:0;min-width:0;margin:0;
+    display:flex;align-items:center;justify-content:center;}
+  .wrap.land.wasmStage .screenBoxWasm iframe{width:auto;height:100%;max-width:100%;max-height:100%;}
+  .wrap.land.wasmStage .wasmDeck{display:contents;}
+  /* Punk Shot: 左スティック132px／右A・B＋A+B（値はメディアクエリ側と同一） */
+  .wrap.land.wasmStage #deckPunk .padRow{display:contents;}
+  .wrap.land.wasmStage #deckPunk .stickWrap{grid-column:1;grid-row:5;align-self:center;justify-self:center;
+    width:132px;height:132px;}
+  .wrap.land.wasmStage #deckPunk .stickBase{width:132px;height:132px;}
+  .wrap.land.wasmStage #deckPunk .stickKnob{width:62px;height:62px;}
+  .wrap.land.wasmStage #deckPunk .dirLabels{font-size:.68rem;}
+  .wrap.land.wasmStage #deckPunk .abCluster{grid-column:3;grid-row:5;align-self:center;justify-self:center;
+    flex-direction:column;align-items:center;gap:10px;padding-bottom:0;}
+  .wrap.land.wasmStage #deckPunk .abBtns{gap:14px;}
+  .wrap.land.wasmStage #deckPunk .abBtn{width:76px;height:76px;font-size:1.3rem;}
+  .wrap.land.wasmStage #deckPunk .abBtnWide{width:150px;height:54px;border-radius:12px;font-size:1.05rem;}
+  .wrap.land.wasmStage #deckPunk .deckSub{grid-column:3;grid-row:5;align-self:end;justify-self:center;
+    flex:0 0 auto;flex-direction:row;gap:6px;margin:0 0 2px;}
+  .wrap.land.wasmStage #deckPunk .deckSub .btn{flex:0 0 auto;min-height:36px;font-size:.82rem;
+    padding:.2em .7em;white-space:nowrap;}
+  /* Rave Racer: ◀▶ 横並び／ブレーキ・アクセル横並び（値はメディアクエリ側と同一） */
+  .wrap.land.wasmStage #deckRave .deckMain{display:contents;}
+  .wrap.land.wasmStage #deckRave .steerBtns{grid-column:1;grid-row:5;align-self:center;justify-self:center;
+    flex:0 0 auto;flex-direction:row;gap:10px;width:196px;height:124px;}
+  .wrap.land.wasmStage #deckRave .steerBtns button{flex:1 1 0;font-size:2rem;min-height:0;}
+  .wrap.land.wasmStage #deckRave .pedalBtns{grid-column:3;grid-row:5;align-self:center;justify-self:center;
+    flex:0 0 auto;flex-direction:row;gap:10px;width:196px;height:124px;}
+  .wrap.land.wasmStage #deckRave .pedalBtns button{flex:1 1 0;font-size:1rem;min-height:0;}
+  .wrap.land.wasmStage #deckRave .deckSub{grid-column:3;grid-row:5;align-self:end;justify-self:center;
+    display:grid;grid-template-columns:1fr 1fr;flex:0 0 auto;width:172px;gap:4px;margin:0 0 2px;}
+  .wrap.land.wasmStage #deckRave .deckSub .btn{min-height:30px;height:30px;font-size:.72rem;padding:.1em .3em;}
 </style>
 </head>
 <body>
@@ -295,6 +391,7 @@
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-10c</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（5タイトル）。ROMが揃ったゲームだけ押せる。 -->
@@ -1904,6 +2001,7 @@ function showGameUI(kind){
   var js=(kind==='js');
   /* Landscape three-column stage applies only to the WASM titles. */
   document.querySelector('.wrap').classList.toggle('wasmStage', kind==='punk'||kind==='rave');
+  syncLandClass();
   document.getElementById('screenBoxJs').style.display=js?'':'none';
   document.querySelector('.controls').style.display=js?'':'none';
   document.querySelector('.coinRow').style.display=js?'':'none';
@@ -1918,6 +2016,24 @@ function showGameUI(kind){
     document.getElementById('dipPanelMat').style.display='none';
   }
 }
+
+/* --- 横向きクラス（メディアクエリ取りこぼし対策） ---
+   「幅>高さ」を真の横向きとして .wrap に .land を付ける。CSS側は
+   .land.wasmStage でも同じ3カラムステージを定義してあるので、
+   メディアクエリの寸法条件から漏れる端末でも横並びが崩れない。 */
+function syncLandClass(){
+  var w=document.querySelector('.wrap');
+  if(w) w.classList.toggle('land', window.innerWidth>window.innerHeight);
+}
+window.addEventListener('resize',syncLandClass);
+window.addEventListener('orientationchange',syncLandClass);
+syncLandClass();
+/* ステータス欄のビルド表示は app-build メタを正とする */
+(function(){
+  var m=document.querySelector('meta[name="app-build"]');
+  var el=document.getElementById('buildVer');
+  if(m&&el) el.textContent=m.getAttribute('content');
+})();
 
 /* --- WASMステータス／ログ --- */
 var wasmLogEl=document.getElementById('wasmLog');
@@ -2159,6 +2275,13 @@ function assetBaseCandidates(){
   return list;
 }
 function urlTail(u){ var s=String(u); return s.length>52?'…'+s.slice(-52):s; }
+/* エンジン資産（.wasm / .js）の取得URLに付けるキャッシュ回避クエリ。
+   ビルド版をキーにするので、新版が出れば必ず新しいURLになり、
+   ホーム画面アプリ等の強いキャッシュでも旧エンジンが残らない。 */
+function assetQuery(){
+  var m=document.querySelector('meta[name="app-build"]');
+  return (m&&m.content)?('?v='+encodeURIComponent(m.content)):'';
+}
 function fetchWasmOnce(url, sizeLabel){
   var fill=document.getElementById('wasmFill'), pct=document.getElementById('wasmPct');
   document.getElementById('wasmProgress').style.display='block';
@@ -2211,7 +2334,7 @@ function fetchWasmWithProgress(def){
       throw err;
     }
     var url=bases[idx++]+file;
-    return fetchWasmOnce(url, def.sizeLabel).then(function(r){
+    return fetchWasmOnce(url+assetQuery(), def.sizeLabel).then(function(r){
       r.base=url.slice(0,url.length-file.length);
       r.url=url;
       return r;
@@ -2245,7 +2368,7 @@ function fetchEngineJs(def, preferredBase){
       throw err;
     }
     var url=bases[idx++]+file;
-    return fetch(url).then(function(res){
+    return fetch(url+assetQuery()).then(function(res){
       var ctype=res.headers.get('Content-Type')||'不明';
       var status=res.status;
       if(!res.ok) throw new Error('HTTP '+status+'（'+urlTail(url)+'）');
@@ -2381,7 +2504,7 @@ function bootWasm(def){
       if(!w||typeof w.__startMame!=='function'){ wasmBootFailed('エンジン画面の初期化に失敗しました。'); return; }
       var cfg={
         jsSource:got.jsText,
-        jsUrls:[got.base+def.jsUrl.split('/').pop()].concat(assetBaseCandidates().filter(function(b){ return b!==got.base; }).map(function(b){ return b+def.jsUrl.split('/').pop(); })), wasmBinary:wasmBuffer, assetBase:got.base,
+        jsUrls:[got.base+def.jsUrl.split('/').pop()+assetQuery()].concat(assetBaseCandidates().filter(function(b){ return b!==got.base; }).map(function(b){ return b+def.jsUrl.split('/').pop()+assetQuery(); })), wasmBinary:wasmBuffer, assetBase:got.base,
         canvasW:def.canvasW, canvasH:def.canvasH, args:args, romFiles:romFiles,
         hooks:{
           log:function(t,err){
