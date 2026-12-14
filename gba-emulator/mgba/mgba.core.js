@@ -208,14 +208,59 @@ export async function createMgbaCore(init) {
     globalThis.__gbaAudioContext = audioCtx;
     if (audioCtx.state !== 'running')
         void audioCtx.resume().catch(() => { });
-    const workletUrl = URL.createObjectURL(new Blob([WORKLET_SOURCE], { type: 'application/javascript' }));
-    await audioCtx.audioWorklet.addModule(workletUrl);
-    URL.revokeObjectURL(workletUrl);
-    const sink = new AudioWorkletNode(audioCtx, 'mgba-sink', {
-        numberOfInputs: 0,
-        numberOfOutputs: 1,
-        outputChannelCount: [2],
-    });
+    // AudioWorklet is the normal sink. Some iOS/PWA environments refuse the
+    // blob worklet module; fall back to a ScriptProcessor ring buffer with
+    // the same port.postMessage interface instead of failing silent/dead.
+    let sink = null;
+    try {
+        const workletUrl = URL.createObjectURL(new Blob([WORKLET_SOURCE], { type: 'application/javascript' }));
+        await audioCtx.audioWorklet.addModule(workletUrl);
+        URL.revokeObjectURL(workletUrl);
+        sink = new AudioWorkletNode(audioCtx, 'mgba-sink', {
+            numberOfInputs: 0,
+            numberOfOutputs: 1,
+            outputChannelCount: [2],
+        });
+    }
+    catch (e) {
+        const cap = 32768;
+        const buf = new Float32Array(cap * 2);
+        let pos = 0, w = 0, ratio = 1, lastPost = 0;
+        const node = audioCtx.createScriptProcessor(1024, 0, 2);
+        node.port = {
+            onmessage: null,
+            postMessage(msg) {
+                if (msg && msg.rate) { ratio = msg.rate / audioCtx.sampleRate; return; }
+                const frames = msg.length >> 1;
+                for (let i = 0; i < frames; i++) {
+                    if (w - pos >= cap) break;
+                    const idx = (w % cap) * 2;
+                    buf[idx] = msg[i * 2] / 32768;
+                    buf[idx + 1] = msg[i * 2 + 1] / 32768;
+                    w++;
+                }
+            },
+        };
+        node.onaudioprocess = (ev) => {
+            const L = ev.outputBuffer.getChannelData(0);
+            const R = ev.outputBuffer.getChannelData(1);
+            for (let i = 0; i < L.length; i++) {
+                if (pos + 1 < w) {
+                    const base = Math.floor(pos), frac = pos - base;
+                    const a = (base % cap) * 2, b = ((base + 1) % cap) * 2;
+                    L[i] = buf[a] + (buf[b] - buf[a]) * frac;
+                    R[i] = buf[a + 1] + (buf[b + 1] - buf[a + 1]) * frac;
+                    pos += ratio;
+                } else { L[i] = 0; R[i] = 0; }
+            }
+            const consumed = Math.floor(pos);
+            if (consumed - lastPost >= 1024) {
+                lastPost = consumed;
+                if (node.port.onmessage) node.port.onmessage({ data: consumed });
+            }
+        };
+        sink = node;
+    }
     const gain = audioCtx.createGain();
     gain.gain.value = Math.max(0, Math.min(1, opts.volume));
     sink.connect(gain).connect(audioCtx.destination);

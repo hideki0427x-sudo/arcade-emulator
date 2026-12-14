@@ -81,7 +81,7 @@ body{padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:env(safe-ar
 <div id="stage" style="width:min(96vw,720px);aspect-ratio:3/2;margin:auto;background:#000"></div><div id="status">ROMを開く を押してください（.gba / .zip）</div>
 <div class="lr"><button class="lrbtn" data-k="l">L</button><button class="ssbtn" data-k="select">SELECT</button><button class="ssbtn" data-k="start">START</button><button class="lrbtn" data-k="r">R</button></div>
 <div id="pad"><div id="stick"><div id="knob"></div></div><div class="btns"><button class="ab" data-k="b">B</button><button class="ab" data-k="a">A</button></div></div>
-<input type="file" id="file" accept=".gba,.zip,.gb,.gbc" hidden><div id="ver">v5</div>
+<input type="file" id="file" accept=".gba,.zip,.gb,.gbc" hidden><div id="ver">v6</div>
 <script type="module">
 import MgbaSDK from './mgba/mgba.sdk.js';
 const $=id=>document.getElementById(id),st=$('status');let play=null,paused=false;
@@ -92,17 +92,39 @@ const $=id=>document.getElementById(id),st=$('status');let play=null,paused=fals
 function unlockAudio(){
  try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
  let ctx=window.__gbaAudioContext;
- if(!ctx||ctx.state==='closed'){ctx=new (window.AudioContext||window.webkitAudioContext)();window.__gbaAudioContext=ctx;}
- const buf=ctx.createBuffer(1,1,ctx.sampleRate),src=ctx.createBufferSource();
- src.buffer=buf;src.connect(ctx.destination);src.start(0);
+ if(!ctx||ctx.state==='closed'){
+  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  window.__gbaAudioContext=ctx;
+  // iOS can drop the context to 'interrupted' (file picker, calls, silent
+  // switch, backgrounding). Retry resuming whenever that happens.
+  ctx.addEventListener('statechange',()=>{
+   if(ctx.state==='interrupted'||ctx.state==='suspended')
+    setTimeout(()=>{if(ctx.state!=='running')ctx.resume().catch(()=>{});},60);
+  });
+ }
+ try{
+  const buf=ctx.createBuffer(1,1,ctx.sampleRate),src=ctx.createBufferSource();
+  src.buffer=buf;src.connect(ctx.destination);src.start(0);
+ }catch(e){}
  if(ctx.state!=='running')ctx.resume().catch(()=>{});
  return ctx;
 }
+// Watchdog: while a game is loaded, keep pulling a stopped context back to
+// running (covers interruptions that fire no gesture/statechange we catch).
+setInterval(()=>{
+ const c=window.__gbaAudioContext;
+ if(play&&c&&c.state!=='running'&&c.state!=='closed')unlockAudio();
+},1000);
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden){const c=window.__gbaAudioContext;if(c&&c.state!=='running')unlockAudio();}
+});
 $('open').onclick=()=>{unlockAudio();$('file').click();};
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;unlockAudio();st.textContent='読み込み中…';
  try{if(play)await play.destroy();
   play=await new MgbaSDK().options({system:'auto',aspect:'native',volume:1}).assets({rom:()=>f.arrayBuffer()}).mount($('stage')).start();
-  st.textContent='実行中: '+f.name;
+  const actx=unlockAudio();
+  try{await actx.resume();}catch(e){}
+  st.textContent='実行中: '+f.name+(actx.state==='running'?'（音声有効）':'（音が出ない場合は「音を出す」をタップ）');
  }catch(err){st.textContent='読み込み失敗: '+err.message;console.error(err);}};
 const keyFor={a:'x',b:'z',l:'a',r:'s',start:'Enter',select:'Shift',up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'};
 const codeFor={a:'KeyX',b:'KeyZ',l:'KeyA',r:'KeyS',start:'Enter',select:'ShiftRight',up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'};
@@ -124,9 +146,16 @@ function move(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.
  setDirs(nd);}
 $('sound').onclick=async()=>{const ctx=unlockAudio();
  try{await ctx.resume();}catch(e){}
- st.textContent=ctx.state==='running'?'音声有効':'音声: '+ctx.state+'（もう一度タップしてください）';};
+ if(ctx.state==='running'){
+  try{const o=ctx.createOscillator(),g=ctx.createGain();
+   o.frequency.value=880;g.gain.setValueAtTime(.12,ctx.currentTime);
+   g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.18);
+   o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.2);}catch(e){}
+ }
+ st.textContent=ctx.state==='running'?'音声有効（テスト音）':'音声: '+ctx.state+'（もう一度タップしてください）';};
 // Any tap also retries unlocking (e.g. after iOS interrupts audio).
-addEventListener('pointerdown',()=>{const c=window.__gbaAudioContext;if(c&&c.state!=='running')unlockAudio();});
+['pointerdown','touchend','click'].forEach(ev=>
+ addEventListener(ev,()=>{const c=window.__gbaAudioContext;if(!c||c.state!=='running')unlockAudio();},{capture:true}));
 $('pause').onclick=()=>{if(!play)return;paused=!paused;paused?play.pause('user'):play.resume('user');$('pause').textContent=paused?'再開':'一時停止';};
 $('reset').onclick=()=>play&&play.restart();
 $('full').onclick=()=>document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
