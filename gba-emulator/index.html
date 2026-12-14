@@ -64,12 +64,24 @@ body{padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:env(safe-ar
  .btns [data-k="a"]{right:0;top:0}
  #ver{left:50%;transform:translateX(-50%);bottom:20px;z-index:15}
 }
+
+/* v5 landscape translucent overlay: screen size unchanged, controls see-through but visible */
+@media (orientation:landscape){
+ #stage{z-index:1}
+ #sys{background:rgba(17,17,17,.38);z-index:30}
+ #sys button{background:rgba(51,51,51,.42);border-color:rgba(255,255,255,.55);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+ #status{background:rgba(17,17,17,.40);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9);z-index:25}
+ .lrbtn,.ssbtn,.btns .ab{background:rgba(51,51,51,.42);border:2px solid rgba(255,255,255,.58);color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.95);box-shadow:0 1px 6px rgba(0,0,0,.35)}
+ #stick{background:rgba(34,34,34,.38);border:2px solid rgba(255,255,255,.55);box-shadow:0 1px 6px rgba(0,0,0,.35)}
+ #knob{background:rgba(150,150,150,.48);border:2px solid rgba(255,255,255,.55)}
+ #ver{bottom:24px;color:rgba(255,255,255,.85);text-shadow:0 1px 3px rgba(0,0,0,.9);z-index:25}
+}
 </style></head><body>
 <div id="sys"><button id="open">ROMを開く</button><button id="sound">音を出す</button><button id="pause">一時停止</button><button id="reset">リセット</button><button id="full">全画面</button></div>
 <div id="stage" style="width:min(96vw,720px);aspect-ratio:3/2;margin:auto;background:#000"></div><div id="status">ROMを開く を押してください（.gba / .zip）</div>
 <div class="lr"><button class="lrbtn" data-k="l">L</button><button class="ssbtn" data-k="select">SELECT</button><button class="ssbtn" data-k="start">START</button><button class="lrbtn" data-k="r">R</button></div>
 <div id="pad"><div id="stick"><div id="knob"></div></div><div class="btns"><button class="ab" data-k="b">B</button><button class="ab" data-k="a">A</button></div></div>
-<input type="file" id="file" accept=".gba,.zip,.gb,.gbc" hidden><div id="ver">v4</div>
+<input type="file" id="file" accept=".gba,.zip,.gb,.gbc" hidden><div id="ver">v5</div>
 <script type="module">
 import MgbaSDK from './mgba/mgba.sdk.js';
 const $=id=>document.getElementById(id),st=$('status');let play=null,paused=false;
