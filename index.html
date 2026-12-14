@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-15" />
+<meta name="app-build" content="v2026-12-15b" />
 <script>
 /* ===== ビルド自動更新チェック =====
    ホーム画面アプリ（スタンドアロン表示）やブラウザのキャッシュに
@@ -413,7 +413,7 @@
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-15</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-15b</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（6タイトル）。ROMが揃ったゲームだけ押せる。 -->
@@ -2666,14 +2666,28 @@ function wasmApplyFpsWithRetry(){
 
 /* --- WASM入力（キー注入） --- */
 var wasmKeyState={};
+/* KeyboardEvent.key は code と別物。Space の key は ' '、修飾キーは
+   'Control'/'Alt'/'Shift' が正。key:'Space' 等の不正値だと SDL 側の
+   キー変換で拾われず、鉄拳3のLK(BUTTON3=Space)が無反応になる。 */
+var WASM_KEY_NAMES={Space:' ',ControlLeft:'Control',ControlRight:'Control',
+  AltLeft:'Alt',AltRight:'Alt',ShiftLeft:'Shift',ShiftRight:'Shift',
+  ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight',ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',
+  Enter:'Enter',KeyP:'p',F3:'F3',Digit1:'1',Digit2:'2',Digit5:'5',Digit6:'6',
+  KeyR:'r',KeyF:'f',KeyD:'d',KeyG:'g',KeyA:'a',KeyS:'s',KeyQ:'q',KeyW:'w',KeyE:'e'};
 function wasmDispatch(type, code, keyCode){
   if(!wasmFrame||!wasmFrame.contentWindow) return;
   var w=wasmFrame.contentWindow, d=w.document, ev;
-  try{ ev=new w.KeyboardEvent(type,{code:code,key:code,bubbles:true,cancelable:true}); }
+  var key=WASM_KEY_NAMES[code]||code;
+  var loc=/Right$/.test(code)?2:(/Left$/.test(code)?1:0);
+  var init={code:code,key:key,location:loc,bubbles:true,cancelable:true,repeat:false,
+    ctrlKey:/^Control/.test(code),altKey:/^Alt/.test(code),shiftKey:/^Shift/.test(code)};
+  try{ ev=new w.KeyboardEvent(type,init); }
   catch(e){ ev=d.createEvent('Event'); ev.initEvent(type,true,true); }
   try{ Object.defineProperty(ev,'keyCode',{value:keyCode}); }catch(e){}
   try{ Object.defineProperty(ev,'which',{value:keyCode}); }catch(e){}
+  try{ Object.defineProperty(ev,'charCode',{value:(type==='keypress'&&key.length===1)?key.charCodeAt(0):0}); }catch(e){}
   try{ Object.defineProperty(ev,'code',{value:code}); }catch(e){}
+  try{ Object.defineProperty(ev,'key',{value:key}); }catch(e){}
   d.dispatchEvent(ev);
 }
 function wasmSendKey(type, code, keyCode){
@@ -2706,19 +2720,22 @@ function wasmResumeAudio(){
 }
 function bindWasmHold(id, code, keyCode){
   var el=document.getElementById(id);
-  el.addEventListener('pointerdown',function(e){ e.preventDefault(); wasmResumeAudio(); el.classList.add('active'); wasmSendKey('keydown',code,keyCode); });
+  el.addEventListener('pointerdown',function(e){ e.preventDefault(); if(el.blur)el.blur(); wasmResumeAudio(); el.classList.add('active'); wasmSendKey('keydown',code,keyCode); });
   ['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(function(ev){
     el.addEventListener(ev,function(){ el.classList.remove('active'); wasmSendKey('keyup',code,keyCode); });
   });
+  /* フォーカスが残ると実キーSpaceでボタンが再発火/スクロールするので抑止 */
+  el.addEventListener('click',function(e){ e.preventDefault(); if(el.blur)el.blur(); });
   el.addEventListener('contextmenu',function(e){ e.preventDefault(); });
 }
 function bindWasmTap(id, code, keyCode){
   var el=document.getElementById(id);
   el.addEventListener('pointerdown',function(e){
-    e.preventDefault(); wasmResumeAudio();
+    e.preventDefault(); if(el.blur)el.blur(); wasmResumeAudio();
     el.classList.add('active'); wasmTapKey(code,keyCode);
     setTimeout(function(){ el.classList.remove('active'); },150);
   });
+  el.addEventListener('click',function(e){ e.preventDefault(); if(el.blur)el.blur(); });
   el.addEventListener('contextmenu',function(e){ e.preventDefault(); });
 }
 /* Punk Shot デッキ */
