@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-15d" />
+<meta name="app-build" content="v2026-12-15e" />
 <script>
 /* ===== ビルド自動更新チェック =====
    ホーム画面アプリ（スタンドアロン表示）やブラウザのキャッシュに
@@ -414,7 +414,7 @@
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-15d</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-15e</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（6タイトル）。ROMが揃ったゲームだけ押せる。 -->
@@ -2490,12 +2490,12 @@ var PUNK_DEF={id:'punkshot', title:'Punk Shot', jsUrl:'assets/punkshot.js', wasm
 var TEKKEN_DEF={id:'tekken3', title:'鉄拳3', jsUrl:'assets/tekken3.js', wasmUrl:'assets/tekken3.wasm', sizeLabel:'約30MB', canvasW:512, canvasH:384, aspect:'4 / 3', deck:'tekken'};
 var RAVE_DEF={id:'raveracer', title:'Rave Racer', jsUrl:'assets/raveracer.js', wasmUrl:'assets/raveracer.wasm', sizeLabel:'約39MB', canvasW:640, canvasH:480, aspect:'4 / 3', deck:'rave'};
 /* 鉄拳3: BUTTON3既定のSpaceがiPhoneで拾われないため、4ボタンを
-   通常の文字キーZ/X/C/VへMAME設定で割り当て直す。
+   通常の文字キーZ/X/B/VへMAME設定で割り当て直す。(LKはCで効かなかったためB)
    default.cfg(type指定)とゲーム別cfg(tag/mask指定)の両方へ書く。
    ポート: IN0 B1=0x10 B2=0x20 B3=0x40 / IN1 B4=0x02 (namcos12) */
 function tekkenCfgFiles(driver){
   var ports=[['P1_BUTTON1','IN0',16,'KEYCODE_Z'],['P1_BUTTON2','IN0',32,'KEYCODE_X'],
-             ['P1_BUTTON3','IN0',64,'KEYCODE_C'],['P1_BUTTON4','IN1',2,'KEYCODE_V']];
+             ['P1_BUTTON3','IN0',64,'KEYCODE_B'],['P1_BUTTON4','IN1',2,'KEYCODE_V']];
   function xml(sys,sysStyle){
     var out='<?xml version="1.0"?>\n<mameconfig version="10">\n\t<system name="'+sys+'">\n\t\t<input>\n';
     ports.forEach(function(q){
@@ -2708,7 +2708,7 @@ var WASM_KEY_NAMES={Space:' ',ControlLeft:'Control',ControlRight:'Control',
   AltLeft:'Alt',AltRight:'Alt',ShiftLeft:'Shift',ShiftRight:'Shift',
   ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight',ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',
   Enter:'Enter',KeyP:'p',F3:'F3',Digit1:'1',Digit2:'2',Digit5:'5',Digit6:'6',
-  KeyR:'r',KeyF:'f',KeyD:'d',KeyG:'g',KeyA:'a',KeyS:'s',KeyQ:'q',KeyW:'w',KeyE:'e',KeyZ:'z',KeyX:'x',KeyC:'c',KeyV:'v'};
+  KeyR:'r',KeyF:'f',KeyD:'d',KeyG:'g',KeyA:'a',KeyS:'s',KeyQ:'q',KeyW:'w',KeyE:'e',KeyZ:'z',KeyX:'x',KeyC:'c',KeyV:'v',KeyB:'b'};
 function wasmDispatch(type, code, keyCode){
   if(!wasmFrame||!wasmFrame.contentWindow) return;
   var w=wasmFrame.contentWindow, d=w.document, ev;
@@ -2736,7 +2736,7 @@ function wasmTapKey(code, keyCode){
   wasmSendKey('keydown', code, keyCode);
   setTimeout(function(){ wasmSendKey('keyup', code, keyCode); },130);
 }
-var WASM_KEYCODES={ArrowLeft:37,ArrowRight:39,ArrowUp:38,ArrowDown:40,ControlLeft:17,ControlRight:17,AltLeft:18,AltRight:18,ShiftLeft:16,ShiftRight:16,Space:32,Enter:13,KeyP:80,F3:122,Digit1:49,Digit2:50,Digit5:53,Digit6:54,KeyR:82,KeyF:70,KeyD:68,KeyG:71,KeyA:65,KeyS:83,KeyQ:81,KeyW:87,KeyE:69,KeyZ:90,KeyX:88,KeyC:67,KeyV:86};
+var WASM_KEYCODES={ArrowLeft:37,ArrowRight:39,ArrowUp:38,ArrowDown:40,ControlLeft:17,ControlRight:17,AltLeft:18,AltRight:18,ShiftLeft:16,ShiftRight:16,Space:32,Enter:13,KeyP:80,F3:122,Digit1:49,Digit2:50,Digit5:53,Digit6:54,KeyR:82,KeyF:70,KeyD:68,KeyG:71,KeyA:65,KeyS:83,KeyQ:81,KeyW:87,KeyE:69,KeyZ:90,KeyX:88,KeyC:67,KeyV:86,KeyB:66};
 function wasmForwardKey(e){
   if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].indexOf(e.code)>=0) e.preventDefault();
   wasmSendKey(e.type, e.code, e.keyCode||WASM_KEYCODES[e.code]||0);
@@ -2833,10 +2833,10 @@ pstick.addEventListener('pointerdown',function(e){ e.preventDefault(); wasmResum
 pstick.addEventListener('pointermove',function(e){ if(pstickPointer===e.pointerId) pstickUpdate(e); });
 pstick.addEventListener('pointerup',function(e){ if(pstickPointer===e.pointerId) pstickRelease(); });
 pstick.addEventListener('pointercancel',pstickRelease);
-/* 鉄拳3 デッキ: LP=Z RP=X LK=C RK=V (tekkenCfgFilesでBUTTON1-4へ割当) */
+/* 鉄拳3 デッキ: LP=Z RP=X LK=B RK=V (tekkenCfgFilesでBUTTON1-4へ割当) */
 bindWasmHold('tkLP','KeyZ',90);
 bindWasmHold('tkRP','KeyX',88);
-bindWasmHold('tkLK','KeyC',67);
+bindWasmHold('tkLK','KeyB',66);
 bindWasmHold('tkRK','KeyV',86);
 bindWasmTap('tkCoin','Digit5',53);
 bindWasmTap('tkStart','Digit1',49);
