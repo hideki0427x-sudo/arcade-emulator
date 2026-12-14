@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-15g" />
+<meta name="app-build" content="v2026-12-15h" />
 <script>
 /* ===== ビルド自動更新チェック =====
    ホーム画面アプリ（スタンドアロン表示）やブラウザのキャッシュに
@@ -414,7 +414,7 @@
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-15g</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-15h</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（6タイトル）。ROMが揃ったゲームだけ押せる。 -->
@@ -2342,6 +2342,14 @@ function assetQuery(){
   var m=document.querySelector('meta[name="app-build"]');
   return (m&&m.content)?('?v='+encodeURIComponent(m.content)):'';
 }
+/* def URLに ?v=... が付いていてもファイル名抽出を壊さない。
+   クエリ付きdef（鉄拳3）はそのクエリをそのまま取得URLに使い、
+   二重クエリ（?v=..?v=..）にしない。 */
+function assetFileName(url){ return String(url).split('/').pop().split('?')[0]; }
+function assetUrlQuery(url){
+  var q=String(url).split('?')[1];
+  return q?('?'+q):assetQuery();
+}
 function fetchWasmOnce(url, sizeLabel){
   var fill=document.getElementById('wasmFill'), pct=document.getElementById('wasmPct');
   document.getElementById('wasmProgress').style.display='block';
@@ -2383,7 +2391,7 @@ function fetchWasmOnce(url, sizeLabel){
   });
 }
 function fetchWasmWithProgress(def){
-  var file=def.wasmUrl.split('/').pop();
+  var file=assetFileName(def.wasmUrl);
   var bases=assetBaseCandidates();
   var attempts=[];
   var idx=0;
@@ -2394,7 +2402,7 @@ function fetchWasmWithProgress(def){
       throw err;
     }
     var url=bases[idx++]+file;
-    return fetchWasmOnce(url+assetQuery(), def.sizeLabel).then(function(r){
+    return fetchWasmOnce(url+assetUrlQuery(def.wasmUrl), def.sizeLabel).then(function(r){
       r.base=url.slice(0,url.length-file.length);
       r.url=url;
       return r;
@@ -2414,7 +2422,7 @@ function fetchWasmWithProgress(def){
    （hatch-spaces://）のWKWebViewで読み込みが通らないため、取得済みの
    ソースを子iframeへインライン注入する方式に切り替えた。 */
 function fetchEngineJs(def, preferredBase){
-  var file=def.jsUrl.split('/').pop();
+  var file=assetFileName(def.jsUrl);
   var bases=[];
   function push(u){ if(u&&bases.indexOf(u)<0) bases.push(u); }
   push(preferredBase);
@@ -2428,7 +2436,7 @@ function fetchEngineJs(def, preferredBase){
       throw err;
     }
     var url=bases[idx++]+file;
-    return fetch(url+assetQuery()).then(function(res){
+    return fetch(url+assetUrlQuery(def.jsUrl)).then(function(res){
       var ctype=res.headers.get('Content-Type')||'不明';
       var status=res.status;
       if(!res.ok) throw new Error('HTTP '+status+'（'+urlTail(url)+'）');
@@ -2487,7 +2495,7 @@ function wasmScanOutput(text){
 }
 var wasmRunningHint='';
 var PUNK_DEF={id:'punkshot', title:'Punk Shot', jsUrl:'assets/punkshot.js', wasmUrl:'assets/punkshot.wasm', sizeLabel:'約38MB', canvasW:288, canvasH:224, aspect:'288 / 224', deck:'punk'};
-var TEKKEN_DEF={id:'tekken3', title:'鉄拳3', jsUrl:'assets/tekken3.js', wasmUrl:'assets/tekken3.wasm', sizeLabel:'約30MB', canvasW:512, canvasH:384, aspect:'4 / 3', deck:'tekken'};
+var TEKKEN_DEF={id:'tekken3', title:'鉄拳3', jsUrl:'assets/tekken3.js?v=20261215g', wasmUrl:'assets/tekken3.wasm?v=20261215g', sizeLabel:'約30MB', canvasW:512, canvasH:384, aspect:'4 / 3', deck:'tekken'};
 var RAVE_DEF={id:'raveracer', title:'Rave Racer', jsUrl:'assets/raveracer.js', wasmUrl:'assets/raveracer.wasm', sizeLabel:'約39MB', canvasW:640, canvasH:480, aspect:'4 / 3', deck:'rave'};
 /* 鉄拳3: BUTTON3既定のSpaceがiPhoneで拾われないため、4ボタンを
    通常の文字キーZ/X/B/VへMAME設定で割り当て直す。(LKはCで効かなかったためB)
@@ -2495,7 +2503,7 @@ var RAVE_DEF={id:'raveracer', title:'Rave Racer', jsUrl:'assets/raveracer.js', w
    ポート: IN0 B1=0x10 B2=0x20 B3=0x40 / IN1 B4=0x02 (namcos12) */
 function tekkenCfgFiles(driver){
   var ports=[['P1_BUTTON1','IN0',16,'KEYCODE_Z'],['P1_BUTTON2','IN0',32,'KEYCODE_X'],
-             ['P1_BUTTON3','IN0',64,'KEYCODE_B OR KEYCODE_SPACE OR KEYCODE_C OR MOUSECODE_1_BUTTON2'],['P1_BUTTON4','IN1',2,'KEYCODE_V']];
+             ['P1_BUTTON3','IN0',64,'KEYCODE_B'],['P1_BUTTON4','IN1',2,'KEYCODE_V']];
   function xml(sys,sysStyle){
     var out='<?xml version="1.0"?>\n<mameconfig version="10">\n\t<system name="'+sys+'">\n\t\t<input>\n';
     ports.forEach(function(q){
@@ -2603,7 +2611,7 @@ function bootWasm(def){
       if(!w||typeof w.__startMame!=='function'){ wasmBootFailed('エンジン画面の初期化に失敗しました。'); return; }
       var cfg={
         jsSource:got.jsText,
-        jsUrls:[got.base+def.jsUrl.split('/').pop()+assetQuery()].concat(assetBaseCandidates().filter(function(b){ return b!==got.base; }).map(function(b){ return b+def.jsUrl.split('/').pop()+assetQuery(); })), wasmBinary:wasmBuffer, assetBase:got.base,
+        jsUrls:[got.base+assetFileName(def.jsUrl)+assetUrlQuery(def.jsUrl)].concat(assetBaseCandidates().filter(function(b){ return b!==got.base; }).map(function(b){ return b+assetFileName(def.jsUrl)+assetUrlQuery(def.jsUrl); })), wasmBinary:wasmBuffer, assetBase:got.base,
         canvasW:def.canvasW, canvasH:def.canvasH, args:args, romFiles:romFiles, cfgFiles:cfgFiles,
         hooks:{
           log:function(t,err){
@@ -2833,11 +2841,11 @@ pstick.addEventListener('pointerdown',function(e){ e.preventDefault(); wasmResum
 pstick.addEventListener('pointermove',function(e){ if(pstickPointer===e.pointerId) pstickUpdate(e); });
 pstick.addEventListener('pointerup',function(e){ if(pstickPointer===e.pointerId) pstickRelease(); });
 pstick.addEventListener('pointercancel',pstickRelease);
-/* 鉄拳3 デッキ: LP=Z RP=X LK=B/Space/C RK=V (tekkenCfgFilesでBUTTON1-4へ割当) */
+/* 鉄拳3 デッキ: LP=Z RP=X LK=B RK=V (tekkenCfgFilesでBUTTON1-4へ割当) */
 bindWasmHold('tkLP','KeyZ',90);
 bindWasmHold('tkRP','KeyX',88);
 (function(){
-  var el=document.getElementById('tkLK'), keys=[['KeyB',66],['Space',32],['KeyC',67]], timer=0, downAt=0, held=false;
+  var el=document.getElementById('tkLK'), keys=[['KeyB',66]], timer=0, downAt=0, held=false;
   function sendAll(type){ keys.forEach(function(k){ wasmKeyState[k[0]]=(type==='keydown'); wasmDispatch(type,k[0],k[1]); }); }
   el.addEventListener('pointerdown',function(e){ e.preventDefault(); if(el.blur)el.blur(); wasmResumeAudio();
     el.classList.add('active'); held=true; downAt=Date.now(); sendAll('keydown');
