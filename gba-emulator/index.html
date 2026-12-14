@@ -119,5 +119,20 @@ $('pause').onclick=()=>{if(!play)return;paused=!paused;paused?play.pause('user')
 $('reset').onclick=()=>play&&play.restart();
 $('full').onclick=()=>document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
 document.addEventListener('contextmenu',e=>e.preventDefault());
-</script><script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
+</script><script>
+if ('serviceWorker' in navigator) {
+  // If an older SW controlled this page and a new one takes over, reload
+  // once so the fresh page (not the stale cached one) is what runs.
+  var __swHadController = !!navigator.serviceWorker.controller;
+  var __swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (__swHadController && !__swReloaded) { __swReloaded = true; location.reload(); }
+  });
+  addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+      .then(function (reg) { return reg.update(); })
+      .catch(function () {});
+  });
+}
+</script>
 </body></html>

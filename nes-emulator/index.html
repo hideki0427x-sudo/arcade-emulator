@@ -214,7 +214,22 @@ document.addEventListener('dblclick',function(e){e.preventDefault();});
 window.__nesTest={nes:nes,isLoaded:function(){return romLoaded;},stickDirs:function(){return Object.assign({},stickDirs);}};
 })();
 </script>
-<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
+<script>
+if ('serviceWorker' in navigator) {
+  // If an older SW controlled this page and a new one takes over, reload
+  // once so the fresh page (not the stale cached one) is what runs.
+  var __swHadController = !!navigator.serviceWorker.controller;
+  var __swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (__swHadController && !__swReloaded) { __swReloaded = true; location.reload(); }
+  });
+  addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+      .then(function (reg) { return reg.update(); })
+      .catch(function () {});
+  });
+}
+</script>
 <script>
 /* v5: explicit canvas sizing (Safari/Space iframe: width:auto+dvh on replaced canvas unreliable) */
 (function(){
