@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-15i" />
+<meta name="app-build" content="v2026-12-15j" />
 <script>
 /* ===== ビルド自動更新チェック =====
    ホーム画面アプリ（スタンドアロン表示）やブラウザのキャッシュに
@@ -414,7 +414,7 @@
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-15i</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-15j</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（6タイトル）。ROMが揃ったゲームだけ押せる。 -->
@@ -2841,7 +2841,7 @@ pstick.addEventListener('pointerdown',function(e){ e.preventDefault(); wasmResum
 pstick.addEventListener('pointermove',function(e){ if(pstickPointer===e.pointerId) pstickUpdate(e); });
 pstick.addEventListener('pointerup',function(e){ if(pstickPointer===e.pointerId) pstickRelease(); });
 pstick.addEventListener('pointercancel',pstickRelease);
-/* 鉄拳3 デッキ【診断スワップ v15i】: LP=Z RP=X LK=V RK=B。LKが右キックを出せばLK送信経路は正常でBUTTON3側の問題、RKが左キックを出せばKeyB/BUTTON3は正常でLKボタン側の問題と切り分ける。cfg/焼き込み割当(BUTTON3=B, BUTTON4=V)は不変。 */
+/* 鉄拳3 デッキ【確定 v15j】: LP=Z RP=X LK=V RK=ShiftLeft。実機診断でLK=Vが左キック、RK=ShiftLeftが右キックを確認。cfg/焼き込み割当は不変。 */
 bindWasmHold('tkLP','KeyZ',90);
 bindWasmHold('tkRP','KeyX',88);
 (function(){
@@ -2858,7 +2858,7 @@ bindWasmHold('tkRP','KeyX',88);
   el.addEventListener('click',function(e){ e.preventDefault(); if(el.blur)el.blur(); });
   el.addEventListener('contextmenu',function(e){ e.preventDefault(); });
 })();
-bindWasmHold('tkRK','KeyB',66);
+bindWasmHold('tkRK','ShiftLeft',16);
 bindWasmTap('tkCoin','Digit5',53);
 bindWasmTap('tkStart','Digit1',49);
 var tstick=document.getElementById('tstick'), tknob=document.getElementById('tknob');
