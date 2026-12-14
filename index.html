@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-15e" />
+<meta name="app-build" content="v2026-12-15f" />
 <script>
 /* ===== ビルド自動更新チェック =====
    ホーム画面アプリ（スタンドアロン表示）やブラウザのキャッシュに
@@ -414,7 +414,7 @@
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-15e</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-15f</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（6タイトル）。ROMが揃ったゲームだけ押せる。 -->
@@ -2495,7 +2495,7 @@ var RAVE_DEF={id:'raveracer', title:'Rave Racer', jsUrl:'assets/raveracer.js', w
    ポート: IN0 B1=0x10 B2=0x20 B3=0x40 / IN1 B4=0x02 (namcos12) */
 function tekkenCfgFiles(driver){
   var ports=[['P1_BUTTON1','IN0',16,'KEYCODE_Z'],['P1_BUTTON2','IN0',32,'KEYCODE_X'],
-             ['P1_BUTTON3','IN0',64,'KEYCODE_B'],['P1_BUTTON4','IN1',2,'KEYCODE_V']];
+             ['P1_BUTTON3','IN0',64,'KEYCODE_B OR KEYCODE_SPACE OR KEYCODE_C OR MOUSECODE_1_BUTTON2'],['P1_BUTTON4','IN1',2,'KEYCODE_V']];
   function xml(sys,sysStyle){
     var out='<?xml version="1.0"?>\n<mameconfig version="10">\n\t<system name="'+sys+'">\n\t\t<input>\n';
     ports.forEach(function(q){
@@ -2833,10 +2833,23 @@ pstick.addEventListener('pointerdown',function(e){ e.preventDefault(); wasmResum
 pstick.addEventListener('pointermove',function(e){ if(pstickPointer===e.pointerId) pstickUpdate(e); });
 pstick.addEventListener('pointerup',function(e){ if(pstickPointer===e.pointerId) pstickRelease(); });
 pstick.addEventListener('pointercancel',pstickRelease);
-/* 鉄拳3 デッキ: LP=Z RP=X LK=B RK=V (tekkenCfgFilesでBUTTON1-4へ割当) */
+/* 鉄拳3 デッキ: LP=Z RP=X LK=B/Space/C RK=V (tekkenCfgFilesでBUTTON1-4へ割当) */
 bindWasmHold('tkLP','KeyZ',90);
 bindWasmHold('tkRP','KeyX',88);
-bindWasmHold('tkLK','KeyB',66);
+(function(){
+  var el=document.getElementById('tkLK'), keys=[['KeyB',66],['Space',32],['KeyC',67]], timer=0, downAt=0, held=false;
+  function sendAll(type){ keys.forEach(function(k){ wasmKeyState[k[0]]=(type==='keydown'); wasmDispatch(type,k[0],k[1]); }); }
+  el.addEventListener('pointerdown',function(e){ e.preventDefault(); if(el.blur)el.blur(); wasmResumeAudio();
+    el.classList.add('active'); held=true; downAt=Date.now(); sendAll('keydown');
+    clearInterval(timer); timer=setInterval(function(){ if(held) sendAll('keydown'); },120); });
+  ['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(function(ev){
+    el.addEventListener(ev,function(){ if(!held) return; held=false; clearInterval(timer);
+      var wait=Math.max(0,300-(Date.now()-downAt));
+      setTimeout(function(){ el.classList.remove('active'); sendAll('keyup'); },wait); });
+  });
+  el.addEventListener('click',function(e){ e.preventDefault(); if(el.blur)el.blur(); });
+  el.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+})();
 bindWasmHold('tkRK','KeyV',86);
 bindWasmTap('tkCoin','Digit5',53);
 bindWasmTap('tkStart','Digit1',49);
