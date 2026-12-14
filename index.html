@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-15c" />
+<meta name="app-build" content="v2026-12-15d" />
 <script>
 /* ===== ビルド自動更新チェック =====
    ホーム画面アプリ（スタンドアロン表示）やブラウザのキャッシュに
@@ -191,6 +191,7 @@
   /* Tekken 3: LP RP / LK RK 2x2 */
   .tkBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:center;}
   .tkBtn{width:76px;height:76px;border-radius:50%;font-size:1.05rem;}
+  .tkBtn.active{background:#e8b400 !important;color:#111 !important;filter:brightness(1.6);}
   .tkBtn small{display:block;font-size:.62rem;font-weight:600;opacity:.85;}
   .coinGold.active{background:#a37f14 !important;}
   @media (max-width:420px){ .stickWrap,.stickBase{width:150px;height:150px;} .abBtn{width:68px;height:68px;} }
@@ -413,7 +414,7 @@
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-15c</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-15d</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（6タイトル）。ROMが揃ったゲームだけ押せる。 -->
@@ -2237,6 +2238,7 @@ var MAME_HOST=[
 '    preRun:[function(){',
 '      try{ Module.FS.mkdir("/roms"); }catch(e){}',
 '      try{ Module.FS.mkdir("/cfg"); }catch(e){}',
+'      try{ Module.FS.mkdir("/ctrlr"); }catch(e){}',
 '      try{ Module.FS.mkdir("/nvram"); }catch(e){}',
 '      (cfg.cfgFiles||[]).forEach(function(r){ Module.FS.writeFile(r.path, r.data); H.log("設定配置: "+r.path); });',
 '      cfg.romFiles.forEach(function(r){',
@@ -2492,8 +2494,8 @@ var RAVE_DEF={id:'raveracer', title:'Rave Racer', jsUrl:'assets/raveracer.js', w
    default.cfg(type指定)とゲーム別cfg(tag/mask指定)の両方へ書く。
    ポート: IN0 B1=0x10 B2=0x20 B3=0x40 / IN1 B4=0x02 (namcos12) */
 function tekkenCfgFiles(driver){
-  var ports=[['P1_BUTTON1',':IN0',16,'KEYCODE_Z'],['P1_BUTTON2',':IN0',32,'KEYCODE_X'],
-             ['P1_BUTTON3',':IN0',64,'KEYCODE_C'],['P1_BUTTON4',':IN1',2,'KEYCODE_V']];
+  var ports=[['P1_BUTTON1','IN0',16,'KEYCODE_Z'],['P1_BUTTON2','IN0',32,'KEYCODE_X'],
+             ['P1_BUTTON3','IN0',64,'KEYCODE_C'],['P1_BUTTON4','IN1',2,'KEYCODE_V']];
   function xml(sys,sysStyle){
     var out='<?xml version="1.0"?>\n<mameconfig version="10">\n\t<system name="'+sys+'">\n\t\t<input>\n';
     ports.forEach(function(q){
@@ -2502,8 +2504,21 @@ function tekkenCfgFiles(driver){
     });
     return out+'\t\t</input>\n\t</system>\n</mameconfig>\n';
   }
+  /* ctrlrファイル: 正規の割当経路。defaultとdriver両systemへtype指定で書く */
+  function ctrlrXml(){
+    var out='<?xml version="1.0"?>\n<mameconfig version="10">\n';
+    ['default',driver].forEach(function(sys){
+      out+='\t<system name="'+sys+'">\n\t\t<input>\n';
+      ports.forEach(function(q){
+        out+='\t\t\t<port type="'+q[0]+'">\n\t\t\t\t<newseq type="standard">'+q[3]+'</newseq>\n\t\t\t</port>\n';
+      });
+      out+='\t\t</input>\n\t</system>\n';
+    });
+    return out+'</mameconfig>\n';
+  }
   return [{path:'/cfg/default.cfg',data:xml('default',false)},
-          {path:'/cfg/'+driver+'.cfg',data:xml(driver,true)}];
+          {path:'/cfg/'+driver+'.cfg',data:xml(driver,true)},
+          {path:'/ctrlr/tekken.cfg',data:ctrlrXml()}];
 }
 function bootWasm(def){
   lastWasmDef=def;
@@ -2521,7 +2536,7 @@ function bootWasm(def){
     if(!driver){ setWasmStatus('err','鉄拳3のROMが不足しています。下のROM一覧で不足ファイルを確認してください。'); showGameUI('tekken'); return; }
     romSets=['tekken3','tekken3je1'];
     cfgFiles=tekkenCfgFiles(driver);
-    args=[driver,'-rompath','/roms','-skip_gameinfo','-numprocessors','1','-video','soft','-window','-autoframeskip','-cfg_directory','/cfg','-nvram_directory','/nvram'];
+    args=[driver,'-rompath','/roms','-skip_gameinfo','-numprocessors','1','-video','soft','-window','-autoframeskip','-cfg_directory','/cfg','-nvram_directory','/nvram','-ctrlrpath','/ctrlr','-ctrlr','tekken'];
     wasmRunningHint='起動しました。コイン投入 → スタートで対戦開始です。3D基板のため動作は重く、スローモーション気味になる場合があります。音が出ない場合は画面をタップするか「音声を有効化」を押してください。';
   } else {
     if(!av.raveOk){ setWasmStatus('err','Rave RacerのROMが不足しています。下のROM一覧で不足ファイルを確認してください。'); showGameUI('rave'); return; }
