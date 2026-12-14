@@ -1,0 +1,95 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<meta name="theme-color" content="#111111">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GBA">
+<title>GBA エミュレータ</title>
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+body{margin:0;background:#111;color:#fff;font-family:sans-serif;text-align:center;overflow:hidden}
+#sys{display:flex;gap:6px;justify-content:center;padding:8px;flex-wrap:wrap}
+button{background:#333;color:#fff;border:1px solid #666;border-radius:10px;padding:10px 14px;font-size:15px}
+#screen{width:min(96vw,720px);aspect-ratio:3/2;background:#000;image-rendering:pixelated}
+#status{font-size:13px;color:#ccc;min-height:18px}
+#pad{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;max-width:760px;margin:auto}
+#stick{width:140px;height:140px;border:2px solid #555;border-radius:50%;position:relative;background:#222}
+#knob{width:58px;height:58px;border-radius:50%;background:#555;position:absolute;left:39px;top:39px}
+.btns{display:grid;grid-template-columns:64px 64px;gap:10px}
+.ab{width:64px;height:64px;border-radius:50%;font-size:20px}
+.lr{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:6px 18px;max-width:760px;margin:auto}
+.lrbtn{flex:0 0 auto;width:104px;height:76px;font-size:28px;font-weight:bold;border-radius:16px;background:#3a3a3a}
+.ssbtn{flex:0 1 auto;width:76px;height:52px;font-size:13px;padding:6px 4px}
+#ver{position:fixed;left:8px;bottom:6px;color:#888;font-size:12px}
+@media(orientation:landscape){
+ #sys{padding:4px}button{padding:6px 12px}
+ #stage{width:min(44vw,430px)!important}
+ #status{min-height:16px;font-size:12px}
+ .lr{position:fixed;left:0;right:0;top:48px;max-width:none;padding:0 14px;pointer-events:none;z-index:5}
+ .lr button{pointer-events:auto}
+ .lrbtn{width:96px;height:72px}
+ .ssbtn{position:fixed;bottom:10px}
+ [data-k="select"]{left:calc(50% - 92px)}[data-k="start"]{left:calc(50% + 8px)}
+ #pad{position:fixed;left:0;right:0;bottom:0;padding:4px 18px;max-width:none}
+ #stick{width:104px;height:104px}#knob{left:21px;top:21px}.ab{width:58px;height:58px}.btns{grid-template-columns:58px 58px}
+}
+</style></head><body>
+<div id="sys"><button id="open">ROMを開く</button><button id="sound">音を出す</button><button id="pause">一時停止</button><button id="reset">リセット</button><button id="full">全画面</button></div>
+<div id="stage" style="width:min(96vw,720px);aspect-ratio:3/2;margin:auto;background:#000"></div><div id="status">ROMを開く を押してください（.gba / .zip）</div>
+<div class="lr"><button class="lrbtn" data-k="l">L</button><button class="ssbtn" data-k="select">SELECT</button><button class="ssbtn" data-k="start">START</button><button class="lrbtn" data-k="r">R</button></div>
+<div id="pad"><div id="stick"><div id="knob"></div></div><div class="btns"><button class="ab" data-k="b">B</button><button class="ab" data-k="a">A</button></div></div>
+<input type="file" id="file" accept=".gba,.zip,.gb,.gbc" hidden><div id="ver">v3</div>
+<script type="module">
+import MgbaSDK from './mgba/mgba.sdk.js';
+const $=id=>document.getElementById(id),st=$('status');let play=null,paused=false;
+// iOS only starts audio inside a user gesture. Create/resume the context on
+// the tap itself (before the async file pick) and hand it to the core via
+// window.__gbaAudioContext; a silent buffer + playback audio session also
+// unlock output past the silent switch where supported.
+function unlockAudio(){
+ try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
+ let ctx=window.__gbaAudioContext;
+ if(!ctx||ctx.state==='closed'){ctx=new (window.AudioContext||window.webkitAudioContext)();window.__gbaAudioContext=ctx;}
+ const buf=ctx.createBuffer(1,1,ctx.sampleRate),src=ctx.createBufferSource();
+ src.buffer=buf;src.connect(ctx.destination);src.start(0);
+ if(ctx.state!=='running')ctx.resume().catch(()=>{});
+ return ctx;
+}
+$('open').onclick=()=>{unlockAudio();$('file').click();};
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;unlockAudio();st.textContent='読み込み中…';
+ try{if(play)await play.destroy();
+  play=await new MgbaSDK().options({system:'auto',aspect:'native',volume:1}).assets({rom:()=>f.arrayBuffer()}).mount($('stage')).start();
+  st.textContent='実行中: '+f.name;
+ }catch(err){st.textContent='読み込み失敗: '+err.message;console.error(err);}};
+const keyFor={a:'x',b:'z',l:'a',r:'s',start:'Enter',select:'Shift',up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'};
+const codeFor={a:'KeyX',b:'KeyZ',l:'KeyA',r:'KeyS',start:'Enter',select:'ShiftRight',up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'};
+const press=k=>dispatchEvent(new KeyboardEvent('keydown',{key:keyFor[k],code:codeFor[k],bubbles:true}));
+const unpress=k=>dispatchEvent(new KeyboardEvent('keyup',{key:keyFor[k],code:codeFor[k],bubbles:true}));
+document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();press(k);});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>unpress(k)));});
+const stick=$('stick'),knob=$('knob');let dirs=new Set(),sid=null;
+function setDirs(nd){dirs.forEach(d=>{if(!nd.has(d))unpress(d)});nd.forEach(d=>{if(!dirs.has(d))press(d)});dirs=nd;}
+stick.addEventListener('pointerdown',e=>{sid=e.pointerId;stick.setPointerCapture(sid);move(e);});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===sid)move(e);});
+function end(e){if(e.pointerId!==sid)return;sid=null;knob.style.transform='';setDirs(new Set());}
+stick.addEventListener('pointerup',end);stick.addEventListener('pointercancel',end);
+function move(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=r.width/2-20,d=Math.hypot(dx,dy);
+ if(d>max){dx*=max/d;dy*=max/d;}knob.style.transform=`translate(${dx}px,${dy}px)`;
+ const nd=new Set();if(d>r.width*0.09){const a=Math.atan2(dy,dx)*180/Math.PI;
+  if(a>-67.5&&a<67.5)nd.add('right');if(a>112.5||a<-112.5)nd.add('left');
+  if(a>22.5&&a<157.5)nd.add('down');if(a<-22.5&&a>-157.5)nd.add('up');}
+ setDirs(nd);}
+$('sound').onclick=async()=>{const ctx=unlockAudio();
+ try{await ctx.resume();}catch(e){}
+ st.textContent=ctx.state==='running'?'音声有効':'音声: '+ctx.state+'（もう一度タップしてください）';};
+// Any tap also retries unlocking (e.g. after iOS interrupts audio).
+addEventListener('pointerdown',()=>{const c=window.__gbaAudioContext;if(c&&c.state!=='running')unlockAudio();});
+$('pause').onclick=()=>{if(!play)return;paused=!paused;paused?play.pause('user'):play.resume('user');$('pause').textContent=paused?'再開':'一時停止';};
+$('reset').onclick=()=>play&&play.restart();
+$('full').onclick=()=>document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
+document.addEventListener('contextmenu',e=>e.preventDefault());
+</script><script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
+</body></html>
