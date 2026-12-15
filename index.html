@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-15p" />
+<meta name="app-build" content="v2026-12-15l" />
 <script>
 /* ===== ビルド自動更新チェック =====
    ホーム画面アプリ（スタンドアロン表示）やブラウザのキャッシュに
@@ -407,14 +407,14 @@
 <body>
 <div class="wrap">
   <h1>アーケード エミュレータ（5タイトル統合版）</h1>
-  <p class="sub">6タイトル対応の統合エミュレータです。『Exciting Hour』『Mat Mania』『出世大相撲』は軽量な自作JSコア、『Punk Shot』『Rave Racer』『鉄拳3』はMAMEのWASMコアで動きます。お手持ちのROMファイルを選ぶと、この端末の中だけで実行します（どのゲームのzipでも、まとめて選んでもOK。中身をCRCで照合して自動で振り分けます）。音が出ないときは「🔊 音声を有効化（テスト音）」を押してください。テスト音が鳴るかと、上部の音声表示（親／子画面の状態）で切り分けできます。</p>
+  <p class="sub">6タイトル対応の統合エミュレータです。『Exciting Hour』『Mat Mania』『出世大相撲』は軽量な自作JSコア、『Punk Shot』『Rave Racer』『鉄拳3』はMAMEのWASMコアで動きます。お手持ちのROMファイルを選ぶと、この端末の中だけで実行します（どのゲームのzipでも、まとめて選んでもOK。中身をCRCで照合して自動で振り分けます）。音が出ないときは「🔊 音声を有効化」ボタンを押してください（iPhoneでは音声の開始にタップが必要です）。</p>
 
   <div class="statusBar">
     <span><span class="dot" id="runDot"></span><b id="runState">ROM未読み込み</b></span>
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-15p</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-15l</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（6タイトル）。ROMが揃ったゲームだけ押せる。 -->
@@ -439,7 +439,7 @@
     <button class="btn small" id="btnReset">↺ リセット (R)</button>
     <button class="btn small" id="btnFull">⛶ 全画面</button>
     <label>音量 <input type="range" id="vol" min="0" max="100" value="100" style="width:90px" /></label>
-    <button class="btn small" id="btnAudioOn">🔊 音声を有効化（テスト音）</button>
+    <button class="btn small" id="btnAudioOn">🔊 音声を有効化</button>
     <button class="btn small" id="btnMute">🔊 音声ON</button>
   </div>
 
@@ -1539,49 +1539,17 @@ var elRunDot=document.getElementById('runDot'), elRunState=document.getElementBy
     btnSetRave=document.getElementById('btnSetRave'), btnSetTekken=document.getElementById('btnSetTekken');
 
 var buffersPlayed=0, lastBufferPeak=0;
-function wasmAudioInfo(){
-  try{
-    var w=wasmFrame&&wasmFrame.contentWindow;
-    if(!w) return (typeof wasmPhase!=='undefined'&&wasmPhase==='loading')?'子:エンジン取得中':(typeof wasmPhase!=='undefined'&&wasmPhase==='starting')?'子:起動中':'子:なし';
-    if(typeof w.__audioState==='function') return '子:'+w.__audioState();
-    if(w.jsmame_web_audio&&w.jsmame_web_audio.get_context){
-      var c=w.jsmame_web_audio.get_context();
-      if(c) return '子:'+c.state+'/'+c.sampleRate+'Hz';
-    }
-    return '子:未作成';
-  }catch(e){ return '子:不明'; }
-}
 function refreshAudioUI(){
   var btn=document.getElementById('btnAudioOn');
-  var parent=audioCtx?('親:'+audioCtx.state+'/'+audioCtx.sampleRate+'Hz'):'親:未作成';
-  elAud.textContent=parent+' '+wasmAudioInfo()+(muted?' ミュート':'');
-  if(btn) btn.textContent='🔊 音声を有効化（テスト音）';
-}
-var testAnalyser=null;
-function playTestTone(){
-  ensureAudio();
-  if(!audioCtx) return;
-  try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
-  try{
-    if(!testAnalyser){ testAnalyser=audioCtx.createAnalyser(); testAnalyser.fftSize=2048; testAnalyser.connect(audioCtx.destination); }
-    var osc=audioCtx.createOscillator(), g=audioCtx.createGain();
-    osc.type='sine'; osc.frequency.value=880;
-    var t=audioCtx.currentTime;
-    g.gain.setValueAtTime(0.0001,t);
-    g.gain.exponentialRampToValueAtTime(0.2,t+0.03);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+0.4);
-    osc.connect(g); g.connect(testAnalyser);
-    osc.start(t); osc.stop(t+0.45);
-    window.__testToneAt=Date.now();
-    var buf=new Float32Array(testAnalyser.fftSize), peak=0, tries=0;
-    var iv=setInterval(function(){
-      testAnalyser.getFloatTimeDomainData(buf);
-      for(var i=0;i<buf.length;i++){ var a=Math.abs(buf[i]); if(a>peak)peak=a; }
-      window.__testTonePeak=peak;
-      if(++tries>=10) clearInterval(iv);
-    },50);
-  }catch(e){}
-  refreshAudioUI();
+  if(!audioCtx){ elAud.textContent='未有効化'; if(btn) btn.textContent='🔊 音声を有効化'; return; }
+  if(audioCtx.state==='running'){
+    elAud.textContent=muted?'ミュート':'再生中';
+    if(btn) btn.textContent='🔊 音声ON';
+  } else {
+    // 'suspended' or iOS 'interrupted': not actually audible yet, say so honestly
+    elAud.textContent='停止中（タップで有効化）';
+    if(btn) btn.textContent='🔊 音声を有効化';
+  }
 }
 function ensureAudio(){
   if(!audioCtx){
@@ -1644,7 +1612,7 @@ function tickPulses(){
   ['coin1','coin2'].forEach(function(k){ if(in0state[k]>0) in0state[k]--; });
   ['start1','start2'].forEach(function(k){ if(in1state[k]>0) in1state[k]--; });
 }
-function pulse(which){ ensureAudio(); if(typeof wasmIsActive==='function'&&wasmIsActive()) wasmResumeAudio(); if(which==='coin1')in0state.coin1=8; else if(which==='coin2')in0state.coin2=8; else if(which==='start1')in1state.start1=8; else if(which==='start2')in1state.start2=8;
+function pulse(which){ ensureAudio(); if(which==='coin1')in0state.coin1=8; else if(which==='coin2')in0state.coin2=8; else if(which==='start1')in1state.start1=8; else if(which==='start2')in1state.start2=8;
   // ssozumo: coin insertion also pulses the main CPU NMI line (coin_inserted)
   if((which==='coin1'||which==='coin2')&&machine&&machine.coinInserted) machine.coinInserted();
 }
@@ -1903,7 +1871,7 @@ document.getElementById('vol').addEventListener('input',function(){
   volume=this.value/100;
   if(gainNode&&!muted) gainNode.gain.value=volume;
 });
-document.getElementById('btnAudioOn').addEventListener('click',function(){ playTestTone(); if(wasmIsActive()) wasmResumeAudio(); setTimeout(refreshAudioUI,300); });
+document.getElementById('btnAudioOn').addEventListener('click',function(){ ensureAudio(); if(wasmIsActive()) wasmResumeAudio(); });
 document.getElementById('btnMute').addEventListener('click',function(){
   ensureAudio();
   muted=!muted;
@@ -1924,18 +1892,8 @@ document.addEventListener('gesturestart',function(e){ e.preventDefault(); });
 document.addEventListener('gesturechange',function(e){ e.preventDefault(); });
 document.addEventListener('dblclick',function(e){ e.preventDefault(); });
 /* Any user gesture anywhere re-attempts the audio unlock (iOS requirement). */
-['pointerdown','touchstart','touchend','click','keydown'].forEach(function(ev){
-  document.addEventListener(ev,function(){ if(!audioCtx||audioCtx.state!=='running') ensureAudio(); if(wasmIsActive()) wasmResumeAudio(); },{passive:true,capture:true});
-});
-/* Audio watchdog: iOS drops contexts to interrupted/suspended on file
-   picker, calls and backgrounding; keep trying to bring both back. */
-setInterval(function(){
-  if(audioCtx&&audioCtx.state!=='running') ensureAudio();
-  if(wasmIsActive()) wasmResumeAudio();
-  refreshAudioUI();
-},1000);
-document.addEventListener('visibilitychange',function(){
-  if(!document.hidden){ ensureAudio(); if(wasmIsActive()) wasmResumeAudio(); }
+['pointerdown','touchend','click','keydown'].forEach(function(ev){
+  document.addEventListener(ev,function(){ if(!audioCtx||audioCtx.state!=='running') ensureAudio(); },{passive:true});
 });
 
 /* stick (8-way) */
@@ -2161,7 +2119,7 @@ function hideWasmRetry(){ var b=document.getElementById('wasmRetry'); if(b) b.st
 document.getElementById('wasmRetry').addEventListener('click',function(){ if(lastWasmDef) bootWasm(lastWasmDef); });
 
 /* --- WASM実行（iframe） --- */
-var wasmFrame=null, wasmPhase='idle', wasmPaused=false, wasmWatchdog=0, wasmOutChars=0, wasmHintTimer=0, wasmBootSeq=0;
+var wasmFrame=null, wasmPhase='idle', wasmPaused=false, wasmWatchdog=0, wasmOutChars=0, wasmHintTimer=0;
 var wasmAbortReason=null, wasmExitCode=null, wasmGlInfo='不明', wasmFailReason='', wasmPhaseAtFail='';
 function wasmPhaseLabel(p){
   switch(p){
@@ -2227,10 +2185,9 @@ function wasmIsActive(){ return !!wasmFrame; }
 var MAME_HOST=[
 '<!doctype html>',
 '<html><head><meta charset="utf-8">',
-'<style>html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden}canvas{display:block;position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:fill;background:#000;touch-action:none}#audioTap{position:absolute;inset:0;z-index:5;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,0);touch-action:none;-webkit-tap-highlight-color:transparent}#audioTap span{margin-bottom:10px;background:rgba(20,24,32,.88);color:#fff;border:1px solid #ffb300;border-radius:999px;padding:8px 16px;font:700 14px sans-serif}</style>',
+'<style>html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%;background:#000;touch-action:none}</style>',
 '</head><body>',
 '<canvas id="canvas" width="640" height="480"></canvas>',
-'<div id="audioTap"><span>🔊 画面をタップで音声ON</span></div>',
 '<script>',
 'window.__startMame=function(cfg){',
 '  var H=cfg.hooks;',
@@ -2240,16 +2197,10 @@ var MAME_HOST=[
 '  window.addEventListener("unhandledrejection",function(e){ var r=e&&e.reason; var m="非同期エラー: "+((r&&(r.message||r.name))||String(r||"不明")); try{ H.log(m, true); }catch(_){} try{ if(H.fatal) H.fatal(m); }catch(_){} });',
 '  try{ var __tc=document.createElement("canvas"); var __gl=null; try{ __gl=__tc.getContext("webgl")||__tc.getContext("experimental-webgl"); }catch(e2){} H.log("WebGL: "+(__gl?"利用可（ただし描画はソフトウェア描画に固定しています）":"利用不可（描画はソフトウェア描画です）")); }catch(e){}',
 '  function resumeAudio(){',
-'    try{ if(navigator.audioSession) navigator.audioSession.type="playback"; }catch(e){}',
+'    try{ if(window.jsmame_web_audio&&window.jsmame_web_audio.get_context){ var ctx=window.jsmame_web_audio.get_context(); if(ctx&&ctx.resume){ var p=ctx.resume(); if(p&&p.catch) p.catch(function(){}); } } }catch(e){}',
 '    try{ if(window.jsmame_set_mastervolume) window.jsmame_set_mastervolume(0); }catch(e){}',
-'    try{ if(window.jsmame_web_audio&&window.jsmame_web_audio.get_context){ var ctx=window.jsmame_web_audio.get_context(); if(ctx){ if(ctx.state!=="running"){ try{ var b=ctx.createBuffer(1,1,ctx.sampleRate); var s=ctx.createBufferSource(); s.buffer=b; s.connect(ctx.destination); s.start(0); }catch(e2){} var p=ctx.resume(); if(p&&p.catch) p.catch(function(){}); } ctx.onstatechange=function(){ if(ctx.state!=="running"){ var q=ctx.resume(); if(q&&q.catch) q.catch(function(){}); } }; } } }catch(e){}',
 '  }',
 '  window.__resumeAudio=resumeAudio;',
-'  function __audioTapSync(){ try{ var el=document.getElementById("audioTap"); if(!el) return; var ctx=window.jsmame_web_audio&&window.jsmame_web_audio.get_context?window.jsmame_web_audio.get_context():null; el.style.display=(ctx&&ctx.state!=="running")?"flex":"none"; }catch(e){} }',
-'  setInterval(__audioTapSync,500);',
-'  window.__audioState=function(){ try{ var ctx=window.jsmame_web_audio&&window.jsmame_web_audio.get_context?window.jsmame_web_audio.get_context():null; return ctx?(ctx.state+"/"+ctx.sampleRate+"Hz"):"未作成"; }catch(e){ return "不明"; } };',
-'  setInterval(resumeAudio,1000);',
-'  document.addEventListener("visibilitychange",function(){ if(!document.hidden) resumeAudio(); });',
 '  var __frameCount=0, __frameSent=false;',
 '  function __noteFrame(){',
 '    __frameCount++;',
@@ -2277,8 +2228,8 @@ var MAME_HOST=[
 '    }',
 '    return ctx;',
 '  };',
-'  ["pointerdown","touchstart","touchend","click","keydown"].forEach(function(ev){ document.addEventListener(ev,function(){ resumeAudio(); setTimeout(__audioTapSync,250); },{capture:true,passive:true}); canvas.addEventListener(ev,resumeAudio,{passive:true}); });',
-'  (function(){ var el=document.getElementById("audioTap"); if(!el) return; function tap(e){ if(e&&e.preventDefault) e.preventDefault(); resumeAudio(); setTimeout(__audioTapSync,250); setTimeout(__audioTapSync,800); try{ canvas.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true})); canvas.dispatchEvent(new PointerEvent("pointerup",{bubbles:true})); }catch(e2){} } el.addEventListener("pointerdown",tap); el.addEventListener("touchend",tap); el.addEventListener("click",tap); })();',
+'  canvas.addEventListener("pointerdown",resumeAudio);',
+'  document.addEventListener("pointerdown",resumeAudio);',
 '  window.Module={',
 '    canvas:canvas,',
 '    arguments:cfg.args,',
@@ -2378,12 +2329,8 @@ window.addEventListener('error',function(e){
 function assetBaseCandidates(){
   var list=[];
   function push(u){ if(u&&list.indexOf(u)<0) list.push(u); }
-  /* Space (hatch-spaces://) route has no assets/ beside index.html, so
-     relative fetch always fails there. GitHub Pages serves the engine
-     with Access-Control-Allow-Origin:* - try it FIRST, then relative
-     (same origin when opened from Pages itself). */
-  push('https://hideki0427x-sudo.github.io/arcade-emulator/assets/');
   try{ push(new URL('assets/', document.baseURI).href); }catch(e){}
+  try{ var b=document.baseURI||''; if(b) push(b+(b.charAt(b.length-1)==='/'?'':'/')+'assets/'); }catch(e){}
   push('assets/');
   return list;
 }
@@ -2548,7 +2495,7 @@ function wasmScanOutput(text){
 }
 var wasmRunningHint='';
 var PUNK_DEF={id:'punkshot', title:'Punk Shot', jsUrl:'assets/punkshot.js', wasmUrl:'assets/punkshot.wasm', sizeLabel:'約38MB', canvasW:288, canvasH:224, aspect:'288 / 224', deck:'punk'};
-var TEKKEN_DEF={id:'tekken3', title:'鉄拳3', jsUrl:'assets/tekken3.js?v=20261215g', wasmUrl:'assets/tekken3.wasm?v=20261215g', sizeLabel:'約30MB', canvasW:640, canvasH:480, aspect:'4 / 3', deck:'tekken'};
+var TEKKEN_DEF={id:'tekken3', title:'鉄拳3', jsUrl:'assets/tekken3.js?v=20261215g', wasmUrl:'assets/tekken3.wasm?v=20261215g', sizeLabel:'約30MB', canvasW:512, canvasH:384, aspect:'4 / 3', deck:'tekken'};
 var RAVE_DEF={id:'raveracer', title:'Rave Racer', jsUrl:'assets/raveracer.js', wasmUrl:'assets/raveracer.wasm', sizeLabel:'約39MB', canvasW:640, canvasH:480, aspect:'4 / 3', deck:'rave'};
 /* 鉄拳3: BUTTON3既定のSpaceがiPhoneで拾われないため、ボタンを
    通常の文字キーへMAME設定で割り当て直す。(LK=BUTTON4=Vで左キック確認。
@@ -2584,8 +2531,6 @@ function tekkenCfgFiles(driver){
           {path:'/ctrlr/tekken.cfg',data:ctrlrXml()}];
 }
 function bootWasm(def){
-  var bootSeq=++wasmBootSeq;
-  ensureAudio(); /* unlock inside the game-select tap gesture */
   lastWasmDef=def;
   hideWasmRetry();
   var av=wasmAvailability();
@@ -2601,7 +2546,7 @@ function bootWasm(def){
     if(!driver){ setWasmStatus('err','鉄拳3のROMが不足しています。下のROM一覧で不足ファイルを確認してください。'); showGameUI('tekken'); return; }
     romSets=['tekken3','tekken3je1'];
     cfgFiles=tekkenCfgFiles(driver);
-    args=[driver,'-rompath','/roms','-skip_gameinfo','-numprocessors','1','-video','soft','-window','-autoframeskip','-cfg_directory','/cfg','-nvram_directory','/nvram','-ctrlrpath','/ctrlr','-ctrlr','tekken','-sound','auto','-volume','0','-numscreens','1'];
+    args=[driver,'-rompath','/roms','-skip_gameinfo','-numprocessors','1','-video','soft','-window','-autoframeskip','-cfg_directory','/cfg','-nvram_directory','/nvram','-ctrlrpath','/ctrlr','-ctrlr','tekken'];
     wasmRunningHint='起動しました。コイン投入 → スタートで対戦開始です。3D基板のため動作は重く、スローモーション気味になる場合があります。音が出ない場合は画面をタップするか「音声を有効化」を押してください。';
   } else {
     if(!av.raveOk){ setWasmStatus('err','Rave RacerのROMが不足しています。下のROM一覧で不足ファイルを確認してください。'); showGameUI('rave'); return; }
@@ -2654,9 +2599,7 @@ function bootWasm(def){
       var store=wasmStore[sn]||{};
       Object.keys(store).forEach(function(name){ romFiles.push({path:'/roms/'+sn+'/'+name, data:store[name]}); });
     });
-    if(bootSeq!==wasmBootSeq) return;
     var box=document.getElementById('screenBoxWasm');
-    box.innerHTML='';
     var frame=document.createElement('iframe');
     frame.setAttribute('title', def.title+' 画面');
     frame.style.aspectRatio=def.aspect;
@@ -2817,22 +2760,7 @@ function wasmPauseToggle(btn){
 function wasmResumeAudio(){
   try{
     var w=wasmFrame&&wasmFrame.contentWindow;
-    if(!w) return;
-    try{ if(w.navigator&&w.navigator.audioSession) w.navigator.audioSession.type='playback'; }catch(e){}
-    /* Resume the child context object directly and synchronously inside
-       the parent gesture handler (not deferred), with a silent buffer
-       started in the same gesture — iOS only unlocks audio this way. */
-    try{
-      if(w.jsmame_web_audio&&w.jsmame_web_audio.get_context){
-        var c=w.jsmame_web_audio.get_context();
-        if(c&&c.state!=='running'){
-          try{ var b=c.createBuffer(1,1,c.sampleRate); var src=c.createBufferSource(); src.buffer=b; src.connect(c.destination); src.start(0); }catch(e2){}
-          var pr=c.resume(); if(pr&&pr.catch) pr.catch(function(){});
-        }
-      }
-    }catch(e){}
-    if(typeof w.__resumeAudio==='function') w.__resumeAudio();
-    refreshAudioUI();
+    if(w&&typeof w.__resumeAudio==='function'){ w.__resumeAudio(); elAud.textContent='有効化済み（WASM）'; }
   }catch(e){}
 }
 function bindWasmHold(id, code, keyCode){
