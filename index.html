@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-15m" />
+<meta name="app-build" content="v2026-12-15n" />
 <script>
 /* ===== ビルド自動更新チェック =====
    ホーム画面アプリ（スタンドアロン表示）やブラウザのキャッシュに
@@ -414,7 +414,7 @@
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-15m</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-15n</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（6タイトル）。ROMが揃ったゲームだけ押せる。 -->
@@ -2161,7 +2161,7 @@ function hideWasmRetry(){ var b=document.getElementById('wasmRetry'); if(b) b.st
 document.getElementById('wasmRetry').addEventListener('click',function(){ if(lastWasmDef) bootWasm(lastWasmDef); });
 
 /* --- WASM実行（iframe） --- */
-var wasmFrame=null, wasmPhase='idle', wasmPaused=false, wasmWatchdog=0, wasmOutChars=0, wasmHintTimer=0;
+var wasmFrame=null, wasmPhase='idle', wasmPaused=false, wasmWatchdog=0, wasmOutChars=0, wasmHintTimer=0, wasmBootSeq=0;
 var wasmAbortReason=null, wasmExitCode=null, wasmGlInfo='不明', wasmFailReason='', wasmPhaseAtFail='';
 function wasmPhaseLabel(p){
   switch(p){
@@ -2227,7 +2227,7 @@ function wasmIsActive(){ return !!wasmFrame; }
 var MAME_HOST=[
 '<!doctype html>',
 '<html><head><meta charset="utf-8">',
-'<style>html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%;background:#000;touch-action:none}</style>',
+'<style>html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden}canvas{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;touch-action:none}</style>',
 '</head><body>',
 '<canvas id="canvas" width="640" height="480"></canvas>',
 '<script>',
@@ -2541,7 +2541,7 @@ function wasmScanOutput(text){
 }
 var wasmRunningHint='';
 var PUNK_DEF={id:'punkshot', title:'Punk Shot', jsUrl:'assets/punkshot.js', wasmUrl:'assets/punkshot.wasm', sizeLabel:'約38MB', canvasW:288, canvasH:224, aspect:'288 / 224', deck:'punk'};
-var TEKKEN_DEF={id:'tekken3', title:'鉄拳3', jsUrl:'assets/tekken3.js?v=20261215g', wasmUrl:'assets/tekken3.wasm?v=20261215g', sizeLabel:'約30MB', canvasW:512, canvasH:384, aspect:'4 / 3', deck:'tekken'};
+var TEKKEN_DEF={id:'tekken3', title:'鉄拳3', jsUrl:'assets/tekken3.js?v=20261215g', wasmUrl:'assets/tekken3.wasm?v=20261215g', sizeLabel:'約30MB', canvasW:640, canvasH:480, aspect:'4 / 3', deck:'tekken'};
 var RAVE_DEF={id:'raveracer', title:'Rave Racer', jsUrl:'assets/raveracer.js', wasmUrl:'assets/raveracer.wasm', sizeLabel:'約39MB', canvasW:640, canvasH:480, aspect:'4 / 3', deck:'rave'};
 /* 鉄拳3: BUTTON3既定のSpaceがiPhoneで拾われないため、ボタンを
    通常の文字キーへMAME設定で割り当て直す。(LK=BUTTON4=Vで左キック確認。
@@ -2577,6 +2577,7 @@ function tekkenCfgFiles(driver){
           {path:'/ctrlr/tekken.cfg',data:ctrlrXml()}];
 }
 function bootWasm(def){
+  var bootSeq=++wasmBootSeq;
   ensureAudio(); /* unlock inside the game-select tap gesture */
   lastWasmDef=def;
   hideWasmRetry();
@@ -2593,7 +2594,7 @@ function bootWasm(def){
     if(!driver){ setWasmStatus('err','鉄拳3のROMが不足しています。下のROM一覧で不足ファイルを確認してください。'); showGameUI('tekken'); return; }
     romSets=['tekken3','tekken3je1'];
     cfgFiles=tekkenCfgFiles(driver);
-    args=[driver,'-rompath','/roms','-skip_gameinfo','-numprocessors','1','-video','soft','-window','-autoframeskip','-cfg_directory','/cfg','-nvram_directory','/nvram','-ctrlrpath','/ctrlr','-ctrlr','tekken','-sound','auto','-volume','0'];
+    args=[driver,'-rompath','/roms','-skip_gameinfo','-numprocessors','1','-video','soft','-window','-autoframeskip','-cfg_directory','/cfg','-nvram_directory','/nvram','-ctrlrpath','/ctrlr','-ctrlr','tekken','-sound','auto','-volume','0','-numscreens','1','-resolution','640x480','-aspect','4:3','-keepaspect'];
     wasmRunningHint='起動しました。コイン投入 → スタートで対戦開始です。3D基板のため動作は重く、スローモーション気味になる場合があります。音が出ない場合は画面をタップするか「音声を有効化」を押してください。';
   } else {
     if(!av.raveOk){ setWasmStatus('err','Rave RacerのROMが不足しています。下のROM一覧で不足ファイルを確認してください。'); showGameUI('rave'); return; }
@@ -2646,7 +2647,9 @@ function bootWasm(def){
       var store=wasmStore[sn]||{};
       Object.keys(store).forEach(function(name){ romFiles.push({path:'/roms/'+sn+'/'+name, data:store[name]}); });
     });
+    if(bootSeq!==wasmBootSeq) return;
     var box=document.getElementById('screenBoxWasm');
+    box.innerHTML='';
     var frame=document.createElement('iframe');
     frame.setAttribute('title', def.title+' 画面');
     frame.style.aspectRatio=def.aspect;
