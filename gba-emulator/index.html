@@ -15,6 +15,7 @@ body{margin:0;background:#111;color:#fff;font-family:sans-serif;text-align:cente
 button{background:#333;color:#fff;border:1px solid #666;border-radius:10px;padding:10px 14px;font-size:15px}
 #screen{width:min(96vw,720px);aspect-ratio:3/2;background:#000;image-rendering:pixelated}
 #status{font-size:13px;color:#ccc;min-height:18px}
+#savestat{font-size:13px;color:#9fd69f;min-height:18px;font-weight:bold}
 #pad{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;max-width:760px;margin:auto}
 #stick{width:140px;height:140px;border:2px solid #555;border-radius:50%;position:relative;background:#222}
 #knob{width:58px;height:58px;border-radius:50%;background:#555;position:absolute;left:39px;top:39px}
@@ -74,14 +75,15 @@ body{padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:env(safe-ar
  .lrbtn,.ssbtn,.btns .ab{background:rgba(51,51,51,.42);border:2px solid rgba(255,255,255,.58);color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.95);box-shadow:0 1px 6px rgba(0,0,0,.35)}
  #stick{background:rgba(34,34,34,.38);border:2px solid rgba(255,255,255,.55);box-shadow:0 1px 6px rgba(0,0,0,.35)}
  #knob{background:rgba(150,150,150,.48);border:2px solid rgba(255,255,255,.55)}
- #ver{bottom:24px;color:rgba(255,255,255,.85);text-shadow:0 1px 3px rgba(0,0,0,.9);z-index:25}
+ #savestat{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:25;background:rgba(17,17,17,.55);padding:2px 8px;border-radius:7px;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+ #ver{bottom:48px;color:rgba(255,255,255,.85);text-shadow:0 1px 3px rgba(0,0,0,.9);z-index:25}
 }
 </style></head><body>
 <div id="sys"><button id="open">ROMを開く</button><button id="sound">音を出す</button><button id="pause">一時停止</button><button id="reset">リセット</button><button id="full">全画面</button><button id="save">セーブ保存</button><button id="export">.sav書出</button><button id="import">.sav読込</button><button id="delsave">セーブ削除</button></div>
-<div id="stage" style="width:min(96vw,720px);aspect-ratio:3/2;margin:auto;background:#000"></div><div id="status">ROMを開く を押してください（.gba / .zip）</div>
+<div id="stage" style="width:min(96vw,720px);aspect-ratio:3/2;margin:auto;background:#000"></div><div id="status">ROMを開く を押してください（.gba / .zip）</div><div id="savestat">セーブ: なし</div>
 <div class="lr"><button class="lrbtn" data-k="l">L</button><button class="ssbtn" data-k="select">SELECT</button><button class="ssbtn" data-k="start">START</button><button class="lrbtn" data-k="r">R</button></div>
 <div id="pad"><div id="stick"><div id="knob"></div></div><div class="btns"><button class="ab" data-k="b">B</button><button class="ab" data-k="a">A</button></div></div>
-<input type="file" id="file" accept=".gba,.zip,.gb,.gbc" hidden><input type="file" id="savfile" accept=".sav" hidden><div id="ver">v8</div>
+<input type="file" id="file" accept=".gba,.zip,.gb,.gbc" hidden><input type="file" id="savfile" accept=".sav" hidden><div id="ver">v9</div>
 <script type="module">
 import MgbaSDK from './mgba/mgba.sdk.js';
 const $=id=>document.getElementById(id),st=$('status');let play=null,paused=false;
@@ -186,6 +188,37 @@ function prefixEqual(a, b) {
  for (let i = 0; i < n; i++) if (a[i] !== b[i]) return false;
  return true;
 }
+// v9: iOS Safari IndexedDB cannot reliably structured-clone a Uint8Array
+// (it can come back empty/object-shaped), and OPFS createWritable is not
+// available on every iOS version -- so v7/v8 could save nothing at all.
+// Store plain Arrays in IDB, mirror base64 to localStorage (synchronous,
+// survives pagehide), and normalise whatever older builds left behind.
+function normBytes(b) {
+ if (!b) return null;
+ if (b instanceof Uint8Array) return b.length ? b : null;
+ if (b instanceof ArrayBuffer) return b.byteLength ? new Uint8Array(b) : null;
+ if (Array.isArray(b)) return b.length ? Uint8Array.from(b) : null;
+ if (typeof b === 'object') { const v = Object.keys(b).sort((x,y)=>x-y).map(k=>b[k]); return v.length ? Uint8Array.from(v) : null; }
+ return null;
+}
+function isBlank(b) {
+ if (!b || !b.length) return true;
+ let same = 0; const v = b[0];
+ for (let i = 0; i < b.length; i++) if (b[i] === v) same++;
+ return (v === 0 || v === 0xff) && same / b.length > 0.995;
+}
+const b64enc = b => { let t=''; for (let i=0;i<b.length;i+=8192) t += String.fromCharCode.apply(null, b.subarray(i,i+8192)); return btoa(t); };
+const b64dec = t => { try { const bin=atob(t), out=new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) out[i]=bin.charCodeAt(i); return out; } catch(e){ return null; } };
+function lsGet(k) { try { const t=localStorage.getItem(k); return t ? normBytes(b64dec(t)) : null; } catch(e){ return null; } }
+function lsPut(k,b) { try { localStorage.setItem(k, b64enc(b)); return true; } catch(e){ return false; } }
+function lsDel(k) { try { localStorage.removeItem(k); } catch(e){} }
+const hhmm = t => new Date(t||Date.now()).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
+function saveLine(kind, bytes, at) {
+ const el = $('savestat'); if (!el) return;
+ el.textContent = bytes && bytes.length
+  ? 'セーブ: ' + kind + ' ' + hhmm(at) + '・' + bytes.length + 'バイト'
+  : 'セーブ: なし';
+}
 async function romHash(buf) {
  try {
   const d = await crypto.subtle.digest('SHA-256', buf);
@@ -198,10 +231,20 @@ async function persistSave(manual) {
  if (!s || !s.length) { if (manual) st.textContent = 'このゲームにはセーブデータがありません'; return false; }
  const h = fnv(s);
  if (!manual && h === lastSaveHash) return true;
- await idbPut(cur.key, { name: cur.name, bytes: s, at: Date.now() });
- lastSaveHash = h;
+ // Never let a blank/fresh SRAM at boot overwrite a real stored save:
+ // that is exactly how a failed restore used to erase progress.
+ if (cur.seed && !isBlank(cur.seed) && isBlank(s)) {
+  saveLine('復元待ち（空セーブの上書き防止）', cur.seed, cur.seedAt);
+  return false;
+ }
+ const at = Date.now(), rec = { name: cur.name, bytes: Array.from(s), at };
+ lsPut(cur.key, s); if (cur.nameKey) lsPut(cur.nameKey, s);
+ await idbPut(cur.key, rec);
+ if (cur.nameKey) await idbPut(cur.nameKey, rec);
+ lastSaveHash = h; cur.seed = s; cur.seedAt = at;
+ saveLine('保存済み', s, at);
  try { await play.flushSaves(); } catch (e) {}
- if (manual) st.textContent = 'セーブを保存しました（' + new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + '・' + Math.round(s.length / 1024) + 'KB）';
+ if (manual) st.textContent = 'セーブを保存しました（' + hhmm(at) + '・' + s.length + 'バイト）';
  return true;
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) persistSave(false); });
@@ -224,7 +267,7 @@ $('savfile').onchange = async e => {
  if (!f || !play || !cur) return;
  const bytes = new Uint8Array(await f.arrayBuffer());
  if (!bytes.length || !play.loadSram(bytes)) { st.textContent = '.savの読み込みに失敗しました'; return; }
- lastSaveHash = ''; await persistSave(false);
+ cur.seed = bytes; cur.seedAt = Date.now(); lastSaveHash = ''; await persistSave(false);
  await play.restart();
  st.textContent = '.savを読み込みました（リセットして反映）';
 };
@@ -234,35 +277,53 @@ $('delsave').onclick = async () => {
  const gone = cur; cur = null; lastSaveHash = '';
  if (saveTimer) { clearInterval(saveTimer); saveTimer = null; }
  if (play) { try { await play.destroy(); } catch (e) {} play = null; }
- await idbDel(gone.key);
+ await idbDel(gone.key); lsDel(gone.key);
+ if (gone.nameKey) { await idbDel(gone.nameKey); lsDel(gone.nameKey); }
+ saveLine('なし', null);
  await opfsRemove('mgba/' + gone.ns + '/sram.bin');
  if (gone.adopted) await opfsRemove('mgba/default/sram.bin');
  st.textContent = 'セーブを削除しました。ROMを開き直すと最初からになります';
 };
-window.__gba = { get play() { return play; }, get cur() { return cur; }, persistSave, idbGet };
+window.__gba = { get play() { return play; }, get cur() { return cur; }, persistSave, idbGet, normBytes, isBlank, b64enc, b64dec, lsGet, lsPut };
 $('open').onclick=()=>{unlockAudio();$('file').click();};
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;unlockAudio();st.textContent='読み込み中…';
  try{
   const buf=await f.arrayBuffer();
   const hash=await romHash(buf),key='gba-save:'+hash,ns='rom-'+hash.slice(0,16);
+  // Name key unifies the same game opened as .zip one time and .gba the next
+  // (the file hash differs, which used to orphan the save).
+  const nameKey='gba-save-name:'+f.name.replace(/\.[^.]+$/,'').toLowerCase();
   let rec=await idbGet(key);
+  if(!rec)rec=await idbGet(nameKey);
   if(!rec){const all=await idbAll();rec=(all||[]).find(r=>r&&r.name===f.name);}
-  const opfsBytes=await opfsRead('mgba/'+ns+'/sram.bin');
-  let seed=(rec&&rec.bytes)||opfsBytes,adopted=false;
-  if(!seed){const legacy=await opfsRead('mgba/default/sram.bin');if(legacy&&legacy.length){seed=legacy;adopted=true;}}
+  const opfsBytes=normBytes(await opfsRead('mgba/'+ns+'/sram.bin'));
+  let seed=normBytes(rec&&rec.bytes)||lsGet(key)||lsGet(nameKey)||opfsBytes,adopted=false;
+  if(seed&&isBlank(seed))seed=null;
+  if(!seed){const legacy=normBytes(await opfsRead('mgba/default/sram.bin'));if(legacy&&!isBlank(legacy)){seed=legacy;adopted=true;}}
   if(seed&&!opfsBytes)await opfsWrite('mgba/'+ns+'/sram.bin',seed);
   if(play){await persistSave(false);await play.destroy();play=null;}
   if(saveTimer){clearInterval(saveTimer);saveTimer=null;}
-  cur={key,ns,name:f.name,adopted};lastSaveHash='';
+  cur={key,nameKey,ns,name:f.name,adopted,seed,seedAt:rec&&rec.at};lastSaveHash='';
   play=await new MgbaSDK().options({system:'auto',aspect:'native',volume:1}).storage({namespace:ns}).assets({rom:()=>buf}).mount($('stage')).start();
-  const coreSram=play.getSram();
-  if(seed&&coreSram&&!prefixEqual(seed,coreSram)){play.loadSram(seed);await play.restart();}
-  await persistSave(false);
+  let restored=false;
+  if(seed){
+   const coreSram=play.getSram();
+   if(!coreSram||!prefixEqual(seed,coreSram)||coreSram.length!==seed.length){
+    play.loadSram(seed);await play.restart();
+    // Verify the core actually took it; retry once after it settles.
+    const chk=play.getSram();
+    if(!chk||!prefixEqual(seed,chk)){await new Promise(r=>setTimeout(r,600));play.loadSram(seed);await play.restart();}
+   }
+   restored=true;saveLine('復元済み',seed,cur.seedAt);
+   // Autosave must only write on change from the restored bytes, never
+   // snapshot whatever the core held at boot over the stored save.
+   lastSaveHash=fnv(seed);
+  } else saveLine('なし',null);
   saveTimer=setInterval(()=>persistSave(false),5000);
   try{navigator.storage?.persist?.();}catch(e){}
   const actx=unlockAudio();
   try{await actx.resume();}catch(e){}
-  st.textContent='実行中: '+f.name+(seed?'（セーブを引き継ぎ・自動保存ON）':'（自動保存ON）')+(actx.state==='running'?'':'（音が出ない場合は「音を出す」をタップ）');
+  st.textContent='実行中: '+f.name+(restored?'（セーブ復元済み・自動保存ON）':'（自動保存ON）')+(actx.state==='running'?'':'（音が出ない場合は「音を出す」をタップ）');
  }catch(err){st.textContent='読み込み失敗: '+err.message;console.error(err);}};
 const keyFor={a:'x',b:'z',l:'a',r:'s',start:'Enter',select:'Shift',up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'};
 const codeFor={a:'KeyX',b:'KeyZ',l:'KeyA',r:'KeyS',start:'Enter',select:'ShiftRight',up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'};
