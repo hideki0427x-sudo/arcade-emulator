@@ -1,6 +1,6 @@
 // GBA emulator PWA service worker: network-first for the page so updates
 // (new version labels/layouts) are never stuck behind a stale cache.
-const CACHE = 'gba-emu-v7';
+const CACHE = 'gba-emu-v8';
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "mgba/engine-specs.js", "mgba/mgba.config.js", "mgba/mgba.core.js", "mgba/mgba.js", "mgba/mgba.options.js", "mgba/mgba.sdk.js", "mgba/mgba.wasm", "mgba/mgba.zip.js"];
 
 self.addEventListener('install', (e) => {

@@ -81,7 +81,7 @@ body{padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:env(safe-ar
 <div id="stage" style="width:min(96vw,720px);aspect-ratio:3/2;margin:auto;background:#000"></div><div id="status">ROMを開く を押してください（.gba / .zip）</div>
 <div class="lr"><button class="lrbtn" data-k="l">L</button><button class="ssbtn" data-k="select">SELECT</button><button class="ssbtn" data-k="start">START</button><button class="lrbtn" data-k="r">R</button></div>
 <div id="pad"><div id="stick"><div id="knob"></div></div><div class="btns"><button class="ab" data-k="b">B</button><button class="ab" data-k="a">A</button></div></div>
-<input type="file" id="file" accept=".gba,.zip,.gb,.gbc" hidden><input type="file" id="savfile" accept=".sav" hidden><div id="ver">v7</div>
+<input type="file" id="file" accept=".gba,.zip,.gb,.gbc" hidden><input type="file" id="savfile" accept=".sav" hidden><div id="ver">v8</div>
 <script type="module">
 import MgbaSDK from './mgba/mgba.sdk.js';
 const $=id=>document.getElementById(id),st=$('status');let play=null,paused=false;
@@ -98,8 +98,9 @@ function unlockAudio(){
   // iOS can drop the context to 'interrupted' (file picker, calls, silent
   // switch, backgrounding). Retry resuming whenever that happens.
   ctx.addEventListener('statechange',()=>{
-   if(ctx.state==='interrupted'||ctx.state==='suspended')
-    setTimeout(()=>{if(ctx.state!=='running')ctx.resume().catch(()=>{});},60);
+   // Don't fight the deliberate suspend below while the page is hidden.
+   if(!document.hidden&&(ctx.state==='interrupted'||ctx.state==='suspended'))
+    setTimeout(()=>{if(!document.hidden&&ctx.state!=='running')ctx.resume().catch(()=>{});},60);
   });
  }
  try{
@@ -113,11 +114,17 @@ function unlockAudio(){
 // running (covers interruptions that fire no gesture/statechange we catch).
 setInterval(()=>{
  const c=window.__gbaAudioContext;
- if(play&&c&&c.state!=='running'&&c.state!=='closed')unlockAudio();
+ if(!document.hidden&&play&&c&&c.state!=='running'&&c.state!=='closed')unlockAudio();
 },1000);
+// Audio lifecycle (v8, same as arcade/NES): suspend the single context
+// while hidden/closed so contexts don't pile up across emulators and
+// silence later games (iPhone reboot was the only cure). Resume on return.
+function suspendAudio(){const c=window.__gbaAudioContext;if(c&&c.state==='running'&&c.suspend)c.suspend().catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden){const c=window.__gbaAudioContext;if(c&&c.state!=='running')unlockAudio();}
+ if(document.hidden)suspendAudio();
+ else{const c=window.__gbaAudioContext;if(c&&c.state!=='running')unlockAudio();}
 });
+addEventListener('pagehide',suspendAudio);
 // ---- v7 save persistence -------------------------------------------------
 // Battery RAM (SRAM/flash) is kept per ROM: the core restores/flushes OPFS
 // mgba/rom-<hash>/sram.bin, and this page mirrors the same bytes to
