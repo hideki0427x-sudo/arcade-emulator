@@ -1,6 +1,6 @@
 // NES emulator PWA service worker: network-first for the page so updates
 // (new version labels/layouts) are never stuck behind a stale cache.
-const CACHE = 'nes-emu-v5';
+const CACHE = 'nes-emu-v6';
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener('install', (e) => {
