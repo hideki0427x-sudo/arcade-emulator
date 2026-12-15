@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-15n" />
+<meta name="app-build" content="v2026-12-15o" />
 <script>
 /* ===== ビルド自動更新チェック =====
    ホーム画面アプリ（スタンドアロン表示）やブラウザのキャッシュに
@@ -414,7 +414,7 @@
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-15n</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-15o</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（6タイトル）。ROMが揃ったゲームだけ押せる。 -->
@@ -1542,7 +1542,7 @@ var buffersPlayed=0, lastBufferPeak=0;
 function wasmAudioInfo(){
   try{
     var w=wasmFrame&&wasmFrame.contentWindow;
-    if(!w) return '子:なし';
+    if(!w) return (typeof wasmPhase!=='undefined'&&wasmPhase==='loading')?'子:エンジン取得中':(typeof wasmPhase!=='undefined'&&wasmPhase==='starting')?'子:起動中':'子:なし';
     if(typeof w.__audioState==='function') return '子:'+w.__audioState();
     if(w.jsmame_web_audio&&w.jsmame_web_audio.get_context){
       var c=w.jsmame_web_audio.get_context();
@@ -2375,8 +2375,12 @@ window.addEventListener('error',function(e){
 function assetBaseCandidates(){
   var list=[];
   function push(u){ if(u&&list.indexOf(u)<0) list.push(u); }
+  /* Space (hatch-spaces://) route has no assets/ beside index.html, so
+     relative fetch always fails there. GitHub Pages serves the engine
+     with Access-Control-Allow-Origin:* - try it FIRST, then relative
+     (same origin when opened from Pages itself). */
+  push('https://hideki0427x-sudo.github.io/arcade-emulator/assets/');
   try{ push(new URL('assets/', document.baseURI).href); }catch(e){}
-  try{ var b=document.baseURI||''; if(b) push(b+(b.charAt(b.length-1)==='/'?'':'/')+'assets/'); }catch(e){}
   push('assets/');
   return list;
 }
