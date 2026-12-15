@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-15l" />
+<meta name="app-build" content="v2026-12-15q" />
 <script>
 /* ===== ビルド自動更新チェック =====
    ホーム画面アプリ（スタンドアロン表示）やブラウザのキャッシュに
@@ -414,7 +414,7 @@
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-15l</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-15q</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（6タイトル）。ROMが揃ったゲームだけ押せる。 -->
@@ -1551,7 +1551,19 @@ function refreshAudioUI(){
     if(btn) btn.textContent='🔊 音声を有効化';
   }
 }
+var lastAudioResumeAt=0;
+function resumeParentAudioThrottled(){
+  var now=Date.now(); if(now-lastAudioResumeAt<1000) return; lastAudioResumeAt=now;
+  try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+  if(audioCtx&&audioCtx.state!=='running'){ try{ var p=audioCtx.resume(); if(p&&p.catch)p.catch(function(){}); }catch(e){} }
+}
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden){ if(audioCtx&&audioCtx.state==='running'){ try{audioCtx.suspend();}catch(e){} } }
+  else resumeParentAudioThrottled();
+});
+window.addEventListener('pagehide',function(){ if(audioCtx&&audioCtx.state==='running'){ try{audioCtx.suspend();}catch(e){} } });
 function ensureAudio(){
+  try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
   if(!audioCtx){
     var AC=window.AudioContext||window.webkitAudioContext;
     if(AC){
@@ -2201,6 +2213,10 @@ var MAME_HOST=[
 '    try{ if(window.jsmame_set_mastervolume) window.jsmame_set_mastervolume(0); }catch(e){}',
 '  }',
 '  window.__resumeAudio=resumeAudio;',
+'  window.__closeAudio=function(){ try{ if(window.jsmame_web_audio&&window.jsmame_web_audio.get_context){ var c=window.jsmame_web_audio.get_context(); if(c&&c.close&&c.state!=="closed"){ var p=c.close(); if(p&&p.catch)p.catch(function(){}); } } }catch(e){} };',
+'  try{ if(navigator.audioSession) navigator.audioSession.type="playback"; }catch(e){}',
+'  var __lastResume=0; document.addEventListener("visibilitychange",function(){ var now=Date.now(); if(!document.hidden&&now-__lastResume>1000){ __lastResume=now; resumeAudio(); } });',
+'  window.addEventListener("pagehide",function(){ window.__closeAudio(); });',
 '  var __frameCount=0, __frameSent=false;',
 '  function __noteFrame(){',
 '    __frameCount++;',
@@ -2290,7 +2306,10 @@ function teardownWasm(){
   if(wasmWatchdog){ clearTimeout(wasmWatchdog); wasmWatchdog=0; }
   if(wasmHintTimer){ clearTimeout(wasmHintTimer); wasmHintTimer=0; }
   if(wasmFpsRetry){ clearInterval(wasmFpsRetry); wasmFpsRetry=0; }
-  if(wasmFrame){ try{ wasmFrame.remove(); }catch(e){} wasmFrame=null; }
+  if(wasmFrame){
+    try{ var cw=wasmFrame.contentWindow; if(cw){ if(cw.__closeAudio) cw.__closeAudio();
+      else if(cw.jsmame_web_audio&&cw.jsmame_web_audio.get_context){ var cc=cw.jsmame_web_audio.get_context(); if(cc&&cc.close&&cc.state!=='closed'){ var pp=cc.close(); if(pp&&pp.catch)pp.catch(function(){}); } } } }catch(e){}
+    try{ wasmFrame.remove(); }catch(e){} wasmFrame=null; }
   var box=document.getElementById('screenBoxWasm');
   if(box) box.innerHTML='';
   wasmPhase='idle'; wasmPaused=false; wasmUiPtr=0; wasmOutChars=0;
