@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-15o" />
+<meta name="app-build" content="v2026-12-15p" />
 <script>
 /* ===== ビルド自動更新チェック =====
    ホーム画面アプリ（スタンドアロン表示）やブラウザのキャッシュに
@@ -414,7 +414,7 @@
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-15o</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-15p</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（6タイトル）。ROMが揃ったゲームだけ押せる。 -->
@@ -1644,7 +1644,7 @@ function tickPulses(){
   ['coin1','coin2'].forEach(function(k){ if(in0state[k]>0) in0state[k]--; });
   ['start1','start2'].forEach(function(k){ if(in1state[k]>0) in1state[k]--; });
 }
-function pulse(which){ ensureAudio(); if(which==='coin1')in0state.coin1=8; else if(which==='coin2')in0state.coin2=8; else if(which==='start1')in1state.start1=8; else if(which==='start2')in1state.start2=8;
+function pulse(which){ ensureAudio(); if(typeof wasmIsActive==='function'&&wasmIsActive()) wasmResumeAudio(); if(which==='coin1')in0state.coin1=8; else if(which==='coin2')in0state.coin2=8; else if(which==='start1')in1state.start1=8; else if(which==='start2')in1state.start2=8;
   // ssozumo: coin insertion also pulses the main CPU NMI line (coin_inserted)
   if((which==='coin1'||which==='coin2')&&machine&&machine.coinInserted) machine.coinInserted();
 }
@@ -1924,8 +1924,8 @@ document.addEventListener('gesturestart',function(e){ e.preventDefault(); });
 document.addEventListener('gesturechange',function(e){ e.preventDefault(); });
 document.addEventListener('dblclick',function(e){ e.preventDefault(); });
 /* Any user gesture anywhere re-attempts the audio unlock (iOS requirement). */
-['pointerdown','touchend','click','keydown'].forEach(function(ev){
-  document.addEventListener(ev,function(){ if(!audioCtx||audioCtx.state!=='running') ensureAudio(); if(wasmIsActive()) wasmResumeAudio(); },{passive:true});
+['pointerdown','touchstart','touchend','click','keydown'].forEach(function(ev){
+  document.addEventListener(ev,function(){ if(!audioCtx||audioCtx.state!=='running') ensureAudio(); if(wasmIsActive()) wasmResumeAudio(); },{passive:true,capture:true});
 });
 /* Audio watchdog: iOS drops contexts to interrupted/suspended on file
    picker, calls and backgrounding; keep trying to bring both back. */
@@ -2227,9 +2227,10 @@ function wasmIsActive(){ return !!wasmFrame; }
 var MAME_HOST=[
 '<!doctype html>',
 '<html><head><meta charset="utf-8">',
-'<style>html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden}canvas{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;touch-action:none}</style>',
+'<style>html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden}canvas{display:block;position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:fill;background:#000;touch-action:none}#audioTap{position:absolute;inset:0;z-index:5;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,0);touch-action:none;-webkit-tap-highlight-color:transparent}#audioTap span{margin-bottom:10px;background:rgba(20,24,32,.88);color:#fff;border:1px solid #ffb300;border-radius:999px;padding:8px 16px;font:700 14px sans-serif}</style>',
 '</head><body>',
 '<canvas id="canvas" width="640" height="480"></canvas>',
+'<div id="audioTap"><span>🔊 画面をタップで音声ON</span></div>',
 '<script>',
 'window.__startMame=function(cfg){',
 '  var H=cfg.hooks;',
@@ -2244,6 +2245,8 @@ var MAME_HOST=[
 '    try{ if(window.jsmame_web_audio&&window.jsmame_web_audio.get_context){ var ctx=window.jsmame_web_audio.get_context(); if(ctx){ if(ctx.state!=="running"){ try{ var b=ctx.createBuffer(1,1,ctx.sampleRate); var s=ctx.createBufferSource(); s.buffer=b; s.connect(ctx.destination); s.start(0); }catch(e2){} var p=ctx.resume(); if(p&&p.catch) p.catch(function(){}); } ctx.onstatechange=function(){ if(ctx.state!=="running"){ var q=ctx.resume(); if(q&&q.catch) q.catch(function(){}); } }; } } }catch(e){}',
 '  }',
 '  window.__resumeAudio=resumeAudio;',
+'  function __audioTapSync(){ try{ var el=document.getElementById("audioTap"); if(!el) return; var ctx=window.jsmame_web_audio&&window.jsmame_web_audio.get_context?window.jsmame_web_audio.get_context():null; el.style.display=(ctx&&ctx.state!=="running")?"flex":"none"; }catch(e){} }',
+'  setInterval(__audioTapSync,500);',
 '  window.__audioState=function(){ try{ var ctx=window.jsmame_web_audio&&window.jsmame_web_audio.get_context?window.jsmame_web_audio.get_context():null; return ctx?(ctx.state+"/"+ctx.sampleRate+"Hz"):"未作成"; }catch(e){ return "不明"; } };',
 '  setInterval(resumeAudio,1000);',
 '  document.addEventListener("visibilitychange",function(){ if(!document.hidden) resumeAudio(); });',
@@ -2274,8 +2277,8 @@ var MAME_HOST=[
 '    }',
 '    return ctx;',
 '  };',
-'  canvas.addEventListener("pointerdown",resumeAudio);',
-'  document.addEventListener("pointerdown",resumeAudio);',
+'  ["pointerdown","touchstart","touchend","click","keydown"].forEach(function(ev){ document.addEventListener(ev,function(){ resumeAudio(); setTimeout(__audioTapSync,250); },{capture:true,passive:true}); canvas.addEventListener(ev,resumeAudio,{passive:true}); });',
+'  (function(){ var el=document.getElementById("audioTap"); if(!el) return; function tap(e){ if(e&&e.preventDefault) e.preventDefault(); resumeAudio(); setTimeout(__audioTapSync,250); setTimeout(__audioTapSync,800); try{ canvas.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true})); canvas.dispatchEvent(new PointerEvent("pointerup",{bubbles:true})); }catch(e2){} } el.addEventListener("pointerdown",tap); el.addEventListener("touchend",tap); el.addEventListener("click",tap); })();',
 '  window.Module={',
 '    canvas:canvas,',
 '    arguments:cfg.args,',
@@ -2598,7 +2601,7 @@ function bootWasm(def){
     if(!driver){ setWasmStatus('err','鉄拳3のROMが不足しています。下のROM一覧で不足ファイルを確認してください。'); showGameUI('tekken'); return; }
     romSets=['tekken3','tekken3je1'];
     cfgFiles=tekkenCfgFiles(driver);
-    args=[driver,'-rompath','/roms','-skip_gameinfo','-numprocessors','1','-video','soft','-window','-autoframeskip','-cfg_directory','/cfg','-nvram_directory','/nvram','-ctrlrpath','/ctrlr','-ctrlr','tekken','-sound','auto','-volume','0','-numscreens','1','-resolution','640x480','-aspect','4:3','-keepaspect'];
+    args=[driver,'-rompath','/roms','-skip_gameinfo','-numprocessors','1','-video','soft','-window','-autoframeskip','-cfg_directory','/cfg','-nvram_directory','/nvram','-ctrlrpath','/ctrlr','-ctrlr','tekken','-sound','auto','-volume','0','-numscreens','1'];
     wasmRunningHint='起動しました。コイン投入 → スタートで対戦開始です。3D基板のため動作は重く、スローモーション気味になる場合があります。音が出ない場合は画面をタップするか「音声を有効化」を押してください。';
   } else {
     if(!av.raveOk){ setWasmStatus('err','Rave RacerのROMが不足しています。下のROM一覧で不足ファイルを確認してください。'); showGameUI('rave'); return; }
@@ -2814,7 +2817,22 @@ function wasmPauseToggle(btn){
 function wasmResumeAudio(){
   try{
     var w=wasmFrame&&wasmFrame.contentWindow;
-    if(w&&typeof w.__resumeAudio==='function'){ w.__resumeAudio(); refreshAudioUI(); }
+    if(!w) return;
+    try{ if(w.navigator&&w.navigator.audioSession) w.navigator.audioSession.type='playback'; }catch(e){}
+    /* Resume the child context object directly and synchronously inside
+       the parent gesture handler (not deferred), with a silent buffer
+       started in the same gesture — iOS only unlocks audio this way. */
+    try{
+      if(w.jsmame_web_audio&&w.jsmame_web_audio.get_context){
+        var c=w.jsmame_web_audio.get_context();
+        if(c&&c.state!=='running'){
+          try{ var b=c.createBuffer(1,1,c.sampleRate); var src=c.createBufferSource(); src.buffer=b; src.connect(c.destination); src.start(0); }catch(e2){}
+          var pr=c.resume(); if(pr&&pr.catch) pr.catch(function(){});
+        }
+      }
+    }catch(e){}
+    if(typeof w.__resumeAudio==='function') w.__resumeAudio();
+    refreshAudioUI();
   }catch(e){}
 }
 function bindWasmHold(id, code, keyCode){
