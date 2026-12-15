@@ -43,7 +43,7 @@ body{padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:env(safe-ar
 #status{margin:7px 8px 2px;line-height:1.35}
 @media (orientation:landscape){
  body{padding:0;height:100dvh}
- #sys{position:fixed;top:calc(env(safe-area-inset-top) + 2px);left:50%;transform:translateX(-50%);z-index:20;padding:0;gap:4px;flex-wrap:nowrap;background:rgba(17,17,17,.72);border-radius:10px}
+ #sys{position:fixed;top:calc(env(safe-area-inset-top) + 2px);left:50%;transform:translateX(-50%);z-index:20;padding:0;gap:4px;flex-wrap:wrap;justify-content:center;max-width:100vw;background:rgba(17,17,17,.72);border-radius:10px}
  #sys button{padding:5px 9px;font-size:12px;border-radius:7px;white-space:nowrap}
  #stage{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(calc((100dvh - 4px)*1.5),calc(100vw - 292px))!important;margin:0!important}
  #status{position:fixed;left:50%;bottom:3px;transform:translateX(-50%);z-index:15;margin:0;font-size:12px;min-height:0;background:rgba(17,17,17,.72);padding:2px 8px;border-radius:7px;white-space:nowrap}
@@ -77,11 +77,11 @@ body{padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:env(safe-ar
  #ver{bottom:24px;color:rgba(255,255,255,.85);text-shadow:0 1px 3px rgba(0,0,0,.9);z-index:25}
 }
 </style></head><body>
-<div id="sys"><button id="open">ROMを開く</button><button id="sound">音を出す</button><button id="pause">一時停止</button><button id="reset">リセット</button><button id="full">全画面</button></div>
+<div id="sys"><button id="open">ROMを開く</button><button id="sound">音を出す</button><button id="pause">一時停止</button><button id="reset">リセット</button><button id="full">全画面</button><button id="save">セーブ保存</button><button id="export">.sav書出</button><button id="import">.sav読込</button><button id="delsave">セーブ削除</button></div>
 <div id="stage" style="width:min(96vw,720px);aspect-ratio:3/2;margin:auto;background:#000"></div><div id="status">ROMを開く を押してください（.gba / .zip）</div>
 <div class="lr"><button class="lrbtn" data-k="l">L</button><button class="ssbtn" data-k="select">SELECT</button><button class="ssbtn" data-k="start">START</button><button class="lrbtn" data-k="r">R</button></div>
 <div id="pad"><div id="stick"><div id="knob"></div></div><div class="btns"><button class="ab" data-k="b">B</button><button class="ab" data-k="a">A</button></div></div>
-<input type="file" id="file" accept=".gba,.zip,.gb,.gbc" hidden><div id="ver">v6</div>
+<input type="file" id="file" accept=".gba,.zip,.gb,.gbc" hidden><input type="file" id="savfile" accept=".sav" hidden><div id="ver">v7</div>
 <script type="module">
 import MgbaSDK from './mgba/mgba.sdk.js';
 const $=id=>document.getElementById(id),st=$('status');let play=null,paused=false;
@@ -118,13 +118,144 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden){const c=window.__gbaAudioContext;if(c&&c.state!=='running')unlockAudio();}
 });
+// ---- v7 save persistence -------------------------------------------------
+// Battery RAM (SRAM/flash) is kept per ROM: the core restores/flushes OPFS
+// mgba/rom-<hash>/sram.bin, and this page mirrors the same bytes to
+// IndexedDB (OPFS writes are unreliable on some iOS versions), keyed by a
+// hash of the ROM file so different games never overwrite each other.
+let cur = null;            // {key, ns, name, adopted}
+let lastSaveHash = '';
+let saveTimer = null;
+const idb = () => new Promise((res, rej) => {
+ const r = indexedDB.open('gba-emulator', 1);
+ r.onupgradeneeded = () => r.result.createObjectStore('saves');
+ r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+async function idbOp(mode, fn) {
+ try {
+  const db = await idb();
+  return await new Promise((res, rej) => {
+   const tx = db.transaction('saves', mode), rq = fn(tx.objectStore('saves'));
+   tx.oncomplete = () => res(rq && rq.result); tx.onerror = () => rej(tx.error);
+  });
+ } catch (e) { return undefined; }
+}
+const idbGet = k => idbOp('readonly', s => s.get(k));
+const idbPut = (k, v) => idbOp('readwrite', s => s.put(v, k));
+const idbDel = k => idbOp('readwrite', s => s.delete(k));
+const idbAll = () => idbOp('readonly', s => s.getAll());
+async function opfsFile(path, create) {
+ try {
+  if (!navigator.storage?.getDirectory) return null;
+  let dir = await navigator.storage.getDirectory();
+  const parts = path.split('/');
+  for (const p of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(p, { create });
+  return { dir, name: parts[parts.length - 1] };
+ } catch (e) { return null; }
+}
+async function opfsRead(path) {
+ const f = await opfsFile(path, false); if (!f) return null;
+ try { return new Uint8Array(await (await (await f.dir.getFileHandle(f.name)).getFile()).arrayBuffer()); }
+ catch (e) { return null; }
+}
+async function opfsWrite(path, bytes) {
+ const f = await opfsFile(path, true); if (!f) return false;
+ try {
+  const w = await (await f.dir.getFileHandle(f.name, { create: true })).createWritable();
+  await w.write(bytes); await w.close(); return true;
+ } catch (e) { return false; }
+}
+async function opfsRemove(path) {
+ const f = await opfsFile(path, false); if (!f) return;
+ try { await f.dir.removeEntry(f.name); } catch (e) {}
+}
+function fnv(bytes) {
+ let h = 0x811c9dc5;
+ for (let i = 0; i < bytes.length; i++) { h ^= bytes[i]; h = Math.imul(h, 0x01000193); }
+ return bytes.length + ':' + (h >>> 0).toString(16);
+}
+function prefixEqual(a, b) {
+ const n = Math.min(a.length, b.length);
+ for (let i = 0; i < n; i++) if (a[i] !== b[i]) return false;
+ return true;
+}
+async function romHash(buf) {
+ try {
+  const d = await crypto.subtle.digest('SHA-256', buf);
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+ } catch (e) { return fnv(new Uint8Array(buf)).replace(':', ''); }
+}
+async function persistSave(manual) {
+ if (!play || !cur) { if (manual) st.textContent = '先にROMを開いてください'; return false; }
+ const s = play.getSram();
+ if (!s || !s.length) { if (manual) st.textContent = 'このゲームにはセーブデータがありません'; return false; }
+ const h = fnv(s);
+ if (!manual && h === lastSaveHash) return true;
+ await idbPut(cur.key, { name: cur.name, bytes: s, at: Date.now() });
+ lastSaveHash = h;
+ try { await play.flushSaves(); } catch (e) {}
+ if (manual) st.textContent = 'セーブを保存しました（' + new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + '・' + Math.round(s.length / 1024) + 'KB）';
+ return true;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) persistSave(false); });
+addEventListener('pagehide', () => persistSave(false));
+addEventListener('beforeunload', () => persistSave(false));
+$('save').onclick = () => persistSave(true);
+$('export').onclick = async () => {
+ if (!play || !cur) { st.textContent = '先にROMを開いてください'; return; }
+ await persistSave(false);
+ const s = play.getSram(); if (!s) { st.textContent = 'セーブデータがありません'; return; }
+ const a = document.createElement('a');
+ a.href = URL.createObjectURL(new Blob([s], { type: 'application/octet-stream' }));
+ a.download = cur.name.replace(/\.[^.]+$/, '') + '.sav'; a.click();
+ setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+ st.textContent = '.savを書き出しました';
+};
+$('import').onclick = () => { if (!play || !cur) { st.textContent = '先にROMを開いてから.savを読み込んでください'; return; } $('savfile').click(); };
+$('savfile').onchange = async e => {
+ const f = e.target.files[0]; e.target.value = '';
+ if (!f || !play || !cur) return;
+ const bytes = new Uint8Array(await f.arrayBuffer());
+ if (!bytes.length || !play.loadSram(bytes)) { st.textContent = '.savの読み込みに失敗しました'; return; }
+ lastSaveHash = ''; await persistSave(false);
+ await play.restart();
+ st.textContent = '.savを読み込みました（リセットして反映）';
+};
+$('delsave').onclick = async () => {
+ if (!cur) { st.textContent = '先にROMを開いてください'; return; }
+ if (!confirm(cur.name + ' のセーブデータを削除しますか？')) return;
+ const gone = cur; cur = null; lastSaveHash = '';
+ if (saveTimer) { clearInterval(saveTimer); saveTimer = null; }
+ if (play) { try { await play.destroy(); } catch (e) {} play = null; }
+ await idbDel(gone.key);
+ await opfsRemove('mgba/' + gone.ns + '/sram.bin');
+ if (gone.adopted) await opfsRemove('mgba/default/sram.bin');
+ st.textContent = 'セーブを削除しました。ROMを開き直すと最初からになります';
+};
+window.__gba = { get play() { return play; }, get cur() { return cur; }, persistSave, idbGet };
 $('open').onclick=()=>{unlockAudio();$('file').click();};
-$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;unlockAudio();st.textContent='読み込み中…';
- try{if(play)await play.destroy();
-  play=await new MgbaSDK().options({system:'auto',aspect:'native',volume:1}).assets({rom:()=>f.arrayBuffer()}).mount($('stage')).start();
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;unlockAudio();st.textContent='読み込み中…';
+ try{
+  const buf=await f.arrayBuffer();
+  const hash=await romHash(buf),key='gba-save:'+hash,ns='rom-'+hash.slice(0,16);
+  let rec=await idbGet(key);
+  if(!rec){const all=await idbAll();rec=(all||[]).find(r=>r&&r.name===f.name);}
+  const opfsBytes=await opfsRead('mgba/'+ns+'/sram.bin');
+  let seed=(rec&&rec.bytes)||opfsBytes,adopted=false;
+  if(!seed){const legacy=await opfsRead('mgba/default/sram.bin');if(legacy&&legacy.length){seed=legacy;adopted=true;}}
+  if(seed&&!opfsBytes)await opfsWrite('mgba/'+ns+'/sram.bin',seed);
+  if(play){await persistSave(false);await play.destroy();play=null;}
+  if(saveTimer){clearInterval(saveTimer);saveTimer=null;}
+  cur={key,ns,name:f.name,adopted};lastSaveHash='';
+  play=await new MgbaSDK().options({system:'auto',aspect:'native',volume:1}).storage({namespace:ns}).assets({rom:()=>buf}).mount($('stage')).start();
+  const coreSram=play.getSram();
+  if(seed&&coreSram&&!prefixEqual(seed,coreSram)){play.loadSram(seed);await play.restart();}
+  await persistSave(false);
+  saveTimer=setInterval(()=>persistSave(false),5000);
+  try{navigator.storage?.persist?.();}catch(e){}
   const actx=unlockAudio();
   try{await actx.resume();}catch(e){}
-  st.textContent='実行中: '+f.name+(actx.state==='running'?'（音声有効）':'（音が出ない場合は「音を出す」をタップ）');
+  st.textContent='実行中: '+f.name+(seed?'（セーブを引き継ぎ・自動保存ON）':'（自動保存ON）')+(actx.state==='running'?'':'（音が出ない場合は「音を出す」をタップ）');
  }catch(err){st.textContent='読み込み失敗: '+err.message;console.error(err);}};
 const keyFor={a:'x',b:'z',l:'a',r:'s',start:'Enter',select:'Shift',up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'};
 const codeFor={a:'KeyX',b:'KeyZ',l:'KeyA',r:'KeyS',start:'Enter',select:'ShiftRight',up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'};

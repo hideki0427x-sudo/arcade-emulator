@@ -852,6 +852,21 @@ export async function createMgbaCore(init) {
             return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), 'image/png'));
         },
         persistSram,
+        // Host save-data access (v7): snapshot / replace battery RAM so the
+        // page can mirror it to IndexedDB and export/import .sav files.
+        getSram() {
+            return cloneSram();
+        },
+        loadSram(data) {
+            if (!data || !data.length)
+                return false;
+            const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+            const ptr = heapAlloc(mod, bytes);
+            mod._mgbawasm_sram_load(ptr, bytes.length);
+            mod._free(ptr);
+            lastSram = null; // force the next persist to write the new bytes
+            return true;
+        },
         setControls,
         async destroy() {
             running = false;

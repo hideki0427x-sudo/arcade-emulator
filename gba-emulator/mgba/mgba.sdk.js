@@ -258,6 +258,14 @@ export class MgbaPlay extends EnginePlayBase {
         core.resume();
         this.emit('resume', { owner });
     }
+    /** Current battery RAM bytes (SRAM/flash), or null when the game has none. */
+    getSram() {
+        return this.#core ? this.#core.getSram() : null;
+    }
+    /** Replace battery RAM with imported .sav bytes; restart to let the game re-read it. */
+    loadSram(bytes) {
+        return this.#core ? this.#core.loadSram(bytes) : false;
+    }
     /** Battery RAM to OPFS `mgba/<namespace>/sram.bin`, when it changed. Emits `saves`. */
     async flushSaves() {
         if (!this.#core || !this.#persist)
