@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-15r" />
+<meta name="app-build" content="v2026-12-15q" />
 <script>
 /* ===== ビルド自動更新チェック =====
    ホーム画面アプリ（スタンドアロン表示）やブラウザのキャッシュに
@@ -402,32 +402,12 @@
     .wrap.land.wasmStage #deckTekken .tkBtn{width:72px;height:72px;}
     .wrap.land.wasmStage #deckTekken .deckSub{grid-column:3;grid-row:5;align-self:end;justify-self:center;flex:0 0 auto;flex-direction:row;gap:6px;margin:0 0 2px;}
     .wrap.land.wasmStage #deckTekken .deckSub .btn{flex:0 0 auto;min-height:36px;font-size:.82rem;padding:.2em .7em;white-space:nowrap;}
-  /* 野球拳デッキ */
-  #deckYakyu{width:100%;}
-  #deckYakyu .ykMain{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;padding:6px 2px;}
-  #deckYakyu .ykSide{display:flex;flex-direction:column;gap:10px;}
-  #deckYakyu .ykBtn{width:104px;height:64px;font-size:1rem;}
-  #deckYakyu .ykBtn small,#deckYakyu .ykHand small{display:block;font-size:.72rem;opacity:.8;}
-  #deckYakyu .ykHands{display:flex;gap:10px;}
-  #deckYakyu .ykHand{width:84px;height:104px;font-size:2rem;}
-  .wrap.wasmStage #deckYakyu .ykMain{display:contents;}
-  .wrap.wasmStage #deckYakyu .ykSide{grid-column:1;grid-row:5;align-self:center;justify-self:center;}
-  .wrap.wasmStage #deckYakyu .ykHands{grid-column:3;grid-row:5;align-self:center;justify-self:center;}
-  .wrap.wasmStage #deckYakyu .ykHand{width:72px;height:96px;}
-  .wrap.wasmStage #deckYakyu .deckSub{grid-column:3;grid-row:5;align-self:end;justify-self:center;flex:0 0 auto;flex-direction:row;gap:6px;margin:0 0 2px;}
-  .wrap.wasmStage #deckYakyu .deckSub .btn{flex:0 0 auto;min-height:36px;font-size:.82rem;padding:.2em .7em;white-space:nowrap;}
-  .wrap.land.wasmStage #deckYakyu .ykMain{display:contents;}
-  .wrap.land.wasmStage #deckYakyu .ykSide{grid-column:1;grid-row:5;align-self:center;justify-self:center;}
-  .wrap.land.wasmStage #deckYakyu .ykHands{grid-column:3;grid-row:5;align-self:center;justify-self:center;}
-  .wrap.land.wasmStage #deckYakyu .ykHand{width:72px;height:96px;}
-  .wrap.land.wasmStage #deckYakyu .deckSub{grid-column:3;grid-row:5;align-self:end;justify-self:center;flex:0 0 auto;flex-direction:row;gap:6px;margin:0 0 2px;}
-  .wrap.land.wasmStage #deckYakyu .deckSub .btn{flex:0 0 auto;min-height:36px;font-size:.82rem;padding:.2em .7em;white-space:nowrap;}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>アーケード エミュレータ（5タイトル統合版）</h1>
-  <p class="sub">7タイトル対応の統合エミュレータです。『Exciting Hour』『Mat Mania』『出世大相撲』は軽量な自作JSコア、『Punk Shot』『Rave Racer』『鉄拳3』『野球拳』はMAMEのWASMコアで動きます。お手持ちのROMファイルを選ぶと、この端末の中だけで実行します（どのゲームのzipでも、まとめて選んでもOK。中身をCRCで照合して自動で振り分けます）。音が出ないときは「🔊 音声を有効化」ボタンを押してください（iPhoneでは音声の開始にタップが必要です）。</p>
+  <p class="sub">6タイトル対応の統合エミュレータです。『Exciting Hour』『Mat Mania』『出世大相撲』は軽量な自作JSコア、『Punk Shot』『Rave Racer』『鉄拳3』はMAMEのWASMコアで動きます。お手持ちのROMファイルを選ぶと、この端末の中だけで実行します（どのゲームのzipでも、まとめて選んでもOK。中身をCRCで照合して自動で振り分けます）。音が出ないときは「🔊 音声を有効化」ボタンを押してください（iPhoneでは音声の開始にタップが必要です）。</p>
 
   <div class="statusBar">
     <span><span class="dot" id="runDot"></span><b id="runState">ROM未読み込み</b></span>
@@ -437,7 +417,7 @@
     <span>ビルド: <b id="buildVer">v2026-12-15q</b></span>
   </div>
 
-  <!-- ゲーム選択メニュー（7タイトル）。ROMが揃ったゲームだけ押せる。 -->
+  <!-- ゲーム選択メニュー（6タイトル）。ROMが揃ったゲームだけ押せる。 -->
   <div class="panel" style="margin-top:2px">
     <h2>ゲーム選択</h2>
     <div class="gameGrid">
@@ -447,7 +427,6 @@
       <button class="gameBtn" id="gmPunk" disabled><span class="gname">Punk Shot</span><span class="gmeta">コナミ 2on2バスケ／MAME WASM</span><span class="gstat miss" id="gsPunk">ROM未読込</span></button>
       <button class="gameBtn" id="gmRave" disabled><span class="gname">Rave Racer</span><span class="gmeta">ナムコ レース／MAME WASM</span><span class="gstat miss" id="gsRave">ROM未読込</span></button>
       <button class="gameBtn" id="gmTekken" disabled><span class="gname">鉄拳3</span><span class="gmeta">ナムコ 格闘／MAME WASM</span><span class="gstat miss" id="gsTekken">ROM未読込</span></button>
-      <button class="gameBtn" id="gmYakyu" disabled><span class="gname">野球拳</span><span class="gmeta">じゃんけん／MAME WASM</span><span class="gstat miss" id="gsYakyu">ROM未読込</span></button>
     </div>
     <p>WASMコアのゲームは、初回起動時にエンジン（約38MB）を読み込みます（読み込み中は進捗を表示します）。ゲームを切り替えると、前のコアは終了します。</p>
   </div>
@@ -572,28 +551,9 @@
     </div>
   </div>
 
-  <!-- 野球拳 デッキ（画面の真下） -->
-  <div class="wasmDeck" id="deckYakyu" style="display:none">
-    <div class="ykMain">
-      <div class="ykSide">
-        <button class="wbtn ykBtn" id="ykBet">ベット<small>賭ける</small></button>
-        <button class="wbtn ykBtn" id="ykTake">精算<small>スコア回収</small></button>
-      </div>
-      <div class="ykHands">
-        <button class="wbtn ykHand" id="ykGu">✊<small>グー</small></button>
-        <button class="wbtn ykHand" id="ykChoki">✌<small>チョキ</small></button>
-        <button class="wbtn ykHand" id="ykPa">✋<small>パー</small></button>
-      </div>
-    </div>
-    <div class="deckSub">
-      <button class="btn coinGold" id="ykCoin">🪙 コイン (5)</button>
-      <button class="btn" id="ykStart">▶ スタート (1)</button>
-    </div>
-  </div>
-
   <div class="panel" id="romPanel">
     <h2>ROM読み込み（全ゲーム共通の入口）</h2>
-    <p>どのゲームのzipでも、まとめて選んでもOKです。中身をCRC32で照合して、ゲームごとに自動で振り分けます。Exciting Hourは親セットmatmania.zip側のグラフィック／サウンドROMも必要です（excthour.zip と matmania.zip の2つ、または中身をまとめたzip 1つ、または展開済みファイル群）。Mat Mania単体でも起動できます。『出世大相撲』は ssozumo.zip 単体、『Punk Shot』は punkshot.zip（日本版は punkshotj.zip）、『Rave Racer』は全部入りの raveracj.zip 1つ（または raveracej.zip／raverace.zip／namcoc74.zip）、『鉄拳3』は tekken3.zip 1つ（日本版は tekken3je1.zip＋tekken3.zip）、『野球拳』は yakyuken.zip 1つで起動できます。鉄拳3は3D基板のため動作は重く、スローモーション気味になる場合があります。</p>
+    <p>どのゲームのzipでも、まとめて選んでもOKです。中身をCRC32で照合して、ゲームごとに自動で振り分けます。Exciting Hourは親セットmatmania.zip側のグラフィック／サウンドROMも必要です（excthour.zip と matmania.zip の2つ、または中身をまとめたzip 1つ、または展開済みファイル群）。Mat Mania単体でも起動できます。『出世大相撲』は ssozumo.zip 単体、『Punk Shot』は punkshot.zip（日本版は punkshotj.zip）、『Rave Racer』は全部入りの raveracj.zip 1つ（または raveracej.zip／raverace.zip／namcoc74.zip）、『鉄拳3』は tekken3.zip 1つ（日本版は tekken3je1.zip＋tekken3.zip）で起動できます。鉄拳3は3D基板のため動作は重く、スローモーション気味になる場合があります。</p>
     <div class="fileBtns">
       <button class="btn primary" id="btnPick">📁 ROMファイルを選ぶ</button>
       <button class="btn" id="btnPick2">別のファイルを追加</button>
@@ -608,7 +568,6 @@
       <button class="btn blue" id="btnSetPunk" disabled>▶ Punk Shot で起動</button>
       <button class="btn blue" id="btnSetRave" disabled>▶ Rave Racer で起動</button>
       <button class="btn blue" id="btnSetTekken" disabled>▶ 鉄拳3 で起動</button>
-      <button class="btn blue" id="btnSetYakyu" disabled>▶ 野球拳 で起動</button>
     </div>
   </div>
 
@@ -664,11 +623,10 @@
       2P移動: <b>I J K L</b>　ボタン1: <b>N</b>　ボタン2: <b>M</b><br />
       コイン: <b>C</b>　1Pスタート: <b>Enter</b>　2Pスタート: <b>Shift</b>　ポーズ: <b>P</b>　リセット: <b>R</b>
     </p>
-    <p>対応ROM（CRC32で照合します）: Exciting Hour = e29/e28/e27/e30/e31/e32/e5/e3 ＋ 親セット共通分（k4-0/k5-0/ks-02/k6-00〜kq-00/PROM 4種）。Mat Mania = k0-03/k1-03/k2-03/ku-02/kv-02/kw-02/kt-02/kr-02 ＋ 共通分。出世大相撲 = ssozumo.zip の36ファイル（ic61.g01〜ic57.g41ほか、親セット不要）。Punk Shot = punkshot.zip／punkshotj.zip の各8ファイル。Rave Racer = raverace／raveracej／namcoc74 の計51ファイル。鉄拳3 = tekken3 の13ファイル（tet2vere1.2e/2j、tet1rom0l.6〜tet1fl3u.13、tet1verb.11s、tet1wave0.5/1.4）。日本版 tekken3je1 は tet1vere1.2e/2j＋cl1-iob.ic5/cl1-leda.ic5＋共通分。野球拳 = yakyuken の13ファイル（4201.b1〜4213.bg14）。</p>
+    <p>対応ROM（CRC32で照合します）: Exciting Hour = e29/e28/e27/e30/e31/e32/e5/e3 ＋ 親セット共通分（k4-0/k5-0/ks-02/k6-00〜kq-00/PROM 4種）。Mat Mania = k0-03/k1-03/k2-03/ku-02/kv-02/kw-02/kt-02/kr-02 ＋ 共通分。出世大相撲 = ssozumo.zip の36ファイル（ic61.g01〜ic57.g41ほか、親セット不要）。Punk Shot = punkshot.zip／punkshotj.zip の各8ファイル。Rave Racer = raverace／raveracej／namcoc74 の計51ファイル。鉄拳3 = tekken3 の13ファイル（tet2vere1.2e/2j、tet1rom0l.6〜tet1fl3u.13、tet1verb.11s、tet1wave0.5/1.4）。日本版 tekken3je1 は tet1vere1.2e/2j＋cl1-iob.ic5/cl1-leda.ic5＋共通分。</p>
     <p class="keys">
       <b>Punk Shot:</b> 移動: <b>←↑↓→</b>　A ショット: <b>Ctrl</b>　B パス: <b>Alt</b>　コイン: <b>5</b>　スタート: <b>1</b>（コイン投入後、Aボタンでも開始できます）　2P（キーボードのみ）: 移動 <b>R F D G</b>、A: <b>A</b>、B: <b>S</b>、スタート: <b>2</b><br />
       <b>鉄拳3:</b> 移動: <b>←↑↓→</b>　LP: <b>Ctrl</b>　RP: <b>Alt</b>　LK: <b>Space</b>　RK: <b>Shift</b>　コイン: <b>5</b>　スタート: <b>1</b><br />
-      <b>野球拳:</b> グー: <b>Z</b>　チョキ: <b>X</b>　パー: <b>C</b>　精算: <b>V</b>　ベット: <b>B</b>　コイン: <b>5</b>　スタート: <b>1</b><br />
       <b>Rave Racer:</b> ハンドル: <b>←→</b>　アクセル: <b>Ctrl</b>　ブレーキ: <b>Alt</b>　視点: <b>Shift</b>　コイン: <b>5</b>　シフト: <b>↑↓</b><br />
       WASMゲームのポーズは <b>P</b>、リセットは <b>F3</b> でも操作できます（上部のボタンも連動します）。
     </p>
@@ -1578,7 +1536,7 @@ var elRunDot=document.getElementById('runDot'), elRunState=document.getElementBy
     elAud=document.getElementById('audState'), elCrc=document.getElementById('crcList'),
     btnSetExct=document.getElementById('btnSetExct'), btnSetMat=document.getElementById('btnSetMat'),
     btnSetSso=document.getElementById('btnSetSso'), btnSetPunk=document.getElementById('btnSetPunk'),
-    btnSetRave=document.getElementById('btnSetRave'), btnSetTekken=document.getElementById('btnSetTekken'), btnSetYakyu=document.getElementById('btnSetYakyu');
+    btnSetRave=document.getElementById('btnSetRave'), btnSetTekken=document.getElementById('btnSetTekken');
 
 var buffersPlayed=0, lastBufferPeak=0;
 function refreshAudioUI(){
@@ -1755,9 +1713,9 @@ function setAvailability(){
   var ssoOk=SSO_FILES.every(function(n){return !!files[n];});
   btnSetExct.disabled=!exctOk; btnSetMat.disabled=!matOk; btnSetSso.disabled=!ssoOk;
   var w=wasmAvailability();
-  btnSetPunk.disabled=!w.punkOk; btnSetRave.disabled=!w.raveOk; btnSetTekken.disabled=!w.tekkenOk; btnSetYakyu.disabled=!w.yakyuOk;
+  btnSetPunk.disabled=!w.punkOk; btnSetRave.disabled=!w.raveOk; btnSetTekken.disabled=!w.tekkenOk;
   refreshGameMenu({exctOk:exctOk,matOk:matOk,ssoOk:ssoOk}, w);
-  return {exctOk:exctOk,matOk:matOk,ssoOk:ssoOk,punkOk:w.punkOk,raveOk:w.raveOk,tekkenOk:w.tekkenOk,yakyuOk:w.yakyuOk};
+  return {exctOk:exctOk,matOk:matOk,ssoOk:ssoOk,punkOk:w.punkOk,raveOk:w.raveOk,tekkenOk:w.tekkenOk};
 }
 function reportFiles(){
   var lines=[];
@@ -1793,7 +1751,6 @@ function reportFiles(){
   wgroup('Punk Shot（MAME）',['punkshot','punkshotj']);
   wgroup('Rave Racer（MAME）',['raverace','raveracej','namcoc74']);
   wgroup('鉄拳3（MAME）',['tekken3','tekken3je1']);
-  wgroup('野球拳（MAME）',['yakyuken']);
   elCrc.textContent=lines.join('\n');
   var av=setAvailability();
   if(av.exctOk) lines.push('\nExciting Hour: 起動できます');
@@ -1802,7 +1759,6 @@ function reportFiles(){
   if(av.punkOk) lines.push('\nPunk Shot: 起動できます（'+(wa.punkDriver==='punkshotj'?'日本版 punkshotj':'US版 punkshot')+'）');
   if(av.raveOk) lines.push('\nRave Racer: 起動できます');
   if(av.tekkenOk) lines.push('\n鉄拳3: 起動できます（'+(wa.tekkenDriver==='tekken3je1'?'日本版 tekken3je1':'World版 tekken3')+'）');
-  if(av.yakyuOk) lines.push('\n野球拳: 起動できます');
   elCrc.textContent=lines.join('\n');
 }
 function autoStart(addedNames){
@@ -2036,7 +1992,6 @@ var WASM_SETS={
   raveracej:[["rv1_prgllb.4d",524288,"71da3eea"],["rv1_prglmb.2d",524288,"6ab7e9ce"],["rv1_prgumb.8d",524288,"375fabcf"],["rv1_prguub.6d",524288,"92f834d6"]],
   namcoc74:[["c74.bin",16384,"a3dce360"]],
   tekken3:[["tet2vere1.2e",2097152,"7ded5461"],["tet2vere1.2j",2097152,"25c96e1e"],["tet1rom0l.6",4194304,"2886bb32"],["tet1rom0u.9",4194304,"c5705b92"],["tet1rom1l.7",4194304,"0397d283"],["tet1rom1u.10",4194304,"502ba5cd"],["tet1rom2l.8",4194304,"e03b1c24"],["tet1rom2u.11",4194304,"75eb2ab3"],["tet1fl3l.12",2097152,"45513073"],["tet1fl3u.13",2097152,"1917d993"],["tet1verb.11s",524288,"c92b98d1"],["tet1wave0.5",4194304,"77ba7975"],["tet1wave1.4",4194304,"ffeba79f"]],
-  yakyuken:[["4201.b1",4096,"838726ab"],["4202.g1",4096,"a45d5258"],["4203.r1",4096,"8769aad5"],["4204.t1",4096,"da77a765"],["4205.b2",4096,"58efc253"],["4206.g2",4096,"e18d50f7"],["4207.r2",4096,"9b78e95e"],["4208.t2",4096,"be97d733"],["4209.bg11",2048,"44b2b7d1"],["4210.bt1",4096,"6cf83735"],["4211.bg12",4096,"098bf9ff"],["4212.bg13",4096,"6d02e421"],["4213.bg14",2048,"364891c8"]],
   tekken3je1:[["tet1vere1.2e",2097152,"8b01113b"],["tet1vere1.2j",2097152,"df4c96fb"],["tet1rom0l.6",4194304,"2886bb32"],["tet1rom0u.9",4194304,"c5705b92"],["tet1rom1l.7",4194304,"0397d283"],["tet1rom1u.10",4194304,"502ba5cd"],["tet1rom2l.8",4194304,"e03b1c24"],["tet1rom2u.11",4194304,"75eb2ab3"],["tet1fl3l.12",2097152,"45513073"],["tet1fl3u.13",2097152,"1917d993"],["tet1verb.11s",524288,"c92b98d1"],["tet1wave0.5",4194304,"77ba7975"],["tet1wave1.4",4194304,"ffeba79f"],["cl1-iob.ic5",262144,"abb90360"],["cl1-leda.ic5",262144,"43602a58"]]
 };
 var WASM_TARGETS={}; // "size:crc" -> [{set,name}...]
@@ -2074,7 +2029,6 @@ function wasmAvailability(){
     raveOk: missing.raverace.length===0 && missing.raveracej.length===0 && missing.namcoc74.length===0,
     tekkenOk: !!tekkenDriver,
     tekkenDriver: tekkenDriver,
-    yakyuOk: missing.yakyuken.length===0,
     totalFiles: Object.keys(wasmStore).reduce(function(n,s){ return n+Object.keys(wasmStore[s]).length; },0)
   };
 }
@@ -2094,19 +2048,17 @@ function refreshGameMenu(av, w){
   stat('gsPunk', w.punkOk, Math.min(w.missing.punkshot.length, w.missing.punkshotj.length), anyW);
   stat('gsRave', w.raveOk, w.missing.raverace.length+w.missing.raveracej.length+w.missing.namcoc74.length, anyW);
   stat('gsTekken', w.tekkenOk, Math.min(w.missing.tekken3.length, w.missing.tekken3je1.length), anyW);
-  stat('gsYakyu', w.yakyuOk, w.missing.yakyuken.length, anyW);
   document.getElementById('gmExct').disabled=!av.exctOk;
   document.getElementById('gmMat').disabled=!av.matOk;
   document.getElementById('gmSso').disabled=!av.ssoOk;
   document.getElementById('gmPunk').disabled=!w.punkOk;
   document.getElementById('gmRave').disabled=!w.raveOk;
   document.getElementById('gmTekken').disabled=!w.tekkenOk;
-  document.getElementById('gmYakyu').disabled=!w.yakyuOk;
   markPlaying();
 }
 var curGameId=null;
 function markPlaying(){
-  var map={gmExct:'excthour',gmMat:'matmania',gmSso:'ssozumo',gmPunk:'punkshot',gmRave:'raveracer',gmTekken:'tekken3',gmYakyu:'yakyuken'};
+  var map={gmExct:'excthour',gmMat:'matmania',gmSso:'ssozumo',gmPunk:'punkshot',gmRave:'raveracer',gmTekken:'tekken3'};
   Object.keys(map).forEach(function(id){
     var el=document.getElementById(id);
     if(el) el.classList.toggle('playing', map[id]===curGameId);
@@ -2117,7 +2069,7 @@ function markPlaying(){
 function showGameUI(kind){
   var js=(kind==='js');
   /* Landscape three-column stage applies only to the WASM titles. */
-  document.querySelector('.wrap').classList.toggle('wasmStage', kind==='punk'||kind==='rave'||kind==='tekken'||kind==='yakyu');
+  document.querySelector('.wrap').classList.toggle('wasmStage', kind==='punk'||kind==='rave'||kind==='tekken');
   syncLandClass();
   document.getElementById('screenBoxJs').style.display=js?'':'none';
   document.querySelector('.controls').style.display=js?'':'none';
@@ -2128,7 +2080,6 @@ function showGameUI(kind){
   document.getElementById('deckPunk').style.display=(kind==='punk')?'':'none';
   document.getElementById('deckRave').style.display=(kind==='rave')?'':'none';
   document.getElementById('deckTekken').style.display=(kind==='tekken')?'':'none';
-  document.getElementById('deckYakyu').style.display=(kind==='yakyu')?'':'none';
   if(js){ document.getElementById('wasmProgress').style.display='none'; updateDipPanels(); }
   else {
     document.getElementById('dipPanelSso').style.display='none';
@@ -2564,7 +2515,6 @@ function wasmScanOutput(text){
 var wasmRunningHint='';
 var PUNK_DEF={id:'punkshot', title:'Punk Shot', jsUrl:'assets/punkshot.js', wasmUrl:'assets/punkshot.wasm', sizeLabel:'約38MB', canvasW:288, canvasH:224, aspect:'288 / 224', deck:'punk'};
 var TEKKEN_DEF={id:'tekken3', title:'鉄拳3', jsUrl:'assets/tekken3.js?v=20261215g', wasmUrl:'assets/tekken3.wasm?v=20261215g', sizeLabel:'約30MB', canvasW:512, canvasH:384, aspect:'4 / 3', deck:'tekken'};
-var YAKYU_DEF={id:'yakyuken', title:'野球拳', jsUrl:'assets/yakyuken.js', wasmUrl:'assets/yakyuken.wasm', sizeLabel:'約36MB', canvasW:272, canvasH:224, aspect:'272 / 224', deck:'yakyu'};
 var RAVE_DEF={id:'raveracer', title:'Rave Racer', jsUrl:'assets/raveracer.js', wasmUrl:'assets/raveracer.wasm', sizeLabel:'約39MB', canvasW:640, canvasH:480, aspect:'4 / 3', deck:'rave'};
 /* 鉄拳3: BUTTON3既定のSpaceがiPhoneで拾われないため、ボタンを
    通常の文字キーへMAME設定で割り当て直す。(LK=BUTTON4=Vで左キック確認。
@@ -2599,34 +2549,6 @@ function tekkenCfgFiles(driver){
           {path:'/cfg/'+driver+'.cfg',data:xml(driver,true)},
           {path:'/ctrlr/tekken.cfg',data:ctrlrXml()}];
 }
-/* 野球拳: グー/チョキ/パー/精算/ベットを文字キーへ割当 (IN1: B1=0x04 B2=0x08 B3=0x10 B4=0x20 B5=0x01) */
-function yakyuCfgFiles(driver){
-  var ports=[['P1_BUTTON1','IN1',4,'KEYCODE_Z'],['P1_BUTTON2','IN1',8,'KEYCODE_X'],
-             ['P1_BUTTON3','IN1',16,'KEYCODE_C'],['P1_BUTTON4','IN1',32,'KEYCODE_V'],
-             ['P1_BUTTON5','IN1',1,'KEYCODE_B']];
-  function xml(sys,sysStyle){
-    var out='<?xml version="1.0"?>\n<mameconfig version="10">\n\t<system name="'+sys+'">\n\t\t<input>\n';
-    ports.forEach(function(q){
-      out+='\t\t\t<port '+(sysStyle?('tag="'+q[1]+'" '):'')+'type="'+q[0]+'"'+(sysStyle?(' mask="'+q[2]+'" defvalue="'+q[2]+'"'):'')+'>\n';
-      out+='\t\t\t\t<newseq type="standard">'+q[3]+'</newseq>\n\t\t\t</port>\n';
-    });
-    return out+'\t\t</input>\n\t</system>\n</mameconfig>\n';
-  }
-  function ctrlrXml(){
-    var out='<?xml version="1.0"?>\n<mameconfig version="10">\n';
-    ['default',driver].forEach(function(sys){
-      out+='\t<system name="'+sys+'">\n\t\t<input>\n';
-      ports.forEach(function(q){
-        out+='\t\t\t<port type="'+q[0]+'">\n\t\t\t\t<newseq type="standard">'+q[3]+'</newseq>\n\t\t\t</port>\n';
-      });
-      out+='\t\t</input>\n\t</system>\n';
-    });
-    return out+'</mameconfig>\n';
-  }
-  return [{path:'/cfg/default.cfg',data:xml('default',false)},
-          {path:'/cfg/'+driver+'.cfg',data:xml(driver,true)},
-          {path:'/ctrlr/yakyu.cfg',data:ctrlrXml()}];
-}
 function bootWasm(def){
   lastWasmDef=def;
   hideWasmRetry();
@@ -2645,13 +2567,6 @@ function bootWasm(def){
     cfgFiles=tekkenCfgFiles(driver);
     args=[driver,'-rompath','/roms','-skip_gameinfo','-numprocessors','1','-video','soft','-window','-autoframeskip','-cfg_directory','/cfg','-nvram_directory','/nvram','-ctrlrpath','/ctrlr','-ctrlr','tekken'];
     wasmRunningHint='起動しました。コイン投入 → スタートで対戦開始です。3D基板のため動作は重く、スローモーション気味になる場合があります。音が出ない場合は画面をタップするか「音声を有効化」を押してください。';
-  } else if(def===YAKYU_DEF){
-    if(!av.yakyuOk){ setWasmStatus('err','野球拳のROMが不足しています。下のROM一覧で不足ファイルを確認してください。'); showGameUI('yakyu'); return; }
-    driver='yakyuken';
-    romSets=['yakyuken'];
-    cfgFiles=yakyuCfgFiles(driver);
-    args=[driver,'-rompath','/roms','-skip_gameinfo','-numprocessors','1','-video','soft','-window','-cfg_directory','/cfg','-nvram_directory','/nvram','-ctrlrpath','/ctrlr','-ctrlr','yakyu'];
-    wasmRunningHint='起動しました。コイン投入 → ベットで賭けて、スタート後にグー／チョキ／パーを選んでください。音が出ない場合は画面をタップするか「音声を有効化」を押してください。';
   } else {
     if(!av.raveOk){ setWasmStatus('err','Rave RacerのROMが不足しています。下のROM一覧で不足ファイルを確認してください。'); showGameUI('rave'); return; }
     driver='raveracej';
@@ -2988,14 +2903,6 @@ tstick.addEventListener('pointerdown',function(e){ e.preventDefault(); wasmResum
 tstick.addEventListener('pointermove',function(e){ if(tstickPointer===e.pointerId) tstickUpdate(e); });
 tstick.addEventListener('pointerup',function(e){ if(tstickPointer===e.pointerId) tstickRelease(); });
 tstick.addEventListener('pointercancel',tstickRelease);
-/* 野球拳デッキ */
-bindWasmHold('ykGu','KeyZ',90);
-bindWasmHold('ykChoki','KeyX',88);
-bindWasmHold('ykPa','KeyC',67);
-bindWasmHold('ykTake','KeyV',86);
-bindWasmHold('ykBet','KeyB',66);
-bindWasmTap('ykCoin','Digit5',53);
-bindWasmTap('ykStart','Digit1',49);
 /* Rave Racer デッキ */
 bindWasmHold('rvLeft','ArrowLeft',37);
 bindWasmHold('rvRight','ArrowRight',39);
@@ -3012,20 +2919,18 @@ document.getElementById('gmSso').addEventListener('click',function(){ startSet('
 document.getElementById('gmPunk').addEventListener('click',function(){ bootWasm(PUNK_DEF); });
 document.getElementById('gmRave').addEventListener('click',function(){ bootWasm(RAVE_DEF); });
 document.getElementById('gmTekken').addEventListener('click',function(){ bootWasm(TEKKEN_DEF); });
-document.getElementById('gmYakyu').addEventListener('click',function(){ bootWasm(YAKYU_DEF); });
 btnSetPunk.addEventListener('click',function(){ bootWasm(PUNK_DEF); });
 btnSetRave.addEventListener('click',function(){ bootWasm(RAVE_DEF); });
 btnSetTekken.addEventListener('click',function(){ bootWasm(TEKKEN_DEF); });
-btnSetYakyu.addEventListener('click',function(){ bootWasm(YAKYU_DEF); });
 window.__multi={
-  bootWasm:function(id){ bootWasm(id==='raveracer'?RAVE_DEF:(id==='tekken3'?TEKKEN_DEF:(id==='yakyuken'?YAKYU_DEF:PUNK_DEF))); },
+  bootWasm:function(id){ bootWasm(id==='raveracer'?RAVE_DEF:(id==='tekken3'?TEKKEN_DEF:PUNK_DEF)); },
   teardownWasm:teardownWasm,
   tapKey:wasmTapKey,
   tekkenCfgFiles:tekkenCfgFiles,
   sendKey:wasmSendKey,
   state:function(){
     var av=wasmAvailability();
-    return {phase:wasmPhase, game:curGameId, punkOk:av.punkOk, punkDriver:av.punkDriver, raveOk:av.raveOk, tekkenOk:av.tekkenOk, tekkenDriver:av.tekkenDriver, yakyuOk:av.yakyuOk,
+    return {phase:wasmPhase, game:curGameId, punkOk:av.punkOk, punkDriver:av.punkDriver, raveOk:av.raveOk, tekkenOk:av.tekkenOk, tekkenDriver:av.tekkenDriver,
       missing:av.missing, hasFrame:!!wasmFrame};
   }
 };
