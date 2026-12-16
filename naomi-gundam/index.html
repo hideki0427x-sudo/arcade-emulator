@@ -17,13 +17,13 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v2-2026-12-16<br>
+ビルド: naomi-v3-2026-12-16<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ／コイン・スタート）を使います。</div>
 <div id="game"></div>
 <label>① ROM zip（gundmxgd.zip）<input id="zip" type="file" accept=".zip"></label>
 <label>② GD-ROMイメージ（gdl-0006.chd）<input id="chd" type="file" accept=".chd"></label>
-<label>③ BIOS（dc_boot.bin / dc_flash.bin・複数選択可）<input id="bios" type="file" accept=".bin,.zip" multiple></label>
+<label>③ BIOS（naomi.zip・あれば）<input id="bios" type="file" accept=".bin,.zip" multiple></label>
 <button id="start" disabled>ファイルを選んでください</button>
 <div id="status">状態: ファイル未選択</div>
 <p class="sub">コア: <a href="https://github.com/nasomers/flycast-wasm">nasomers/flycast-wasm</a>（GPLv2）／
@@ -62,16 +62,18 @@ startBtn.addEventListener("click", () => {
   startBtn.disabled = true;
   st.textContent = "状態: コアを読み込んでいます…（初回は約10MB）";
   const external = {};
-  external["/gundmxgd.zip"] = URL.createObjectURL(files.zip);
-  external["/gdl-0006.chd"] = URL.createObjectURL(files.chd);
+  // Flycast NAOMI GD-ROM: run the zip, CHD lives in a subfolder named after the MAME ID.
+  external["/gundmxgd/gdl-0006.chd"] = URL.createObjectURL(files.chd);
   for (const f of files.bios) {
     const url = URL.createObjectURL(f);
     external["/" + f.name] = url;
+    external["/dc/" + f.name] = url;
     external["/home/web_user/retroarch/userdata/system/" + f.name] = url;
+    external["/home/web_user/retroarch/userdata/system/dc/" + f.name] = url;
   }
   window.EJS_player = "#game";
   window.EJS_core = "flycast";
-  window.EJS_gameUrl = files.chd;
+  window.EJS_gameUrl = files.zip;
   window.EJS_gameName = "gundmxgd";
   window.EJS_pathtodata = "data/";
   window.EJS_threads = true;
