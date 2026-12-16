@@ -134,3 +134,16 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   emulator.min.js/both bundles at ?v=38, v38 label present.
   Device unverified: mission briefing -> stage start, subtitle
   band, speed with sh4 150 + frame_skip 1.
+
+## v39 (options revert, no core rebuild)
+- Device v38 video: title OK, sortie countdown 020->018 freeze,
+  grey washed screen, HLE on; earlier than v37 mission briefing.
+- Diagnosis: v38 perf defaults (sh4 150 + frame_skip 1) likely
+  break SH4/GD timing (same class as v24-v29 countdown freezes);
+  YUV unlikely (countdown precedes movie textures). Grey wash
+  seen before with fog on (v26); fog already OFF, per-triangle
+  kept (per-strip sorting errors would worsen washout).
+- v39 = v38 YUV core + safest v37 timing: sh4 200, frame_skip
+  disabled, mipmapping enabled, fog OFF, per-triangle, gdrom
+  fast on. Page instructs HLE OFF. ?v=39, sw naomi-gundam-v39.
+- Backup ~/workspace/backups/naomi-v38-2026-12-17/. Not pushed.
