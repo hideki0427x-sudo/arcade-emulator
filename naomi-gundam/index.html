@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<meta name="theme-color" content="#10131c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ガンダムDX">
 <title>機動戦士ガンダム 連邦 vs. ジオン DX（NAOMI）</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -17,7 +25,8 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v13-2026-12-16<br>
+ビルド: naomi-v14-2026-12-16（アプリ版）<br>
+ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ／コイン・スタート）を使います。</div>
 <div id="game"></div>
@@ -43,12 +52,22 @@ XMLHttpRequest.prototype.send=function(){this.addEventListener("loadend",()=>sho
 })();
 </script>
 <script>
-// v11: single-thread core (EJS_threads=false); the wasm has no pthread/
-// SharedArrayBuffer use, so cross-origin isolation is unnecessary. Remove
-// the coi-serviceworker registered by older builds so it cannot intercept
-// blob: fetches for the user-selected zip/chd.
+// v14: PWA service worker (network-first page, cache-first assets).
+// Registering sw.js for this scope replaces the coi-serviceworker that
+// older builds registered; sw.js never intercepts blob:/data: requests,
+// so the user-selected zip/chd/BIOS handoff is unaffected. Single-thread
+// core (EJS_threads=false) needs no cross-origin isolation.
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
+  var __swHadController = !!navigator.serviceWorker.controller;
+  var __swReloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    if (__swHadController && !__swReloaded) { __swReloaded = true; location.reload(); }
+  });
+  addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
+      .then(function (reg) { return reg.update(); })
+      .catch(function () {});
+  });
 }
 // v8: purge any EmulatorJS core cached in IndexedDB by older builds.
 // Older bundles lacked build.json minimumEJSVersion and crash init with
@@ -169,15 +188,15 @@ startBtn.addEventListener("click", () => {
     reicast_alpha_sorting: "per-strip (fast, least accurate)"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=13",
-    "flycast.json": "data/cores/reports/flycast.json?v=13",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=13",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=13"
+    "emulator.min.js": "data/emulator.min.js?v=14",
+    "flycast.json": "data/cores/reports/flycast.json?v=14",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=14",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=14"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=13";
+  s.src = "data/loader.js?v=14";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
