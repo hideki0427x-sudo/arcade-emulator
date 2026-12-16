@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v18-2026-12-16">
+<meta name="app-build" content="naomi-v19-2026-12-16">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -99,7 +99,7 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v18-2026-12-16（アプリ版）<br>
+ビルド: naomi-v19-2026-12-16（アプリ版）<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ／コイン・スタート）を使います。</div>
@@ -114,17 +114,72 @@ a{color:#8ab4ff}
 <p class="sub">コア: <a href="https://github.com/nasomers/flycast-wasm">nasomers/flycast-wasm</a>（GPLv2）／
 フロントエンド: <a href="https://github.com/EmulatorJS/EmulatorJS">EmulatorJS</a>。詳細は NOTICE.txt。</p>
 <div id="log" class="sub" style="white-space:pre-wrap;margin-top:8px"></div>
+<button id="btnCopyCoreLog" style="width:100%;min-height:44px;border-radius:10px;border:1px solid #39415c;background:#1b2133;color:#eef1f8;font-size:15px;margin-top:10px">コアログをコピー</button>
+<div id="corelog" class="sub" style="white-space:pre-wrap;word-break:break-all;margin-top:8px;font-size:11px;line-height:1.45"></div>
 <script>
-// Diagnostic fetch log (URL + status) shown on screen.
-(function(){const el=document.getElementById("log");const lines=[];
-function show(u,r){lines.push(r+" "+String(u).slice(0,110));el.textContent="取得ログ:\n"+lines.slice(-30).join("\n");}
-const of=window.fetch;window.fetch=function(u,o){return of(u,o).then(r=>{show(u,r.status);return r;}).catch(e=>{show(u,"ERR");throw e;});};
-["log","warn","error"].forEach(k=>{const o=console[k];console[k]=function(){try{const m=[].map.call(arguments,a=>typeof a==="string"?a:JSON.stringify(a)).join(" ");if(m.indexOf("Translation not found")===-1)show(m.slice(0,160),"CORE")}catch(e){}return o.apply(console,arguments)};});
-window.addEventListener("error",e=>show(e.message||"error","JSERR"));
-window.addEventListener("unhandledrejection",e=>show(String(e.reason&&e.reason.message||e.reason),"REJECT"));
+// v19: capture core stdout/stderr + RetroArch verbose log on screen.
+// Root cause of the missing reason for "Failed to start game":
+// EmulatorJS gates Module.print/printErr and the "-v" argument on
+// this.debug, which is only true for window.EJS_DEBUG_XX -- and setting
+// that makes loader.js load unminified src/*.js we do not ship.
+// window.EJS_debug (set in v9) is never read anywhere. So every
+// RetroArch/Flycast line was silently dropped. emulator.min.js is now
+// patched to route print/printErr to window.__naomiCoreLog, pass "-v"
+// when window.__naomiVerbose is set, and write log_verbosity=true +
+// frontend/libretro log level 0 (DEBUG) into retroarch.cfg.
+(function(){
+const fetchEl=document.getElementById("log");const fetchLines=[];
+function showFetch(u,r){fetchLines.push(r+" "+String(u).slice(0,110));fetchEl.textContent="取得ログ:\n"+fetchLines.slice(-30).join("\n");}
+const of=window.fetch;window.fetch=function(u,o){return of(u,o).then(r=>{showFetch(u,r.status);return r;}).catch(e=>{showFetch(u,"ERR");throw e;});};
 const oo=XMLHttpRequest.prototype.open,os=XMLHttpRequest.prototype.send;
 XMLHttpRequest.prototype.open=function(m,u){this._u=u;return oo.apply(this,arguments);};
-XMLHttpRequest.prototype.send=function(){this.addEventListener("loadend",()=>show(this._u,this.status));return os.apply(this,arguments);};
+XMLHttpRequest.prototype.send=function(){this.addEventListener("loadend",()=>showFetch(this._u,this.status));return os.apply(this,arguments);};
+
+const coreEl=document.getElementById("corelog");
+const coreLines=[];let renderTimer=null;
+const IMPORTANT=/error|fail|cannot|can not|unable|not found|missing|invalid|bios|naomi|gdrom|\.chd|warn|libretro|flycast|abort|exception/i;
+function renderCoreLog(){
+  renderTimer=null;
+  const imp=coreLines.filter(l=>IMPORTANT.test(l)).slice(-60);
+  const tail=coreLines.slice(-300);
+  coreEl.textContent=
+    "【重要行】（エラー/BIOS/CHD等、直近"+imp.length+"行）\n"+(imp.join("\n")||"（まだありません）")+
+    "\n\n【コアログ】（直近"+tail.length+"行／保持"+coreLines.length+"行）\n"+tail.join("\n");
+}
+window.__naomiCoreLog=function(text,kind){
+  try{
+    const raw=String(text==null?"":text);
+    for(const part of raw.split("\n")){
+      const line=(kind||"CORE")+" "+part.slice(0,600);
+      if(part.indexOf("Translation not found")!==-1)continue;
+      const last=coreLines[coreLines.length-1];
+      if(last&&last.replace(/ \(x\d+\)$/,"")===line){
+        const m=/ \(x(\d+)\)$/.exec(last);
+        coreLines[coreLines.length-1]=line+" (x"+(m?+m[1]+1:2)+")";
+      }else coreLines.push(line);
+    }
+    while(coreLines.length>2000)coreLines.shift();
+    if(!renderTimer)renderTimer=setTimeout(renderCoreLog,120);
+  }catch(e){}
+};
+window.__naomiVerbose=true;
+["log","warn","error"].forEach(k=>{const o=console[k];console[k]=function(){
+  try{window.__naomiCoreLog([].map.call(arguments,a=>typeof a==="string"?a:(a&&a.message)||JSON.stringify(a)).join(" "),"CORE");}catch(e){}
+  return o.apply(console,arguments);};});
+window.addEventListener("error",e=>window.__naomiCoreLog(e.message||"error","JSERR"));
+window.addEventListener("unhandledrejection",e=>window.__naomiCoreLog(String(e.reason&&e.reason.message||e.reason),"REJECT"));
+document.getElementById("btnCopyCoreLog").addEventListener("click",async function(){
+  const btn=this;const text=coreLines.join("\n");
+  try{await navigator.clipboard.writeText(text);btn.textContent="コピーしました（"+coreLines.length+"行）";}
+  catch(e){
+    const ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);
+    ta.select();try{document.execCommand("copy");btn.textContent="コピーしました（"+coreLines.length+"行）";}
+    catch(e2){btn.textContent="コピーできませんでした";}
+    ta.remove();
+  }
+  setTimeout(()=>{btn.textContent="コアログをコピー";},3000);
+});
+renderCoreLog();
 })();
 </script>
 <script>
@@ -377,7 +432,9 @@ startBtn.addEventListener("click", () => {
   // Never read/write the IndexedDB core cache, and fetch the report/core
   // through versioned URLs so HTTP caches cannot serve the stale pair.
   window.EJS_disableDatabases = true;
-  window.EJS_debug = true;
+  // v19: verbose core log. NOT EJS_debug (never read) and NOT
+  // EJS_DEBUG_XX (loader would fetch unshipped src/*.js).
+  window.__naomiVerbose = true;
   window.EJS_disableLocalStorage = true;
   window.EJS_defaultOptions = {
     reicast_hle_bios: "disabled",
@@ -395,15 +452,15 @@ startBtn.addEventListener("click", () => {
     reicast_alpha_sorting: "per-strip (fast, least accurate)"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=18",
-    "flycast.json": "data/cores/reports/flycast.json?v=18",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=18",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=18"
+    "emulator.min.js": "data/emulator.min.js?v=19",
+    "flycast.json": "data/cores/reports/flycast.json?v=19",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=19",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=19"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=18";
+  s.src = "data/loader.js?v=19";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
