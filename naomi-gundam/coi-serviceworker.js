@@ -4,6 +4,9 @@
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", (event) => {
+  // Never intercept blob:/data: URLs (user ROM/CHD files are passed as blob
+  // URLs; fetching them from the SW fails and EmulatorJS shows Network Error).
+  if (!event.request.url.startsWith("http")) return;
   if (event.request.cache === "only-if-cached" && event.request.mode !== "same-origin") return;
   event.respondWith(
     fetch(event.request).then((response) => {

@@ -17,12 +17,12 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v3-2026-12-16<br>
+ビルド: naomi-v4-2026-12-16<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ／コイン・スタート）を使います。</div>
 <div id="game"></div>
 <label>① ROM zip（gundmxgd.zip）<input id="zip" type="file" accept=".zip"></label>
-<label>② GD-ROMイメージ（gdl-0006.chd）<input id="chd" type="file" accept=".chd"></label>
+<label>② GD-ROMイメージ（.chd・ファイル名は何でもOK）<input id="chd" type="file" accept=".chd"></label>
 <label>③ BIOS（naomi.zip・あれば）<input id="bios" type="file" accept=".bin,.zip" multiple></label>
 <button id="start" disabled>ファイルを選んでください</button>
 <div id="status">状態: ファイル未選択</div>
@@ -31,7 +31,7 @@ a{color:#8ab4ff}
 <script>
 // Cross-origin isolation (SharedArrayBuffer) shim for GitHub Pages.
 if ("serviceWorker" in navigator && !window.crossOriginIsolated) {
-  navigator.serviceWorker.register("coi-serviceworker.js").then(() => {
+  navigator.serviceWorker.register("coi-serviceworker.js?v=4").then(() => {
     if (!sessionStorage.getItem("coi-reloaded")) {
       sessionStorage.setItem("coi-reloaded", "1");
       location.reload();
@@ -50,7 +50,7 @@ function update(){
   lines.push("分離状態: " + (window.crossOriginIsolated ? "OK（SharedArrayBuffer使用可）" : "未分離（再読み込みで有効化を試みます）"));
   const ready = files.zip && files.chd;
   lines.push(ready ? "ファイルが揃いました。「起動」を押してください。" :
-    "gundmxgd.zip と gdl-0006.chd の両方が必要です。");
+    "gundmxgd.zip と .chd の両方が必要です。BIOS（naomi.zip）は無くても起動を試みます。");
   st.textContent = lines.join("\n");
   startBtn.disabled = !ready;
   startBtn.textContent = ready ? "起動" : "ファイルを選んでください";
@@ -80,6 +80,8 @@ startBtn.addEventListener("click", () => {
   window.EJS_externalFiles = external;
   window.EJS_startOnLoaded = true;
   window.EJS_language = "ja";
+  window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。"; };
+  setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
   const s = document.createElement("script");
   s.src = "data/loader.js";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
