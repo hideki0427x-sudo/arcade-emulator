@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v30-2026-12-16">
+<meta name="app-build" content="naomi-v31-2026-12-16">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -100,8 +100,8 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v30-2026-12-16（アプリ版・正確さ優先版）<br>
-v30はv29でもゲーム開始早々にフリーズし字幕帯が白い長四角になるため、描画とタイミングを実機相当へ戻しました（キャンバス上限960x720の軽量化は維持）。重くなりますが、起動・ロード・出撃カウントでは数分待ってください。<br>
+ビルド: naomi-v31-2026-12-16（アプリ版・映像復帰版）<br>
+v31はv30で映像が出なくなったため、v30で有効化したフレームバッファ／RTTとper-pixel半透明ソートをv29相当へ戻しました（ミップマップ有効・テクスチャフィルタ既定・SH4実機相当200・フレームスキップ無効・キャンバス上限960x720・GD-ROM高速読み込み無効は維持）。重くなりますが、起動・ロード・出撃カウントでは数分待ってください。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ）を使います。<br>タイトル画面では、まず「コイン（SELECT）」を押してから「スタート（START）」を押してください（フリープレイ設定でもコイン→スタートの順が確実です）。</div>
@@ -653,14 +653,26 @@ startBtn.addEventListener("click", async () => {
     // SharedArrayBuffer, so EJS_threads=true + coi-serviceworker
     // would gain nothing and risks the SW/blob handoff that broke
     // earlier builds. Single-thread + sw.js stays.
+    // v31: v30 lost video entirely on device. Revert exactly the
+    // v30 rendering changes most likely to kill the picture on this
+    // GLES renderer: emulate_framebuffer + RTT buffer back OFF
+    // (core defaults, as in v26-v29 which showed video), alpha
+    // sorting per-pixel -> per-triangle (v23/v24 log: renderer
+    // does not support Per-Pixel; the OIT path it forces is the
+    // other suspect), oit_layers 32 -> 8. Keep the harmless v30
+    // accuracy knobs: mipmapping on, texture_filtering default
+    // "0", SH4 stock 200, frame_skipping disabled. Canvas cap
+    // 960x720 and gdrom fast loading off also kept. This should
+    // restore the v29 picture (white subtitle band may return;
+    // that is a separate, lesser problem than no video).
     reicast_sh4clock: "200",
     reicast_delay_frame_swapping: "disabled",
-    reicast_alpha_sorting: "per-pixel (accurate)",
+    reicast_alpha_sorting: "per-triangle (normal)",
     reicast_oit_abuffer_size: "512MB",
-    reicast_oit_layers: "32",
+    reicast_oit_layers: "8",
     reicast_cable_type: "VGA",
-    reicast_emulate_framebuffer: "enabled",
-    reicast_enable_rttb: "enabled",
+    reicast_emulate_framebuffer: "disabled",
+    reicast_enable_rttb: "disabled",
     reicast_frame_skipping: "disabled",
     reicast_auto_skip_frame: "disabled",
     reicast_anisotropic_filtering: "off",
@@ -680,11 +692,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=30",
-    "flycast.json": "data/cores/reports/flycast.json?v=30",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=30",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=30",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=30"
+    "emulator.min.js": "data/emulator.min.js?v=31",
+    "flycast.json": "data/cores/reports/flycast.json?v=31",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=31",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=31",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=31"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -918,7 +930,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=30";
+  s.src = "data/loader.js?v=31";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
