@@ -17,7 +17,7 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v6-2026-12-16<br>
+ビルド: naomi-v7-2026-12-16<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ／コイン・スタート）を使います。</div>
 <div id="game"></div>
@@ -44,7 +44,7 @@ XMLHttpRequest.prototype.send=function(){this.addEventListener("loadend",()=>sho
 <script>
 // Cross-origin isolation (SharedArrayBuffer) shim for GitHub Pages.
 if ("serviceWorker" in navigator && !window.crossOriginIsolated) {
-  navigator.serviceWorker.register("coi-serviceworker.js?v=6").then(() => {
+  navigator.serviceWorker.register("coi-serviceworker.js?v=7").then(() => {
     if (!sessionStorage.getItem("coi-reloaded")) {
       sessionStorage.setItem("coi-reloaded", "1");
       location.reload();
@@ -92,11 +92,11 @@ startBtn.addEventListener("click", () => {
   window.EJS_threads = true;
   window.EJS_externalFiles = external;
   window.EJS_startOnLoaded = true;
-  window.EJS_language = "en-US";
+  window.EJS_language = "en-US"; window.EJS_disableAutoLang = true;
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
   const s = document.createElement("script");
-  s.src = "data/loader.js";
+  s.src = "data/loader.js?v=7";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
