@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v27-2026-12-16">
+<meta name="app-build" content="naomi-v28-2026-12-16">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -100,8 +100,8 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v27-2026-12-16（アプリ版・正確さ優先の切り分け版）<br>
-v27はフリーズ原因の切り分けのため、読み込みがかなり遅くなる場合があります。出撃カウントやロード画面では、数分待ってから判断してください。<br>
+ビルド: naomi-v28-2026-12-16（アプリ版・軽量化版）<br>
+v28は描画キャンバスを最大960x720に抑え、ログ・診断の負荷を落として軽くしました。起動やロードにはまだ時間がかかる場合があります。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ）を使います。<br>タイトル画面では、まず「コイン（SELECT）」を押してから「スタート（START）」を押してください（フリープレイ設定でもコイン→スタートの順が確実です）。</div>
@@ -144,7 +144,7 @@ const IMPORTANT=/error|fail|cannot|can not|unable|not found|missing|invalid|bios
 function renderCoreLog(){
   renderTimer=null;
   const imp=coreLines.filter(l=>IMPORTANT.test(l)).slice(-60);
-  const tail=coreLines.slice(-300);
+  const tail=coreLines.slice(-120);
   coreEl.textContent=
     "【重要行】（エラー/BIOS/CHD等、直近"+imp.length+"行）\n"+(imp.join("\n")||"（まだありません）")+
     "\n\n【コアログ】（直近"+tail.length+"行／保持"+coreLines.length+"行）\n"+tail.join("\n");
@@ -161,8 +161,8 @@ window.__naomiCoreLog=function(text,kind){
         coreLines[coreLines.length-1]=line+" (x"+(m?+m[1]+1:2)+")";
       }else coreLines.push(line);
     }
-    while(coreLines.length>2000)coreLines.shift();
-    if(!renderTimer)renderTimer=setTimeout(renderCoreLog,120);
+    while(coreLines.length>1200)coreLines.shift();
+    if(!renderTimer)renderTimer=setTimeout(renderCoreLog,2000); // v28: DOM log render throttled (was 120ms)
   }catch(e){}
 };
 window.__naomiVerbose=true;
@@ -507,7 +507,7 @@ startBtn.addEventListener("click", async () => {
     reicast_region: "Japan",
     reicast_language: "Japanese",
     reicast_force_freeplay: "enabled",
-    reicast_gdrom_fast_loading: "disabled",
+    reicast_gdrom_fast_loading: "enabled",
     reicast_enable_dsp: "enabled",
     reicast_custom_textures: "disabled",
     reicast_preload_custom_textures: "disabled",
@@ -614,7 +614,20 @@ startBtn.addEventListener("click", async () => {
     // freezes at 000 with stock timing, the cause is elsewhere
     // (input/network/DSP handshake) and [diag]/[stall] will show
     // whether CHD reads or draws stopped.
-    reicast_sh4clock: "200",
+    // v28 perf balance (user: heavy operation -> make it lighter).
+    // Biggest win is outside core options: canvas backing store cap
+    // 960x720 (see [perf] block below; device log showed 2736x2061
+    // in landscape/fullscreen = ~8x the pixels of 960x720 for the
+    // final blit/composite every frame, on top of 640x480 internal).
+    // Timing knobs rebalanced between v26 (froze at countdown:
+    // sh4 150 + skip 1 + gdrom fast + fog ON) and v27 (all stock,
+    // very slow loads): sh4 170, frame_skip 1, gdrom fast ON again
+    // (real-speed GD loading was the minutes-long load), fog stays
+    // OFF (v26 washout fix, differs from v26), per-triangle alpha
+    // stays (subtitle band), DSP on, audio_sync off. If the
+    // countdown freeze returns, gdrom_fast_loading is the next
+    // single knob to turn back off.
+    reicast_sh4clock: "170",
     reicast_delay_frame_swapping: "disabled",
     reicast_alpha_sorting: "per-triangle (normal)",
     reicast_oit_abuffer_size: "512MB",
@@ -622,7 +635,7 @@ startBtn.addEventListener("click", async () => {
     reicast_cable_type: "VGA",
     reicast_emulate_framebuffer: "disabled",
     reicast_enable_rttb: "disabled",
-    reicast_frame_skipping: "disabled",
+    reicast_frame_skipping: "1",
     reicast_auto_skip_frame: "disabled",
     reicast_anisotropic_filtering: "off",
     reicast_fog: "disabled",
@@ -631,17 +644,83 @@ startBtn.addEventListener("click", async () => {
     reicast_texupscale_max_filtered_texture_size: "256",
     reicast_mipmapping: "disabled",
     reicast_texture_filtering: "1",
-    reicast_fix_upscale_bleeding_edge: "disabled"
+    reicast_fix_upscale_bleeding_edge: "disabled",
+    reicast_vmu_sound: "disabled",
+    reicast_widescreen_hack: "disabled",
+    reicast_dump_textures: "disabled",
+    reicast_dump_replaced_textures: "disabled",
+    reicast_pvr2_filtering: "disabled",
+    reicast_native_depth_interpolation: "disabled",
+    reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=27",
-    "flycast.json": "data/cores/reports/flycast.json?v=27",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=27",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=27",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=27"
+    "emulator.min.js": "data/emulator.min.js?v=28",
+    "flycast.json": "data/cores/reports/flycast.json?v=28",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=28",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=28",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=28"
   };
-  window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。v27は正確さ優先のため、ロードや出撃カウントで数分かかる場合があります。"; };
+  window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
+  // v28 [perf]: cap canvas backing store at 960x720.
+  // Device logs: canvas 1194x905 portrait, 2736x2061 landscape/
+  // fullscreen (CSS size x DPR 3). The core renders 640x480
+  // internally, so the huge backing store only makes RetroArch's
+  // final blit + iOS compositing ~8x more expensive every frame.
+  // The size comes from the core JS ResizeObserver
+  // (PlatformEmscriptenWatchCanvasSizeAndDpr in flycast_libretro.js):
+  // it prefers entry.devicePixelContentBoxSize (true device px),
+  // else contentRect * window.devicePixelRatio, and passes the
+  // result + DPR into the wasm. So: strip devicePixelContentBoxSize
+  // for the game canvas (force the fallback path) and cap the DPR
+  // the page reports so contentRect * DPR <= 960x720. The wasm then
+  // sizes canvas/viewport consistently at the capped size -- unlike
+  // resizing the canvas behind its back (v22 black screen).
+  try {
+    const MAXW = 960, MAXH = 720;
+    const realDPR = window.devicePixelRatio || 1;
+    const effDPR = () => {
+      const c = document.querySelector("#game canvas");
+      if (!c || !c.clientWidth || !c.clientHeight) return realDPR;
+      return Math.min(realDPR, MAXW / c.clientWidth, MAXH / c.clientHeight);
+    };
+    try {
+      Object.defineProperty(window, "devicePixelRatio",
+        { configurable: true, get: effDPR });
+    } catch (e) {}
+    const OrigRO = window.ResizeObserver;
+    if (OrigRO && !window.__naomiROCap) {
+      window.__naomiROCap = true;
+      let lastCapLog = "";
+      window.ResizeObserver = function (cb) {
+        return new OrigRO((entries, obs) => {
+          const mapped = entries.map(en => {
+            const t = en.target;
+            if (t && t.tagName === "CANVAS" && t.closest && t.closest("#game")) {
+              const d = effDPR();
+              const bw = Math.round(en.contentRect.width * d);
+              const bh = Math.round(en.contentRect.height * d);
+              const key = bw + "x" + bh;
+              if (key !== lastCapLog) {
+                lastCapLog = key;
+                console.log("[perf] canvas backing capped ~" + key +
+                  " (css " + Math.round(en.contentRect.width) + "x" +
+                  Math.round(en.contentRect.height) + ", realDPR " + realDPR + ")");
+              }
+              return { target: t, contentRect: en.contentRect,
+                borderBoxSize: en.borderBoxSize,
+                contentBoxSize: en.contentBoxSize };
+            }
+            return en;
+          });
+          cb(mapped, obs);
+        });
+      };
+      window.ResizeObserver.prototype = OrigRO.prototype;
+    }
+    console.log("[perf] canvas cap 960x720 installed, realDPR=" + realDPR);
+  } catch (e) { console.warn("canvas cap failed: " + e.message); }
+
   // v21: iOS Safari has no Pointer Lock. Emscripten's
   // _emscripten_set_pointerlockchange_callback returns -1 when
   // document.body.requestPointerLock is missing, and RetroArch logs
@@ -702,6 +781,7 @@ startBtn.addEventListener("click", async () => {
   try {
     const until = Date.now() + 90000;
     const seen = {};
+    const restore = []; // v28: put originals back after 90s (no wrapper cost in gameplay)
     const note = (msg) => { if (!seen[msg]) { seen[msg] = 1; console.log("[gl-guard] " + msg); } };
     // Context attributes: force a plain opaque WebGL2 context.
     const origGetContext = HTMLCanvasElement.prototype.getContext;
@@ -716,11 +796,13 @@ startBtn.addEventListener("click", async () => {
       if (ctx && (type === "webgl2" || type === "webgl")) window.__naomiGL = ctx;
       return ctx;
     };
+    restore.push([HTMLCanvasElement.prototype, "getContext", origGetContext]);
     const P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype;
     if (P) {
       const wrap = (name, pre) => {
         const orig = P[name];
         if (!orig) return;
+        restore.push([P, name, orig]);
         P[name] = function (...args) {
           if (pre) { const r = pre.call(this, args, note); if (r !== undefined) return r; }
           const out = orig.apply(this, args);
@@ -740,6 +822,7 @@ startBtn.addEventListener("click", async () => {
       // enable/disable: no-op FRAMEBUFFER_SRGB (return undefined sentinel via flag)
       ["enable", "disable"].forEach(n => {
         const orig = P[n];
+        restore.push([P, n, orig]);
         P[n] = function (cap) {
           if (cap === 0x8DB9) { note(n + "(FRAMEBUFFER_SRGB) no-op"); return; }
           const out = orig.call(this, cap);
@@ -765,139 +848,37 @@ startBtn.addEventListener("click", async () => {
       ].forEach(n => wrap(n));
       note("installed");
     }
+    setTimeout(() => {
+      restore.forEach(([o, n, f]) => { try { o[n] = f; } catch (e) {} });
+      note("expired after 90s, originals restored");
+    }, 90500);
   } catch (e) { console.warn("gl guard failed: " + e.message); }
 
-  // v23/v24 diagnostics: is the core rendering at all, is the GD-ROM being
-  // read, and do pixels reach the default framebuffer? Logs one
-  // [diag] line every 5s for 2 minutes:
-  //   raf=<fps> draws=<drawElements+drawArrays/s> clear/blit counts,
-  //   canvas WxH, viewport, pixMax/pixNonBlack from readPixels sampled
-  //   in-frame right after a draw to the default framebuffer
-  //   (preserveDrawingBuffer=false makes rAF-time sampling read black
-  //   even when the screen is fine), and CHD read counters from the
-  //   core JS (__naomiIoStats: FS.read on *.chd + chdstream + zip).
-  // Interpretation: draws=0 -> core/BIOS not rendering (stuck/slow
-  // boot); draws>0 but pixMax=0 -> rendering to FBO never presented;
-  // pixMax>0 but screen black -> canvas/CSS/compositing problem;
-  // chdBytes flat -> GD-ROM not progressing.
+  // v28 light diagnostics: v23/v24 wrapped every GL draw call,
+  // sampled readPixels in-frame and ran a permanent rAF loop --
+  // useful to find the black-screen cause, now pure overhead.
+  // Keep only: context-lost listener + a 15s heartbeat (canvas
+  // size, CHD MB read, audio state) for 5 minutes, and a status
+  // hint if CHD reads stay flat for 45s+ after the first minute.
   try {
-    const D = { raf: 0, draws: 0, clears: 0, blits: 0, pixMax: 0,
-      pixNonBlack: 0, pixSamples: 0, clearColor: "", hash: 0 };
-    window.__naomiDiag = D;
-    const P2 = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype;
-    if (P2) {
-      const px = new Uint8Array(4);
-      let sinceSample = 0;
-      const sample = function () {
-        try {
-          if (this.getParameter(0x8CA6) !== null) return; // FRAMEBUFFER_BINDING: FBO, not screen
-          if (++sinceSample < 120) return;
-          sinceSample = 0;
-          const w = this.drawingBufferWidth, h = this.drawingBufferHeight;
-          let fh = 0; // per-sample hash: identical frame -> identical hash
-          for (let gy = 1; gy <= 4; gy++) for (let gx = 1; gx <= 4; gx++) {
-            this.readPixels(Math.floor(w * gx / 5), Math.floor(h * gy / 5), 1, 1,
-              0x1908, 0x1401, px); // RGBA / UNSIGNED_BYTE
-            const m = Math.max(px[0], px[1], px[2]);
-            fh = ((fh * 31) + px[0] * 3 + px[1] * 5 + px[2] * 7) >>> 0;
-            if (m > D.pixMax) D.pixMax = m;
-            if (m > 8) D.pixNonBlack++;
-            D.pixSamples++;
-          }
-          D.hash = fh;
-        } catch (e) {}
-      };
-      ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced"].forEach(n => {
-        const o = P2[n]; if (!o) return;
-        P2[n] = function () { D.draws++; const r = o.apply(this, arguments); sample.call(this); return r; };
-      });
-      const oc = P2.clear;
-      P2.clear = function () { D.clears++; return oc.apply(this, arguments); };
-      const occ = P2.clearColor;
-      P2.clearColor = function (r, g, b, a) {
-        D.clearColor = [r, g, b, a].map(v => (+v).toFixed(2)).join(",");
-        return occ.apply(this, arguments);
-      };
-      const ob = P2.blitFramebuffer;
-      if (ob) P2.blitFramebuffer = function () {
-        D.blits++; const r = ob.apply(this, arguments); sample.call(this); return r;
-      };
-    }
-    const rafLoop = () => { D.raf++; requestAnimationFrame(rafLoop); };
-    requestAnimationFrame(rafLoop);
     const t0 = Date.now();
-    let prev = { raf: 0, draws: 0, clears: 0, blits: 0, chdBytes: 0, chdRead: 0 };
-    let ticks = 0;
-    // v24 stall watchdog: v23 diag stopped at 2min, exactly when
-    // the post-opening-movie freeze happens. Run 10min (log every
-    // 5s for 2min, then every 15s), track a sampled frame hash,
-    // and call out stalls explicitly:
-    //   STALL-LOAD: draws continue but CHD bytes flat >=15s and
-    //     frame hash unchanged -> waiting on disc / game logic.
-    //   STALL-RENDER: draws/s < 5 for >=15s -> core not rendering
-    //     (CPU starved, deadlock, or waiting for input at title).
-    //   SLOW: raf/s < 20 -> main thread saturated.
-    let lastChdBytes = -1, lastHash = -1, flatSince = 0, lowDrawSince = 0,
-        stallState = "";
+    let lastChd = -1, flatSince = 0, stallShown = false;
     const iv = setInterval(() => {
-      ticks++;
       const io = window.__naomiIoStats || {};
       const c = document.querySelector("#game canvas");
-      const gl = window.__naomiGL;
-      let vp = "?";
-      try { if (gl) vp = Array.from(gl.getParameter(0x0BA2)).join(","); } catch (e) {}
-      const cur = { raf: D.raf, draws: D.draws, clears: D.clears, blits: D.blits,
-        chdBytes: io.fsChdBytes || 0, chdRead: io.fsChdRead || 0 };
       const nowS = Math.round((Date.now() - t0) / 1000);
-      const drawsPerS = Math.round((cur.draws - prev.draws) / 5);
-      const rafPerS = Math.round((cur.raf - prev.raf) / 5);
-      if (cur.chdBytes !== lastChdBytes || D.hash !== lastHash) {
-        lastChdBytes = cur.chdBytes; lastHash = D.hash; flatSince = nowS;
+      const chdBytes = io.fsChdBytes || 0;
+      if (chdBytes !== lastChd) { lastChd = chdBytes; flatSince = nowS; }
+      console.log("[diag] t=" + nowS + "s canvas=" +
+        (c ? c.width + "x" + c.height : "none") +
+        " chdMB=" + (chdBytes / 1048576).toFixed(1) +
+        " audio=" + (naomiAudioCtx ? naomiAudioCtx.state : "?"));
+      if (nowS > 60 && nowS - flatSince >= 45 && !stallShown) {
+        stallShown = true;
+        st.textContent = "状態: 読み込みが止まっている可能性があります。タイトル画面ならコイン（SELECT）→スタート（START）の順に押してください。ゲーム中で数分進まない場合は、コアログをコピーして送ってください。";
       }
-      if (drawsPerS >= 5) lowDrawSince = nowS;
-      let stall = "";
-      if (nowS > 30 && nowS - flatSince >= 15 && drawsPerS >= 5) stall = "STALL-LOAD";
-      else if (nowS > 30 && nowS - lowDrawSince >= 15) stall = "STALL-RENDER";
-      else if (nowS > 30 && rafPerS < 20) stall = "SLOW";
-      if (stall !== stallState) {
-        stallState = stall;
-        if (stall) {
-          console.log("[stall] " + stall + " at t=" + nowS + "s raf/s=" + rafPerS +
-            " draws/s=" + drawsPerS + " chdMB=" + (cur.chdBytes / 1048576).toFixed(1) +
-            " hash=" + D.hash.toString(16) +
-            " heapMB=" + (performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : "?") +
-            " audio=" + (naomiAudioCtx ? naomiAudioCtx.state : "?"));
-          st.textContent = "状態: " + (stall === "STALL-RENDER"
-            ? "描画が止まっています（タイトル画面ならコイン（SELECT）→スタート（START）の順に押してください。ゲーム中なら、v27は正確さ優先で重いため数分待ってみてください）"
-            : stall === "STALL-LOAD"
-            ? "読み込み待ちが続いています（v27は実速度読み込みの切り分け版です。出撃カウントやロードでは数分待ってください）"
-            : "処理が重くなっています（v27は正確さ優先のため遅くなります）");
-        } else if (nowS > 30) {
-          console.log("[stall] recovered at t=" + nowS + "s");
-          st.textContent = "状態: 起動しました。";
-        }
-      }
-      if (ticks > 24 && ticks % 3 !== 0 && !stall) { prev = cur; return; }
-      console.log("[diag] t=" + nowS + "s" +
-        " raf/s=" + Math.round((cur.raf - prev.raf) / 5) +
-        " draws/s=" + Math.round((cur.draws - prev.draws) / 5) +
-        " clear/s=" + Math.round((cur.clears - prev.clears) / 5) +
-        " blit/s=" + Math.round((cur.blits - prev.blits) / 5) +
-        " canvas=" + (c ? c.width + "x" + c.height : "none") +
-        " vp=[" + vp + "] clearColor=" + (D.clearColor || "?") +
-        " pixMax=" + D.pixMax + " pixNonBlack=" + D.pixNonBlack + "/" + D.pixSamples +
-        " chdRead=" + cur.chdRead + " chdMB=" + (cur.chdBytes / 1048576).toFixed(1) +
-        " chdLastPos=" + (io.fsChdLastPos || 0) +
-        " chdstream=" + (io.chdstreamRead || 0) + "/" + (io.chdstreamBytes || 0) + "B" +
-        " zipFread=" + (io.zipFread || 0) +
-        " hash=" + D.hash.toString(16) +
-        " heapMB=" + (performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : "?") +
-        (stall ? " " + stall : "") +
-        " audio=" + (naomiAudioCtx ? naomiAudioCtx.state : "?") +
-        " vis=" + document.visibilityState);
-      prev = cur;
-      if (ticks >= 120) clearInterval(iv);
-    }, 5000);
+      if (nowS >= 300) clearInterval(iv);
+    }, 15000);
     const watchCanvas = setInterval(() => {
       const c = document.querySelector("#game canvas");
       if (!c) return;
@@ -911,7 +892,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=27";
+  s.src = "data/loader.js?v=28";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
