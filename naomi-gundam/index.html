@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v26-2026-12-16">
+<meta name="app-build" content="naomi-v27-2026-12-16">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -100,7 +100,8 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v26-2026-12-16（アプリ版）<br>
+ビルド: naomi-v27-2026-12-16（アプリ版・正確さ優先の切り分け版）<br>
+v27はフリーズ原因の切り分けのため、読み込みがかなり遅くなる場合があります。出撃カウントやロード画面では、数分待ってから判断してください。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ）を使います。<br>タイトル画面では、まず「コイン（SELECT）」を押してから「スタート（START）」を押してください（フリープレイ設定でもコイン→スタートの順が確実です）。</div>
@@ -506,7 +507,7 @@ startBtn.addEventListener("click", async () => {
     reicast_region: "Japan",
     reicast_language: "Japanese",
     reicast_force_freeplay: "enabled",
-    reicast_gdrom_fast_loading: "enabled",
+    reicast_gdrom_fast_loading: "disabled",
     reicast_enable_dsp: "enabled",
     reicast_custom_textures: "disabled",
     reicast_preload_custom_textures: "disabled",
@@ -584,7 +585,36 @@ startBtn.addEventListener("click", async () => {
     //   at native 640x480 there is no upscale to fix, and the
     //   UV-clamp path can smear edge texels (white) across a
     //   scrolling text band.
-    reicast_sh4clock: "150",
+    // v27: v26 reached the sortie countdown ("000") and froze,
+    // with the whole frame washed grey/white. This is an
+    // accuracy-first isolation build, deliberately trading speed
+    // for stock timing/rendering so the remaining suspects can be
+    // separated from the perf hacks:
+    // - gdrom_fast_loading enabled -> disabled: fast loading was
+    //   the last v24 timing hack left; if the game waits on a
+    //   GD-ROM DMA/seek completion state that fast loading
+    //   short-circuits, the countdown can sit at 000 forever.
+    //   Loads will be much slower; that is expected in v27.
+    // - sh4clock 150 -> 200 (stock NAOMI): removes SH4 vs
+    //   AICA/PVR/GD-ROM timing skew entirely.
+    // - frame_skipping "1" -> disabled and auto_skip_frame
+    //   "more" -> disabled: every PVR frame interrupt the game
+    //   syncs its countdown/load state machine to is delivered.
+    // - fog enabled -> disabled again: v26 enabled fog for the
+    //   subtitle band, but the v26 screenshot is washed out
+    //   grey/white overall, which is exactly what a fog table
+    //   applied with uninitialized/wrong density does. Alpha
+    //   sorting stays per-triangle (accurate) so fog is the only
+    //   rendering variable changed for the washout.
+    // Kept from v25/v26: DSP enabled, audio_latency 128 +
+    // audio_sync off, per-triangle alpha, framebuffer/RTT off,
+    // texture_filtering "1", bleeding-edge fix off, VGA cable,
+    // 640x480. If v27 progresses past the countdown (even
+    // slowly), reintroduce speed one knob at a time; if it still
+    // freezes at 000 with stock timing, the cause is elsewhere
+    // (input/network/DSP handshake) and [diag]/[stall] will show
+    // whether CHD reads or draws stopped.
+    reicast_sh4clock: "200",
     reicast_delay_frame_swapping: "disabled",
     reicast_alpha_sorting: "per-triangle (normal)",
     reicast_oit_abuffer_size: "512MB",
@@ -592,10 +622,10 @@ startBtn.addEventListener("click", async () => {
     reicast_cable_type: "VGA",
     reicast_emulate_framebuffer: "disabled",
     reicast_enable_rttb: "disabled",
-    reicast_frame_skipping: "1",
-    reicast_auto_skip_frame: "more",
+    reicast_frame_skipping: "disabled",
+    reicast_auto_skip_frame: "disabled",
     reicast_anisotropic_filtering: "off",
-    reicast_fog: "enabled",
+    reicast_fog: "disabled",
     reicast_volume_modifier_enable: "disabled",
     reicast_texupscale: "1",
     reicast_texupscale_max_filtered_texture_size: "256",
@@ -604,13 +634,13 @@ startBtn.addEventListener("click", async () => {
     reicast_fix_upscale_bleeding_edge: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=26",
-    "flycast.json": "data/cores/reports/flycast.json?v=26",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=26",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=26",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=26"
+    "emulator.min.js": "data/emulator.min.js?v=27",
+    "flycast.json": "data/cores/reports/flycast.json?v=27",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=27",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=27",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=27"
   };
-  window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
+  window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。v27は正確さ優先のため、ロードや出撃カウントで数分かかる場合があります。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
   // v21: iOS Safari has no Pointer Lock. Emscripten's
   // _emscripten_set_pointerlockchange_callback returns -1 when
@@ -838,10 +868,10 @@ startBtn.addEventListener("click", async () => {
             " heapMB=" + (performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : "?") +
             " audio=" + (naomiAudioCtx ? naomiAudioCtx.state : "?"));
           st.textContent = "状態: " + (stall === "STALL-RENDER"
-            ? "描画が止まっています（タイトル画面で入力待ちの可能性もあります。コイン（SELECT）→スタート（START）の順に押してみてください）"
+            ? "描画が止まっています（タイトル画面ならコイン（SELECT）→スタート（START）の順に押してください。ゲーム中なら、v27は正確さ優先で重いため数分待ってみてください）"
             : stall === "STALL-LOAD"
-            ? "読み込み待ちが続いています（もう少し待ってください）"
-            : "処理が重くなっています");
+            ? "読み込み待ちが続いています（v27は実速度読み込みの切り分け版です。出撃カウントやロードでは数分待ってください）"
+            : "処理が重くなっています（v27は正確さ優先のため遅くなります）");
         } else if (nowS > 30) {
           console.log("[stall] recovered at t=" + nowS + "s");
           st.textContent = "状態: 起動しました。";
@@ -881,7 +911,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=26";
+  s.src = "data/loader.js?v=27";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
