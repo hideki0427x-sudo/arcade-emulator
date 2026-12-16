@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v23-2026-12-16">
+<meta name="app-build" content="naomi-v24-2026-12-16">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -100,7 +100,7 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v23-2026-12-16（アプリ版）<br>
+ビルド: naomi-v24-2026-12-16（アプリ版）<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ／コイン・スタート）を使います。</div>
@@ -506,7 +506,7 @@ startBtn.addEventListener("click", async () => {
     reicast_region: "Japan",
     reicast_language: "Japanese",
     reicast_force_freeplay: "enabled",
-    reicast_gdrom_fast_loading: "disabled",
+    reicast_gdrom_fast_loading: "enabled",
     reicast_enable_dsp: "disabled",
     reicast_custom_textures: "disabled",
     reicast_preload_custom_textures: "disabled",
@@ -526,24 +526,56 @@ startBtn.addEventListener("click", async () => {
     //   via the framebuffer show black without them.
     // - frame_skipping "enabled" was an invalid value (v22 log);
     //   valid values are disabled/1/2/... plus auto_skip_frame.
+    // v24 perf/stall fixes. v23 boots and plays the opening movie,
+    // then appears frozen. Diag showed it was still progressing at
+    // t=120s (raf/s=44, draws/s=332, chdMB=10.6 and rising) but far
+    // below realtime: single-thread WASM SH4 at 200MHz + real-speed
+    // GD-ROM loading makes the post-movie load take minutes, which
+    // reads as a freeze. All values below verified against the
+    // core's own option definitions (libretro_core_options.h +
+    // wasm strings); v23's invalid values (64MB, "VGA (RGB)",
+    // auto_skip "enabled", anisotropic "1") silently fell back to
+    // defaults (512MB / TV Composite / disabled / 4):
+    // - gdrom_fast_loading enabled: skip emulated disc seek/read
+    //   timing, the main post-movie load bottleneck.
+    // - sh4clock 100 (valid 100-500 step 10): half the SH4 cycles
+    //   to emulate; game logic runs slower than realtime instead
+    //   of stalling outright on iPhone.
+    // - frame_skipping "2" (valid disabled/1-6): render 1 of 3.
+    // - auto_skip_frame "more" (valid disabled/some/more) -- note
+    //   it only applies with threaded_rendering, which must stay
+    //   disabled here (single-thread core, no SharedArrayBuffer
+    //   on iOS); frame_skipping above does the real work.
+    // - alpha_sorting per-strip (fastest), oit 512MB/8 (valid
+    //   512MB/1GB/2GB/4GB, layers 8/16/32/64/128; unused on the
+    //   per-strip path but must be valid), cable "VGA" (valid
+    //   VGA / TV (RGB) / TV (Composite)), anisotropic "off"
+    //   (valid off/2/4/8/16), fog + volume modifier off (shadow
+    //   pass), texupscale "1"=disabled (core.json's "disabled"
+    //   was invalid), internal resolution stays 640x480.
+    reicast_sh4clock: "100",
     reicast_delay_frame_swapping: "disabled",
-    reicast_alpha_sorting: "per-triangle (normal)",
-    reicast_oit_abuffer_size: "64MB",
+    reicast_alpha_sorting: "per-strip (fast, least accurate)",
+    reicast_oit_abuffer_size: "512MB",
     reicast_oit_layers: "8",
-    reicast_cable_type: "VGA (RGB)",
+    reicast_cable_type: "VGA",
     reicast_emulate_framebuffer: "enabled",
     reicast_enable_rttb: "enabled",
-    reicast_frame_skipping: "1",
-    reicast_auto_skip_frame: "enabled",
-    reicast_anisotropic_filtering: "1",
+    reicast_frame_skipping: "2",
+    reicast_auto_skip_frame: "more",
+    reicast_anisotropic_filtering: "off",
+    reicast_fog: "disabled",
+    reicast_volume_modifier_enable: "disabled",
+    reicast_texupscale: "1",
+    reicast_texupscale_max_filtered_texture_size: "256",
     reicast_mipmapping: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=23",
-    "flycast.json": "data/cores/reports/flycast.json?v=23",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=23",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=23",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=23"
+    "emulator.min.js": "data/emulator.min.js?v=24",
+    "flycast.json": "data/cores/reports/flycast.json?v=24",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=24",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=24",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=24"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -672,7 +704,7 @@ startBtn.addEventListener("click", async () => {
     }
   } catch (e) { console.warn("gl guard failed: " + e.message); }
 
-  // v23 diagnostics: is the core rendering at all, is the GD-ROM being
+  // v23/v24 diagnostics: is the core rendering at all, is the GD-ROM being
   // read, and do pixels reach the default framebuffer? Logs one
   // [diag] line every 5s for 2 minutes:
   //   raf=<fps> draws=<drawElements+drawArrays/s> clear/blit counts,
@@ -687,7 +719,7 @@ startBtn.addEventListener("click", async () => {
   // chdBytes flat -> GD-ROM not progressing.
   try {
     const D = { raf: 0, draws: 0, clears: 0, blits: 0, pixMax: 0,
-      pixNonBlack: 0, pixSamples: 0, clearColor: "" };
+      pixNonBlack: 0, pixSamples: 0, clearColor: "", hash: 0 };
     window.__naomiDiag = D;
     const P2 = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype;
     if (P2) {
@@ -699,14 +731,17 @@ startBtn.addEventListener("click", async () => {
           if (++sinceSample < 120) return;
           sinceSample = 0;
           const w = this.drawingBufferWidth, h = this.drawingBufferHeight;
+          let fh = 0; // per-sample hash: identical frame -> identical hash
           for (let gy = 1; gy <= 4; gy++) for (let gx = 1; gx <= 4; gx++) {
             this.readPixels(Math.floor(w * gx / 5), Math.floor(h * gy / 5), 1, 1,
               0x1908, 0x1401, px); // RGBA / UNSIGNED_BYTE
             const m = Math.max(px[0], px[1], px[2]);
+            fh = ((fh * 31) + px[0] * 3 + px[1] * 5 + px[2] * 7) >>> 0;
             if (m > D.pixMax) D.pixMax = m;
             if (m > 8) D.pixNonBlack++;
             D.pixSamples++;
           }
+          D.hash = fh;
         } catch (e) {}
       };
       ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced"].forEach(n => {
@@ -730,6 +765,17 @@ startBtn.addEventListener("click", async () => {
     const t0 = Date.now();
     let prev = { raf: 0, draws: 0, clears: 0, blits: 0, chdBytes: 0, chdRead: 0 };
     let ticks = 0;
+    // v24 stall watchdog: v23 diag stopped at 2min, exactly when
+    // the post-opening-movie freeze happens. Run 10min (log every
+    // 5s for 2min, then every 15s), track a sampled frame hash,
+    // and call out stalls explicitly:
+    //   STALL-LOAD: draws continue but CHD bytes flat >=15s and
+    //     frame hash unchanged -> waiting on disc / game logic.
+    //   STALL-RENDER: draws/s < 5 for >=15s -> core not rendering
+    //     (CPU starved, deadlock, or waiting for input at title).
+    //   SLOW: raf/s < 20 -> main thread saturated.
+    let lastChdBytes = -1, lastHash = -1, flatSince = 0, lowDrawSince = 0,
+        stallState = "";
     const iv = setInterval(() => {
       ticks++;
       const io = window.__naomiIoStats || {};
@@ -739,7 +785,37 @@ startBtn.addEventListener("click", async () => {
       try { if (gl) vp = Array.from(gl.getParameter(0x0BA2)).join(","); } catch (e) {}
       const cur = { raf: D.raf, draws: D.draws, clears: D.clears, blits: D.blits,
         chdBytes: io.fsChdBytes || 0, chdRead: io.fsChdRead || 0 };
-      console.log("[diag] t=" + Math.round((Date.now() - t0) / 1000) + "s" +
+      const nowS = Math.round((Date.now() - t0) / 1000);
+      const drawsPerS = Math.round((cur.draws - prev.draws) / 5);
+      const rafPerS = Math.round((cur.raf - prev.raf) / 5);
+      if (cur.chdBytes !== lastChdBytes || D.hash !== lastHash) {
+        lastChdBytes = cur.chdBytes; lastHash = D.hash; flatSince = nowS;
+      }
+      if (drawsPerS >= 5) lowDrawSince = nowS;
+      let stall = "";
+      if (nowS > 30 && nowS - flatSince >= 15 && drawsPerS >= 5) stall = "STALL-LOAD";
+      else if (nowS > 30 && nowS - lowDrawSince >= 15) stall = "STALL-RENDER";
+      else if (nowS > 30 && rafPerS < 20) stall = "SLOW";
+      if (stall !== stallState) {
+        stallState = stall;
+        if (stall) {
+          console.log("[stall] " + stall + " at t=" + nowS + "s raf/s=" + rafPerS +
+            " draws/s=" + drawsPerS + " chdMB=" + (cur.chdBytes / 1048576).toFixed(1) +
+            " hash=" + D.hash.toString(16) +
+            " heapMB=" + (performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : "?") +
+            " audio=" + (naomiAudioCtx ? naomiAudioCtx.state : "?"));
+          st.textContent = "状態: " + (stall === "STALL-RENDER"
+            ? "描画が止まっています（タイトル画面で入力待ちの可能性もあります。スタートを押してみてください）"
+            : stall === "STALL-LOAD"
+            ? "読み込み待ちが続いています（もう少し待ってください）"
+            : "処理が重くなっています");
+        } else if (nowS > 30) {
+          console.log("[stall] recovered at t=" + nowS + "s");
+          st.textContent = "状態: 起動しました。";
+        }
+      }
+      if (ticks > 24 && ticks % 3 !== 0 && !stall) { prev = cur; return; }
+      console.log("[diag] t=" + nowS + "s" +
         " raf/s=" + Math.round((cur.raf - prev.raf) / 5) +
         " draws/s=" + Math.round((cur.draws - prev.draws) / 5) +
         " clear/s=" + Math.round((cur.clears - prev.clears) / 5) +
@@ -751,10 +827,13 @@ startBtn.addEventListener("click", async () => {
         " chdLastPos=" + (io.fsChdLastPos || 0) +
         " chdstream=" + (io.chdstreamRead || 0) + "/" + (io.chdstreamBytes || 0) + "B" +
         " zipFread=" + (io.zipFread || 0) +
+        " hash=" + D.hash.toString(16) +
+        " heapMB=" + (performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : "?") +
+        (stall ? " " + stall : "") +
         " audio=" + (naomiAudioCtx ? naomiAudioCtx.state : "?") +
         " vis=" + document.visibilityState);
       prev = cur;
-      if (ticks >= 24) clearInterval(iv);
+      if (ticks >= 120) clearInterval(iv);
     }, 5000);
     const watchCanvas = setInterval(() => {
       const c = document.querySelector("#game canvas");
@@ -769,7 +848,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=23";
+  s.src = "data/loader.js?v=24";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
