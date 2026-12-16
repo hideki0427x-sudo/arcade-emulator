@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v15-2026-12-16">
+<meta name="app-build" content="naomi-v16-2026-12-16">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -99,7 +99,7 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v15-2026-12-16（アプリ版）<br>
+ビルド: naomi-v16-2026-12-16（アプリ版）<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ／コイン・スタート）を使います。</div>
@@ -127,6 +127,12 @@ XMLHttpRequest.prototype.send=function(){this.addEventListener("loadend",()=>sho
 })();
 </script>
 <script>
+// v16: CHD is written to MEMFS in 4MB chunks into an exactly pre-sized
+// file (emulator.min.js writeBlobChunked) instead of one 165MB
+// arrayBuffer + MEMFS growth copies; gdrom_fast_loading disabled so the
+// core streams the disc instead of loading it whole. No WORKERFS/OPFS in
+// this core (checked flycast_libretro.js); createLazyFile needs sync XHR
+// in a worker, and the core runs on the main thread.
 // v15: PWA service worker (network-first page, cache-first assets).
 // Registering sw.js for this scope replaces the coi-serviceworker that
 // older builds registered; sw.js never intercepts blob:/data: requests,
@@ -255,7 +261,10 @@ startBtn.addEventListener("click", () => {
   window.EJS_defaultOptions = {
     reicast_hle_bios: files.bios.length ? "disabled" : "enabled",
     reicast_force_freeplay: "enabled",
-    reicast_gdrom_fast_loading: "enabled",
+    reicast_gdrom_fast_loading: "disabled",
+    reicast_enable_dsp: "disabled",
+    reicast_custom_textures: "disabled",
+    reicast_preload_custom_textures: "disabled",
     reicast_threaded_rendering: "disabled",
     reicast_synchronous_rendering: "disabled",
     reicast_internal_resolution: "640x480",
@@ -263,15 +272,15 @@ startBtn.addEventListener("click", () => {
     reicast_alpha_sorting: "per-strip (fast, least accurate)"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=15",
-    "flycast.json": "data/cores/reports/flycast.json?v=15",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=15",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=15"
+    "emulator.min.js": "data/emulator.min.js?v=16",
+    "flycast.json": "data/cores/reports/flycast.json?v=16",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=16",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=16"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=15";
+  s.src = "data/loader.js?v=16";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
