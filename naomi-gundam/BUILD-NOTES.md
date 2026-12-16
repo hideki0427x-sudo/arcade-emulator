@@ -288,3 +288,19 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   local serve 200 index/sw/loader/emulator/bundle ?v=45,
   v45 label. Device unverified: countdown 019 -> briefing ->
   stage start; if hangs, diag43 line (coreFrames moving?).
+
+## v46 (AICA DSP off + RTC/ARM guard)
+- Device v45: same freeze; log ARM7 CPUUndefinedException
+  x246k, AICA readRtcReg invalid 710003/7/b, GD unlock
+  garbage 65c8a43d, coreFrames still moving slowly at t=165.
+- Fix: reicast_enable_dsp enabled -> disabled; read/writeRtcReg
+  switch addr&0xFF -> addr&0xC (byte-offset RTC accesses map to
+  reg 0/4/8, no invalid-address spam); CPUUndefinedException
+  WARN capped at 10. Rebuilt + link-v46.sh, abort-swallow
+  reapplied, bundles stored. ?v=46, sw naomi-gundam-v46.
+  Backup ~/workspace/backups/naomi-v45-2026-12-17/. Not pushed.
+- MD5: index 7b2c3141, sw 8bd91311, core js fd23c2a1,
+  wasm 217a58f2, both .data de4c3543.
+- Verified: node --check core/sw, WebAssembly.validate,
+  local serve 200 index/sw/loader/emulator/bundle ?v=46,
+  v46 label. Device unverified.
