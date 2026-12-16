@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v28-2026-12-16">
+<meta name="app-build" content="naomi-v29-2026-12-16">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -100,8 +100,8 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v28-2026-12-16（アプリ版・軽量化版）<br>
-v28は描画キャンバスを最大960x720に抑え、ログ・診断の負荷を落として軽くしました。起動やロードにはまだ時間がかかる場合があります。<br>
+ビルド: naomi-v29-2026-12-16（アプリ版・軽量化版）<br>
+v29はv28の軽量化（描画キャンバス最大960x720、ログ・診断の負荷軽減）を維持し、フリーズ対策としてGD-ROM高速読み込みだけを無効化しました。起動やロードには時間がかかる場合があります。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ）を使います。<br>タイトル画面では、まず「コイン（SELECT）」を押してから「スタート（START）」を押してください（フリープレイ設定でもコイン→スタートの順が確実です）。</div>
@@ -507,7 +507,7 @@ startBtn.addEventListener("click", async () => {
     reicast_region: "Japan",
     reicast_language: "Japanese",
     reicast_force_freeplay: "enabled",
-    reicast_gdrom_fast_loading: "enabled",
+    reicast_gdrom_fast_loading: "disabled",
     reicast_enable_dsp: "enabled",
     reicast_custom_textures: "disabled",
     reicast_preload_custom_textures: "disabled",
@@ -627,6 +627,13 @@ startBtn.addEventListener("click", async () => {
     // stays (subtitle band), DSP on, audio_sync off. If the
     // countdown freeze returns, gdrom_fast_loading is the next
     // single knob to turn back off.
+    // v29: v28 froze again on device, so turn exactly that knob
+    // back off. Keep every v28 lightening measure (960x720 canvas
+    // cap, throttled log rendering, light diagnostics, GL guard
+    // expiry) and the v28 timing/rendering balance (sh4 170,
+    // frame_skip 1, fog off, per-triangle alpha, DSP on). Only
+    // GD-ROM fast loading changes, isolating it as the freeze
+    // suspect; loads may again take longer.
     reicast_sh4clock: "170",
     reicast_delay_frame_swapping: "disabled",
     reicast_alpha_sorting: "per-triangle (normal)",
@@ -654,11 +661,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=28",
-    "flycast.json": "data/cores/reports/flycast.json?v=28",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=28",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=28",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=28"
+    "emulator.min.js": "data/emulator.min.js?v=29",
+    "flycast.json": "data/cores/reports/flycast.json?v=29",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=29",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=29",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=29"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -892,7 +899,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=28";
+  s.src = "data/loader.js?v=29";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
