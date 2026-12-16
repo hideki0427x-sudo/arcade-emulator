@@ -4,7 +4,7 @@
 // runtime-cached on first successful fetch, not precached, so install
 // stays light and a failed core download cannot break installation.
 // blob:/data: requests (user-selected ROM files) are never intercepted.
-const CACHE = 'naomi-gundam-v17';
+const CACHE = 'naomi-gundam-v18';
 const ASSETS = ["./", "index.html", "manifest.webmanifest",
   "icon-180.png", "icon-192.png", "icon-512.png"];
 
