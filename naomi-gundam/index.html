@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v25-2026-12-16">
+<meta name="app-build" content="naomi-v26-2026-12-16">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -100,7 +100,7 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v25-2026-12-16（アプリ版）<br>
+ビルド: naomi-v26-2026-12-16（アプリ版）<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ）を使います。<br>タイトル画面では、まず「コイン（SELECT）」を押してから「スタート（START）」を押してください（フリープレイ設定でもコイン→スタートの順が確実です）。</div>
@@ -563,29 +563,52 @@ startBtn.addEventListener("click", async () => {
     // audio_latency 128 + audio_sync off in emulator.min.js cfg.
     // gdrom_fast_loading stays enabled (v23 without it loaded
     // for minutes); if freeze persists it is next to disable.
+    // v26: opening-movie subtitle band renders solid white and
+    // scrolls (text invisible). The band is a translucent PVR2
+    // quad over the movie framebuffer; v24's perf settings are
+    // the suspects. Revert rendering accuracy, keep v25 freeze
+    // fixes (sh4 150, frame_skip 1, DSP on, gdrom fast, audio
+    // latency/sync in emulator.min.js):
+    // - alpha_sorting per-strip -> per-triangle: per-strip sorts
+    //   translucent strips coarsely, so the subtitle quad can be
+    //   drawn opaque/white over the movie instead of blended.
+    // - fog disabled -> enabled: NAOMI titles use fog table for
+    //   fade/overlay quads; with fog off such a quad can come out
+    //   solid white.
+    // - emulate_framebuffer + RTT buffer enabled (v23 black-screen
+    //   guess) -> disabled (core defaults; v22 black screen was
+    //   the canvas resize, fixed v23): full framebuffer emulation
+    //   reroutes the movie texture and can break its alpha.
+    // - texture_filtering default "0" -> "1", and
+    //   fix_upscale_bleeding_edge (default enabled) -> disabled:
+    //   at native 640x480 there is no upscale to fix, and the
+    //   UV-clamp path can smear edge texels (white) across a
+    //   scrolling text band.
     reicast_sh4clock: "150",
     reicast_delay_frame_swapping: "disabled",
-    reicast_alpha_sorting: "per-strip (fast, least accurate)",
+    reicast_alpha_sorting: "per-triangle (normal)",
     reicast_oit_abuffer_size: "512MB",
     reicast_oit_layers: "8",
     reicast_cable_type: "VGA",
-    reicast_emulate_framebuffer: "enabled",
-    reicast_enable_rttb: "enabled",
+    reicast_emulate_framebuffer: "disabled",
+    reicast_enable_rttb: "disabled",
     reicast_frame_skipping: "1",
     reicast_auto_skip_frame: "more",
     reicast_anisotropic_filtering: "off",
-    reicast_fog: "disabled",
+    reicast_fog: "enabled",
     reicast_volume_modifier_enable: "disabled",
     reicast_texupscale: "1",
     reicast_texupscale_max_filtered_texture_size: "256",
-    reicast_mipmapping: "disabled"
+    reicast_mipmapping: "disabled",
+    reicast_texture_filtering: "1",
+    reicast_fix_upscale_bleeding_edge: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=25",
-    "flycast.json": "data/cores/reports/flycast.json?v=25",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=25",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=25",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=25"
+    "emulator.min.js": "data/emulator.min.js?v=26",
+    "flycast.json": "data/cores/reports/flycast.json?v=26",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=26",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=26",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=26"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -858,7 +881,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=25";
+  s.src = "data/loader.js?v=26";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
