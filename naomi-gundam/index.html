@@ -17,7 +17,7 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v9-2026-12-16<br>
+ビルド: naomi-v10-2026-12-16<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ／コイン・スタート）を使います。</div>
 <div id="game"></div>
@@ -34,7 +34,7 @@ a{color:#8ab4ff}
 (function(){const el=document.getElementById("log");const lines=[];
 function show(u,r){lines.push(r+" "+String(u).slice(0,110));el.textContent="取得ログ:\n"+lines.slice(-30).join("\n");}
 const of=window.fetch;window.fetch=function(u,o){return of(u,o).then(r=>{show(u,r.status);return r;}).catch(e=>{show(u,"ERR");throw e;});};
-["log","warn","error"].forEach(k=>{const o=console[k];console[k]=function(){try{show([].map.call(arguments,a=>typeof a==="string"?a:JSON.stringify(a)).join(" ").slice(0,160),"CORE")}catch(e){}return o.apply(console,arguments)};});
+["log","warn","error"].forEach(k=>{const o=console[k];console[k]=function(){try{const m=[].map.call(arguments,a=>typeof a==="string"?a:JSON.stringify(a)).join(" ");if(m.indexOf("Translation not found")===-1)show(m.slice(0,160),"CORE")}catch(e){}return o.apply(console,arguments)};});
 window.addEventListener("error",e=>show(e.message||"error","JSERR"));
 window.addEventListener("unhandledrejection",e=>show(String(e.reason&&e.reason.message||e.reason),"REJECT"));
 const oo=XMLHttpRequest.prototype.open,os=XMLHttpRequest.prototype.send;
@@ -45,7 +45,7 @@ XMLHttpRequest.prototype.send=function(){this.addEventListener("loadend",()=>sho
 <script>
 // Cross-origin isolation (SharedArrayBuffer) shim for GitHub Pages.
 if ("serviceWorker" in navigator && !window.crossOriginIsolated) {
-  navigator.serviceWorker.register("coi-serviceworker.js?v=9").then(() => {
+  navigator.serviceWorker.register("coi-serviceworker.js?v=10").then(() => {
     if (!sessionStorage.getItem("coi-reloaded")) {
       sessionStorage.setItem("coi-reloaded", "1");
       location.reload();
@@ -83,7 +83,36 @@ function update(){
 document.getElementById("zip").addEventListener("change", e => { files.zip = e.target.files[0] || null; update(); });
 document.getElementById("chd").addEventListener("change", e => { files.chd = e.target.files[0] || null; update(); });
 document.getElementById("bios").addEventListener("change", e => { files.bios = [...e.target.files]; update(); });
+
+// v10: create/resume AudioContext synchronously inside the start tap.
+// The core loads async (~10MB); by the time Emscripten OpenAL creates its
+// context the user gesture has expired on iOS, leaving AL.currentCtx null
+// (EmulatorJS checkStarted then throws on currentCtx.sources) and the
+// audio callback can crash with a call_indirect signature mismatch.
+let naomiAudioCtx = null;
+function unlockAudio() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = "playback";
+    if (!naomiAudioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try { naomiAudioCtx = new AC({ sampleRate: 44100 }); }
+      catch (e) { naomiAudioCtx = new AC(); }
+      window.__naomiAudioCtx = naomiAudioCtx;
+      // Silent keep-alive so iOS does not suspend the context during load.
+      const osc = naomiAudioCtx.createOscillator();
+      const gain = naomiAudioCtx.createGain();
+      gain.gain.value = 0;
+      osc.connect(gain); gain.connect(naomiAudioCtx.destination);
+      osc.start();
+    }
+    if (naomiAudioCtx.state === "suspended") naomiAudioCtx.resume();
+    console.log("audio unlock: " + naomiAudioCtx.state + " " + naomiAudioCtx.sampleRate + "Hz");
+  } catch (e) { console.warn("audio unlock failed: " + e.message); }
+}
+document.addEventListener("pointerdown", () => { if (naomiAudioCtx && naomiAudioCtx.state === "suspended") naomiAudioCtx.resume(); }, true);
 startBtn.addEventListener("click", () => {
+  unlockAudio();
   startBtn.disabled = true;
   st.textContent = "状態: コアを読み込んでいます…（初回は約10MB）";
   const external = {};
@@ -106,6 +135,7 @@ startBtn.addEventListener("click", () => {
   window.EJS_threads = true;
   window.EJS_externalFiles = external;
   window.EJS_startOnLoaded = true;
+  window.EJS_volume = 1;
   window.EJS_language = "en-US"; window.EJS_disableAutoLang = true;
   // Never read/write the IndexedDB core cache, and fetch the report/core
   // through versioned URLs so HTTP caches cannot serve the stale pair.
@@ -123,14 +153,15 @@ startBtn.addEventListener("click", () => {
     reicast_alpha_sorting: "per-strip (fast, least accurate)"
   };
   window.EJS_paths = {
-    "flycast.json": "data/cores/reports/flycast.json?v=9",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=9",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=9"
+    "emulator.min.js": "data/emulator.min.js?v=10",
+    "flycast.json": "data/cores/reports/flycast.json?v=10",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=10",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=10"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=9";
+  s.src = "data/loader.js?v=10";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
