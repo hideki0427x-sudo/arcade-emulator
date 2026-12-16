@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-15q" />
+<meta name="app-build" content="v2026-12-16b" />
 <script>
 /* ===== ビルド自動更新チェック =====
    ホーム画面アプリ（スタンドアロン表示）やブラウザのキャッシュに
@@ -407,14 +407,14 @@
 <body>
 <div class="wrap">
   <h1>アーケード エミュレータ（5タイトル統合版）</h1>
-  <p class="sub">6タイトル対応の統合エミュレータです。『Exciting Hour』『Mat Mania』『出世大相撲』は軽量な自作JSコア、『Punk Shot』『Rave Racer』『鉄拳3』はMAMEのWASMコアで動きます。お手持ちのROMファイルを選ぶと、この端末の中だけで実行します（どのゲームのzipでも、まとめて選んでもOK。中身をCRCで照合して自動で振り分けます）。音が出ないときは「🔊 音声を有効化」ボタンを押してください（iPhoneでは音声の開始にタップが必要です）。</p>
+  <p class="sub">7タイトル対応の統合エミュレータです。『Exciting Hour』『Mat Mania』『出世大相撲』は軽量な自作JSコア、『Punk Shot』『Rave Racer』『鉄拳3』はMAMEのWASMコアで動きます。お手持ちのROMファイルを選ぶと、この端末の中だけで実行します（どのゲームのzipでも、まとめて選んでもOK。中身をCRCで照合して自動で振り分けます）。音が出ないときは「🔊 音声を有効化」ボタンを押してください（iPhoneでは音声の開始にタップが必要です）。</p>
 
   <div class="statusBar">
     <span><span class="dot" id="runDot"></span><b id="runState">ROM未読み込み</b></span>
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-15q</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-16b</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（6タイトル）。ROMが揃ったゲームだけ押せる。 -->
@@ -427,6 +427,7 @@
       <button class="gameBtn" id="gmPunk" disabled><span class="gname">Punk Shot</span><span class="gmeta">コナミ 2on2バスケ／MAME WASM</span><span class="gstat miss" id="gsPunk">ROM未読込</span></button>
       <button class="gameBtn" id="gmRave" disabled><span class="gname">Rave Racer</span><span class="gmeta">ナムコ レース／MAME WASM</span><span class="gstat miss" id="gsRave">ROM未読込</span></button>
       <button class="gameBtn" id="gmTekken" disabled><span class="gname">鉄拳3</span><span class="gmeta">ナムコ 格闘／MAME WASM</span><span class="gstat miss" id="gsTekken">ROM未読込</span></button>
+      <button class="gameBtn" id="gmGundam"><span class="gname">機動戦士ガンダム 連邦vs.ジオンDX</span><span class="gmeta">カプコン NAOMI／Flycast WASM</span><span class="gstat ok">専用ページで起動</span></button>
     </div>
     <p>WASMコアのゲームは、初回起動時にエンジン（約38MB）を読み込みます（読み込み中は進捗を表示します）。ゲームを切り替えると、前のコアは終了します。</p>
   </div>
@@ -2960,6 +2961,12 @@ window.__emu={
     buffersPlayed:buffersPlayed, lastBufferPeak:lastBufferPeak}; }
 };
 })();
+</script>
+<script>
+document.getElementById('gmGundam').addEventListener('click',function(){
+  var url=(location.protocol==='http:'||location.protocol==='https:')?'naomi-gundam/':'https://hideki0427x-sudo.github.io/arcade-emulator/naomi-gundam/';
+  location.href=url;
+});
 </script>
 </body>
 </html>
