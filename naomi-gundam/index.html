@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v29-2026-12-16">
+<meta name="app-build" content="naomi-v30-2026-12-16">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -100,8 +100,8 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v29-2026-12-16（アプリ版・軽量化版）<br>
-v29はv28の軽量化（描画キャンバス最大960x720、ログ・診断の負荷軽減）を維持し、フリーズ対策としてGD-ROM高速読み込みだけを無効化しました。起動やロードには時間がかかる場合があります。<br>
+ビルド: naomi-v30-2026-12-16（アプリ版・正確さ優先版）<br>
+v30はv29でもゲーム開始早々にフリーズし字幕帯が白い長四角になるため、描画とタイミングを実機相当へ戻しました（キャンバス上限960x720の軽量化は維持）。重くなりますが、起動・ロード・出撃カウントでは数分待ってください。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ）を使います。<br>タイトル画面では、まず「コイン（SELECT）」を押してから「スタート（START）」を押してください（フリープレイ設定でもコイン→スタートの順が確実です）。</div>
@@ -634,23 +634,42 @@ startBtn.addEventListener("click", async () => {
     // frame_skip 1, fog off, per-triangle alpha, DSP on). Only
     // GD-ROM fast loading changes, isolating it as the freeze
     // suspect; loads may again take longer.
-    reicast_sh4clock: "170",
+    // v30: v29 still froze early and the subtitle band is a solid
+    // white rectangle (device screenshot: starfield renders, white
+    // bar where translated text should be). Deeper accuracy pass:
+    // per-pixel alpha sorting + OIT layers 32 (translucent subtitle
+    // polygon sorted per pixel instead of per triangle), framebuffer
+    // emulation + RTT buffer on (subtitle/movie texture path),
+    // mipmapping on + texture_filtering back to default "0",
+    // SH4 back to stock 200 and frame_skipping disabled (every PVR
+    // interrupt delivered). Canvas cap 960x720, gdrom fast loading
+    // off, fog off, DSP on kept. NOTE: v23/v24 log said "Current
+    // renderer does not support 'Per-Pixel' Alpha Sorting" on this
+    // GLES renderer, so the core may fall back internally; the
+    // other knobs (framebuffer/mipmap/filtering/stock timing) are
+    // the substantive change. Threaded core checked and rejected:
+    // flycast-thread-wasm.data is byte-identical to the single-
+    // thread bundle (same MD5) and flycast_libretro.js contains no
+    // SharedArrayBuffer, so EJS_threads=true + coi-serviceworker
+    // would gain nothing and risks the SW/blob handoff that broke
+    // earlier builds. Single-thread + sw.js stays.
+    reicast_sh4clock: "200",
     reicast_delay_frame_swapping: "disabled",
-    reicast_alpha_sorting: "per-triangle (normal)",
+    reicast_alpha_sorting: "per-pixel (accurate)",
     reicast_oit_abuffer_size: "512MB",
-    reicast_oit_layers: "8",
+    reicast_oit_layers: "32",
     reicast_cable_type: "VGA",
-    reicast_emulate_framebuffer: "disabled",
-    reicast_enable_rttb: "disabled",
-    reicast_frame_skipping: "1",
+    reicast_emulate_framebuffer: "enabled",
+    reicast_enable_rttb: "enabled",
+    reicast_frame_skipping: "disabled",
     reicast_auto_skip_frame: "disabled",
     reicast_anisotropic_filtering: "off",
     reicast_fog: "disabled",
     reicast_volume_modifier_enable: "disabled",
     reicast_texupscale: "1",
     reicast_texupscale_max_filtered_texture_size: "256",
-    reicast_mipmapping: "disabled",
-    reicast_texture_filtering: "1",
+    reicast_mipmapping: "enabled",
+    reicast_texture_filtering: "0",
     reicast_fix_upscale_bleeding_edge: "disabled",
     reicast_vmu_sound: "disabled",
     reicast_widescreen_hack: "disabled",
@@ -661,11 +680,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=29",
-    "flycast.json": "data/cores/reports/flycast.json?v=29",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=29",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=29",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=29"
+    "emulator.min.js": "data/emulator.min.js?v=30",
+    "flycast.json": "data/cores/reports/flycast.json?v=30",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=30",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=30",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=30"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -899,7 +918,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=29";
+  s.src = "data/loader.js?v=30";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
