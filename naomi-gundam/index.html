@@ -9,6 +9,80 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
+<meta name="app-build" content="naomi-v15-2026-12-16">
+<script>
+/* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
+   ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
+   残り、新版が届かない事故（naomi-v11で止まる等）への対策。
+   起動時・復帰時（pageshow/visibilitychange）に no-store＋時刻クエリで
+   自ページを取り直し、app-build メタが自分と違えば Cache Storage と
+   Service Worker 登録を消してから、キャッシュ回避クエリ付きで1回だけ
+   リロードする。_uv=<新版> が既に付いていれば二度目はしない
+   （無限ループ防止）。「最新版に更新」ボタンは同じ処理を手動で実行。
+   セーブ（IndexedDB/localStorage/OPFS）には触れない。 */
+(function(){
+  var meta=document.querySelector('meta[name="app-build"]');
+  var myVer=meta?meta.getAttribute('content'):'';
+  var busy=false, lastCheck=0;
+  function clearCachesAndSW(){
+    var jobs=[];
+    try{
+      if(window.caches&&caches.keys) jobs.push(caches.keys().then(function(keys){
+        return Promise.all(keys.map(function(k){return caches.delete(k);}));
+      }).catch(function(){}));
+    }catch(e){}
+    try{
+      if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)
+        jobs.push(navigator.serviceWorker.getRegistrations().then(function(regs){
+          return Promise.all(regs.map(function(r){return r.unregister();}));
+        }).catch(function(){}));
+    }catch(e){}
+    return Promise.all(jobs);
+  }
+  function reloadFresh(ver){
+    var q=new URLSearchParams(location.search);
+    q.set('_uv',ver||myVer); q.set('_t',String(Date.now()));
+    location.replace(location.pathname+'?'+q.toString()+location.hash);
+  }
+  window.__forceUpdate=function(){
+    if(busy) return; busy=true;
+    var btn=document.getElementById('btnForceUpdate');
+    if(btn){btn.disabled=true;btn.textContent='更新中…';}
+    clearCachesAndSW().then(function(){reloadFresh(myVer);},
+      function(){reloadFresh(myVer);});
+    setTimeout(function(){reloadFresh(myVer);},3000);
+  };
+  function check(){
+    if(!myVer||!window.fetch||busy) return;
+    var now=Date.now(); if(now-lastCheck<30000) return; lastCheck=now;
+    try{
+      fetch(location.pathname+'?_vc='+now,{cache:'no-store',credentials:'same-origin'})
+      .then(function(res){return res.ok?res.text():null;})
+      .then(function(txt){
+        if(!txt||busy) return;
+        var m=/<meta name="app-build" content="([^"]+)"/.exec(txt);
+        if(!m||m[1]===myVer) return;
+        var q=new URLSearchParams(location.search);
+        if(q.get('_uv')===m[1]) return; /* 既にこの版へ更新済み＝ループ防止 */
+        busy=true;
+        clearCachesAndSW().then(function(){reloadFresh(m[1]);},
+          function(){reloadFresh(m[1]);});
+        setTimeout(function(){reloadFresh(m[1]);},3000);
+      }).catch(function(){});
+    }catch(e){}
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    var btn=document.getElementById('btnForceUpdate');
+    if(btn) btn.addEventListener('click',window.__forceUpdate);
+  });
+  if(document.readyState==='complete') setTimeout(check,300);
+  else window.addEventListener('load',function(){setTimeout(check,300);});
+  window.addEventListener('pageshow',function(e){if(e.persisted)check();});
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='visible') check();
+  });
+})();
+</script>
 <title>機動戦士ガンダム 連邦 vs. ジオン DX（NAOMI）</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -25,7 +99,7 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v14-2026-12-16（アプリ版）<br>
+ビルド: naomi-v15-2026-12-16（アプリ版）<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ／コイン・スタート）を使います。</div>
@@ -34,6 +108,7 @@ a{color:#8ab4ff}
 <label>② GD-ROMイメージ（.chd・ファイル名は何でもOK）<input id="chd" type="file" accept=".chd"></label>
 <label>③ BIOS（naomi.zip・あれば）<input id="bios" type="file" accept=".bin,.zip" multiple></label>
 <button id="start" disabled>ファイルを選んでください</button>
+<button id="btnForceUpdate" style="width:100%;min-height:44px;border-radius:10px;border:1px solid #39415c;background:#1b2133;color:#eef1f8;font-size:15px;margin-top:8px">⬆ 最新版に更新（キャッシュ消去）</button>
 <div id="status">状態: ファイル未選択</div>
 <p class="sub">コア: <a href="https://github.com/nasomers/flycast-wasm">nasomers/flycast-wasm</a>（GPLv2）／
 フロントエンド: <a href="https://github.com/EmulatorJS/EmulatorJS">EmulatorJS</a>。詳細は NOTICE.txt。</p>
@@ -52,7 +127,7 @@ XMLHttpRequest.prototype.send=function(){this.addEventListener("loadend",()=>sho
 })();
 </script>
 <script>
-// v14: PWA service worker (network-first page, cache-first assets).
+// v15: PWA service worker (network-first page, cache-first assets).
 // Registering sw.js for this scope replaces the coi-serviceworker that
 // older builds registered; sw.js never intercepts blob:/data: requests,
 // so the user-selected zip/chd/BIOS handoff is unaffected. Single-thread
@@ -188,15 +263,15 @@ startBtn.addEventListener("click", () => {
     reicast_alpha_sorting: "per-strip (fast, least accurate)"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=14",
-    "flycast.json": "data/cores/reports/flycast.json?v=14",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=14",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=14"
+    "emulator.min.js": "data/emulator.min.js?v=15",
+    "flycast.json": "data/cores/reports/flycast.json?v=15",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=15",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=15"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=14";
+  s.src = "data/loader.js?v=15";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });

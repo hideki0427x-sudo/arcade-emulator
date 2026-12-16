@@ -4,38 +4,78 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-16b" />
+<meta name="app-build" content="v2026-12-16c" />
 <script>
-/* ===== ビルド自動更新チェック =====
-   ホーム画面アプリ（スタンドアロン表示）やブラウザのキャッシュに
-   古いHTMLが残ると、修正済みの版がいつまでも届かない。起動時に
-   キャッシュ回避クエリ付き・no-store で自ページのHTMLを取り直し、
-   app-build メタが自分の版より新しければ1回だけ自動リロードする。
-   リロード後のURLには _uv=<新版> を付けておき、再チェックで同じ
-   新版を見ても二度目はリロードしない（無限ループ防止）。取得や
-   解析に失敗したときは何もしない（通常起動を妨げない）。 */
+/* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
+   ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
+   残り、新版が届かない事故（naomi-v11で止まる等）への対策。
+   起動時・復帰時（pageshow/visibilitychange）に no-store＋時刻クエリで
+   自ページを取り直し、app-build メタが自分と違えば Cache Storage と
+   Service Worker 登録を消してから、キャッシュ回避クエリ付きで1回だけ
+   リロードする。_uv=<新版> が既に付いていれば二度目はしない
+   （無限ループ防止）。「最新版に更新」ボタンは同じ処理を手動で実行。
+   セーブ（IndexedDB/localStorage/OPFS）には触れない。 */
 (function(){
   var meta=document.querySelector('meta[name="app-build"]');
   var myVer=meta?meta.getAttribute('content'):'';
-  if(!myVer||!window.fetch) return;
-  function check(){
+  var busy=false, lastCheck=0;
+  function clearCachesAndSW(){
+    var jobs=[];
     try{
-      fetch(location.pathname+'?_vc='+Date.now(),{cache:'no-store',credentials:'same-origin'})
-      .then(function(res){ return res.ok?res.text():null; })
+      if(window.caches&&caches.keys) jobs.push(caches.keys().then(function(keys){
+        return Promise.all(keys.map(function(k){return caches.delete(k);}));
+      }).catch(function(){}));
+    }catch(e){}
+    try{
+      if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)
+        jobs.push(navigator.serviceWorker.getRegistrations().then(function(regs){
+          return Promise.all(regs.map(function(r){return r.unregister();}));
+        }).catch(function(){}));
+    }catch(e){}
+    return Promise.all(jobs);
+  }
+  function reloadFresh(ver){
+    var q=new URLSearchParams(location.search);
+    q.set('_uv',ver||myVer); q.set('_t',String(Date.now()));
+    location.replace(location.pathname+'?'+q.toString()+location.hash);
+  }
+  window.__forceUpdate=function(){
+    if(busy) return; busy=true;
+    var btn=document.getElementById('btnForceUpdate');
+    if(btn){btn.disabled=true;btn.textContent='更新中…';}
+    clearCachesAndSW().then(function(){reloadFresh(myVer);},
+      function(){reloadFresh(myVer);});
+    setTimeout(function(){reloadFresh(myVer);},3000);
+  };
+  function check(){
+    if(!myVer||!window.fetch||busy) return;
+    var now=Date.now(); if(now-lastCheck<30000) return; lastCheck=now;
+    try{
+      fetch(location.pathname+'?_vc='+now,{cache:'no-store',credentials:'same-origin'})
+      .then(function(res){return res.ok?res.text():null;})
       .then(function(txt){
-        if(!txt) return;
+        if(!txt||busy) return;
         var m=/<meta name="app-build" content="([^"]+)"/.exec(txt);
-        if(!m) return;
-        var newVer=m[1];
-        if(newVer===myVer) return;
-        if(location.search.indexOf('_uv='+encodeURIComponent(newVer))>=0) return;
-        var sep=location.search?'&':'?';
-        location.replace(location.pathname+location.search+sep+'_uv='+encodeURIComponent(newVer)+location.hash);
+        if(!m||m[1]===myVer) return;
+        var q=new URLSearchParams(location.search);
+        if(q.get('_uv')===m[1]) return; /* 既にこの版へ更新済み＝ループ防止 */
+        busy=true;
+        clearCachesAndSW().then(function(){reloadFresh(m[1]);},
+          function(){reloadFresh(m[1]);});
+        setTimeout(function(){reloadFresh(m[1]);},3000);
       }).catch(function(){});
     }catch(e){}
   }
-  if(document.readyState==='complete') setTimeout(check,1200);
-  else window.addEventListener('load',function(){ setTimeout(check,1200); });
+  document.addEventListener('DOMContentLoaded',function(){
+    var btn=document.getElementById('btnForceUpdate');
+    if(btn) btn.addEventListener('click',window.__forceUpdate);
+  });
+  if(document.readyState==='complete') setTimeout(check,300);
+  else window.addEventListener('load',function(){setTimeout(check,300);});
+  window.addEventListener('pageshow',function(e){if(e.persisted)check();});
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='visible') check();
+  });
 })();
 </script>
 <link rel="icon" href="data:," />
@@ -403,6 +443,17 @@
     .wrap.land.wasmStage #deckTekken .deckSub{grid-column:3;grid-row:5;align-self:end;justify-self:center;flex:0 0 auto;flex-direction:row;gap:6px;margin:0 0 2px;}
     .wrap.land.wasmStage #deckTekken .deckSub .btn{flex:0 0 auto;min-height:36px;font-size:.82rem;padding:.2em .7em;white-space:nowrap;}
 </style>
+<script>
+/* ルートSW（network-first）: ページは常に最新を取りに行き、オフライン時
+   のみキャッシュへフォールバック。サブフォルダ（naomi-gundam/ 等）は
+   各自のSWが優先されるため、ここでは触らない。 */
+if("serviceWorker" in navigator){
+  addEventListener("load",function(){
+    navigator.serviceWorker.register("sw.js",{updateViaCache:"none"})
+      .then(function(reg){return reg.update();}).catch(function(){});
+  });
+}
+</script>
 </head>
 <body>
 <div class="wrap">
@@ -414,7 +465,7 @@
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-16b</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-16c</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（6タイトル）。ROMが揃ったゲームだけ押せる。 -->
@@ -442,6 +493,7 @@
     <label>音量 <input type="range" id="vol" min="0" max="100" value="100" style="width:90px" /></label>
     <button class="btn small" id="btnAudioOn">🔊 音声を有効化</button>
     <button class="btn small" id="btnMute">🔊 音声ON</button>
+    <button class="btn small" id="btnForceUpdate">⬆ 最新版に更新</button>
   </div>
 
   <!-- Coin / start row: up here with the system buttons, above the
@@ -2964,7 +3016,7 @@ window.__emu={
 </script>
 <script>
 document.getElementById('gmGundam').addEventListener('click',function(){
-  var url=(location.protocol==='http:'||location.protocol==='https:')?'naomi-gundam/':'https://hideki0427x-sudo.github.io/arcade-emulator/naomi-gundam/';
+  var url=(location.protocol==='http:'||location.protocol==='https:')?'naomi-gundam/?v=15':'https://hideki0427x-sudo.github.io/arcade-emulator/naomi-gundam/?v=15';
   location.href=url;
 });
 </script>
