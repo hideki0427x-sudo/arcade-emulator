@@ -17,7 +17,7 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v10-2026-12-16<br>
+ビルド: naomi-v11-2026-12-16<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ／コイン・スタート）を使います。</div>
 <div id="game"></div>
@@ -43,14 +43,12 @@ XMLHttpRequest.prototype.send=function(){this.addEventListener("loadend",()=>sho
 })();
 </script>
 <script>
-// Cross-origin isolation (SharedArrayBuffer) shim for GitHub Pages.
-if ("serviceWorker" in navigator && !window.crossOriginIsolated) {
-  navigator.serviceWorker.register("coi-serviceworker.js?v=10").then(() => {
-    if (!sessionStorage.getItem("coi-reloaded")) {
-      sessionStorage.setItem("coi-reloaded", "1");
-      location.reload();
-    }
-  }).catch(() => {});
+// v11: single-thread core (EJS_threads=false); the wasm has no pthread/
+// SharedArrayBuffer use, so cross-origin isolation is unnecessary. Remove
+// the coi-serviceworker registered by older builds so it cannot intercept
+// blob: fetches for the user-selected zip/chd.
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
 }
 // v8: purge any EmulatorJS core cached in IndexedDB by older builds.
 // Older bundles lacked build.json minimumEJSVersion and crash init with
@@ -72,7 +70,7 @@ function update(){
   lines.push("zip: " + (files.zip ? files.zip.name + "（" + fmt(files.zip.size) + "）" : "未選択"));
   lines.push("chd: " + (files.chd ? files.chd.name + "（" + fmt(files.chd.size) + "）" : "未選択"));
   lines.push("BIOS: " + (files.bios.length ? files.bios.map(f=>f.name).join(", ") : "未選択"));
-  lines.push("分離状態: " + (window.crossOriginIsolated ? "OK（SharedArrayBuffer使用可）" : "未分離（再読み込みで有効化を試みます）"));
+  lines.push("コア: 単一スレッド版（flycast-wasm.data）");
   const ready = files.zip && files.chd;
   lines.push(ready ? "ファイルが揃いました。「起動」を押してください。" :
     "gundmxgd.zip と .chd の両方が必要です。BIOS（naomi.zip）は無くても起動を試みます。");
@@ -132,7 +130,8 @@ startBtn.addEventListener("click", () => {
   window.EJS_gameUrl = files.zip;
   window.EJS_gameName = "gundmxgd";
   window.EJS_pathtodata = "data/";
-  window.EJS_threads = true;
+  window.EJS_threads = false;
+  window.EJS_disableCue = true;
   window.EJS_externalFiles = external;
   window.EJS_startOnLoaded = true;
   window.EJS_volume = 1;
@@ -153,15 +152,15 @@ startBtn.addEventListener("click", () => {
     reicast_alpha_sorting: "per-strip (fast, least accurate)"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=10",
-    "flycast.json": "data/cores/reports/flycast.json?v=10",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=10",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=10"
+    "emulator.min.js": "data/emulator.min.js?v=11",
+    "flycast.json": "data/cores/reports/flycast.json?v=11",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=11",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=11"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=10";
+  s.src = "data/loader.js?v=11";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
