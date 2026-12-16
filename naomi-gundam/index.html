@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v31-2026-12-16">
+<meta name="app-build" content="naomi-v32-2026-12-16">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -100,7 +100,7 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v31-2026-12-16（アプリ版・映像復帰版）<br>
+ビルド: naomi-v32-2026-12-16（アプリ版・クラッシュ回避版）<br>
 v31はv30で映像が出なくなったため、v30で有効化したフレームバッファ／RTTとper-pixel半透明ソートをv29相当へ戻しました（ミップマップ有効・テクスチャフィルタ既定・SH4実機相当200・フレームスキップ無効・キャンバス上限960x720・GD-ROM高速読み込み無効は維持）。重くなりますが、起動・ロード・出撃カウントでは数分待ってください。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
@@ -665,6 +665,16 @@ startBtn.addEventListener("click", async () => {
     // 960x720 and gdrom fast loading off also kept. This should
     // restore the v29 picture (white subtitle band may return;
     // that is a separate, lesser problem than no video).
+    // v32: v31 device log crashed at t~165s: PVR YUV unsupported
+    // (yuv_tex=1, subtitle/movie path) -> Verify Failed ta_ctx!=0
+    // in SetCurrentTARC -> os_DebugBreak -> Aborted(). os_DebugBreak
+    // EM_ASM already only console.errors; the fatal step is C
+    // abort() (__abort_js in flycast_libretro.js + both bundles).
+    // v32 makes __abort_js non-fatal: log (throttled, count in
+    // __naomiIoStats.abortSwallowed) and return, so the core
+    // continues past the failed verify. All v31 options unchanged
+    // (video path known good); framebuffer/RTT stay off since v30
+    // lost video with them on. White subtitle band may remain.
     reicast_sh4clock: "200",
     reicast_delay_frame_swapping: "disabled",
     reicast_alpha_sorting: "per-triangle (normal)",
@@ -692,11 +702,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=31",
-    "flycast.json": "data/cores/reports/flycast.json?v=31",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=31",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=31",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=31"
+    "emulator.min.js": "data/emulator.min.js?v=32",
+    "flycast.json": "data/cores/reports/flycast.json?v=32",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=32",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=32",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=32"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -930,7 +940,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=31";
+  s.src = "data/loader.js?v=32";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });

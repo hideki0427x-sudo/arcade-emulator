@@ -10,5 +10,14 @@ for n in names:
     s2=re.sub(pat,'',s,count=1)
     assert s2!=s, n
     s=s2
+# v32: C abort() non-fatal (YUV ta_ctx verify crash on device)
+old_abort='var __abort_js=()=>abort("");'
+new_abort=('var __abort_js=()=>{try{var st=globalThis.__naomiIoStats;'
+ 'if(st){st.abortSwallowed=(st.abortSwallowed||0)+1;'
+ 'if(st.abortSwallowed===1||st.abortSwallowed%600===0)'
+ 'console.error("[naomi] abort() swallowed (non-fatal) count="+st.abortSwallowed);}'
+ 'else console.error("[naomi] abort() swallowed (non-fatal)");}catch(e){}};')
+assert s.count(old_abort)==1
+s=s.replace(old_abort,new_abort)
 open(out_path,'w').write(s)
 print('patched',len(s))
