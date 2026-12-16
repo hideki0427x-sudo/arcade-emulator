@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v44-2026-12-17">
+<meta name="app-build" content="naomi-v45-2026-12-17">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -100,8 +100,8 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v44-2026-12-17（アプリ版・ソース再ビルド版（libzip/chdstream正式リンク））<br>
-v44はv40設定のまま、ケーブルをTV（Composite）・ボリュームモディファイア有効という標準設定に戻した候補版です。黒画面になったら、下の【診断v43】の行とコアログをコピーして送ってください。HLE BIOSのチェックは外してください（OFF）。ステージ読み込みは遅くなります。止まって見えても数分待ってください。説明後は射撃ボタン（A）も押してみてください。<br>
+ビルド: naomi-v45-2026-12-17（アプリ版・ソース再ビルド版（libzip/chdstream正式リンク））<br>
+v45はv40設定に戻し、JITの実行方式を変えた候補版です（実機未検証）。黒画面になったら、下の【診断v43】の行とコアログをコピーして送ってください。HLE BIOSのチェックは外してください（OFF）。ステージ読み込みは遅くなります。止まって見えても数分待ってください。説明後は射撃ボタン（A）も押してみてください。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ）を使います。<br>タイトル画面では、まず「コイン（SELECT）」を押してから「スタート（START）」を押してください（フリープレイ設定でもコイン→スタートの順が確実です）。</div>
@@ -798,7 +798,7 @@ startBtn.addEventListener("click", async () => {
     reicast_alpha_sorting: "per-triangle (normal)",
     reicast_oit_abuffer_size: "512MB",
     reicast_oit_layers: "8",
-    reicast_cable_type: "TV (Composite)",
+    reicast_cable_type: "VGA",
     reicast_emulate_framebuffer: "disabled",
     reicast_enable_rttb: "disabled",
     reicast_dcnet: "disabled",
@@ -808,7 +808,7 @@ startBtn.addEventListener("click", async () => {
     reicast_auto_skip_frame: "disabled",
     reicast_anisotropic_filtering: "off",
     reicast_fog: "disabled",
-    reicast_volume_modifier_enable: "enabled",
+    reicast_volume_modifier_enable: "disabled",
     reicast_texupscale: "1",
     reicast_texupscale_max_filtered_texture_size: "256",
     reicast_mipmapping: "enabled",
@@ -823,11 +823,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=44",
-    "flycast.json": "data/cores/reports/flycast.json?v=44",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=44",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=44",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=44"
+    "emulator.min.js": "data/emulator.min.js?v=45",
+    "flycast.json": "data/cores/reports/flycast.json?v=45",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=45",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=45",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=45"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -1068,7 +1068,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=44";
+  s.src = "data/loader.js?v=45";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });

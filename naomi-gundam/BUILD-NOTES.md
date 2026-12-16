@@ -259,3 +259,32 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
 - Morning order: if v43 diag line available, read it first;
   else try v44. If v44 black too, use diag43 line to choose
   EEPROM-network force vs PVR/DMA path.
+
+## v45 (clean dispatch default, cable/volume reverted)
+- Device v44 diag: countdown 019 grey freeze (earlier than v40
+  briefing). diag43: coreFrames frozen 4385 from t=181s, raf 0,
+  pvrRender/pvrFrameCount frozen 1320, naomiDma done 470 /
+  17.46MB (all DMA complete), intPend 0, sh4pc 0xc001d0e
+  (alternating 0xc001e16 before freeze), coreFps ~7.
+- Interpretation: NOT a game wait loop (frames/PVR would keep
+  rising) and NOT DMA stall (done==start). Main thread blocked
+  inside retro_run: wasm JIT c_dispatch_loop infinite loop /
+  block that never charges cycles or checks interrupts.
+  Cable TV Composite + volume modifier ON also regressed
+  milestone (019 vs briefing), so both reverted to v40
+  (VGA, volume modifier disabled).
+- Fix candidate: rec_wasm.cpp clean_dispatch_loop (mode-8 cpp
+  dispatch, per-block SMC + interrupt check, upstream notes
+  glitch-free) made default ON (EM_ASM toggle inverted:
+  Module._useCleanDispatch===0 disables). Rebuilt flycast +
+  link-v45.sh, abort-swallow reapplied, bundles stored.
+  Interpreter (INTERP_ONLY) held as next separation test if
+  clean dispatch still hangs (much slower).
+- ?v=45, sw naomi-gundam-v45. Backup
+  ~/workspace/backups/naomi-v44-2026-12-17/. Not pushed.
+- MD5: index 0f048e26, sw ebbceb84, core js fd23c2a1,
+  wasm bcabd596, both .data fb3fc41b.
+- Verified: node --check core/sw, WebAssembly.validate,
+  local serve 200 index/sw/loader/emulator/bundle ?v=45,
+  v45 label. Device unverified: countdown 019 -> briefing ->
+  stage start; if hangs, diag43 line (coreFrames moving?).
