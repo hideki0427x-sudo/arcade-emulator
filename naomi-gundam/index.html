@@ -17,7 +17,7 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v8-2026-12-16<br>
+ビルド: naomi-v9-2026-12-16<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ／コイン・スタート）を使います。</div>
 <div id="game"></div>
@@ -32,8 +32,9 @@ a{color:#8ab4ff}
 <script>
 // Diagnostic fetch log (URL + status) shown on screen.
 (function(){const el=document.getElementById("log");const lines=[];
-function show(u,r){lines.push(r+" "+String(u).slice(0,110));el.textContent="取得ログ:\n"+lines.slice(-12).join("\n");}
+function show(u,r){lines.push(r+" "+String(u).slice(0,110));el.textContent="取得ログ:\n"+lines.slice(-30).join("\n");}
 const of=window.fetch;window.fetch=function(u,o){return of(u,o).then(r=>{show(u,r.status);return r;}).catch(e=>{show(u,"ERR");throw e;});};
+["log","warn","error"].forEach(k=>{const o=console[k];console[k]=function(){try{show([].map.call(arguments,a=>typeof a==="string"?a:JSON.stringify(a)).join(" ").slice(0,160),"CORE")}catch(e){}return o.apply(console,arguments)};});
 window.addEventListener("error",e=>show(e.message||"error","JSERR"));
 window.addEventListener("unhandledrejection",e=>show(String(e.reason&&e.reason.message||e.reason),"REJECT"));
 const oo=XMLHttpRequest.prototype.open,os=XMLHttpRequest.prototype.send;
@@ -44,7 +45,7 @@ XMLHttpRequest.prototype.send=function(){this.addEventListener("loadend",()=>sho
 <script>
 // Cross-origin isolation (SharedArrayBuffer) shim for GitHub Pages.
 if ("serviceWorker" in navigator && !window.crossOriginIsolated) {
-  navigator.serviceWorker.register("coi-serviceworker.js?v=8").then(() => {
+  navigator.serviceWorker.register("coi-serviceworker.js?v=9").then(() => {
     if (!sessionStorage.getItem("coi-reloaded")) {
       sessionStorage.setItem("coi-reloaded", "1");
       location.reload();
@@ -87,7 +88,9 @@ startBtn.addEventListener("click", () => {
   st.textContent = "状態: コアを読み込んでいます…（初回は約10MB）";
   const external = {};
   // Flycast NAOMI GD-ROM: run the zip, CHD lives in a subfolder named after the MAME ID.
-  external["/gundmxgd/gdl-0006.chd"] = URL.createObjectURL(files.chd);
+  const chdUrl = URL.createObjectURL(files.chd);
+  external["/gundmxgd/gdl-0006.chd"] = chdUrl;
+  external["/gdl-0006.chd"] = chdUrl;
   for (const f of files.bios) {
     const url = URL.createObjectURL(f);
     external["/" + f.name] = url;
@@ -107,15 +110,27 @@ startBtn.addEventListener("click", () => {
   // Never read/write the IndexedDB core cache, and fetch the report/core
   // through versioned URLs so HTTP caches cannot serve the stale pair.
   window.EJS_disableDatabases = true;
+  window.EJS_debug = true;
+  window.EJS_disableLocalStorage = true;
+  window.EJS_defaultOptions = {
+    reicast_hle_bios: "enabled",
+    reicast_force_freeplay: "enabled",
+    reicast_gdrom_fast_loading: "enabled",
+    reicast_threaded_rendering: "disabled",
+    reicast_synchronous_rendering: "disabled",
+    reicast_internal_resolution: "640x480",
+    reicast_frame_skipping: "enabled",
+    reicast_alpha_sorting: "per-strip (fast, least accurate)"
+  };
   window.EJS_paths = {
-    "flycast.json": "data/cores/reports/flycast.json?v=8",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=8",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=8"
+    "flycast.json": "data/cores/reports/flycast.json?v=9",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=9",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=9"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=8";
+  s.src = "data/loader.js?v=9";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
