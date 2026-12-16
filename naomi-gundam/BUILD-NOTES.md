@@ -1,0 +1,94 @@
+# NAOMI Gundam Flycast WASM source rebuild — BUILD NOTES
+
+Checkpoint log for rebuilding the Flycast libretro WASM core from source
+with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
+
+## Why
+
+- v31 device log: `YUV: Not supported configuration yuv_tex=1` ->
+  `Verify Failed: ta_ctx!=0` in `SetCurrentTARC` -> abort/trap,
+  black screen, CHD reads stop ~16-18 MB.
+- v34 binary patch (tools/patch-wasm.py): 2-byte br_if retarget =
+  null-guard early return in inlined SetCurrentTARC. User reached
+  mission briefing, then black screen after briefing (v34/v35).
+- v35 log: main loop alive (raf ~900/15s), abortSwallowed=0,
+  CHD stops 17.2 MB / 3498 reads. So game waits / stage load stalls,
+  or rendering path (YUV subtitle/movie texture) shows black.
+- User approved continuing now (2026-12-17 ~01:11 JST), implicitly
+  including the source-rebuild next step.
+
+## Environment (2026-12-17 01:11 JST)
+
+- Linux x86_64, 4 cores, RAM 7.8 GiB total (~1.1 GiB available at
+  start — tight for Flycast build; use low parallelism, -O2/-Os,
+  no LTO if needed), swap 1 GiB, disk 130 GB free.
+- git, cmake 3.28.3, python 3.12.3, node v24.22.1, clang 23, gcc/g++.
+- No emcc / ninja initially.
+- HTTPS via egress proxy works; github.com reachable,
+  `git ls-remote https://github.com/flyinghead/flycast.git` OK.
+
+## Plan
+
+1. Install emsdk under ~/workspace (not apt; no sudo assumption).
+2. Clone flycast source (check nasomers/flycast-wasm for the exact
+   base + build recipe first — current core is that build).
+3. Patch: SetCurrentTARC null guard; YUV texture support if feasible
+   in GLES renderer (else keep warning path non-fatal).
+4. Build libretro WASM core; integrate with existing page
+   (libzip/chdstream JS injection in tools/patch-core.py may still
+   be needed depending on link flags — prefer linking libzip/chd
+   properly if build allows).
+5. Bump naomi-v36, backup previous, verify locally, do NOT push
+   unless parent/user flow says so (parent publishes).
+
+## Progress
+
+- 01:11 env checked; BUILD-NOTES created.
+- nasomers/flycast-wasm cloned (depth 1) to ~/workspace/build-naomi/flycast-wasm.
+  Recipe (README/build-prod.sh): upstream flycast pinned commit 2c48c01,
+  submodules, apply patches/wasm-jit-phase1-modified.patch, copy JIT sources
+  (rec_wasm.cpp etc.) into core/rec-wasm/, then build-prod.sh:
+  emcmake LIBRETRO=ON USE_GLES=ON, make, strip file_path.c.o, link with
+  EmulatorJS RetroArch emscripten objects (EJS_RA/obj-emscripten/*.o,
+  minus libchdr/lzma/glsym_es3/flycast_stubs) + stubs + gl_override.js,
+  -O3 -flto, ASYNCIFY, INITIAL_MEMORY 256MB, FULL_ES3, WebGL2.
+  Requires Emscripten SDK 3.1.74+.
+- emsdk: first install failed unpacking node tarball (tar chown to
+  uid 1000 not permitted in userns, running as root). Fixed with
+  TAR_OPTIONS=--no-same-owner. `emsdk install 3.1.74` + activate
+  SUCCEEDED (~144s) in ~/workspace/build-naomi/emsdk.
+- flycast upstream clone + checkout 2c48c01 + submodule update:
+  started, still running at last check (large).
+- EmulatorJS/build cloned for reference (build_env.sh also pins
+  emsdk 3.1.74; build.sh clones EmulatorJS/RetroArch).
+- BLOCKER: EmulatorJS/RetroArch clone result failed an execution-risk
+  check. Per system security notice, must NOT run/build/git inside
+  that tree, copy its files, or point env at it without explicit user
+  approval naming that step. The final link step needs its built
+  obj-emscripten objects + emscripten JS libraries, so a complete
+  core rebuild cannot finish until user explicitly approves building
+  that external RetroArch tree (and, prudently, the flycast +
+  flycast-wasm patch/build scripts too).
+- Next after explicit approval: finish flycast clone/submodules,
+  apply wasm-jit patch + JIT sources, add SetCurrentTARC null guard
+  (+ YUV handling) in source, build flycast archive, build
+  EJS-RetroArch objects, link per build-prod.sh (consider -O2/no-LTO
+  and -j2 given ~1.1GiB free RAM), integrate as naomi-v36, backup,
+  local verify, parent publishes.
+- flycast upstream clone COMPLETED: HEAD 2c48c0188 "input: add null
+  check", submodules checked out, tree 1.7G at
+  ~/workspace/build-naomi/source. Its completion result ALSO failed
+  the execution-risk check: do not apply patches / build / git inside
+  it until user explicitly approves building these external sources.
+  Approval ask should name: Flycast + flycast-wasm patches +
+  EmulatorJS/RetroArch build scripts execution on this VM.
+
+## v36 built 2026-12-17 (user approved 01:46 JST)
+- wasm-jit patch applied (--ignore-whitespace; CRLF), JIT sources copied.
+- Source fix: SetCurrentTARC null guard (ta_ctx.cpp). YUV yuv_tex=1 left as upstream warning path.
+- RA objects built (Makefile.emulatorjs, HAVE_CHD=1; dummy-core link fails as expected, 261 objs).
+- Flycast built -O2 -j2, USE_HOST_LIBZIP=OFF. Link -O2 no LTO, libzip.a + miniupnpc + libelf added,
+  RA chd_stream kept (libchdr from flycast), glsym_es2/es3 excluded from RA side.
+  No undefined zip_/chdstream symbols. abort-swallow JS patch reapplied.
+- naomi-v36 integrated, backup ~/workspace/backups/naomi-v35-2026-12-17/. Not pushed.
+- Scripts: ~/workspace/build-naomi/{build-v36,build-fly,link-v36}.sh, logs alongside.

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v35-2026-12-17">
+<meta name="app-build" content="naomi-v36-2026-12-17">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -100,7 +100,7 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v35-2026-12-17（アプリ版・コア直接修正版）<br>
+ビルド: naomi-v36-2026-12-17（アプリ版・ソース再ビルド版（libzip/chdstream正式リンク））<br>
 v35はミッション説明後のステージ読み込み対策版です。GD-ROM高速読み込みを有効化し、詳細ログを出します。説明後は射撃ボタン（A）も押してみてください。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
@@ -740,11 +740,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=35",
-    "flycast.json": "data/cores/reports/flycast.json?v=35",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=35",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=35",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=35"
+    "emulator.min.js": "data/emulator.min.js?v=36",
+    "flycast.json": "data/cores/reports/flycast.json?v=36",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=36",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=36",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=36"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -983,7 +983,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=35";
+  s.src = "data/loader.js?v=36";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
