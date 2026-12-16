@@ -17,7 +17,7 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v7-2026-12-16<br>
+ビルド: naomi-v8-2026-12-16<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ／コイン・スタート）を使います。</div>
 <div id="game"></div>
@@ -44,12 +44,23 @@ XMLHttpRequest.prototype.send=function(){this.addEventListener("loadend",()=>sho
 <script>
 // Cross-origin isolation (SharedArrayBuffer) shim for GitHub Pages.
 if ("serviceWorker" in navigator && !window.crossOriginIsolated) {
-  navigator.serviceWorker.register("coi-serviceworker.js?v=7").then(() => {
+  navigator.serviceWorker.register("coi-serviceworker.js?v=8").then(() => {
     if (!sessionStorage.getItem("coi-reloaded")) {
       sessionStorage.setItem("coi-reloaded", "1");
       location.reload();
     }
   }).catch(() => {});
+}
+// v8: purge any EmulatorJS core cached in IndexedDB by older builds.
+// Older bundles lacked build.json minimumEJSVersion and crash init with
+// "undefined is not an object (evaluating 't.endsWith')"; the report JSON
+// could also be HTTP-cached, matching the stale core so it never refreshed.
+if (window.indexedDB) {
+  try {
+    const del = indexedDB.deleteDatabase("EmulatorJS-core");
+    del.onsuccess = () => console.log("cleared EmulatorJS-core cache");
+    del.onerror = del.onblocked = () => {};
+  } catch (e) {}
 }
 const st = document.getElementById("status");
 const startBtn = document.getElementById("start");
@@ -93,10 +104,18 @@ startBtn.addEventListener("click", () => {
   window.EJS_externalFiles = external;
   window.EJS_startOnLoaded = true;
   window.EJS_language = "en-US"; window.EJS_disableAutoLang = true;
+  // Never read/write the IndexedDB core cache, and fetch the report/core
+  // through versioned URLs so HTTP caches cannot serve the stale pair.
+  window.EJS_disableDatabases = true;
+  window.EJS_paths = {
+    "flycast.json": "data/cores/reports/flycast.json?v=8",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=8",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=8"
+  };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=7";
+  s.src = "data/loader.js?v=8";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
