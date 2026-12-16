@@ -226,3 +226,36 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
 - Verified: node --check core/sw/loader/emulator/inline x3,
   WebAssembly.validate, local serve 200 index/sw/loader/
   emulator/both bundles ?v=43, v43 label. Device unverified.
+
+## Overnight research 2026-12-17 ~03:00 JST (user asleep) -> v44 candidate
+- Web: no known Flycast issue specific to gundmxgd stage black.
+  MAME compat lists gundmxgd boot/game Yes. Flycast wiki
+  troubleshooting: Safe Mode, region/broadcast match, cable
+  TV Composite, real BIOS (HLE off). Libretro docs: cable
+  default TV (Composite) "most widely supported"; volume
+  modifier default enabled, "should normally be enabled".
+- Source: game is in NaomiNetworkSupported list;
+  SetNaomiNetworkConfig(-1) writes EEPROM 0x38=2 (network
+  off) at load (net_handshake.cpp), so single-cabinet should
+  not wait for link partners IF the write lands. Caveat:
+  write_naomi_eeprom(0x38) needs game record size
+  EEPROM[39] > 12; fresh EEPROM (default blob commented out
+  in naomi_roms.cpp for gundmxgd) has size 0, so on a truly
+  fresh EEPROM the write warns/fails (Spawn issue #696 is
+  the analogous fresh-EEPROM network trap). If device diag
+  shows frames rising + DMA flat (link/input wait), next fix
+  is forcing EEPROM[0x38]=2 (+mirror/CRC) in core, or
+  checking test-menu NETWORK setting. Not done in v44:
+  evidence weaker than stock-default deviation, and game
+  default is likely network OFF anyway.
+- NAOMI GD-ROM loads game into DIMM at boot; CHD ~17MB read
+  by briefing is expected, stage black is more likely PVR
+  rendering than disc loading.
+- v44 candidate (not pushed): v43 diag core + v40 options,
+  only cable_type VGA -> TV (Composite) and
+  volume_modifier_enable disabled -> enabled (both stock
+  defaults v42 combo missed). ?v=44, sw naomi-gundam-v44.
+  Backup ~/workspace/backups/naomi-v43-2026-12-17/.
+- Morning order: if v43 diag line available, read it first;
+  else try v44. If v44 black too, use diag43 line to choose
+  EEPROM-network force vs PVR/DMA path.
