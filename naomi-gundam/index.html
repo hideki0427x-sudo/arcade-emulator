@@ -17,7 +17,7 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v5-2026-12-16<br>
+ビルド: naomi-v6-2026-12-16<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ／コイン・スタート）を使います。</div>
 <div id="game"></div>
@@ -34,6 +34,8 @@ a{color:#8ab4ff}
 (function(){const el=document.getElementById("log");const lines=[];
 function show(u,r){lines.push(r+" "+String(u).slice(0,110));el.textContent="取得ログ:\n"+lines.slice(-12).join("\n");}
 const of=window.fetch;window.fetch=function(u,o){return of(u,o).then(r=>{show(u,r.status);return r;}).catch(e=>{show(u,"ERR");throw e;});};
+window.addEventListener("error",e=>show(e.message||"error","JSERR"));
+window.addEventListener("unhandledrejection",e=>show(String(e.reason&&e.reason.message||e.reason),"REJECT"));
 const oo=XMLHttpRequest.prototype.open,os=XMLHttpRequest.prototype.send;
 XMLHttpRequest.prototype.open=function(m,u){this._u=u;return oo.apply(this,arguments);};
 XMLHttpRequest.prototype.send=function(){this.addEventListener("loadend",()=>show(this._u,this.status));return os.apply(this,arguments);};
@@ -42,7 +44,7 @@ XMLHttpRequest.prototype.send=function(){this.addEventListener("loadend",()=>sho
 <script>
 // Cross-origin isolation (SharedArrayBuffer) shim for GitHub Pages.
 if ("serviceWorker" in navigator && !window.crossOriginIsolated) {
-  navigator.serviceWorker.register("coi-serviceworker.js?v=5").then(() => {
+  navigator.serviceWorker.register("coi-serviceworker.js?v=6").then(() => {
     if (!sessionStorage.getItem("coi-reloaded")) {
       sessionStorage.setItem("coi-reloaded", "1");
       location.reload();
