@@ -1,0 +1,11 @@
+Flycast WASM core (flycast_libretro.js / flycast_libretro.wasm, v1.0)
+- Flycast by flyinghead, WebAssembly port and SH4 JIT by Nick Somers (nasomers)
+- Source: https://github.com/nasomers/flycast-wasm
+- License: GPLv2 (see LICENSE-GPLv2.txt)
+
+EmulatorJS frontend (data/loader.js, data/emulator.min.js, data/emulator.min.css)
+- Source: https://github.com/EmulatorJS/EmulatorJS
+- License: GPLv3 (see https://github.com/EmulatorJS/EmulatorJS/blob/main/LICENSE)
+
+No BIOS or game content is included. Supply your own legally dumped files;
+they are read only inside your browser and never uploaded.
