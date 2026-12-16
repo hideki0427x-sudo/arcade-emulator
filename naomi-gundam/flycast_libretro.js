@@ -13,6 +13,27 @@ var Module=moduleArg;var readyPromiseResolve,readyPromiseReject;var readyPromise
 // does not use chdstream -- verified headless -- so this only keeps
 // optional frontend paths from aborting).
 var __nzReg=new Map();
+// v23 diagnostics: count GD-ROM/CHD reads. Flycast's own CHD reader
+// reads the .chd through MEMFS (FS.read), not chdstream, so wrap
+// FS.read and count reads whose stream path ends in .chd. Page polls
+// globalThis.__naomiIoStats every 5s and logs deltas ([diag] lines).
+var __nzStats={zipFread:0,zipBytes:0,chdstreamRead:0,chdstreamBytes:0,fsChdRead:0,fsChdBytes:0,fsChdLastPos:0,fsRead:0};
+try{globalThis.__naomiIoStats=__nzStats;}catch(e){}
+try{
+ if(typeof FS!=="undefined"&&FS.read&&!FS.read.__naomiDiag){
+  var __nzFsRead=FS.read;
+  FS.read=function(stream,buffer,offset,length,position){
+   var n=__nzFsRead.apply(this,arguments);
+   try{
+    __nzStats.fsRead++;
+    var path=stream&&(stream.path||(stream.node&&FS.getPath(stream.node)));
+    if(path&&/\.chd$/i.test(path)){__nzStats.fsChdRead++;__nzStats.fsChdBytes+=n>0?n:0;__nzStats.fsChdLastPos=position;}
+   }catch(e){}
+   return n;
+  };
+  FS.read.__naomiDiag=true;
+ }
+}catch(e){}
 function __nzHandle(obj){var p=_malloc(16);HEAP32[p>>2]=0x4e5a4950;__nzReg.set(p,obj);return p;}
 function __nzGet(p){return __nzReg.get(p);}
 function __nzFree(p){__nzReg.delete(p);try{_free(p);}catch(e){}}
@@ -135,6 +156,7 @@ function _zip_fread(fp,buf,nbytes){
  var f=__nzGet(fp);if(!f)return -1n;
  var n=Math.min(Number(nbytes),f.data.length-f.pos);
  if(n>0){HEAPU8.set(f.data.subarray(f.pos,f.pos+n),buf);f.pos+=n;}
+ __nzStats.zipFread++;__nzStats.zipBytes+=n>0?n:0;
  return BigInt(n);
 }
 function _zip_get_num_entries(zp,flags){var z=__nzGet(zp);return z?BigInt(z.entries.length):-1n;}
@@ -193,6 +215,7 @@ function _chdstream_read(h,buf,len){
  var s=__nzGet(h);if(!s)return 0;
  var n=Math.min(len,s.bytes.length-s.pos);
  if(n>0){HEAPU8.set(s.bytes.subarray(s.pos,s.pos+n),buf);s.pos+=n;}
+ __nzStats.chdstreamRead++;__nzStats.chdstreamBytes+=n>0?n:0;
  return n;
 }
 function _chdstream_rewind(h){var s=__nzGet(h);if(s)s.pos=0;}

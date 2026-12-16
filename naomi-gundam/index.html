@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v22-2026-12-16">
+<meta name="app-build" content="naomi-v23-2026-12-16">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -100,7 +100,7 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v22-2026-12-16（アプリ版）<br>
+ビルド: naomi-v23-2026-12-16（アプリ版）<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ／コイン・スタート）を使います。</div>
@@ -108,6 +108,7 @@ a{color:#8ab4ff}
 <label>① ROM zip（gundmxgd.zip）<input id="zip" type="file" accept=".zip"></label>
 <label>② GD-ROMイメージ（.chd・ファイル名は何でもOK）<input id="chd" type="file" accept=".chd"></label>
 <label>③ BIOS（naomi.zip・あれば）<input id="bios" type="file" accept=".bin,.zip" multiple></label>
+<label style="font-size:14px"><input id="hle" type="checkbox" style="display:inline;width:auto;margin:0 8px 0 0">HLE BIOSで起動（黒画面が続く場合の切り分け用。通常はOFF）</label>
 <button id="start" disabled>ファイルを選んでください</button>
 <button id="btnForceUpdate" style="width:100%;min-height:44px;border-radius:10px;border:1px solid #39415c;background:#1b2133;color:#eef1f8;font-size:15px;margin-top:8px">⬆ 最新版に更新（キャッシュ消去）</button>
 <div id="status">状態: ファイル未選択</div>
@@ -501,7 +502,7 @@ startBtn.addEventListener("click", async () => {
     // RetroArch on its stock GLSL path only.
     webgl2Enabled: "enabled",
     shader: "disabled",
-    reicast_hle_bios: "disabled",
+    reicast_hle_bios: document.getElementById("hle").checked ? "enabled" : "disabled",
     reicast_region: "Japan",
     reicast_language: "Japanese",
     reicast_force_freeplay: "enabled",
@@ -510,17 +511,39 @@ startBtn.addEventListener("click", async () => {
     reicast_custom_textures: "disabled",
     reicast_preload_custom_textures: "disabled",
     reicast_threaded_rendering: "disabled",
-    reicast_synchronous_rendering: "disabled",
     reicast_internal_resolution: "640x480",
-    reicast_frame_skipping: "enabled",
-    reicast_alpha_sorting: "per-strip (fast, least accurate)"
+    // v23 black-screen fixes. v22 started (audio worklet active, game
+    // recognized) but showed nothing. Suspects, all changed at once
+    // with [diag] logging to tell which mattered:
+    // - delay_frame_swapping was enabled (default): presents the
+    //   previous frame; on some GL drivers that is a permanent black.
+    // - alpha_sorting per-strip + OIT abuffer 512MB / 32 layers: huge
+    //   allocation on iOS; per-triangle avoids the OIT path, abuffer
+    //   cut to 64MB in case it is still allocated.
+    // - cable TV (Composite): NAOMI is a 31kHz VGA board; VGA (RGB)
+    //   matches the arcade monitor the BIOS/game expect.
+    // - emulate_framebuffer + RTT buffer on: NAOMI titles that render
+    //   via the framebuffer show black without them.
+    // - frame_skipping "enabled" was an invalid value (v22 log);
+    //   valid values are disabled/1/2/... plus auto_skip_frame.
+    reicast_delay_frame_swapping: "disabled",
+    reicast_alpha_sorting: "per-triangle (normal)",
+    reicast_oit_abuffer_size: "64MB",
+    reicast_oit_layers: "8",
+    reicast_cable_type: "VGA (RGB)",
+    reicast_emulate_framebuffer: "enabled",
+    reicast_enable_rttb: "enabled",
+    reicast_frame_skipping: "1",
+    reicast_auto_skip_frame: "enabled",
+    reicast_anisotropic_filtering: "1",
+    reicast_mipmapping: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=22",
-    "flycast.json": "data/cores/reports/flycast.json?v=22",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=22",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=22",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=22"
+    "emulator.min.js": "data/emulator.min.js?v=23",
+    "flycast.json": "data/cores/reports/flycast.json?v=23",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=23",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=23",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=23"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -554,9 +577,15 @@ startBtn.addEventListener("click", async () => {
     const gameEl = document.getElementById("game");
     const fixCanvas = () => {
       const c = gameEl.querySelector("canvas");
-      if (c && (c.width !== 640 || c.height !== 480)) {
+      // v23: ONLY fix the HTML default 300x150. v22 forced 640x480 on
+      // every DOM mutation, including right after RetroArch set its
+      // real canvas size (log: "Setting real canvas size: 1194 x 905"
+      // then "canvas sized 640x480") -- resizing clears the drawing
+      // buffer and desyncs RetroArch's viewport from the canvas,
+      // a prime black-screen suspect.
+      if (c && c.width === 300 && c.height === 150) {
         c.width = 640; c.height = 480;
-        console.log("canvas sized 640x480");
+        console.log("canvas sized 640x480 (was 300x150 default)");
       }
     };
     new MutationObserver(fixCanvas).observe(gameEl, { childList: true, subtree: true });
@@ -588,7 +617,9 @@ startBtn.addEventListener("click", async () => {
           failIfMajorPerformanceCaveat: false });
         note("getContext " + type + " attrs=" + JSON.stringify(attrs));
       }
-      return origGetContext.call(this, type, attrs);
+      const ctx = origGetContext.call(this, type, attrs);
+      if (ctx && (type === "webgl2" || type === "webgl")) window.__naomiGL = ctx;
+      return ctx;
     };
     const P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype;
     if (P) {
@@ -640,8 +671,105 @@ startBtn.addEventListener("click", async () => {
       note("installed");
     }
   } catch (e) { console.warn("gl guard failed: " + e.message); }
+
+  // v23 diagnostics: is the core rendering at all, is the GD-ROM being
+  // read, and do pixels reach the default framebuffer? Logs one
+  // [diag] line every 5s for 2 minutes:
+  //   raf=<fps> draws=<drawElements+drawArrays/s> clear/blit counts,
+  //   canvas WxH, viewport, pixMax/pixNonBlack from readPixels sampled
+  //   in-frame right after a draw to the default framebuffer
+  //   (preserveDrawingBuffer=false makes rAF-time sampling read black
+  //   even when the screen is fine), and CHD read counters from the
+  //   core JS (__naomiIoStats: FS.read on *.chd + chdstream + zip).
+  // Interpretation: draws=0 -> core/BIOS not rendering (stuck/slow
+  // boot); draws>0 but pixMax=0 -> rendering to FBO never presented;
+  // pixMax>0 but screen black -> canvas/CSS/compositing problem;
+  // chdBytes flat -> GD-ROM not progressing.
+  try {
+    const D = { raf: 0, draws: 0, clears: 0, blits: 0, pixMax: 0,
+      pixNonBlack: 0, pixSamples: 0, clearColor: "" };
+    window.__naomiDiag = D;
+    const P2 = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype;
+    if (P2) {
+      const px = new Uint8Array(4);
+      let sinceSample = 0;
+      const sample = function () {
+        try {
+          if (this.getParameter(0x8CA6) !== null) return; // FRAMEBUFFER_BINDING: FBO, not screen
+          if (++sinceSample < 120) return;
+          sinceSample = 0;
+          const w = this.drawingBufferWidth, h = this.drawingBufferHeight;
+          for (let gy = 1; gy <= 4; gy++) for (let gx = 1; gx <= 4; gx++) {
+            this.readPixels(Math.floor(w * gx / 5), Math.floor(h * gy / 5), 1, 1,
+              0x1908, 0x1401, px); // RGBA / UNSIGNED_BYTE
+            const m = Math.max(px[0], px[1], px[2]);
+            if (m > D.pixMax) D.pixMax = m;
+            if (m > 8) D.pixNonBlack++;
+            D.pixSamples++;
+          }
+        } catch (e) {}
+      };
+      ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced"].forEach(n => {
+        const o = P2[n]; if (!o) return;
+        P2[n] = function () { D.draws++; const r = o.apply(this, arguments); sample.call(this); return r; };
+      });
+      const oc = P2.clear;
+      P2.clear = function () { D.clears++; return oc.apply(this, arguments); };
+      const occ = P2.clearColor;
+      P2.clearColor = function (r, g, b, a) {
+        D.clearColor = [r, g, b, a].map(v => (+v).toFixed(2)).join(",");
+        return occ.apply(this, arguments);
+      };
+      const ob = P2.blitFramebuffer;
+      if (ob) P2.blitFramebuffer = function () {
+        D.blits++; const r = ob.apply(this, arguments); sample.call(this); return r;
+      };
+    }
+    const rafLoop = () => { D.raf++; requestAnimationFrame(rafLoop); };
+    requestAnimationFrame(rafLoop);
+    const t0 = Date.now();
+    let prev = { raf: 0, draws: 0, clears: 0, blits: 0, chdBytes: 0, chdRead: 0 };
+    let ticks = 0;
+    const iv = setInterval(() => {
+      ticks++;
+      const io = window.__naomiIoStats || {};
+      const c = document.querySelector("#game canvas");
+      const gl = window.__naomiGL;
+      let vp = "?";
+      try { if (gl) vp = Array.from(gl.getParameter(0x0BA2)).join(","); } catch (e) {}
+      const cur = { raf: D.raf, draws: D.draws, clears: D.clears, blits: D.blits,
+        chdBytes: io.fsChdBytes || 0, chdRead: io.fsChdRead || 0 };
+      console.log("[diag] t=" + Math.round((Date.now() - t0) / 1000) + "s" +
+        " raf/s=" + Math.round((cur.raf - prev.raf) / 5) +
+        " draws/s=" + Math.round((cur.draws - prev.draws) / 5) +
+        " clear/s=" + Math.round((cur.clears - prev.clears) / 5) +
+        " blit/s=" + Math.round((cur.blits - prev.blits) / 5) +
+        " canvas=" + (c ? c.width + "x" + c.height : "none") +
+        " vp=[" + vp + "] clearColor=" + (D.clearColor || "?") +
+        " pixMax=" + D.pixMax + " pixNonBlack=" + D.pixNonBlack + "/" + D.pixSamples +
+        " chdRead=" + cur.chdRead + " chdMB=" + (cur.chdBytes / 1048576).toFixed(1) +
+        " chdLastPos=" + (io.fsChdLastPos || 0) +
+        " chdstream=" + (io.chdstreamRead || 0) + "/" + (io.chdstreamBytes || 0) + "B" +
+        " zipFread=" + (io.zipFread || 0) +
+        " audio=" + (naomiAudioCtx ? naomiAudioCtx.state : "?") +
+        " vis=" + document.visibilityState);
+      prev = cur;
+      if (ticks >= 24) clearInterval(iv);
+    }, 5000);
+    const watchCanvas = setInterval(() => {
+      const c = document.querySelector("#game canvas");
+      if (!c) return;
+      clearInterval(watchCanvas);
+      c.addEventListener("webglcontextlost", e => {
+        e.preventDefault(); console.log("[diag] WEBGL CONTEXT LOST");
+      });
+      c.addEventListener("webglcontextrestored", () =>
+        console.log("[diag] webgl context restored"));
+    }, 1000);
+    setTimeout(() => clearInterval(watchCanvas), 120000);
+  } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=22";
+  s.src = "data/loader.js?v=23";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
