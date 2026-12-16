@@ -304,3 +304,15 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
 - Verified: node --check core/sw, WebAssembly.validate,
   local serve 200 index/sw/loader/emulator/bundle ?v=46,
   v46 label. Device unverified.
+
+## v47 (INTERP_ONLY separation test)
+- Device v46: briefing animated, pvrRender 2700, DMA 21.6MB,
+  then black stage; frames slow (~3-8fps diag). PVR stops
+  issuing while DMA/frames creep: JIT/dispatch suspect remains.
+- Fix candidate: INTERP_ONLY 0->1 in rec_wasm.cpp (pure SH4
+  interpreter, JIT disabled). Build fix: exit_ts_complete decl
+  unguarded from JIT_PROD_BUILD. Rebuilt + link-v47.sh,
+  abort-swallow reapplied, bundles stored. ?v=47, sw
+  naomi-gundam-v47. Backup ~/workspace/backups/naomi-v46-2026-12-17/.
+  Not pushed. Expect much slower; if stage starts, JIT is culprit;
+  if same black, PVR/subsystem port is.
