@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v33-2026-12-16">
+<meta name="app-build" content="naomi-v34-2026-12-17">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -100,8 +100,8 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v33-2026-12-16（アプリ版・フレームバッファ切り分け版）<br>
-v32ではクラッシュは回避できましたが、t=180秒付近から黒画面のままGD-ROM読み込みが18MBで止まりました。v33はYUV（字幕／ムービー）経路にフレームバッファが必要な可能性を切り分けるため、フレームバッファ／RTTだけを有効化しました（per-triangle半透明ソートとクラッシュ回避は維持。v30で映像が消えた際はper-pixelソート／OIT 32層も同時変更だったため、今回は分離しています）。重くなりますが、起動・ロードでは数分待ってください。<br>
+ビルド: naomi-v34-2026-12-17（アプリ版・コア直接修正版）<br>
+黒画面の原因は、字幕／ムービー経路でコア内部の確認処理が失敗し、その先で停止することでした。v34はコア本体（wasm）を直接修正し、その確認で止まらず先へ進むようにしました。重くなりますが、起動・ロードでは数分待ってください。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ）を使います。<br>タイトル画面では、まず「コイン（SELECT）」を押してから「スタート（START）」を押してください（フリープレイ設定でもコイン→スタートの順が確実です）。</div>
@@ -689,6 +689,16 @@ startBtn.addEventListener("click", async () => {
     // canvas cap 960x720, gdrom fast loading off, fog off.
     // If video disappears again, FB+RTT is the culprit; if black
     // persists past t180 with CHD stuck ~18MB, YUV needs more.
+    // v34: v33 (and HLE BIOS) still black, CHD stuck ~17-18MB.
+    // Disassembly of the wasm showed why abort-swallow was not
+    // enough: the verify-failure path falls into `unreachable`,
+    // trapping the main loop. Root cause: SetCurrentTARC(NONE)
+    // called while ta_ctx is already null. tools/patch-wasm.py
+    // retargets the ta_ctx==0 br_if at both inlined call sites
+    // to the normal continuation (stack restore + proceed),
+    // i.e. an early-return guard, 1 byte per site. Options are
+    // v33's unchanged. White subtitle band may remain (YUV
+    // yuv_tex=1 is unsupported upstream; warning is benign).
     reicast_sh4clock: "200",
     reicast_delay_frame_swapping: "disabled",
     reicast_alpha_sorting: "per-triangle (normal)",
@@ -716,11 +726,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=33",
-    "flycast.json": "data/cores/reports/flycast.json?v=33",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=33",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=33",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=33"
+    "emulator.min.js": "data/emulator.min.js?v=34",
+    "flycast.json": "data/cores/reports/flycast.json?v=34",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=34",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=34",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=34"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -954,7 +964,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=33";
+  s.src = "data/loader.js?v=34";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
