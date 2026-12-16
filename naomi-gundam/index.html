@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v19-2026-12-16">
+<meta name="app-build" content="naomi-v20-2026-12-16">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -99,7 +99,7 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v19-2026-12-16（アプリ版）<br>
+ビルド: naomi-v20-2026-12-16（アプリ版）<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ／コイン・スタート）を使います。</div>
@@ -268,8 +268,9 @@ async function parseZipEntries(file){
     const nlen = cd.getUint16(p + 28, true);
     const elen = cd.getUint16(p + 30, true);
     const clen = cd.getUint16(p + 32, true);
+    const lho = cd.getUint32(p + 42, true);
     const name = dec.decode(new Uint8Array(cd.buffer, cd.byteOffset + p + 46, nlen));
-    entries.push({ name, method, crc, csize, usize });
+    entries.push({ name, method, crc, csize, usize, lho });
     p += 46 + nlen + elen + clen;
   }
   return { count, entries };
@@ -378,7 +379,58 @@ function unlockAudio() {
   } catch (e) { console.warn("audio unlock failed: " + e.message); }
 }
 document.addEventListener("pointerdown", () => { if (naomiAudioCtx && naomiAudioCtx.state === "suspended") naomiAudioCtx.resume(); }, true);
-startBtn.addEventListener("click", () => {
+// v20: root cause found headless with the user's own zips + a dummy CHD.
+// This core was linked WITHOUT libzip/chdstream: every zip_* /
+// chdstream_* import is an abort("missing function: ...") stub, so
+// retro_load_game("/gundmxgd.zip") died in zip_source_filep_create --
+// that was the real "Failed to start game". The core JS in the bundle
+// is now patched with JS implementations of libzip (zip parse + inflate
+// over MEMFS bytes) and chdstream (raw-file stream; Flycast's own CHD
+// reader does not use chdstream, verified). With that, headless boot
+// opens gundmxgd.zip + system/dc/naomi.zip and reaches GD-ROM sector
+// reads ("Naomi GDROM: Could not find the file to decrypt" on the dummy
+// disc). Content must stay the zip: loading the .chd directly was also
+// tested and Flycast treats it as a Dreamcast disc with HLE BIOS,
+// ignoring NAOMI PIC/BIOS entirely. As a belt-and-braces measure the
+// page also extracts the raw BIOS/PIC/eeprom files client-side and
+// places them next to the zips.
+async function extractEntry(file, e) {
+  const lh = new DataView(await file.slice(e.lho, e.lho + 30).arrayBuffer());
+  if (lh.getUint32(0, true) !== 0x04034b50) throw new Error("bad local header " + e.name);
+  const off = e.lho + 30 + lh.getUint16(26, true) + lh.getUint16(28, true);
+  const comp = file.slice(off, off + e.csize);
+  if (e.method === 0) return new Uint8Array(await comp.arrayBuffer());
+  if (e.method === 8 && typeof DecompressionStream !== "undefined") {
+    const stream = comp.stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  throw new Error("zip method " + e.method + " unsupported");
+}
+const RAW_RE = /(\.pic$|eeprom.*\.bin$|^epr-21576.*\.ic27$|^sp500.*\.bin$|^315-(6146|6215)\.bin$)/i;
+async function extractRaw(file, external) {
+  if (!file || !/\.zip$/i.test(file.name)) return 0;
+  let n = 0;
+  try {
+    const { entries } = await parseZipEntries(file);
+    for (const e of entries) {
+      const base = e.name.split("/").pop();
+      if (!RAW_RE.test(base)) continue;
+      try {
+        const data = await extractEntry(file, e);
+        external["/home/web_user/retroarch/userdata/system/dc/" + base] = data;
+        external["/home/web_user/retroarch/userdata/system/dc/naomi/" + base] = data;
+        external["/system/dc/" + base] = data;
+        if (/\.pic$|eeprom/i.test(base)) {
+          external["/gundmxgd/" + base] = data;
+          external["/" + base] = data;
+        }
+        n++;
+      } catch (err) { console.warn("extract " + base + " failed: " + err.message); }
+    }
+  } catch (err) { console.warn("extractRaw " + file.name + " failed: " + err.message); }
+  return n;
+}
+startBtn.addEventListener("click", async () => {
   unlockAudio();
   startBtn.disabled = true;
   st.textContent = "状態: コアを読み込んでいます…（初回は約10MB）";
@@ -416,6 +468,11 @@ startBtn.addEventListener("click", () => {
     external["/" + alias] = f;
    }
   }
+  st.textContent = "状態: zipからBIOS/PICを展開しています…";
+  let rawCount = await extractRaw(files.zip, external);
+  for (const f of files.bios) rawCount += await extractRaw(f, external);
+  console.log("extracted raw BIOS/PIC/eeprom files: " + rawCount);
+  st.textContent = "状態: コアを読み込んでいます…（初回は約10MB）";
   console.log("external: /gundmxgd/gdl-0006.chd (" + fmt(files.chd.size) + ")" +
     (files.bios.length ? ", bios " + files.bios.map(f=>f.name).join(",") + " -> system/dc/ (+all system dirs)" : ", no bios (HLE)"));
   window.EJS_player = "#game";
@@ -452,15 +509,15 @@ startBtn.addEventListener("click", () => {
     reicast_alpha_sorting: "per-strip (fast, least accurate)"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=19",
-    "flycast.json": "data/cores/reports/flycast.json?v=19",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=19",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=19"
+    "emulator.min.js": "data/emulator.min.js?v=20",
+    "flycast.json": "data/cores/reports/flycast.json?v=20",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=20",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=20"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=19";
+  s.src = "data/loader.js?v=20";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
