@@ -17,7 +17,7 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v4-2026-12-16<br>
+ビルド: naomi-v5-2026-12-16<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ／コイン・スタート）を使います。</div>
 <div id="game"></div>
@@ -28,10 +28,21 @@ a{color:#8ab4ff}
 <div id="status">状態: ファイル未選択</div>
 <p class="sub">コア: <a href="https://github.com/nasomers/flycast-wasm">nasomers/flycast-wasm</a>（GPLv2）／
 フロントエンド: <a href="https://github.com/EmulatorJS/EmulatorJS">EmulatorJS</a>。詳細は NOTICE.txt。</p>
+<div id="log" class="sub" style="white-space:pre-wrap;margin-top:8px"></div>
+<script>
+// Diagnostic fetch log (URL + status) shown on screen.
+(function(){const el=document.getElementById("log");const lines=[];
+function show(u,r){lines.push(r+" "+String(u).slice(0,110));el.textContent="取得ログ:\n"+lines.slice(-12).join("\n");}
+const of=window.fetch;window.fetch=function(u,o){return of(u,o).then(r=>{show(u,r.status);return r;}).catch(e=>{show(u,"ERR");throw e;});};
+const oo=XMLHttpRequest.prototype.open,os=XMLHttpRequest.prototype.send;
+XMLHttpRequest.prototype.open=function(m,u){this._u=u;return oo.apply(this,arguments);};
+XMLHttpRequest.prototype.send=function(){this.addEventListener("loadend",()=>show(this._u,this.status));return os.apply(this,arguments);};
+})();
+</script>
 <script>
 // Cross-origin isolation (SharedArrayBuffer) shim for GitHub Pages.
 if ("serviceWorker" in navigator && !window.crossOriginIsolated) {
-  navigator.serviceWorker.register("coi-serviceworker.js?v=4").then(() => {
+  navigator.serviceWorker.register("coi-serviceworker.js?v=5").then(() => {
     if (!sessionStorage.getItem("coi-reloaded")) {
       sessionStorage.setItem("coi-reloaded", "1");
       location.reload();
@@ -79,7 +90,7 @@ startBtn.addEventListener("click", () => {
   window.EJS_threads = true;
   window.EJS_externalFiles = external;
   window.EJS_startOnLoaded = true;
-  window.EJS_language = "ja";
+  window.EJS_language = "en-US";
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
   const s = document.createElement("script");
