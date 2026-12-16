@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v21-2026-12-16">
+<meta name="app-build" content="naomi-v22-2026-12-16">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -100,7 +100,7 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v21-2026-12-16（アプリ版）<br>
+ビルド: naomi-v22-2026-12-16（アプリ版）<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ／コイン・スタート）を使います。</div>
@@ -516,10 +516,11 @@ startBtn.addEventListener("click", async () => {
     reicast_alpha_sorting: "per-strip (fast, least accurate)"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=21",
-    "flycast.json": "data/cores/reports/flycast.json?v=21",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=21",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=21"
+    "emulator.min.js": "data/emulator.min.js?v=22",
+    "flycast.json": "data/cores/reports/flycast.json?v=22",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=22",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=22",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=22"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -561,8 +562,86 @@ startBtn.addEventListener("click", async () => {
     new MutationObserver(fixCanvas).observe(gameEl, { childList: true, subtree: true });
     fixCanvas();
   } catch (e) { console.warn("canvas sizing failed: " + e.message); }
+
+  // v22: GL Invalid enum guard. v21 log: game recognized, canvas
+  // 640x480, WebGL2 context OK, FBO init OK, then
+  // "[GL] GL: Invalid enum" -> "Cannot open video driver".
+  // RetroArch's gl driver (desktop-GL heritage) issues enums that are
+  // invalid in WebGL2/GLES3 on iOS Safari, e.g. glEnable(
+  // GL_FRAMEBUFFER_SRGB 0x8DB9) for sRGB FBO, glGetString(
+  // GL_EXTENSIONS 0x1F03), BGRA formats. It then treats the pending
+  // GL_INVALID_ENUM as fatal during video init. Guard: intercept the
+  // suspect entry points, no-op/answer the known-bad enums, and for
+  // any other INVALID_ENUM raised during the init window, log the
+  // exact call and clear the error so init can proceed. Guard stops
+  // checking after 90s to avoid per-frame getError cost in gameplay.
+  try {
+    const until = Date.now() + 90000;
+    const seen = {};
+    const note = (msg) => { if (!seen[msg]) { seen[msg] = 1; console.log("[gl-guard] " + msg); } };
+    // Context attributes: force a plain opaque WebGL2 context.
+    const origGetContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+      if (type === "webgl2" || type === "webgl") {
+        attrs = Object.assign({}, attrs, { alpha: false, antialias: false,
+          depth: true, stencil: true, preserveDrawingBuffer: false,
+          failIfMajorPerformanceCaveat: false });
+        note("getContext " + type + " attrs=" + JSON.stringify(attrs));
+      }
+      return origGetContext.call(this, type, attrs);
+    };
+    const P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype;
+    if (P) {
+      const wrap = (name, pre) => {
+        const orig = P[name];
+        if (!orig) return;
+        P[name] = function (...args) {
+          if (pre) { const r = pre.call(this, args, note); if (r !== undefined) return r; }
+          const out = orig.apply(this, args);
+          if (Date.now() < until) {
+            const err = this.getError();
+            if (err === 0x0500) note(name + "(" + args.map(a =>
+              typeof a === "number" ? "0x" + a.toString(16) : typeof a).join(",") +
+              ") INVALID_ENUM swallowed");
+            else if (err) note(name + " error 0x" + err.toString(16) + " (left pending)");
+            // Re-raise non-INVALID_ENUM errors is impossible; they were
+            // consumed by getError above only during init window and
+            // are logged. INVALID_ENUM is the fatal one we swallow.
+          }
+          return out;
+        };
+      };
+      // enable/disable: no-op FRAMEBUFFER_SRGB (return undefined sentinel via flag)
+      ["enable", "disable"].forEach(n => {
+        const orig = P[n];
+        P[n] = function (cap) {
+          if (cap === 0x8DB9) { note(n + "(FRAMEBUFFER_SRGB) no-op"); return; }
+          const out = orig.call(this, cap);
+          if (Date.now() < until && this.getError() === 0x0500)
+            note(n + "(0x" + cap.toString(16) + ") INVALID_ENUM swallowed");
+          return out;
+        };
+      });
+      wrap("getString", function (args, note) {
+        if (args[0] === 0x1F03) { // GL_EXTENSIONS: invalid in GLES3/WebGL2
+          note("getString(GL_EXTENSIONS) synthesized");
+          try { return (this.getSupportedExtensions() || []).join(" "); }
+          catch (e) { return ""; }
+        }
+      });
+      ["getParameter", "pixelStorei", "texParameteri", "texParameterf",
+       "renderbufferStorage", "renderbufferStorageMultisample",
+       "framebufferTexture2D", "framebufferRenderbuffer",
+       "getFramebufferAttachmentParameter", "getRenderbufferParameter",
+       "texImage2D", "texStorage2D", "bindFramebuffer", "bindRenderbuffer",
+       "drawBuffers", "readBuffer", "blitFramebuffer", "invalidateFramebuffer",
+       "getExtension", "hint", "clearDepth", "depthFunc", "stencilFunc"
+      ].forEach(n => wrap(n));
+      note("installed");
+    }
+  } catch (e) { console.warn("gl guard failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=21";
+  s.src = "data/loader.js?v=22";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
