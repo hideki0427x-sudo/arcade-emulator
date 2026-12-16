@@ -147,3 +147,22 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   disabled, mipmapping enabled, fog OFF, per-triangle, gdrom
   fast on. Page instructs HLE OFF. ?v=39, sw naomi-gundam-v39.
 - Backup ~/workspace/backups/naomi-v38-2026-12-17/. Not pushed.
+
+## v40 (gdrom fast loading off, no core rebuild)
+- Device v39 video: title OK, grey washed stage, sortie
+  countdown froze at 018, HLE OFF. Same as v38, so v38 perf
+  defaults were not the (only) cause.
+- v40: reicast_gdrom_fast_loading enabled -> disabled (core
+  labels it "inaccurate", stock default disabled; enabled
+  since v35). Hypothesis: game waits on GD-ROM seek/DMA
+  completion states during countdown stage load.
+- Other stage-load/timing pinned stock explicitly: broadcast
+  NTSC, dc_32mb_mod off, force_wince off (DSP on,
+  threaded_rendering off, sh4 200, frame_skip off,
+  dcnet/upnp/bba off already). Rendering unchanged
+  (per-triangle, fog OFF, FB/RTT off, YUV core kept).
+- Page warns loads are slower, wait minutes at countdown.
+  ?v=40, sw naomi-gundam-v40. Backup
+  ~/workspace/backups/naomi-v39-2026-12-17/. Not pushed.
+- If still frozen at 018, next suspect is v38 YUV core change
+  itself (v37 pre-YUV reached mission briefing).

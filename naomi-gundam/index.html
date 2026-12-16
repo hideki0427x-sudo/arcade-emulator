@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v39-2026-12-17">
+<meta name="app-build" content="naomi-v40-2026-12-17">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -100,8 +100,8 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v39-2026-12-17（アプリ版・ソース再ビルド版（libzip/chdstream正式リンク））<br>
-v39は安定版です。HLE BIOSのチェックは外してください（OFF）。説明後は射撃ボタン（A）も押してみてください。<br>
+ビルド: naomi-v40-2026-12-17（アプリ版・ソース再ビルド版（libzip/chdstream正式リンク））<br>
+v40はGD-ROM高速読み込みを切った版です。HLE BIOSのチェックは外してください（OFF）。出撃カウント／ステージ読み込みは遅くなります。止まって見えても数分待ってください。説明後は射撃ボタン（A）も押してみてください。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ）を使います。<br>タイトル画面では、まず「コイン（SELECT）」を押してから「スタート（START）」を押してください（フリープレイ設定でもコイン→スタートの順が確実です）。</div>
@@ -507,8 +507,11 @@ startBtn.addEventListener("click", async () => {
     reicast_region: "Japan",
     reicast_language: "Japanese",
     reicast_force_freeplay: "enabled",
-    reicast_gdrom_fast_loading: "enabled",
+    reicast_gdrom_fast_loading: "disabled",
     reicast_enable_dsp: "enabled",
+    reicast_broadcast: "NTSC",
+    reicast_dc_32mb_mod: "disabled",
+    reicast_force_wince: "disabled",
     reicast_custom_textures: "disabled",
     reicast_preload_custom_textures: "disabled",
     reicast_threaded_rendering: "disabled",
@@ -726,6 +729,23 @@ startBtn.addEventListener("click", async () => {
     // mipmapping enabled. Keep YUV core, per-triangle alpha
     // (per-strip sorting errors worsen washout), fog OFF
     // (v26 fog-on washed grey/white). Instruct HLE OFF.
+    // v40: v39 device video still froze at sortie countdown 018
+    // with grey washed stage, HLE OFF -- so v38 perf defaults
+    // were not the (only) cause. Remaining inaccurate timing
+    // hack is gdrom_fast_loading (enabled since v35; core option
+    // itself is labelled "inaccurate", stock default disabled):
+    // if the game waits on GD-ROM seek/DMA completion states
+    // during the countdown stage load, fast loading can leave
+    // it waiting forever. Disable it (loads slower; page tells
+    // user to wait minutes). Other stage-load/timing options
+    // pinned to stock explicitly: broadcast NTSC, dc_32mb_mod
+    // off (NAOMI already 32MB), force_wince off, DSP on,
+    // threaded_rendering off, sh4 200, frame_skip off,
+    // dcnet/upnp/bba off. Rendering unchanged (per-triangle,
+    // fog OFF, FB/RTT off, YUV core kept) so any change is
+    // attributable to load timing. If v40 still freezes at
+    // 018, next suspect is the v38 YUV core change itself
+    // (v37 pre-YUV reached mission briefing).
     reicast_sh4clock: "200",
     reicast_delay_frame_swapping: "disabled",
     reicast_alpha_sorting: "per-triangle (normal)",
@@ -756,11 +776,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=39",
-    "flycast.json": "data/cores/reports/flycast.json?v=39",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=39",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=39",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=39"
+    "emulator.min.js": "data/emulator.min.js?v=40",
+    "flycast.json": "data/cores/reports/flycast.json?v=40",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=40",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=40",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=40"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -999,7 +1019,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=39";
+  s.src = "data/loader.js?v=40";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
