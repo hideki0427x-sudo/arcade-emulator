@@ -92,3 +92,16 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   No undefined zip_/chdstream symbols. abort-swallow JS patch reapplied.
 - naomi-v36 integrated, backup ~/workspace/backups/naomi-v35-2026-12-17/. Not pushed.
 - Scripts: ~/workspace/build-naomi/{build-v36,build-fly,link-v36}.sh, logs alongside.
+
+## v37 built 2026-12-17 (WebGL2/GLES3 fix)
+- v36 device log: majorVersion=1, OpenGL ES 2.0, no glBlitFramebuffer test, black screen.
+  Root cause: RA objects built without HAVE_OPENGLES3, so emscriptenwebgl_ctx.c set
+  attrs.majorVersion=1 (WebGL1) despite link flags FULL_ES3/MIN/MAX_WEBGL_VERSION=2.
+  Flycast side already compiled GLES3 (USE_GLES).
+- Fix: clean RA rebuild HAVE_CHD=1 HAVE_OPENGLES3=1 (261 objs, glsym_es3.o now present;
+  dummy-core link fails as expected). Relink link-v37.sh = link-v36 + -sUSE_WEBGL2=1
+  (FULL_ES3/MIN/MAX=2 kept). No undefined symbols. abort-swallow JS patch reapplied.
+- naomi-v37 integrated (?v=37, sw cache naomi-gundam-v37), backup
+  ~/workspace/backups/naomi-v36-2026-12-17/. Not pushed.
+- Scripts/logs: ~/workspace/build-naomi/{build-ra-v37,link-v37}.sh, ra-build-v37.log, link-v37.log.
+- Device check: expect majorVersion=2, OpenGL ES 3.0, glBlitFramebuffer test successful.
