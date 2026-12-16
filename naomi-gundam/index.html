@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v34-2026-12-17">
+<meta name="app-build" content="naomi-v35-2026-12-17">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -100,8 +100,8 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v34-2026-12-17（アプリ版・コア直接修正版）<br>
-黒画面の原因は、字幕／ムービー経路でコア内部の確認処理が失敗し、その先で停止することでした。v34はコア本体（wasm）を直接修正し、その確認で止まらず先へ進むようにしました。重くなりますが、起動・ロードでは数分待ってください。<br>
+ビルド: naomi-v35-2026-12-17（アプリ版・コア直接修正版）<br>
+v35はミッション説明後のステージ読み込み対策版です。GD-ROM高速読み込みを有効化し、詳細ログを出します。説明後は射撃ボタン（A）も押してみてください。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ）を使います。<br>タイトル画面では、まず「コイン（SELECT）」を押してから「スタート（START）」を押してください（フリープレイ設定でもコイン→スタートの順が確実です）。</div>
@@ -507,7 +507,7 @@ startBtn.addEventListener("click", async () => {
     reicast_region: "Japan",
     reicast_language: "Japanese",
     reicast_force_freeplay: "enabled",
-    reicast_gdrom_fast_loading: "disabled",
+    reicast_gdrom_fast_loading: "enabled",
     reicast_enable_dsp: "enabled",
     reicast_custom_textures: "disabled",
     reicast_preload_custom_textures: "disabled",
@@ -699,14 +699,28 @@ startBtn.addEventListener("click", async () => {
     // i.e. an early-return guard, 1 byte per site. Options are
     // v33's unchanged. White subtitle band may remain (YUV
     // yuv_tex=1 is unsupported upstream; warning is benign).
+    // v35: v34 device log has NO JSERR/abort line and the user
+    // reached mission briefing (past the v31 crash point), then
+    // stopped with CHD flat at 18.1MB: main loop alive, game
+    // waiting on stage load, not another verify trap (checked
+    // wasm verify strings: GD-state candidates exist but none
+    // fired). Earlier "fast loading freezes" (v26/v28) predate
+    // the ta_ctx patch and were likely that same crash, so
+    // re-enable gdrom_fast_loading for the stage load; revert
+    // FB/RTT (v33 hypothesis disproven, v31 video was FB-off);
+    // dcnet/upnp/bba off (log showed them enabled; NAOMI link
+    // wait suspect). Debug log level 0 in emulator.min.js.
     reicast_sh4clock: "200",
     reicast_delay_frame_swapping: "disabled",
     reicast_alpha_sorting: "per-triangle (normal)",
     reicast_oit_abuffer_size: "512MB",
     reicast_oit_layers: "8",
     reicast_cable_type: "VGA",
-    reicast_emulate_framebuffer: "enabled",
-    reicast_enable_rttb: "enabled",
+    reicast_emulate_framebuffer: "disabled",
+    reicast_enable_rttb: "disabled",
+    reicast_dcnet: "disabled",
+    reicast_upnp: "disabled",
+    reicast_emulate_bba: "disabled",
     reicast_frame_skipping: "disabled",
     reicast_auto_skip_frame: "disabled",
     reicast_anisotropic_filtering: "off",
@@ -726,11 +740,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=34",
-    "flycast.json": "data/cores/reports/flycast.json?v=34",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=34",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=34",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=34"
+    "emulator.min.js": "data/emulator.min.js?v=35",
+    "flycast.json": "data/cores/reports/flycast.json?v=35",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=35",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=35",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=35"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -934,7 +948,8 @@ startBtn.addEventListener("click", async () => {
   // hint if CHD reads stay flat for 45s+ after the first minute.
   try {
     const t0 = Date.now();
-    let lastChd = -1, flatSince = 0, stallShown = false;
+    let lastChd = -1, flatSince = 0, stallShown = false, rafCount = 0;
+    (function rafLoop(){ rafCount++; requestAnimationFrame(rafLoop); })();
     const iv = setInterval(() => {
       const io = window.__naomiIoStats || {};
       const c = document.querySelector("#game canvas");
@@ -944,12 +959,16 @@ startBtn.addEventListener("click", async () => {
       console.log("[diag] t=" + nowS + "s canvas=" +
         (c ? c.width + "x" + c.height : "none") +
         " chdMB=" + (chdBytes / 1048576).toFixed(1) +
+        " chdReads=" + (io.fsChdRead || 0) +
+        " abortSwallowed=" + (io.abortSwallowed || 0) +
+        " raf=" + rafCount +
         " audio=" + (naomiAudioCtx ? naomiAudioCtx.state : "?"));
+      rafCount = 0;
       if (nowS > 60 && nowS - flatSince >= 45 && !stallShown) {
         stallShown = true;
         st.textContent = "状態: 読み込みが止まっている可能性があります。タイトル画面ならコイン（SELECT）→スタート（START）の順に押してください。ゲーム中で数分進まない場合は、コアログをコピーして送ってください。";
       }
-      if (nowS >= 300) clearInterval(iv);
+      if (nowS >= 600) clearInterval(iv);
     }, 15000);
     const watchCanvas = setInterval(() => {
       const c = document.querySelector("#game canvas");
@@ -964,7 +983,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=34";
+  s.src = "data/loader.js?v=35";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
