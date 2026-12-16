@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v37-2026-12-17">
+<meta name="app-build" content="naomi-v38-2026-12-17">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -100,8 +100,8 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v37-2026-12-17（アプリ版・ソース再ビルド版（libzip/chdstream正式リンク））<br>
-v35はミッション説明後のステージ読み込み対策版です。GD-ROM高速読み込みを有効化し、詳細ログを出します。説明後は射撃ボタン（A）も押してみてください。<br>
+ビルド: naomi-v38-2026-12-17（アプリ版・ソース再ビルド版（libzip/chdstream正式リンク））<br>
+v38はムービー映像（YUVテクスチャ）対応＋軽量化版です。説明後は射撃ボタン（A）も押してみてください。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ）を使います。<br>タイトル画面では、まず「コイン（SELECT）」を押してから「スタート（START）」を押してください（フリープレイ設定でもコイン→スタートの順が確実です）。</div>
@@ -710,7 +710,13 @@ startBtn.addEventListener("click", async () => {
     // FB/RTT (v33 hypothesis disproven, v31 video was FB-off);
     // dcnet/upnp/bba off (log showed them enabled; NAOMI link
     // wait suspect). Debug log level 0 in emulator.min.js.
-    reicast_sh4clock: "200",
+    // v38: YUV texture support in core (yuv_tex=1 contiguous
+    // 16x16 textures + yuv_form=1 YUV422 macroblocks; previously
+    // macroblocks were written with full-width stride, corrupting
+    // VRAM / movie textures). Perf defaults for heavy operation:
+    // sh4clock 200 -> 150, frame_skipping disabled -> "1"
+    // (render every other frame).
+    reicast_sh4clock: "150",
     reicast_delay_frame_swapping: "disabled",
     reicast_alpha_sorting: "per-triangle (normal)",
     reicast_oit_abuffer_size: "512MB",
@@ -721,14 +727,14 @@ startBtn.addEventListener("click", async () => {
     reicast_dcnet: "disabled",
     reicast_upnp: "disabled",
     reicast_emulate_bba: "disabled",
-    reicast_frame_skipping: "disabled",
+    reicast_frame_skipping: "1",
     reicast_auto_skip_frame: "disabled",
     reicast_anisotropic_filtering: "off",
     reicast_fog: "disabled",
     reicast_volume_modifier_enable: "disabled",
     reicast_texupscale: "1",
     reicast_texupscale_max_filtered_texture_size: "256",
-    reicast_mipmapping: "enabled",
+    reicast_mipmapping: "disabled",
     reicast_texture_filtering: "0",
     reicast_fix_upscale_bleeding_edge: "disabled",
     reicast_vmu_sound: "disabled",
@@ -740,11 +746,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=37",
-    "flycast.json": "data/cores/reports/flycast.json?v=37",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=37",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=37",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=37"
+    "emulator.min.js": "data/emulator.min.js?v=38",
+    "flycast.json": "data/cores/reports/flycast.json?v=38",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=38",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=38",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=38"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -983,7 +989,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=37";
+  s.src = "data/loader.js?v=38";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });

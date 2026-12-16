@@ -105,3 +105,32 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   ~/workspace/backups/naomi-v36-2026-12-17/. Not pushed.
 - Scripts/logs: ~/workspace/build-naomi/{build-ra-v37,link-v37}.sh, ra-build-v37.log, link-v37.log.
 - Device check: expect majorVersion=2, OpenGL ES 3.0, glBlitFramebuffer test successful.
+
+## v38 built 2026-12-17 (YUV texture support + perf defaults)
+- Device v37: GLES3/WebGL2 OK (majorVersion=2, glBlit test ok) but
+  stops at same place after mission briefing, heavy operation;
+  log shows `YUV: Not supported configuration yuv_tex=1` +
+  GD-ROM unlock code ffffffff, raf collapsing 900->75/15s.
+- Root cause in pvr_mem.cpp: yuv_tex=1 was only warned about, then
+  macroblocks were written with full-texture stride. Per hardware
+  spec, yuv_tex=1 stores (u+1)*(v+1) separate 16x16 textures
+  contiguously (512B each); yuv_tex=0 is one big texture.
+- Fix (source/core/hw/pvr/pvr_mem.cpp): destination stride 16 in
+  tex mode, dest += 512/macroblock, VRAM_MASK wrap, tex-cache
+  invalidation row_bytes follows stride. Also implemented
+  yuv_form=1 YUV422 macroblocks (512B: U0 V0 Y0 Y1 U1 V1 Y2 Y3),
+  previously rejected in YUV_data. Warning removed.
+- Perf defaults in index.html: sh4clock 200->150,
+  frame_skipping disabled->"1", mipmapping enabled->disabled.
+- Rebuilt flycast (build-fly.sh, pvr_mem.cpp.o only) + relink
+  link-v38.sh (= link-v37). abort-swallow JS patch reapplied.
+  Bundles rebuilt stored-zip, other entries preserved.
+- naomi-v38 integrated (?v=38, sw cache naomi-gundam-v38), backup
+  ~/workspace/backups/naomi-v37-2026-12-17/. Not pushed.
+- MD5: index 6a328d26, sw fbe78a77, core js 5038c6de,
+  wasm a4bb1aa9 (11051421B), both .data 55af4301.
+- Verified: node --check (core js/sw/inline/loader),
+  WebAssembly.validate, local serve 200 for index/sw/loader/
+  emulator.min.js/both bundles at ?v=38, v38 label present.
+  Device unverified: mission briefing -> stage start, subtitle
+  band, speed with sh4 150 + frame_skip 1.
