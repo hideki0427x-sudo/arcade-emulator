@@ -166,3 +166,18 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   ~/workspace/backups/naomi-v39-2026-12-17/. Not pushed.
 - If still frozen at 018, next suspect is v38 YUV core change
   itself (v37 pre-YUV reached mission briefing).
+
+## v41 (framebuffer/RTT on, no core rebuild)
+- Device v40: reached mission briefing, then black stage load.
+  gdrom_fast_loading OFF got past countdown 018, so kept.
+- v41: reicast_emulate_framebuffer + reicast_enable_rttb
+  disabled -> enabled, with rebuilt YUV core (v38) + GLES3 (v37).
+  Earlier FB/RTT-on failures (v30 video loss with per-pixel
+  alpha, v33 black) were old nasomers core without YUV/null
+  guard, so not conclusive now. Stage may render via
+  framebuffer/RTT and show black without them.
+- Kept: per-triangle alpha, OIT 8, fog OFF, sh4 200,
+  frame_skip off, gdrom fast OFF, DSP on,
+  delay_frame_swapping off, HLE OFF instruction.
+- ?v=41, sw naomi-gundam-v41. Backup
+  ~/workspace/backups/naomi-v40-2026-12-17/. Not pushed.
