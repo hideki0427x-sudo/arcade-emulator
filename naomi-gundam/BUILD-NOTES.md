@@ -199,3 +199,30 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   DSP on, YUV+GLES3 rebuilt core, 640x480, HLE OFF.
 - ?v=42, sw naomi-gundam-v42. Backup
   ~/workspace/backups/naomi-v41-2026-12-17/. Not pushed.
+
+## v43 (diagnostic on v40 options, core rebuilt)
+- Device v42: worse (stops before briefing). v40 best: briefing
+  then black stage. v41 FB/RTT black too. Reverting alone does
+  not solve, so v43 = v40 options exactly (per-triangle, fog OFF,
+  delay_frame_swapping OFF, FB/RTT OFF, gdrom fast OFF, sh4 200,
+  frame_skip OFF, DSP on, HLE OFF) + diagnostic core.
+- Core instrumentation publishes window.__naomiDiag:
+  gdromv3 gdState/gdTrans/gdDmaStart/Sched/Done/MB;
+  naomi naomiDmaStart/Sched/Done/MB/Abort + SB_GDST/EN/LEN/END;
+  Renderer_if pvrRender/pvrNullCtx/pvrFrameCount (every 60);
+  libretro coreFrames/coreFps/sh4pc/intPend (1s).
+- Page: 15s [diag] heartbeat appends diag43={...}; #diag mirrors
+  【診断v43】 on screen. Ask user for that line + core log copy
+  at black screen (two readings ~30s apart if possible).
+- Interpretation: frames/pvr rising + DMA flat = waiting on
+  non-DMA (input/link/interrupt); DMA sched rising, done flat =
+  transfer stall; pvrNullCtx rising = render w/o TA context;
+  sh4pc fixed across readings = wait-loop address.
+- Rebuilt flycast (build-fly.sh) + link-v43.sh (=link-v38),
+  abort-swallow JS patch reapplied, bundles rebuilt stored.
+  Backup ~/workspace/backups/naomi-v42-2026-12-17/. Not pushed.
+- MD5: index 245ffb13, sw 3d00a3d6, core js ff9f50de,
+  wasm c6003632 (11053287B), both .data 7308b42b.
+- Verified: node --check core/sw/loader/emulator/inline x3,
+  WebAssembly.validate, local serve 200 index/sw/loader/
+  emulator/both bundles ?v=43, v43 label. Device unverified.
