@@ -1,10 +1,10 @@
-// NAOMI Gundam PWA service worker (naomi-v41): network-first for the page
+// NAOMI Gundam PWA service worker (naomi-v42): network-first for the page
 // so new builds are never stuck behind a stale cache (the v12/v13 cache
 // confusion). Static assets are cache-first; the ~10MB core bundle is
 // runtime-cached on first successful fetch, not precached, so install
 // stays light and a failed core download cannot break installation.
 // blob:/data: requests (user-selected ROM files) are never intercepted.
-const CACHE = 'naomi-gundam-v41';
+const CACHE = 'naomi-gundam-v42';
 const ASSETS = ["./", "index.html", "manifest.webmanifest",
   "icon-180.png", "icon-192.png", "icon-512.png"];
 

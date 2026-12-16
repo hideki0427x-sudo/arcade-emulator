@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v41-2026-12-17">
+<meta name="app-build" content="naomi-v42-2026-12-17">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -100,8 +100,8 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v41-2026-12-17（アプリ版・ソース再ビルド版（libzip/chdstream正式リンク））<br>
-v41はフレームバッファ／RTTを有効にした版です。HLE BIOSのチェックは外してください（OFF）。ステージ読み込みは遅くなります。止まって見えても数分待ってください。説明後は射撃ボタン（A）も押してみてください。<br>
+ビルド: naomi-v42-2026-12-17（アプリ版・ソース再ビルド版（libzip/chdstream正式リンク））<br>
+v42は描画を標準設定（per-strip／フレーム遅延／霧ON、フレームバッファOFF）に戻した版です。HLE BIOSのチェックは外してください（OFF）。ステージ読み込みは遅くなります。止まって見えても数分待ってください。説明後は射撃ボタン（A）も押してみてください。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ）を使います。<br>タイトル画面では、まず「コイン（SELECT）」を押してから「スタート（START）」を押してください（フリープレイ設定でもコイン→スタートの順が確実です）。</div>
@@ -759,21 +759,37 @@ startBtn.addEventListener("click", async () => {
     // delay_frame_swapping off, 640x480. If video disappears
     // entirely, FB/RTT is culprit on this renderer; if briefing
     // shows and stage starts, this was the missing piece.
+    // v42: v41 (FB/RTT on) still black after selection+briefing,
+    // raf alive (loop running, stage not presenting). FB/RTT is
+    // not the missing piece, so revert it OFF (stock default,
+    // known video, lighter). Best-combo = return rendering to
+    // core stock defaults, which we had drifted from one knob
+    // at a time chasing subtitle/washout: alpha per-triangle ->
+    // per-strip (default; per-triangle translucent sorting may
+    // leave a black overlay quad over the stage, per-strip is
+    // also fastest), delay_frame_swapping disabled -> enabled
+    // (default; core: "avoid flashing screens or glitchy
+    // videos" -- stage transition may need delayed swap to
+    // present), fog disabled -> enabled (default; NAOMI fade/
+    // overlay quads assume fog table; v26 washout risk accepted,
+    // black stage is worse). Keep timing fixes that got us
+    // here: gdrom fast OFF, sh4 200, frame_skip off, DSP on,
+    // YUV+GLES3 rebuilt core, 640x480, HLE OFF instruction.
     reicast_sh4clock: "200",
-    reicast_delay_frame_swapping: "disabled",
-    reicast_alpha_sorting: "per-triangle (normal)",
+    reicast_delay_frame_swapping: "enabled",
+    reicast_alpha_sorting: "per-strip (fast, least accurate)",
     reicast_oit_abuffer_size: "512MB",
     reicast_oit_layers: "8",
     reicast_cable_type: "VGA",
-    reicast_emulate_framebuffer: "enabled",
-    reicast_enable_rttb: "enabled",
+    reicast_emulate_framebuffer: "disabled",
+    reicast_enable_rttb: "disabled",
     reicast_dcnet: "disabled",
     reicast_upnp: "disabled",
     reicast_emulate_bba: "disabled",
     reicast_frame_skipping: "disabled",
     reicast_auto_skip_frame: "disabled",
     reicast_anisotropic_filtering: "off",
-    reicast_fog: "disabled",
+    reicast_fog: "enabled",
     reicast_volume_modifier_enable: "disabled",
     reicast_texupscale: "1",
     reicast_texupscale_max_filtered_texture_size: "256",
@@ -789,11 +805,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=41",
-    "flycast.json": "data/cores/reports/flycast.json?v=41",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=41",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=41",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=41"
+    "emulator.min.js": "data/emulator.min.js?v=42",
+    "flycast.json": "data/cores/reports/flycast.json?v=42",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=42",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=42",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=42"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -1032,7 +1048,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=41";
+  s.src = "data/loader.js?v=42";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });

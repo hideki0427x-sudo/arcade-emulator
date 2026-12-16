@@ -181,3 +181,21 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   delay_frame_swapping off, HLE OFF instruction.
 - ?v=41, sw naomi-gundam-v41. Backup
   ~/workspace/backups/naomi-v40-2026-12-17/. Not pushed.
+
+## v42 (stock rendering defaults, no core rebuild)
+- Device v41: selection + mission briefing, then black stage,
+  raf alive (loop running, stage not presenting). FB/RTT on
+  is not the missing piece.
+- v42 best combo = rendering back to core stock defaults
+  (drifted from one knob at a time chasing subtitle/washout):
+  alpha per-triangle -> per-strip (fast, least accurate;
+  default, fastest, may remove black overlay quad),
+  delay_frame_swapping disabled -> enabled (default; core:
+  avoid flashing/glitchy videos), fog disabled -> enabled
+  (default; fade/overlay quads assume fog table; v26 washout
+  risk accepted), emulate_framebuffer + enable_rttb
+  enabled -> disabled (stock, known video, lighter).
+- Kept timing fixes: gdrom fast OFF, sh4 200, frame_skip off,
+  DSP on, YUV+GLES3 rebuilt core, 640x480, HLE OFF.
+- ?v=42, sw naomi-gundam-v42. Backup
+  ~/workspace/backups/naomi-v41-2026-12-17/. Not pushed.
