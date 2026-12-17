@@ -568,3 +568,25 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
 - Backup naomi-v60-2026-12-17/ + arcade-v2026-12-17h-2026-12-17/.
   Not pushed, device unverified: rally2 opening/stage/speed/sound/
   steering feel and per-title save restore unconfirmed.
+
+## v62 (Rally 2 iOS repeated-problem / memory reduction, no core rebuild)
+- Device v61 rally2: iOS Safari "problem repeatedly occurred" crash.
+  Root suspect: DC CHD passed as EJS_gameUrl File went through
+  toData() = whole-file arrayBuffer + FS.writeFile copy in JS heap
+  (Rally CHD far larger than Gundam Disc 2 165MB). External-file
+  chunked path existed but game ROM path did not use it.
+- emulator.min.js: downloadRom now chunk-writes Blob game files
+  >16MB via writeBlobChunked (1MB slices, was 4MB), fileName =
+  gameName + .chd, config.gameUrl freed to filename string after.
+  No whole-file JS copy; MEMFS still holds CHD in wasm heap.
+- Page: rally verbose log OFF, core log cap 200 (Gundam 1200),
+  fetch log 10, diag heartbeat/rAF disabled for rally, canvas cap
+  rally 320x240 (Gundam 400x300), texupscale max 128 rally,
+  page File refs/inputs cleared after loader append.
+- OIT already minimum valid (512MB/8; options are 512MB-4GB, 8-128)
+  and per-strip avoids OIT path. Internal resolution 320x240 is
+  already minimum valid core option. Landscape lock unchanged
+  (byte-identical CSS block vs v61).
+- ?v=62, sw naomi-gundam-v62, arcade v2026-12-17j links ?v=62.
+  Backup naomi-v61-2026-12-17/ + arcade-v2026-12-17i-2026-12-17/.
+  Not pushed, device unverified: rally2 opening/race, crash gone?

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v61-2026-12-17">
+<meta name="app-build" content="naomi-v62-2026-12-17">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -162,13 +162,13 @@ a{color:#8ab4ff}
       var sub=document.getElementById("pageSub");
       if(sub) sub.innerHTML=sub.innerHTML.replace(
         "v60はオートセーブ版です（実機未検証）。",
-        "v61はセガラリー2（DC版）対応版です（実機未検証）。ガンダムは従来どおりです。");
+        "v62はセガラリー2のメモリ削減版です（実機未検証）。ガンダムは従来どおりです。");
       return;
     }
     document.getElementById("pageTitle").textContent=c.name;
     document.getElementById("pageSub").innerHTML=
       "ドリームキャスト版（Sega Rally 2 (Japan).chd）／Flycast WASMコア組み込み版<br>"+
-      "ビルド: naomi-v61-2026-12-17（セガラリー2対応・実機未検証）<br>"+
+      "ビルド: naomi-v62-2026-12-17（セガラリー2メモリ削減・実機未検証）<br>"+
       "縦画面で②に <b>Sega Rally 2 (Japan).chd</b> だけを選んで「起動」を押してください。①③は不要です（表示しません）。"+
       "VMUセーブは30秒ごと・画面を離れる時に端末内へ自動保存し、次回起動時に復元します（ガンダムとは別に保存します）。"+
       "横画面では説明文・ファイル選択・ログを隠し、映像最大表示・操作キーは映像の外の左右に固定します。ファイル選択は縦画面で行ってください。縦画面は操作キーがモニターの下です。<br>"+
@@ -186,7 +186,7 @@ a{color:#8ab4ff}
 </head><body>
 <h1 id="pageTitle">機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub" id="pageSub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v61-2026-12-17（ドリームキャスト版対応・実機未検証）<br>
+ビルド: naomi-v62-2026-12-17（ドリームキャスト版対応・実機未検証）<br>
 v60はオートセーブ版です（実機未検証）。VMUセーブを30秒ごと・画面を離れる時に端末内へ自動保存し、次回起動時に復元します。横画面固定はv59のままです。横画面では説明文・ファイル選択・ログを隠し、映像最大表示・操作キーは映像の外の左右に固定します。ファイル選択は縦画面で行ってください。縦画面は操作キーがモニターの下です。②にDisc 2（DX側）の .chd だけを選んでください。NAOMI版は従来どおり①＋②です。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
@@ -219,7 +219,7 @@ v60はオートセーブ版です（実機未検証）。VMUセーブを30秒ご
 // frontend/libretro log level 0 (DEBUG) into retroarch.cfg.
 (function(){
 const fetchEl=document.getElementById("log");const fetchLines=[];
-function showFetch(u,r){fetchLines.push(r+" "+String(u).slice(0,110));fetchEl.textContent="取得ログ:\n"+fetchLines.slice(-30).join("\n");}
+function showFetch(u,r){fetchLines.push(r+" "+String(u).slice(0,110));fetchEl.textContent="取得ログ:\n"+fetchLines.slice(-10).join("\n");}
 const of=window.fetch;window.fetch=function(u,o){return of(u,o).then(r=>{showFetch(u,r.status);return r;}).catch(e=>{showFetch(u,"ERR");throw e;});};
 const oo=XMLHttpRequest.prototype.open,os=XMLHttpRequest.prototype.send;
 XMLHttpRequest.prototype.open=function(m,u){this._u=u;return oo.apply(this,arguments);};
@@ -248,11 +248,11 @@ window.__naomiCoreLog=function(text,kind){
         coreLines[coreLines.length-1]=line+" (x"+(m?+m[1]+1:2)+")";
       }else coreLines.push(line);
     }
-    while(coreLines.length>1200)coreLines.shift();
+    const __cap=(window.__dcTitle&&window.__dcTitle.key==="rally2")?200:1200;while(coreLines.length>__cap)coreLines.shift();
     if(!renderTimer)renderTimer=setTimeout(renderCoreLog,2000); // v28: DOM log render throttled (was 120ms)
   }catch(e){}
 };
-window.__naomiVerbose=true;
+window.__naomiVerbose=!(window.__dcTitle&&window.__dcTitle.key==="rally2");
 ["log","warn","error"].forEach(k=>{const o=console[k];console[k]=function(){
   try{window.__naomiCoreLog([].map.call(arguments,a=>typeof a==="string"?a:(a&&a.message)||JSON.stringify(a)).join(" "),"CORE");}catch(e){}
   return o.apply(console,arguments);};});
@@ -764,7 +764,7 @@ startBtn.addEventListener("click", async () => {
   window.EJS_disableDatabases = true;
   // v19: verbose core log. NOT EJS_debug (never read) and NOT
   // EJS_DEBUG_XX (loader would fetch unshipped src/*.js).
-  window.__naomiVerbose = true;
+  window.__naomiVerbose = !T.dcOnly; // v62 rally memory
   window.EJS_disableLocalStorage = true;
   window.EJS_defaultOptions = {
     // v21: force WebGL2 (Flycast HW render) and no post shader.
@@ -1066,8 +1066,8 @@ startBtn.addEventListener("click", async () => {
     reicast_sh4clock: "200", // v56: stock SH4 full-speed logic, render half via frame_skip
     reicast_delay_frame_swapping: "enabled", // v56: avoid flashing/glitchy video
     reicast_alpha_sorting: "per-strip (fast, least accurate)", // v48 lighten
-    reicast_oit_abuffer_size: "512MB",
-    reicast_oit_layers: "8",
+    reicast_oit_abuffer_size: "512MB", // v62 minimum valid; per-strip avoids OIT
+    reicast_oit_layers: "8", // v62 minimum valid
     reicast_cable_type: "VGA",
     reicast_emulate_framebuffer: "disabled",
     reicast_enable_rttb: "disabled",
@@ -1080,7 +1080,7 @@ startBtn.addEventListener("click", async () => {
     reicast_fog: "disabled",
     reicast_volume_modifier_enable: "disabled",
     reicast_texupscale: "1",
-    reicast_texupscale_max_filtered_texture_size: "256",
+    reicast_texupscale_max_filtered_texture_size: T.dcOnly?"128":"256",
     reicast_mipmapping: "disabled", // v48 lighten
     reicast_texture_filtering: "1", // v49: force nearest-neighbor
     reicast_fix_upscale_bleeding_edge: "disabled",
@@ -1093,11 +1093,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=61",
-    "flycast.json": "data/cores/reports/flycast.json?v=61",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=61",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=61",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=61"
+    "emulator.min.js": "data/emulator.min.js?v=62",
+    "flycast.json": "data/cores/reports/flycast.json?v=62",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=62",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=62",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=62"
   };
   window.EJS_onGameStart = () => { setTimeout(()=>__savePersist("起動後"), 5000); st.textContent = T.dcOnly ? "状態: 起動しました。タイトル画面が出たらスタート（START）を押してください。" : "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -1116,7 +1116,7 @@ startBtn.addEventListener("click", async () => {
   // sizes canvas/viewport consistently at the capped size -- unlike
   // resizing the canvas behind its back (v22 black screen).
   try {
-    const MAXW = 400, MAXH = 300; // v56 canvas cap // v51 canvas cap (v50 320 too small)
+    const MAXW = T.dcOnly?320:400, MAXH = T.dcOnly?240:300; // v62 rally canvas cap
     const realDPR = window.devicePixelRatio || 1;
     const effDPR = () => {
       const c = document.querySelector("#game canvas");
@@ -1157,7 +1157,7 @@ startBtn.addEventListener("click", async () => {
       };
       window.ResizeObserver.prototype = OrigRO.prototype;
     }
-    console.log("[perf] canvas cap 480x360 installed, realDPR=" + realDPR);
+    console.log("[perf] canvas cap "+MAXW+"x"+MAXH+" installed, realDPR=" + realDPR);
   } catch (e) { console.warn("canvas cap failed: " + e.message); }
 
   // v21: iOS Safari has no Pointer Lock. Emscripten's
@@ -1300,6 +1300,7 @@ startBtn.addEventListener("click", async () => {
   // size, CHD MB read, audio state) for 5 minutes, and a status
   // hint if CHD reads stay flat for 45s+ after the first minute.
   try {
+    if (T.dcOnly) throw new Error("diag disabled rally v62");
     const t0 = Date.now();
     let lastChd = -1, flatSince = 0, stallShown = false, rafCount = 0;
     (function rafLoop(){ rafCount++; requestAnimationFrame(rafLoop); })();
@@ -1338,9 +1339,13 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=61";
+  s.src = "data/loader.js?v=62";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
+  setTimeout(()=>{ try{
+    files.zip=null; files.chd=null; files.bios=[];
+    ["zip","chd","bios"].forEach(id=>{const el=document.getElementById(id); if(el) el.value="";});
+  }catch(e){} },0);
 });
 update();
 </script></body></html>
