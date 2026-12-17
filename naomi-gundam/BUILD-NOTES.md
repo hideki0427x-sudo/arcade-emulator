@@ -824,3 +824,39 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   Main Menu/Fatal. If still Fatal under real BIOS, next is the
   wasm JIT VA-keyed dispatch vs TLB remap (block cache keyed by
   vaddr, no translation check) / interpreter-when-MMU test.
+
+## v71 (Rally 2 WinCE MMU interpreter, core rebuilt)
+- Device v70: hasRealBios=true, hle_bios disabled, still Fatal SH4
+  exception when blocked epc=fffffd1f pc=fffffd21 evn=0e0
+  tea=fffffd1f pteh=fffffc00 mmucr=1 sr=70008000. Real BIOS was
+  used, so HLE was not the (only) cause.
+- Diagnosis: WinCE API trap (odd 0xfffffdxx) reached with AT=1.
+  Two suspects combined: (1) mmu_set_state magic gate may leave
+  mmuOn=false for this kernel (magic addresses are version-fixed),
+  so translation the kernel expects never turns on; (2) wasm JIT
+  blocks are keyed by vaddr with no TLB/ASID check, so TLB remaps
+  can execute stale blocks (v66 force-MMU + JIT also died Fatal).
+- Fix: mmu_set_state enables full MMU on any AT=1 again (log
+  "Enabling Full MMU support (AT=1, v71 interpreter)"), and
+  rec_wasm mainloop runs the pure SH4 interpreter for the whole
+  timeslice while mmu_enabled() || CCN_MMUCR.AT==1 (mirrors
+  Sh4Interpreter::Run: IReadMem16 MMU translation,
+  SH4ThrownException -> Do_Exception kernel VBR handler,
+  UpdateINTC periodically; log "[MMU-INTERP v71] interpreter ON").
+  Non-MMU titles (Gundam DC/NAOMI) keep JIT dispatch unchanged.
+  Expect WinCE speed to be interpreter-slow if it boots.
+- Core rebuilt incremental (mmu.cpp, rec_wasm.cpp) + link-v71.sh
+  (= link-v69 flags), abort non-fatal JS patch reapplied, both
+  bundles regenerated stored-zip, other entries kept.
+  wasm 6be0c998..., js 2c63e72b..., bundles ee756fab....
+- ?v=71, sw cache naomi-gundam-v71, arcade v2026-12-18c links ?v=71.
+  Landscape style md5 f42810e1 unchanged vs v70.
+  Backup naomi-v70-2026-12-18/ + arcade-v2026-12-18b-2026-12-18/.
+- Verified: node --check inline (4+3), both sw, loader, emulator,
+  core js; WebAssembly.validate; local HTTP 200 arcade /, /sw.js,
+  naomi ?v=71&title=rally2, sw/loader/emulator/bundle ?v=71;
+  v71 label present; MMU-INTERP string in core js, v71 MMU strings
+  in wasm. Not pushed, device unverified: with dc_bios.zip in (3),
+  log must show MMU AT=1 / MMU-INTERP and rally2 must reach
+  title/race, not Main Menu/Fatal. If still Fatal, exception
+  epc/evn under interpreter separates kernel/BIOS issue from JIT.
