@@ -1358,3 +1358,16 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   may tear, 22050Hz + lowest resampler quality duller/rougher
   audio; if PVR/frontend was not the bottleneck, gain may be nil
   like v83.
+
+## v85 (Rally 2 crash revert: v84 PVR/audio cuts removed, back to v83 core/settings)
+- Device report 2026-12-18 07:07 JST: v84 page crashed/reloaded
+  before race start and file selection was cleared. v84 introduced
+  a symptom the v83 baseline did not have, so per baseline rule
+  v85 restores v83 exactly: core wasm + both bundles + emulator
+  .min.js from commit cb2819b (PVR render back to 1-of-7 at
+  frame_skip 6, vsync on, audio 44100/default resampler).
+  Only labels bumped: naomi-v85, arcade v2026-12-18q, ?v=85,
+  SW caches naomi-gundam-v85 / arcade-v2026-12-18q.
+- Backup naomi-v84-2026-12-18/ + arcade-v2026-12-18p-2026-12-18/.
+- Device unverified candidate: Rally .cdi + dc_bios.zip must pass
+  race start without reload; speed expected ~v83 (~31% baseline).
