@@ -368,3 +368,34 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   local serve 200 index/sw/loader/emulator/both bundles/report
   ?v=49, v49 label. Device unverified: speed, countdown pass at
   sh4 100, briefing -> stage start, picture coarseness acceptable?
+
+## v50 (drastic lightening + EEPROM network-off forcing)
+- Device v49: briefing then black stage, PVR stops 800, coreFrames
+  advance ~16fps, PC poll loop 0xc15e65c, NAOMI DMA done 21.45MB.
+  Game waits on a flag, not DMA/render. User: v49 still heavy,
+  lightness first, do not revert to heavy.
+- Stage-wait fix: SetNaomiNetworkConfig(-1) writes EEPROM[0x38]=2
+  (network OFF) but write_naomi_eeprom drops it on fresh EEPROM
+  (record size EEPROM[39]=0, need >12; default-eeprom second record
+  is all zero and blob is commented out in naomi_roms.cpp). Game may
+  format record as network master and wait for link partner.
+  force_gundam_network_off_eeprom() (naomi_flashrom.cpp) re-applies
+  byte+mirror+CRC on every JVS EEPROM read/write once a valid
+  record exists; diag43 gains eeprom38/eeprom39/eepromForced.
+  Maple/input worked (coin/start/selection), GD DMA complete, so
+  network wait ranked above Maple/GD; AICA throttle NOT done
+  (AICA ack wait is a rival suspect, throttling could worsen it).
+- Drastic lightening, v49 base kept (320x240, sh4 100, canvas
+  now 320x240): frame_skipping "2"->"6" (render 1 of 7),
+  RetroArch audio_driver="null"+audio_enable=false in
+  emulator.min.js cfg (NO sound; AICA emulation still runs),
+  frontend/libretro log level 0->2 (warn), diag heartbeat
+  15s->60s. Threaded rendering/coi NOT feasible: thread bundle
+  is byte-identical single-thread core, no SharedArrayBuffer.
+- Rebuilt flycast + link-v50.sh, abort-swallow reapplied,
+  bundles stored. ?v=50, sw naomi-gundam-v50.
+  Backup ~/workspace/backups/naomi-v49-2026-12-17/. Not pushed.
+- MD5: index 74928387, sw e283e940, core js 7d19d140,
+  wasm e259f076, both .data d58ac226, emulator.min.js e50b5acf.
+- Device unverified: speed first, then briefing->stage;
+  diag eepromForced>0 confirms forcing landed.
