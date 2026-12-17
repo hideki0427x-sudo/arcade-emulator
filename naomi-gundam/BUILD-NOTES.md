@@ -1274,3 +1274,44 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   staleness window, frame_skip 6 choppier view, canvas 192x144
   softer picture, audio_latency 384 more audio delay, rally log
   level 0 hides core warnings in device logs.
+
+## v83 (Rally 2 speed: batch dispatch simulation + epoch chain identity, core rebuilt)
+- Overnight simulation/verification (user asleep, asked to proceed
+  with simulation/verification): Node mock of wasm_mmu_batch with
+  kernel/user ping-pong + 2-successor branch pattern, trivial block
+  bodies. v82 loop 17.0 Mblocks/s; v83 variant 40.8 Mblocks/s
+  (2.4x dispatch-loop only; real block bodies dilute the gain,
+  device gain unproven). Same block count both variants.
+- Core (rec_wasm.cpp wasm_mmu_batch): chain identity check
+  val[pc]===nextEntry (dictionary lookup per block) replaced by
+  epoch check. wasm_mmu_val_set/val_clear bump Module._mmuValEpoch;
+  they only run in C++ between batches, so epoch is constant during
+  a batch and a stale link can never match after any entry
+  replacement (exact, same guarantee as identity check). Links
+  store nextEpoch/next2Epoch.
+- Core: cycle-budget + interrupt checks every 8 blocks instead of
+  every block (overshoot <=7 blocks; interrupts level-triggered).
+  Pending-exception check stays per-block; gen/ASID key and FD
+  checks stay per-block (context switch exactness).
+- Page settings unchanged from v82 (rally sh4clock 100, frame_skip
+  6, canvas 192x144, audio_latency 384, log off). Stats/hybrid
+  strings now [MMU-JIT v83].
+- Core rebuilt incremental (rec_wasm.cpp) + link-v83.sh
+  (= link-v82 flags), abort non-fatal JS patch reapplied, both
+  bundles regenerated stored-zip, other entries kept.
+  wasm 7514b3aa..., js 1d3b6ae0..., bundles 3a139faf....
+- Page naomi-v83-2026-12-18, sw cache naomi-gundam-v83, arcade
+  v2026-12-18o links ?v=83 both cards. Landscape style md5
+  f42810e1 unchanged. Backup naomi-v82-2026-12-18/ +
+  arcade-v2026-12-18n-2026-12-18/ (with data/cores, MD5SUMS).
+- Verified: batch simulation above (equal block counts), node
+  --check inline (4+3), both sw, loader, emulator, core js;
+  WebAssembly.validate; bundle js/wasm byte-identical to shipped
+  files; local HTTP 200 arcade /, /sw.js, naomi ?v=83&title=rally2,
+  sw/loader/emulator/bundle ?v=83; v83/v2026-12-18o labels;
+  [MMU-JIT v83] + epoch code in core js. Device unverified:
+  Rally 2 .cdi + dc_bios.zip in (3) must still boot and race timer
+  must beat v82 (itself unverified; v81 baseline ~5 game-sec/16
+  real-sec ~31%). Gundam DC must still boot/play. Risks: interrupt
+  delivery delayed up to 7 blocks, cycle overshoot <=7 blocks,
+  epoch is a JS number counter (no wraparound concern in practice).
