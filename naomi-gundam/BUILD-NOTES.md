@@ -625,3 +625,24 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   gameUrl; loader double-start guard; local HTTP 200 all routes.
   Not pushed, device unverified: rally2 opening/race and whether
   606MB MEMFS survives on iPhone still unconfirmed.
+
+## v64 (Rally 2 RetroArch Main Menu / content not loaded)
+- Device v63 rally2 reached RetroArch Main Menu (Start Core /
+  Load Content), i.e. core started with no content loaded.
+- Suspect: v62/v63 chunked path renamed CHD to gameName
+  (`sega-rally-2-japan.chd`) and wrote it as a relative MEMFS
+  path, while startGame passed `/`+fileName to callMain; path
+  mismatch / renamed content left RetroArch without content.
+- Fix in data/emulator.min.js chunked downloadRom: keep the
+  original filename (`Sega Rally 2 (Japan).chd`), write to
+  absolute `/<original name>`, verify FS.stat size equals file
+  size (reject on mismatch), set config.gameUrl/EJS_gameUrl to
+  that absolute path; startGame arg is exactly that path
+  (no double slash). Logs: `content path ...`, `content ready
+  ...`, callMain args. Applies to all >16MB Blob content
+  (Gundam DC Disc 2 CHD also keeps its original name now).
+- ?v=64, sw naomi-gundam-v64, arcade v2026-12-17l links ?v=64.
+  Backup naomi-v63-2026-12-17/ + arcade-v2026-12-17k-2026-12-17/.
+- Verified: node --check inline (4+3), emulator, both sw;
+  naming/path harness; local HTTP 200. Not pushed, device
+  unverified: rally2 must reach title/race, not Main Menu.
