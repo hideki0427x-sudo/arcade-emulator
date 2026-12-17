@@ -1094,3 +1094,35 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   606MB Blob on iPhone) is the main risk and may crash the page,
   in which case the plain .chd remains the route. RAR does not
   make the game faster; it is the same CHD inside.
+
+## v78 (Sega Rally 2 .cdi direct + inside .rar, page only, core unchanged)
+- Device v77: real "Sega Rally 2.rar" (262.3MB) rejected on screen:
+  no .chd inside, contents readme.html + "Sega Rally 2.cdi".
+  So the archive holds a DiscJuggler CDI, not a CHD.
+- Slot (2) now accepts .chd,.cdi,.rar. Direct .cdi passes through
+  the same DC boot path: core.json extensions already list cdi,
+  emulator.min.js chunked write preserves the real extension in
+  the MEMFS name (/sega-rally-2-japan.cdi), Flycast CDI reader
+  (deps/chdpsr) handles it. RAR extraction now finds .chd first,
+  else .cdi (stored = zero-copy slice, compressed = unrarit,
+  same memory warning; compressed CDI unpacked size unknown
+  until device, rar total 262.3MB).
+- Diagnostics: .cdi footer check (last 8 bytes version
+  0x80000004/5/6 = CDI v2/v3/v3.5 + header offset, same as
+  Flycast CDI_init) in diag line and start status, replacing
+  the CHD-magic check for .cdi only. Page text/labels/status
+  updated to .chd/.cdi wording. Landscape style md5 f42810e1
+  unchanged. Core/bundles untouched (v76 core).
+- Page naomi-v78-2026-12-18, sw cache naomi-gundam-v78, arcade
+  v2026-12-18j links ?v=78. Backup naomi-v77-2026-12-18/ +
+  arcade-v2026-12-18i-2026-12-18/ (page/sw/notes only; core
+  unchanged since v76 backups).
+- Verified: inline scripts parse (4+3), both sw node --check;
+  synthetic stored RAR5 fixture (readme.html + "Sega Rally
+  2.cdi") extracts byte-identical stored=true, CDI v3.5 diag
+  line for extracted and direct .cdi, no-disc rar rejected
+  with contents listed. Not pushed, device unverified: real
+  rar in slot (2) + dc_bios.zip in (3) must extract the .cdi
+  (compressed route: unpkg import + full-size Blob, may crash
+  iPhone) and boot; CDI boot/speed itself unconfirmed (WinCE
+  MMU path same as CHD). Direct .cdi select is the safer test.
