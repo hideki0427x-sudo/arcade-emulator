@@ -978,3 +978,44 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   lower than jitBlocks. Risks: LUT staleness if a remap path bypasses
   UTLB_Sync/flush (ASID>slot0 sharing is upstream semantics), batch
   tick/gen checks, size-8 import residue.
+
+## v75 (Rally 2 FD gate per-block: non-FPU JIT under FD=1, core rebuilt)
+- Device v74 stats: many 600-slice windows jitBlocks=0,
+  interpInstr=190248, batchBlocks=0, batchCalls=12000, imports=0;
+  other windows jitBlocks~10055 interpInstr=0 batchBlocks~9900
+  imports~23780. Arithmetic: 12000 batch calls / 600 slices = 20
+  FD exits per slice x 16 interp instrs = ~190k. So FD=1 (WinCE
+  lazy FPU context) stayed set for whole non-FPU stretches and
+  v72-v74 interpreted EVERYTHING while FD=1 (batch code 4 +
+  blanket C++ gate), even though only FPU instructions must trap.
+- Fix (rec_wasm.cpp): FD gate is per-block via
+  RuntimeBlockInfo.has_fpu_op (decoder sets it from
+  OpDesc->IsFloatingPoint; a block compiled under FD=1 cannot
+  contain FPU ops because the decoder delivers FpuDisabled first).
+  MmuBlockInfo/MmuValCache carry hasFpu; wasm_mmu_val_set takes
+  has_fpu; JS batch exits code 4 only when entry.fpu && SR.FD;
+  C++ valcache-hit and full-validation paths interpret 16 only
+  for FPU blocks under FD=1 (compiled block kept for after the
+  kernel clears FD). Non-FPU blocks JIT/batch under FD=1.
+  Stats now [MMU-JIT v75] ... fdExits=N.
+- Page settings unchanged from v73/v74 (rally sh4clock 100,
+  frame_skip 4, canvas 256x192). Core rebuilt incremental
+  (rec_wasm.cpp) + link-v75.sh (= link-v74 flags), abort
+  non-fatal JS patch reapplied, both bundles regenerated
+  stored-zip, other entries kept. wasm 4ddae03f..., js
+  b191db65..., bundles 9282aea2....
+- ?v=75, sw cache naomi-gundam-v75, arcade v2026-12-18g links
+  ?v=75. Landscape style md5 f42810e1 unchanged vs v74.
+  Backup naomi-v74-2026-12-18/ + arcade-v2026-12-18f-2026-12-18/.
+- Verified: node --check inline (4+3), both sw, loader,
+  emulator, core js; WebAssembly.validate; FD-gate harness
+  (non-FPU+FD=run, FPU+FD=exit4, FPU+FD clear=run); bundle
+  js/wasm byte-identical to shipped files; local HTTP 200 all
+  routes ?v=75; v75/v2026-12-18g labels; [MMU-JIT v75] in core
+  js. Not pushed, device unverified: with dc_bios.zip in (3),
+  Rally 2 must still boot and run visibly faster; stats should
+  show jitBlocks/batchBlocks dominating, interpInstr and
+  fdExits small. Risks: has_fpu_op completeness (decoder-flagged
+  UsesFPU only; an FPU op the decoder misses would run under
+  FD=1 without trapping), FD set mid-block before an FPU op in
+  the same block (pre-existing JIT behavior, also non-MMU).

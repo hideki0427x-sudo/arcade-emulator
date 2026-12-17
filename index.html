@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-18f" />
+<meta name="app-build" content="v2026-12-18g" />
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -467,7 +467,7 @@ if("serviceWorker" in navigator){
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-18f</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-18g</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（8タイトル）。ROMが揃ったゲームだけ押せる。ガンダムDC版・セガラリー2DC版は専用ページへ遷移。 -->
@@ -2975,8 +2975,8 @@ document.getElementById('gmSso').addEventListener('click',function(){ startSet('
 document.getElementById('gmPunk').addEventListener('click',function(){ bootWasm(PUNK_DEF); });
 document.getElementById('gmRave').addEventListener('click',function(){ bootWasm(RAVE_DEF); });
 document.getElementById('gmTekken').addEventListener('click',function(){ bootWasm(TEKKEN_DEF); });
-document.getElementById('gmGundamDc').addEventListener('click',function(){ location.href='naomi-gundam/?v=74'; });
-document.getElementById('gmRally2Dc').addEventListener('click',function(){ location.href='naomi-gundam/?v=74&title=rally2'; });
+document.getElementById('gmGundamDc').addEventListener('click',function(){ location.href='naomi-gundam/?v=75'; });
+document.getElementById('gmRally2Dc').addEventListener('click',function(){ location.href='naomi-gundam/?v=75&title=rally2'; });
 btnSetPunk.addEventListener('click',function(){ bootWasm(PUNK_DEF); });
 btnSetRave.addEventListener('click',function(){ bootWasm(RAVE_DEF); });
 btnSetTekken.addEventListener('click',function(){ bootWasm(TEKKEN_DEF); });
