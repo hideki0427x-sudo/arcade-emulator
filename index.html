@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-17n" />
+<meta name="app-build" content="v2026-12-17o" />
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -36,7 +36,9 @@
   }
   function reloadFresh(ver){
     var q=new URLSearchParams(location.search);
-    q.set('_uv',ver||myVer); q.set('_t',String(Date.now()));
+    var retry=parseInt(q.get('_ur')||'0',10)||0;
+    q.set('_uv',ver||myVer); q.set('_ur',String(retry+1));
+    q.set('_t',String(Date.now()));
     location.replace(location.pathname+'?'+q.toString()+location.hash);
   }
   window.__forceUpdate=function(){
@@ -51,14 +53,14 @@
     if(!myVer||!window.fetch||busy) return;
     var now=Date.now(); if(now-lastCheck<30000) return; lastCheck=now;
     try{
-      fetch(location.pathname+'?_vc='+now,{cache:'no-store',credentials:'same-origin'})
+      fetch(location.pathname+'?_vc='+now+'-'+Math.random().toString(36).slice(2),{cache:'no-store',credentials:'same-origin'})
       .then(function(res){return res.ok?res.text():null;})
       .then(function(txt){
         if(!txt||busy) return;
         var m=/<meta name="app-build" content="([^"]+)"/.exec(txt);
         if(!m||m[1]===myVer) return;
         var q=new URLSearchParams(location.search);
-        if(q.get('_uv')===m[1]) return; /* 既にこの版へ更新済み＝ループ防止 */
+        if((parseInt(q.get('_ur')||'0',10)||0)>=3) return; /* v67: 最大3回再試行 */
         busy=true;
         clearCachesAndSW().then(function(){reloadFresh(m[1]);},
           function(){reloadFresh(m[1]);});
@@ -465,7 +467,7 @@ if("serviceWorker" in navigator){
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-17n</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-17o</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（8タイトル）。ROMが揃ったゲームだけ押せる。ガンダムDC版・セガラリー2DC版は専用ページへ遷移。 -->
@@ -2973,8 +2975,8 @@ document.getElementById('gmSso').addEventListener('click',function(){ startSet('
 document.getElementById('gmPunk').addEventListener('click',function(){ bootWasm(PUNK_DEF); });
 document.getElementById('gmRave').addEventListener('click',function(){ bootWasm(RAVE_DEF); });
 document.getElementById('gmTekken').addEventListener('click',function(){ bootWasm(TEKKEN_DEF); });
-document.getElementById('gmGundamDc').addEventListener('click',function(){ location.href='naomi-gundam/?v=66'; });
-document.getElementById('gmRally2Dc').addEventListener('click',function(){ location.href='naomi-gundam/?v=66&title=rally2'; });
+document.getElementById('gmGundamDc').addEventListener('click',function(){ location.href='naomi-gundam/?v=67'; });
+document.getElementById('gmRally2Dc').addEventListener('click',function(){ location.href='naomi-gundam/?v=67&title=rally2'; });
 btnSetPunk.addEventListener('click',function(){ bootWasm(PUNK_DEF); });
 btnSetRave.addEventListener('click',function(){ bootWasm(RAVE_DEF); });
 btnSetTekken.addEventListener('click',function(){ bootWasm(TEKKEN_DEF); });

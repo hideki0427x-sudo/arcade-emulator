@@ -702,3 +702,40 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   not Main Menu; MMU-on speed and 606MB MEMFS still unconfirmed.
   If still menu, load failure is before MMU (content/HLE/memory)
   and core log BOOT lines will show it.
+
+## v67 (force update: stale build reached device, no core rebuild)
+- Device v66 rally2 log still showed old build (texupscale invalid
+  errors removed in v66; "diag disabled rally v64" string also left
+  un-updated, now v67). Stale HTML/core reached the device despite
+  ?v=66 link + network-first page SW. Holes found: force-update
+  check ran once at load+300ms with 30s throttle, and if _uv already
+  matched the server version it returned forever even when the new
+  build still had not arrived; SW served scripts cache-first.
+- Page: version check at 0/1.5/4/10s, no-store + random query each
+  time (HTTP/CDN/SW bypass), mismatch clears ALL Cache Storage +
+  unregisters all SW + deletes EmulatorJS-core IndexedDB (saves
+  untouched), reloads with _uv/_ur/_t and ?v=NN, up to 3 retries
+  (no permanent _uv block). Server version older than mine is
+  ignored. ?v=NN newer than my build triggers update even if the
+  check fetch fails.
+- Version on screen: fixed #verBadge top-left (visible in landscape
+  too, exempted from v59 hide-all; layout otherwise unchanged),
+  status first lines show 版, console "build naomi-v67-...".
+- SW naomi-gundam-v67: page + js/json/css/webmanifest network-first
+  with unique _swt bust query (cache = offline fallback only);
+  core bundle cache-first only under versioned ?v=67 URL (new key =
+  fresh v66 MMU core, wasm 58e81ac0 unchanged); activate deletes all
+  older caches; install fetches bust-query, stores clean keys.
+  Registration sw.js?v=67 updateViaCache none; controllerchange
+  reload suppressed after game start.
+- Arcade v2026-12-17o: Gundam/rally2 links ?v=67, root SW cache o
+  with _swt page bust, root force-update retry cap (_ur, max 3).
+- Backup naomi-v66-2026-12-17/ + arcade-v2026-12-17n-2026-12-17/.
+  Not pushed, device unverified: badge must read
+  版: naomi-v67-2026-12-17 and log must lose texupscale errors;
+  then rally2 title/race is the next check.
+- Verified: node --check inline (4+3) + both sw + loader;
+  force-update harness (same=no reload, stale+retry1=reload _ur=2,
+  server older=no reload, fetch-fail+?v=68=reload, retry3=stop);
+  local HTTP 200 all routes ?v=67 incl. bundle; landscape CSS diff
+  is only the #verBadge exemption.

@@ -1,18 +1,25 @@
-// NAOMI Gundam PWA service worker (naomi-v66): network-first for the page
-// so new builds are never stuck behind a stale cache (the v12/v13 cache
-// confusion). Static assets are cache-first; the ~10MB core bundle is
-// runtime-cached on first successful fetch, not precached, so install
-// stays light and a failed core download cannot break installation.
-// blob:/data: requests (user-selected ROM files) are never intercepted.
-const CACHE = 'naomi-gundam-v66';
+// NAOMI Gundam PWA service worker (naomi-v67): force-update build.
+// v66 device log still showed the old build (texupscale errors), so:
+// - Page AND scripts/report JSON are network-first with a unique
+//   cache-busting query on the network fetch, so HTTP/CDN/SW caches
+//   cannot serve a stale build. Cache is offline fallback only.
+// - The ~10MB core bundle stays cache-first ONLY under its versioned
+//   URL (?v=67): a new build means a new URL = guaranteed fresh core,
+//   and activate deletes every older cache.
+// - blob:/data: requests (user-selected ROM files) never intercepted.
+const CACHE = 'naomi-gundam-v67';
 const ASSETS = ["./", "index.html", "manifest.webmanifest",
   "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    // Bypass the HTTP cache so a bumped cache really gets fresh assets.
-    await cache.addAll(ASSETS.map((a) => new Request(a, { cache: 'reload' })));
+    // Fetch with a bust query, store under the clean asset key.
+    await Promise.all(ASSETS.map(async (a) => {
+      const res = await fetch(a + '?_swi=' + Date.now(),
+        { cache: 'reload', credentials: 'same-origin' });
+      if (res && res.ok) await cache.put(a, res);
+    }));
     await self.skipWaiting();
   })());
 });
@@ -34,45 +41,63 @@ function isPageRequest(request, url) {
     || url.pathname.endsWith('/index.html');
 }
 
+// Scripts and the core report decide which core loads; never serve
+// them stale. The core bundle itself is versioned (?v=67) instead.
+function isFreshAsset(url) {
+  return /\.(?:js|json|css|webmanifest)$/.test(url.pathname)
+    && !url.pathname.endsWith('/sw.js');
+}
+
+async function networkFirst(request, cacheKey) {
+  const cache = await caches.open(CACHE);
+  try {
+    const bust = new URL(request.url);
+    bust.searchParams.set('_swt', String(Date.now()));
+    const res = await fetch(bust.toString(),
+      { cache: 'no-store', credentials: 'same-origin' });
+    if (res && res.ok) {
+      try { await cache.put(cacheKey || request, res.clone()); } catch (_) {}
+    }
+    return res;
+  } catch (_) {
+    return (await cache.match(cacheKey || request))
+      || (await cache.match(request, { ignoreSearch: true }))
+      || Response.error();
+  }
+}
+
 self.addEventListener('fetch', (e) => {
   const { request } = e;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  // Never touch blob:/data: (ROM/BIOS file handoff) or cross-origin.
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
   if (url.origin !== self.location.origin) return;
 
   if (isPageRequest(request, url)) {
-    // Network-first: always try the live page, fall back to cache offline.
     e.respondWith((async () => {
-      try {
-        const preload = e.preloadResponse ? await e.preloadResponse : null;
-        const res = preload || await fetch(request.url, { cache: 'no-store', credentials: 'same-origin' });
-        if (res && res.ok) {
-          const cache = await caches.open(CACHE);
-          await cache.put('index.html', res.clone());
-          await cache.put('./', res.clone());
-        }
-        return res;
-      } catch (_) {
+      const res = await networkFirst(request, 'index.html');
+      if (res && res.ok) {
         const cache = await caches.open(CACHE);
-        return (await cache.match('index.html'))
-          || (await cache.match(request))
-          || (await cache.match('./'))
-          || Response.error();
+        try { await cache.put('./', res.clone()); } catch (_) {}
       }
+      return res;
     })());
     return;
   }
 
-  // Static assets (icons, manifest, EmulatorJS frontend, core bundle):
-  // cache-first, runtime-cached on first fetch. Versioned URLs (?v=NN)
-  // miss the old entry naturally, so a new build fetches fresh files.
+  if (isFreshAsset(url)) {
+    e.respondWith(networkFirst(request));
+    return;
+  }
+
+  // Core bundle / wasm / icons: cache-first under versioned URLs.
+  // ?v=67 is a new cache key, so the v67 core cannot be the stale one;
+  // activate already deleted all older caches.
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const hit = await cache.match(request);
     if (hit) return hit;
-    const res = await fetch(request);
+    const res = await fetch(request, { cache: 'no-store' });
     if (res && res.ok) {
       try { await cache.put(request, res.clone()); } catch (_) {}
     }
