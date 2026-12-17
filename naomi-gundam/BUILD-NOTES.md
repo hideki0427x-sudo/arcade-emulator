@@ -343,3 +343,28 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   local serve 200 index/sw/loader/emulator/both bundles/report
   ?v=48, v48 label. Device unverified: speed, countdown pass
   with gdrom fast ON, briefing -> stage start.
+
+## v49 (aggressive lightening, options only, no core rebuild)
+- Device v48: still too heavy on iPhone.
+- Core unchanged (= v48/v46 wasm 217a58f2, JIT + clean dispatch +
+  AICA RTC/ARM guard kept; DSP stays disabled). No AICA-disable
+  core option exists (option list checked); DSP off is the audio
+  minimum, muting volume would not stop AICA emulation.
+- Options: internal_resolution 640x480 -> 320x240 (valid half-res
+  value in libretro_core_options.h), sh4clock 150 -> 100 (risk:
+  timers/watchdogs, first knob to raise back), frame_skipping
+  "1" -> "2" (render 1 of 3), auto_skip_frame disabled -> "more"
+  (core docs: applies only with threaded rendering, kept disabled
+  in single-thread wasm, so likely no-op), texture_filtering
+  "0" -> "1" (force nearest), canvas backing cap 640x480 ->
+  480x360. Already minimal: OIT 512MB/8, anisotropic off,
+  per-strip alpha, mipmapping off, fog off, volume modifier off,
+  FB/RTT off, gdrom fast loading on.
+- ?v=49, sw naomi-gundam-v49. Backup
+  ~/workspace/backups/naomi-v48-2026-12-17/. Not pushed.
+- MD5: index 7967aaee, sw 1b0dbfb5, core js fd23c2a1,
+  wasm 217a58f2, both .data de4c3543.
+- Verified: node --check sw/core/inline x3, WebAssembly.validate,
+  local serve 200 index/sw/loader/emulator/both bundles/report
+  ?v=49, v49 label. Device unverified: speed, countdown pass at
+  sh4 100, briefing -> stage start, picture coarseness acceptable?
