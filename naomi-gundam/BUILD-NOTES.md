@@ -399,3 +399,17 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   wasm e259f076, both .data d58ac226, emulator.min.js e50b5acf.
 - Device unverified: speed first, then briefing->stage;
   diag eepromForced>0 confirms forcing landed.
+
+## v51 (smoother but light, options only, no core rebuild)
+- Device v50: choppy (frame_skip 6 = render 1 of 7 too much);
+  diag eeprom38=2, eeprom39=32, eepromForced=0 -> network-off
+  already in EEPROM, network-wait hypothesis dead. PVR 163 at
+  t=240s, DMA flat 15.49MB (earlier stall point than v49).
+- v51: frame_skipping "6"->"2", canvas cap 320x240->480x360,
+  RetroArch audio restored (audio_driver="null"/audio_enable=false
+  removed from emulator.min.js cfg, back to default rwebaudio).
+  Kept light: internal 320x240, sh4clock 100, per-strip, DSP off,
+  log level WARN (2), diag heartbeat 60s. Core = v50 unchanged
+  (wasm e259f076, bundles d58ac226).
+- ?v=51, sw naomi-gundam-v51. Backup
+  ~/workspace/backups/naomi-v50-2026-12-17/. Not pushed.
