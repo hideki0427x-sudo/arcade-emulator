@@ -1,4 +1,4 @@
-// NAOMI Gundam PWA service worker (naomi-v72): force-update build.
+// NAOMI Gundam PWA service worker (naomi-v73): force-update build.
 // v66 device log still showed the old build (old core-option errors), so:
 // - Page AND scripts/report JSON are network-first with a unique
 //   cache-busting query on the network fetch, so HTTP/CDN/SW caches
@@ -7,7 +7,7 @@
 //   URL (?v=72): a new build means a new URL = guaranteed fresh core,
 //   and activate deletes every older cache.
 // - blob:/data: requests (user-selected ROM files) never intercepted.
-const CACHE = 'naomi-gundam-v72';
+const CACHE = 'naomi-gundam-v73';
 const ASSETS = ["./", "index.html", "manifest.webmanifest",
   "icon-180.png", "icon-192.png", "icon-512.png"];
 

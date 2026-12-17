@@ -902,3 +902,33 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   show [MMU-JIT v72] and Rally 2 must boot AND run visibly faster
   than v71 (title/race speed, steering). Risks: TLB-miss pending
   delivery, FD guard chunking, compile-per-slice cap during load.
+
+## v73 (Rally 2 aggressive speed, core rebuilt)
+- Device v72: boots with real BIOS but still extremely slow.
+- Core (rec_wasm.cpp MMU dispatch): validated-dispatch cache
+  (2048 slots keyed pc/gen/ASID; hit skips instruction translation,
+  2 unordered_map finds, full code hash, and the wasm_has_block EM_JS
+  crossing; every 64th hit fully revalidates as SMC insurance).
+  FD=1 interpreter chunk 256 -> 16 (kernel clears FD fast, then JIT
+  resumes); TLB-miss/odd/nojit/page-cross/compile-budget chunks
+  256 -> 64; compile cap 64 -> 256 per slice. Stats log every 600
+  slices: [MMU-JIT v73] stats jitBlocks/interpInstr.
+- Page, rally2 only (T.dcOnly; Gundam unchanged): sh4clock 200 -> 100,
+  frame_skipping 2 -> 4 (render 1 of 5), canvas cap 320x240 ->
+  256x192. Internal 320x240, DSP off, per-strip, fog/mip off already.
+- Core rebuilt incremental + link-v73.sh (= link-v72 flags), abort
+  non-fatal JS patch reapplied, both bundles regenerated stored-zip,
+  other entries kept. wasm ed6b7f6e..., js 006c0a4a...,
+  bundles dd1e6836....
+- ?v=73, sw cache naomi-gundam-v73, arcade v2026-12-18e links ?v=73.
+  Landscape style md5 f42810e1 unchanged vs v72.
+  Backup naomi-v72-2026-12-18/ + arcade-v2026-12-18d-2026-12-18/.
+- Verified: node --check inline (4+3), both sw, loader, emulator,
+  core js; WebAssembly.validate; local HTTP 200 arcade /, /sw.js,
+  naomi ?v=73&title=rally2, sw/loader/emulator/bundle ?v=73;
+  v73/v2026-12-18e labels; [MMU-JIT v73] in core js.
+  Not pushed, device unverified: with dc_bios.zip in (3), Rally 2
+  must still boot and run visibly faster; stats line shows jit vs
+  interp share. Risks: sh4clock 100 may slow game logic/timers,
+  frame_skip 4 choppier steering view, valcache SMC staleness up to
+  64 dispatches of a self-modified block.
