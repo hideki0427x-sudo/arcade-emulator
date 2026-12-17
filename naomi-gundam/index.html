@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v76-2026-12-18">
+<meta name="app-build" content="naomi-v77-2026-12-18">
 <script>
 /* ===== 強制更新 v68（版チェック＋キャッシュ消去＋リロード） =====
    v66でも実機ログが旧版（旧コア設定エラー残存）だったため強化:
@@ -219,9 +219,9 @@ a{color:#8ab4ff}
     document.getElementById("pageTitle").textContent=c.name;
     document.getElementById("pageSub").innerHTML=
       "ドリームキャスト版（Sega Rally 2 (Japan).chd）／Flycast WASMコア組み込み版<br>"+
-      "ビルド: naomi-v76-2026-12-18（MMU高速化5・実機未検証）<br>"+
+      "ビルド: naomi-v77-2026-12-18（RAR読み込み・実機未検証）<br>"+
       "⚠ メモリ警告: Sega Rally 2 (Japan).chd は約606MBあります。分割書き込みでJS側の丸ごとコピーは避けますが、コアのメモリ内にはCHD全体が入るため、iPhoneではページが落ちる可能性があります。他のタブ・アプリを閉じてから起動してください。落ちた場合はページを開き直してください（同じページでの再起動はできません）。<br>"+
-      "縦画面で②に <b>Sega Rally 2 (Japan).chd</b> を選んで「起動」を押してください。①は不要です（表示しません）。③に実BIOS <b>dc_boot.bin</b>（あれば dc_nvmem.bin / dc_flash.bin も一緒に）がある場合は選んでください。その場合は実BIOSで起動します。なければHLE BIOSで起動します。"+
+      "縦画面で②に <b>Sega Rally 2 (Japan).chd</b>、または中身がそのCHDの <b>.rar</b> を選んで「起動」を押してください。.rarは端末内で展開します。無圧縮（格納）RARはコピーなしで読みますが、圧縮RARは展開にメモリを多く使うためiPhoneではページが落ちる可能性が高く、.chdの方が確実です。圧縮RARの展開にはネット接続も必要です。①は不要です（表示しません）。③に実BIOS <b>dc_boot.bin</b>（あれば dc_nvmem.bin / dc_flash.bin も一緒に）がある場合は選んでください。その場合は実BIOSで起動します。なければHLE BIOSで起動します。"+
       "VMUセーブは30秒ごと・画面を離れる時に端末内へ自動保存し、次回起動時に復元します（ガンダムとは別に保存します）。"+
       "横画面では説明文・ファイル選択・ログを隠し、映像最大表示・操作キーは映像の外の左右に固定します。ファイル選択は縦画面で行ってください。縦画面は操作キーがモニターの下です。<br>"+
       "ホーム画面に追加すると全画面のアプリとして起動できます。<br>"+
@@ -231,22 +231,22 @@ a{color:#8ab4ff}
     document.getElementById("labelHle").style.display="none";
     document.getElementById("labelBios").firstChild.textContent="③ 実BIOS（dc_boot.bin・あれば。dc_nvmem.bin / dc_flash.binも可）";
     document.getElementById("labelChd").firstChild.textContent=
-      "② ディスクイメージ（Sega Rally 2 (Japan).chd）";
+      "② ディスクイメージ（Sega Rally 2 (Japan).chd / 中身がCHDの.rar）";
   });
 })();
 </script>
 </head><body>
-<div id="verBadge">v69</div>
+<div id="verBadge">v77</div>
 <h1 id="pageTitle">機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub" id="pageSub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v76-2026-12-18（MMU高速化5・実機未検証）<br>
+ビルド: naomi-v77-2026-12-18（RAR読み込み・実機未検証）<br>
 v60はオートセーブ版です（実機未検証）。VMUセーブを30秒ごと・画面を離れる時に端末内へ自動保存し、次回起動時に復元します。横画面固定はv59のままです。横画面では説明文・ファイル選択・ログを隠し、映像最大表示・操作キーは映像の外の左右に固定します。ファイル選択は縦画面で行ってください。縦画面は操作キーがモニターの下です。②にDisc 2（DX側）の .chd だけを選んでください。NAOMI版は従来どおり①＋②です。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ）を使います。<br>タイトル画面では、まず「コイン（SELECT）」を押してから「スタート（START）」を押してください（フリープレイ設定でもコイン→スタートの順が確実です）。</div>
 <div id="game"></div>
 <label id="labelZip">① ROM zip（NAOMI版のみ・gundmxgd.zip／ドリームキャスト版では不要）<input id="zip" type="file" accept=".zip"></label>
-<label id="labelChd">② ディスクイメージ（.chd・NAOMI版はgdl-0006.chd／ドリームキャスト版はDisc 2のCHD）<input id="chd" type="file" accept=".chd"></label>
+<label id="labelChd">② ディスクイメージ（.chd、または中身がCHDの.rar・NAOMI版はgdl-0006.chd／ドリームキャスト版はDisc 2のCHD）<input id="chd" type="file" accept=".chd,.rar"></label>
 <label id="labelBios">③ BIOS（naomi.zip・あれば）<input id="bios" type="file" accept=".bin,.zip" multiple></label>
 <label id="labelHle" style="font-size:14px"><input id="hle" type="checkbox" style="display:inline;width:auto;margin:0 8px 0 0">HLE BIOSで起動（黒画面が続く場合の切り分け用。通常はOFF）</label>
 <button id="start" disabled>ファイルを選んでください</button>
@@ -349,7 +349,7 @@ if ("serviceWorker" in navigator) {
     if (__swHadController && !__swReloaded && !window.__naomiStarted) { __swReloaded = true; location.reload(); }
   });
   addEventListener("load", function () {
-    navigator.serviceWorker.register("sw.js?v=76", { updateViaCache: "none" })
+    navigator.serviceWorker.register("sw.js?v=77", { updateViaCache: "none" })
       .then(function (reg) { return reg.update(); })
       .catch(function () {});
   });
@@ -366,26 +366,26 @@ if (window.indexedDB) {
   } catch (e) {}
 }
 const st = document.getElementById("status");
-try{document.getElementById("verBadge").textContent="版: "+(window.__naomiBuild||"v76");}catch(e){}
-console.log("build " + (window.__naomiBuild||"naomi-v76"));
+try{document.getElementById("verBadge").textContent="版: "+(window.__naomiBuild||"v77");}catch(e){}
+console.log("build " + (window.__naomiBuild||"naomi-v77"));
 const startBtn = document.getElementById("start");
 const files = { bios: [] };
 let __startAttempted = false; // v63: one start per page load (retry = reload)
 function fmt(n){return n>1048576?(n/1048576).toFixed(1)+" MB":Math.round(n/1024)+" KB"}
 function update(){
-  const lines = ["状態:", "版: " + (window.__naomiBuild||"naomi-v76")];
+  const lines = ["状態:", "版: " + (window.__naomiBuild||"naomi-v77")];
   const __dcOnly = !!(window.__dcTitle && window.__dcTitle.dcOnly);
   if(!__dcOnly) lines.push("zip: " + (files.zip ? files.zip.name + "（" + fmt(files.zip.size) + "）" : "未選択"));
-  lines.push("chd: " + (files.chd ? files.chd.name + "（" + fmt(files.chd.size) + "）" : "未選択"));
+  lines.push("chd: " + (files.rarBusy? "RAR展開中…（" + files.rarName + "）": files.chd? files.chd.name + "（" + fmt(files.chd.size) + "）" + (files.rarName? " ← RAR " + files.rarName + " から展開": ""): "未選択"));
   lines.push("BIOS: " + (files.bios.length ? files.bios.map(f=>f.name).join(", ") : (__dcOnly ? "未選択（HLE BIOSで起動）" : "未選択")));
   lines.push("コア: 単一スレッド版（flycast-wasm.data）");
   const T = window.__dcTitle || {dcOnly:false};
   const isDC = T.dcOnly ? !!files.chd : (!files.zip && !!files.chd);
-  const ready = !!files.chd && (T.dcOnly || !!files.zip || isDC);
+  const ready =!!files.chd &&!files.rarBusy && (T.dcOnly ||!!files.zip || isDC);
   if(files.chd && files.chd.size > 524288000) lines.push("⚠ メモリ警告: CHDが" + fmt(files.chd.size) + "あります。分割書き込みでJS側の丸ごとコピーは避けますが、コアのメモリ内にはCHD全体が入るため、iPhoneではページが落ちる可能性があります。他のタブ・アプリを閉じてから起動してください。落ちた場合はページを開き直してください（同じページでの再起動はできません）。");
   if(__startAttempted) lines.push("起動済みです。再試行する場合はページを開き直してください。");
   lines.push(ready ? (isDC ? (files.bios.some(f=>/^(dc_boot\.bin|dc_bios\.zip)$/i.test(f.name)||/\.zip$/i.test(f.name)) ? "ドリームキャスト版として実BIOSで起動します（zip内dc_boot.bin確認は起動時）。「起動」を押してください。" : "ドリームキャスト版として起動します（HLE BIOS自動ON）。「起動」を押してください。") : "ファイルが揃いました。「起動」を押してください。") :
-    (T.dcOnly ? "②に Sega Rally 2 (Japan).chd を選んでください（③実BIOSは任意）。"
+    (T.dcOnly? "②に Sega Rally 2 (Japan).chd（または中身がCHDの.rar）を選んでください（③実BIOSは任意）。"
               : "NAOMI版は gundmxgd.zip と .chd の両方、ドリームキャスト版はDisc 2の .chd だけが必要です。"));
   st.textContent = lines.join("\n");
   startBtn.disabled = !ready || __startAttempted;
@@ -500,8 +500,204 @@ async function diagBios(list){
 }
 // DIAG-END
 
+
+// RAR-BEGIN
+// v77:.rar support (user request "Sega Rally 2.rar"). The disc must
+// still reach the core as a plain.chd File, so the archive is opened
+// client-side on select:
+// - Stored (uncompressed) entries, RAR4 and RAR5: parsed here and the
+// CHD is handed over as a File wrapping file.slice() of the entry
+// data -- no copy, the chunked MEMFS write reads through the slice.
+// - Compressed entries: RAR decompression is not implementable in a
+// page-sized script, so the unrarit WASM module (official UnRAR
+// compiled to WASM) is loaded on demand from unpkg and the CHD entry
+// is extracted to a Blob. This holds the whole.rar plus the whole
+// extracted CHD in JS memory on top of the core's MEMFS copy, so on
+// iPhone it may well crash the page; the plain.chd stays the
+// reliable route and the page text says so. Encrypted / multi-volume
+// / solid archives are rejected with an on-screen reason.
+async function __rarRead(file, off, len){
+return new Uint8Array(await file.slice(off, off + len).arrayBuffer());
+}
+function __rarVint(u8, pos){
+let val = 0, shift = 0, p = pos;
+for(;;){
+if(p >= u8.length) throw new Error("RARヘッダが途中で終わっています");
+const b = u8[p++];
+val += (b & 0x7f) * Math.pow(2, shift);
+if(!(b & 0x80)) break;
+shift += 7;
+if(shift > 56) throw new Error("RARヘッダが壊れています");
+}
+return [val, p];
+}
+async function parseRarEntries(file){
+const sig = await __rarRead(file, 0, 8);
+const is5 = sig.length >= 8 && sig[0]===0x52 && sig[1]===0x61 && sig[2]===0x72 &&
+sig[3]===0x21 && sig[4]===0x1a && sig[5]===0x07 && sig[6]===0x01 && sig[7]===0x00;
+const is4 = sig.length >= 7 && sig[0]===0x52 && sig[1]===0x61 && sig[2]===0x72 &&
+sig[3]===0x21 && sig[4]===0x1a && sig[5]===0x07 && sig[6]===0x00;
+if(!is5 &&!is4) throw new Error("RARファイルではありません（シグネチャ不一致）");
+const entries = [];
+let off = is5? 8: 7;
+for(let guard = 0; guard < 10000 && off + 7 <= file.size; guard++){
+if(is5){
+const head = await __rarRead(file, off, Math.min(4096, file.size - off));
+if(head.length < 6) break;
+let p = 4; // header CRC32
+let headerSize; [headerSize, p] = __rarVint(head, p);
+const headerEnd = p + headerSize;
+if(headerEnd > head.length && headerEnd <= 1048576){
+// long name etc.: re-read the whole header
+const big = await __rarRead(file, off, Math.min(headerEnd, file.size - off));
+if(big.length < headerEnd) throw new Error("RARヘッダが途中で終わっています");
+head.set(big.subarray(0, head.length)); // fallthrough uses head2 below
+var head2 = big;
+}
+const H = (typeof head2!== "undefined" && head2)? head2: head;
+let type, flags, extraSize = 0, dataSize = 0;
+[type, p] = __rarVint(H, p);
+[flags, p] = __rarVint(H, p);
+if(flags & 0x0001) [extraSize, p] = __rarVint(H, p);
+if(flags & 0x0002) [dataSize, p] = __rarVint(H, p);
+if(type === 2){ // file header
+let fileFlags, unpacked, compInfo, nameLen;
+[fileFlags, p] = __rarVint(H, p);
+[unpacked, p] = __rarVint(H, p);
+[, p] = __rarVint(H, p); // attributes
+if(fileFlags & 0x0002) p += 4; // mtime
+if(fileFlags & 0x0004) p += 4; // data CRC32
+[compInfo, p] = __rarVint(H, p);
+[, p] = __rarVint(H, p); // host OS
+[nameLen, p] = __rarVint(H, p);
+const name = new TextDecoder("utf-8").decode(H.subarray(p, p + nameLen));
+let encrypted = false;
+if(extraSize > 0){
+let q = p + nameLen; const qEnd = Math.min(q + extraSize, H.length);
+while(q < qEnd){ let recSize, recType; [recSize, q] = __rarVint(H, q);
+const recStart = q; [recType, q] = __rarVint(H, q);
+if(recType === 1) encrypted = true;
+q = recStart + recSize; }
+}
+entries.push({ name, method: (compInfo >> 7) & 0x7,
+solid:!!(compInfo & 0x40), encrypted,
+packed: dataSize, unpacked, dataOff: off + headerEnd, version: 5});
+} else if(type === 1){ // main header: archive flags (solid/volume)
+let arcFlags; [arcFlags, p] = __rarVint(H, p);
+if(arcFlags & 0x0001) throw new Error("分割RAR（複数ボリューム）は未対応です。.chdを選んでください");
+if(arcFlags & 0x0004) throw new Error("ソリッドRARは未対応です。.chdを選んでください");
+} else if(type === 4){ // encryption header
+throw new Error("暗号化RARは未対応です。.chdを選んでください");
+}
+off += headerEnd + dataSize;
+var head2 = null;
+} else {
+const head = await __rarRead(file, off, Math.min(65536, file.size - off));
+if(head.length < 7) break;
+const dv = new DataView(head.buffer, head.byteOffset, head.byteLength);
+const type = head[2], flags = dv.getUint16(3, true), headSize = dv.getUint16(5, true);
+if(headSize < 7) throw new Error("RARヘッダが壊れています");
+let addSize = 0;
+if(flags & 0x8000) addSize = dv.getUint32(7, true);
+if(type === 0x73){ // main header
+if(flags & 0x0001) throw new Error("分割RAR（複数ボリューム）は未対応です。.chdを選んでください");
+if(flags & 0x0008) throw new Error("ソリッドRARは未対応です。.chdを選んでください");
+if(flags & 0x0080) throw new Error("暗号化RARは未対応です。.chdを選んでください");
+} else if(type === 0x74){ // file header
+let packed = dv.getUint32(7, true), unpacked = dv.getUint32(11, true);
+const method = head[25], nameSize = dv.getUint16(26, true);
+let nameOff = 32;
+if(flags & 0x0100){
+packed += dv.getUint32(32, true) * 4294967296;
+unpacked += dv.getUint32(36, true) * 4294967296;
+nameOff = 40;
+}
+let nameBytes = head.subarray(nameOff, nameOff + nameSize);
+// RAR4 unicode names: "ascii\0encoded" when flag 0x0200
+if(flags & 0x0200){
+const z = nameBytes.indexOf(0);
+if(z >= 0) nameBytes = nameBytes.subarray(0, z);
+}
+const name = new TextDecoder("utf-8").decode(nameBytes);
+entries.push({ name, method: method === 0x30? 0: method - 0x30,
+solid:!!(flags & 0x0010), encrypted:!!(flags & 0x0004), split:!!(flags & 0x0003),
+packed, unpacked, dataOff: off + headSize, version: 4});
+addSize = packed;
+}
+off += headSize + addSize;
+}
+}
+return entries;
+}
+async function extractChdFromRar(file){
+const entries = await parseRarEntries(file);
+const filesOnly = entries.filter(e =>!/\/$/.test(e.name) && e.unpacked > 0);
+const chd = filesOnly.find(e => /\.chd$/i.test(e.name.split("/").pop()));
+if(!chd) throw new Error("RARの中に.chd がありません（中身: " +
+(filesOnly.map(e => e.name).join(", ") || "なし") + "）。.chdを選んでください");
+if(chd.encrypted) throw new Error("暗号化されたRARは未対応です。.chdを選んでください");
+if(chd.split) throw new Error("分割RAR（複数ボリューム）は未対応です。.chdを選んでください");
+if(chd.solid) throw new Error("ソリッドRARは未対応です。.chdを選んでください");
+const base = chd.name.split("/").pop();
+if(chd.method === 0){
+// Stored: zero-copy slice of the original file.
+console.log("rar stored entry " + chd.name + " unpacked=" + chd.unpacked +
+" dataOff=" + chd.dataOff + " (v77, slice, no copy)");
+return { file: new File([file.slice(chd.dataOff, chd.dataOff + chd.packed)], base),
+entry: chd, stored: true};
+}
+// Compressed: on-demand UnRAR WASM. Whole archive + whole CHD in JS
+// memory; may crash iOS. Warn in status before starting.
+console.log("rar compressed entry " + chd.name + " method=" + chd.method +
+" packed=" + chd.packed + " unpacked=" + chd.unpacked + " (v77, unrarit)");
+try{ st.textContent = "状態: 圧縮RARを展開しています…（メモリを多く使うため、ページが落ちる場合は .chd を選んでください）"; }catch(e){}
+let mod;
+try {
+mod = await import("https://unpkg.com/unrarit@0.0.5/dist/unrarit.module.js");
+} catch(e) {
+throw new Error("圧縮RARの展開部品を取得できませんでした（ネット接続が必要です）: " +
+(e && e.message || e) + "。.chdを選んでください");
+}
+const { entries: rarEntries} = await mod.unrar(file);
+const key = Object.keys(rarEntries).find(k => /\.chd$/i.test(k.split("/").pop()));
+if(!key) throw new Error("RARの中に.chd がありません。.chdを選んでください");
+const blob = await rarEntries[key].blob();
+try { mod.cleanup && mod.cleanup();} catch(e) {}
+if(blob.size!== chd.unpacked)
+console.warn("rar extracted size " + blob.size + "!= header " + chd.unpacked);
+return { file: new File([blob], base), entry: chd, stored: false};
+}
+// RAR-END
+
 document.getElementById("zip").addEventListener("change", e => { files.zip = e.target.files[0] || null; update(); diagZip("zip", "ROM zip", files.zip); });
-document.getElementById("chd").addEventListener("change", e => { files.chd = e.target.files[0] || null; update(); diagChd(files.chd); });
+document.getElementById("chd").addEventListener("change", async e => {
+const f = e.target.files[0] || null;
+files.rarName = null; files.rarBusy = false;
+if(f && /\.rar$/i.test(f.name)){
+files.chd = null; files.rarName = f.name; files.rarBusy = true;
+diagState.chd = "rar: " + f.name + "（" + fmt(f.size) + "） 解析・展開中…";
+renderDiag(); update();
+try {
+const r = await extractChdFromRar(f);
+files.chd = r.file; files.rarBusy = false;
+diagState.chd = "rar: " + f.name + "（" + fmt(f.size) + "） RAR v" +
+r.entry.version + "、中身 " + r.entry.name + "（" + fmt(r.entry.unpacked) + "）" +
+(r.stored? " 無圧縮格納・コピーなしで読み込み": " 圧縮・端末内で展開済み");
+renderDiag(); update(); await diagChd(files.chd);
+// keep the rar line visible above the chd line
+const chdLine = diagState.chd;
+diagState.chd = "rar: " + f.name + " から " + r.entry.name + " を読み込みました\n" + chdLine;
+renderDiag();
+} catch(err) {
+files.chd = null; files.rarBusy = false;
+diagState.chd = "rar: " + f.name + "（" + fmt(f.size) + "） 読み込めません: " + err.message;
+renderDiag(); update();
+st.textContent = "状態: RARを読み込めませんでした。\n" + err.message;
+}
+return;
+}
+files.chd = f; update(); diagChd(files.chd);
+});
 document.getElementById("bios").addEventListener("change", e => { files.bios = [...e.target.files]; update(); diagBios(files.bios); });
 
 // v10: create/resume AudioContext synchronously inside the start tap.

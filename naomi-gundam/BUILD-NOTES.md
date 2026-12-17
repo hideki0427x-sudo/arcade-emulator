@@ -1058,3 +1058,39 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   exits=/pc= in the stats line identifies the loop. Risk: logo
   stall may be a genuine wait (disc/interrupt) that batch speed
   alone does not resolve.
+
+## v77 (Sega Rally 2 .rar loading, page only, core unchanged)
+- User request: "Sega Rally 2.rar" / "一応読み込めるようにして
+  ください". Slot (2) now accepts .chd,.rar; a .rar is opened
+  client-side on select and the inner .chd is handed to the core
+  as a plain File, so the v76 boot path is unchanged after that.
+- Stored (uncompressed) entries, RAR4 + RAR5: header parser in
+  page (parseRarEntries), CHD passed as File wrapping
+  file.slice(dataOff, dataOff+packed) -- zero copy, chunked MEMFS
+  write reads through the slice. This is the only memory-safe
+  route on iPhone.
+- Compressed entries: RAR decompression cannot be written as a
+  page script, so unrarit@0.0.5 (official UnRAR compiled to WASM,
+  MIT wrapper / UnRAR license) is dynamic-imported from unpkg on
+  demand and the CHD entry extracted to a Blob. Needs network;
+  holds whole .rar + whole extracted CHD (606MB) in JS memory on
+  top of the core MEMFS copy, so iOS may kill the page. Page text
+  and status say so plainly and recommend the plain .chd.
+  Encrypted / solid / multi-volume archives and archives with no
+  .chd inside are rejected on screen with the reason.
+- Page naomi-v77-2026-12-18, sw cache naomi-gundam-v77, arcade
+  v2026-12-18i links ?v=77. Landscape style md5 f42810e1
+  unchanged. Core/bundles untouched (v76 core).
+  Backup naomi-v76-2026-12-18/ + arcade-v2026-12-18h-2026-12-18/.
+- Verified: node --check inline (4+3), both sw, loader, emulator,
+  core js; RAR harness with synthetic stored RAR4/RAR5 fixtures
+  (parse + extract byte-identical, stored=true), compressed
+  RAR5 header parse (method 3), encrypted-extra and bad-signature
+  rejection; local HTTP 200 arcade/sw/page ?v=77&title=rally2/
+  loader/emulator; v77/v2026-12-18i labels. Not pushed, device
+  unverified: real "Sega Rally 2.rar" select in slot (2) with
+  dc_bios.zip in (3) -- diag line shows RAR version / inner CHD /
+  stored vs compressed; compressed extraction (unpkg import +
+  606MB Blob on iPhone) is the main risk and may crash the page,
+  in which case the plain .chd remains the route. RAR does not
+  make the game faster; it is the same CHD inside.
