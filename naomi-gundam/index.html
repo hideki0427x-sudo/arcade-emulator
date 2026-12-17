@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v71-2026-12-18">
+<meta name="app-build" content="naomi-v72-2026-12-18">
 <script>
 /* ===== 強制更新 v68（版チェック＋キャッシュ消去＋リロード） =====
    v66でも実機ログが旧版（旧コア設定エラー残存）だったため強化:
@@ -219,7 +219,7 @@ a{color:#8ab4ff}
     document.getElementById("pageTitle").textContent=c.name;
     document.getElementById("pageSub").innerHTML=
       "ドリームキャスト版（Sega Rally 2 (Japan).chd）／Flycast WASMコア組み込み版<br>"+
-      "ビルド: naomi-v71-2026-12-18（MMU修正・実機未検証）<br>"+
+      "ビルド: naomi-v72-2026-12-18（MMU高速化・実機未検証）<br>"+
       "⚠ メモリ警告: Sega Rally 2 (Japan).chd は約606MBあります。分割書き込みでJS側の丸ごとコピーは避けますが、コアのメモリ内にはCHD全体が入るため、iPhoneではページが落ちる可能性があります。他のタブ・アプリを閉じてから起動してください。落ちた場合はページを開き直してください（同じページでの再起動はできません）。<br>"+
       "縦画面で②に <b>Sega Rally 2 (Japan).chd</b> を選んで「起動」を押してください。①は不要です（表示しません）。③に実BIOS <b>dc_boot.bin</b>（あれば dc_nvmem.bin / dc_flash.bin も一緒に）がある場合は選んでください。その場合は実BIOSで起動します。なければHLE BIOSで起動します。"+
       "VMUセーブは30秒ごと・画面を離れる時に端末内へ自動保存し、次回起動時に復元します（ガンダムとは別に保存します）。"+
@@ -239,7 +239,7 @@ a{color:#8ab4ff}
 <div id="verBadge">v69</div>
 <h1 id="pageTitle">機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub" id="pageSub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v71-2026-12-18（MMU修正・実機未検証）<br>
+ビルド: naomi-v72-2026-12-18（MMU高速化・実機未検証）<br>
 v60はオートセーブ版です（実機未検証）。VMUセーブを30秒ごと・画面を離れる時に端末内へ自動保存し、次回起動時に復元します。横画面固定はv59のままです。横画面では説明文・ファイル選択・ログを隠し、映像最大表示・操作キーは映像の外の左右に固定します。ファイル選択は縦画面で行ってください。縦画面は操作キーがモニターの下です。②にDisc 2（DX側）の .chd だけを選んでください。NAOMI版は従来どおり①＋②です。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
@@ -349,7 +349,7 @@ if ("serviceWorker" in navigator) {
     if (__swHadController && !__swReloaded && !window.__naomiStarted) { __swReloaded = true; location.reload(); }
   });
   addEventListener("load", function () {
-    navigator.serviceWorker.register("sw.js?v=71", { updateViaCache: "none" })
+    navigator.serviceWorker.register("sw.js?v=72", { updateViaCache: "none" })
       .then(function (reg) { return reg.update(); })
       .catch(function () {});
   });
@@ -366,14 +366,14 @@ if (window.indexedDB) {
   } catch (e) {}
 }
 const st = document.getElementById("status");
-try{document.getElementById("verBadge").textContent="版: "+(window.__naomiBuild||"v71");}catch(e){}
-console.log("build " + (window.__naomiBuild||"naomi-v71"));
+try{document.getElementById("verBadge").textContent="版: "+(window.__naomiBuild||"v72");}catch(e){}
+console.log("build " + (window.__naomiBuild||"naomi-v72"));
 const startBtn = document.getElementById("start");
 const files = { bios: [] };
 let __startAttempted = false; // v63: one start per page load (retry = reload)
 function fmt(n){return n>1048576?(n/1048576).toFixed(1)+" MB":Math.round(n/1024)+" KB"}
 function update(){
-  const lines = ["状態:", "版: " + (window.__naomiBuild||"naomi-v71")];
+  const lines = ["状態:", "版: " + (window.__naomiBuild||"naomi-v72")];
   const __dcOnly = !!(window.__dcTitle && window.__dcTitle.dcOnly);
   if(!__dcOnly) lines.push("zip: " + (files.zip ? files.zip.name + "（" + fmt(files.zip.size) + "）" : "未選択"));
   lines.push("chd: " + (files.chd ? files.chd.name + "（" + fmt(files.chd.size) + "）" : "未選択"));
@@ -1190,11 +1190,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=71",
-    "flycast.json": "data/cores/reports/flycast.json?v=71",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=71",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=71",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=71"
+    "emulator.min.js": "data/emulator.min.js?v=72",
+    "flycast.json": "data/cores/reports/flycast.json?v=72",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=72",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=72",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=72"
   };
   window.EJS_onGameStart = () => { setTimeout(()=>__savePersist("起動後"), 5000); st.textContent = T.dcOnly ? "状態: 起動しました。タイトル画面が出たらスタート（START）を押してください。" : "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -1397,7 +1397,7 @@ startBtn.addEventListener("click", async () => {
   // size, CHD MB read, audio state) for 5 minutes, and a status
   // hint if CHD reads stay flat for 45s+ after the first minute.
   try {
-    if (T.dcOnly) throw new Error("diag disabled rally v71");
+    if (T.dcOnly) throw new Error("diag disabled rally v72");
     const t0 = Date.now();
     let lastChd = -1, flatSince = 0, stallShown = false, rafCount = 0;
     (function rafLoop(){ rafCount++; requestAnimationFrame(rafLoop); })();
@@ -1441,7 +1441,7 @@ startBtn.addEventListener("click", async () => {
   }
   const s = document.createElement("script");
   s.dataset.naomiLoader = "1";
-  s.src = "data/loader.js?v=71";
+  s.src = "data/loader.js?v=72";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。ページを開き直して再試行してください。"; };
   document.body.appendChild(s);
   setTimeout(()=>{ try{

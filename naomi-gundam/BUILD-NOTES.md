@@ -860,3 +860,45 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   log must show MMU AT=1 / MMU-INTERP and rally2 must reach
   title/race, not Main Menu/Fatal. If still Fatal, exception
   epc/evn under interpreter separates kernel/BIOS issue from JIT.
+
+## v72 (Rally 2 hybrid MMU JIT speed, core rebuilt)
+- Device v71: Rally 2 boots (real BIOS dc_bios.zip in slot (3)) but
+  super slow-motion: whole WinCE timeslice ran the pure SH4
+  interpreter with per-instruction try/catch + IReadMem16 translation.
+- Hybrid JIT: blocks compiled while MMU is on use restricted
+  emission (g_emit_mmu_block in wasm_emit.h): direct-RAM fast path
+  only for untranslated P1/P2 addresses, no SQ inline stores;
+  translated accesses go through imports (mmu_ReadMem/WriteMem).
+  Import wrappers (read/write/ifb/shil_fb/sq_pref) record SH4
+  exceptions as pending instead of throwing across JS while
+  g_mmu_jit_active; emitted code publishes fault PC (epc+2, delay
+  slot -> branch) before faulting ops and aborts the block on
+  pending; dispatch delivers Do_Exception(epc, evn).
+- Validated dispatch (mainloop MMU branch): per block, live
+  mmu_instruction_translation must match the compile-time phys
+  (block->addr) and code hash over phys RAM, block must fit in one
+  4KB VA page; stale/non-MMU blocks evicted + recompiled sync
+  (no defer/batch, max 64 compiles/timeslice). Fallbacks to
+  optimized interpreter chunk: odd PC, SR.FD=1 (FPU trap semantics),
+  TLB miss, page-crossing block, compile budget, wasm-trapped PC
+  (g_mmu_nojit). Chain sweep skipped while MMU on.
+- Interpreter chunk (mmu_interp_chunk): same cycle accounting as
+  v71 (-1/instr, -5/exception), try/catch hoisted out of the loop,
+  1KB fetch-page cache (translate once, opcode reads direct from
+  RAM; invalidated by g_mmu_gen bumped in UTLB_Sync/mmu_flush_table/
+  mmu_set_state, plus ASID check).
+- Core rebuilt incremental (rec_wasm.cpp, wasm_emit.h, mmu.cpp/h,
+  fastmmu.cpp) + link-v72.sh (= link-v71 flags), abort non-fatal JS
+  patch reapplied, both bundles regenerated stored-zip, other
+  entries kept. wasm b5a406be..., js 32aa061f..., bundles dc606ace....
+- ?v=72, sw cache naomi-gundam-v72, arcade v2026-12-18d links ?v=72.
+  Landscape style md5 f42810e1 unchanged vs v71.
+  Backup naomi-v71-2026-12-18/ + arcade-v2026-12-18c-2026-12-18/.
+- Verified: node --check inline (4+3), both sw, loader, emulator,
+  core js; WebAssembly.validate; local HTTP 200 arcade /, /sw.js,
+  naomi ?v=72&title=rally2, sw/loader/emulator/bundle ?v=72;
+  v72/v2026-12-18d labels present; [MMU-JIT v72] string in core js.
+  Not pushed, device unverified: with dc_bios.zip in (3), log must
+  show [MMU-JIT v72] and Rally 2 must boot AND run visibly faster
+  than v71 (title/race speed, steering). Risks: TLB-miss pending
+  delivery, FD guard chunking, compile-per-slice cap during load.
