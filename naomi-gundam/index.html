@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v81-2026-12-18">
+<meta name="app-build" content="naomi-v82-2026-12-18">
 <script>
 /* ===== 強制更新 v68（版チェック＋キャッシュ消去＋リロード） =====
    v66でも実機ログが旧版（旧コア設定エラー残存）だったため強化:
@@ -219,7 +219,7 @@ a{color:#8ab4ff}
     document.getElementById("pageTitle").textContent=c.name;
     document.getElementById("pageSub").innerHTML=
       "ドリームキャスト版（Sega Rally 2 .chd／.cdi）／Flycast WASMコア組み込み版<br>"+
-      "ビルド: naomi-v81-2026-12-18（速度改善・実機未検証）<br>"+
+      "ビルド: naomi-v82-2026-12-18（速度改善・実機未検証）<br>"+
       "⚠ メモリ警告: ディスクイメージは数百MBあります。分割書き込みでJS側の丸ごとコピーは避けますが、コアのメモリ内にはイメージ全体が入るため、iPhoneではページが落ちる可能性があります。他のタブ・アプリを閉じてから起動してください。落ちた場合はページを開き直してください（同じページでの再起動はできません）。<br>"+
       "縦画面で②に <b>Sega Rally 2 (Japan).chd</b>、<b>Sega Rally 2.cdi</b>、または中身が .chd／.cdi の <b>.rar</b> を選んで「起動」を押してください。.rarは端末内で展開します。無圧縮（格納）RARはコピーなしで読みますが、圧縮RARは展開にメモリを多く使うためiPhoneではページが落ちる可能性が高く、.chd／.cdiを直接選ぶ方が確実です。圧縮RARの展開にはネット接続も必要です。①は不要です（表示しません）。③に実BIOS <b>dc_boot.bin</b>（あれば dc_nvmem.bin / dc_flash.bin も一緒に）がある場合は選んでください。その場合は実BIOSで起動します。なければHLE BIOSで起動します。"+
       "VMUセーブは30秒ごと・画面を離れる時に端末内へ自動保存し、次回起動時に復元します（ガンダムとは別に保存します）。"+
@@ -239,7 +239,7 @@ a{color:#8ab4ff}
 <div id="verBadge">v79</div>
 <h1 id="pageTitle">機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub" id="pageSub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v81-2026-12-18（速度改善・実機未検証）<br>
+ビルド: naomi-v82-2026-12-18（速度改善・実機未検証）<br>
 v60はオートセーブ版です（実機未検証）。VMUセーブを30秒ごと・画面を離れる時に端末内へ自動保存し、次回起動時に復元します。横画面固定はv59のままです。横画面では説明文・ファイル選択・ログを隠し、映像最大表示・操作キーは映像の外の左右に固定します。ファイル選択は縦画面で行ってください。縦画面は操作キーがモニターの下です。②にDisc 2（DX側）の .chd だけを選んでください。NAOMI版は従来どおり①＋②です。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
@@ -349,7 +349,7 @@ if ("serviceWorker" in navigator) {
     if (__swHadController && !__swReloaded && !window.__naomiStarted) { __swReloaded = true; location.reload(); }
   });
   addEventListener("load", function () {
-    navigator.serviceWorker.register("sw.js?v=81", { updateViaCache: "none" })
+    navigator.serviceWorker.register("sw.js?v=82", { updateViaCache: "none" })
       .then(function (reg) { return reg.update(); })
       .catch(function () {});
   });
@@ -367,13 +367,13 @@ if (window.indexedDB) {
 }
 const st = document.getElementById("status");
 try{document.getElementById("verBadge").textContent="版: "+(window.__naomiBuild||"v79");}catch(e){}
-console.log("build " + (window.__naomiBuild||"naomi-v81"));
+console.log("build " + (window.__naomiBuild||"naomi-v82"));
 const startBtn = document.getElementById("start");
 const files = { bios: [] };
 let __startAttempted = false; // v63: one start per page load (retry = reload)
 function fmt(n){return n>1048576?(n/1048576).toFixed(1)+" MB":Math.round(n/1024)+" KB"}
 function update(){
-  const lines = ["状態:", "版: " + (window.__naomiBuild||"naomi-v81")];
+  const lines = ["状態:", "版: " + (window.__naomiBuild||"naomi-v82")];
   const __dcOnly = !!(window.__dcTitle && window.__dcTitle.dcOnly);
   if(!__dcOnly) lines.push("zip: " + (files.zip ? files.zip.name + "（" + fmt(files.zip.size) + "）" : "未選択"));
   lines.push("disc: " + (files.rarBusy? "RAR展開中…（" + files.rarName + "）": files.chd? files.chd.name + "（" + fmt(files.chd.size) + "）" + (files.rarName? " ← RAR " + files.rarName + " から展開": ""): "未選択"));
@@ -1385,7 +1385,7 @@ startBtn.addEventListener("click", async () => {
     // waiting on non-DMA (input/link/interrupt); DMA sched rising
     // but done flat = transfer stall; pvrNullCtx rising = render
     // with no TA context; sh4pc fixed = wait loop address.
-    reicast_sh4clock: T.dcOnly ? "100" : "200", // v81 rally: half clock again -- v80 stock 200 race ran ~3 game-sec per 21 real-sec (14%); halving cycles/frame is the biggest host-load cut, game timer is vblank-driven; gundam v56 stock
+    reicast_sh4clock: T.dcOnly ? "100" : "200", // v82 rally (100 = option minimum): half clock again -- v80 stock 200 race ran ~3 game-sec per 21 real-sec (14%); halving cycles/frame is the biggest host-load cut, game timer is vblank-driven; gundam v56 stock
     reicast_delay_frame_swapping: "enabled", // v56: avoid flashing/glitchy video
     reicast_alpha_sorting: "per-strip (fast, least accurate)", // v48 lighten
     reicast_oit_abuffer_size: "512MB", // v62 minimum valid; per-strip avoids OIT
@@ -1396,7 +1396,7 @@ startBtn.addEventListener("click", async () => {
     reicast_dcnet: "disabled",
     reicast_upnp: "disabled",
     reicast_emulate_bba: "disabled",
-    reicast_frame_skipping: T.dcOnly ? "4" : "2", // v81 rally: render 1 of 5 (PVR render is a major per-frame cost at 14% speed); gundam v57 render 1 of 3
+    reicast_frame_skipping: T.dcOnly ? "6" : "2", // v82 rally: render 1 of 7 (max valid; PVR render cut again, race was ~14% at v80); gundam v57 render 1 of 3
     reicast_auto_skip_frame: "disabled", // v55: no auto skip // v49: note core docs say applies only with threaded rendering (kept disabled in wasm)
     reicast_anisotropic_filtering: "off",
     reicast_fog: "disabled",
@@ -1413,11 +1413,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=81",
-    "flycast.json": "data/cores/reports/flycast.json?v=81",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=81",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=81",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=81"
+    "emulator.min.js": "data/emulator.min.js?v=82",
+    "flycast.json": "data/cores/reports/flycast.json?v=82",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=82",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=82",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=82"
   };
   window.EJS_onGameStart = () => { setTimeout(()=>__savePersist("起動後"), 5000); st.textContent = T.dcOnly ? "状態: 起動しました。タイトル画面が出たらスタート（START）を押してください。" : "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -1436,7 +1436,7 @@ startBtn.addEventListener("click", async () => {
   // sizes canvas/viewport consistently at the capped size -- unlike
   // resizing the canvas behind its back (v22 black screen).
   try {
-    const MAXW = T.dcOnly?256:400, MAXH = T.dcOnly?192:300; // v73 rally canvas cap 256x192 (v62 320x240)
+    const MAXW = T.dcOnly?192:400, MAXH = T.dcOnly?144:300; // v82 rally canvas cap 192x144 (v73 256x192); internal 320x240 unchanged, cheaper final blit/composite
     const realDPR = window.devicePixelRatio || 1;
     const effDPR = () => {
       const c = document.querySelector("#game canvas");
@@ -1620,7 +1620,7 @@ startBtn.addEventListener("click", async () => {
   // size, CHD MB read, audio state) for 5 minutes, and a status
   // hint if CHD reads stay flat for 45s+ after the first minute.
   try {
-    if (T.dcOnly) throw new Error("diag disabled rally v81");
+    if (T.dcOnly) throw new Error("diag disabled rally v82");
     const t0 = Date.now();
     let lastChd = -1, flatSince = 0, stallShown = false, rafCount = 0;
     (function rafLoop(){ rafCount++; requestAnimationFrame(rafLoop); })();
@@ -1664,7 +1664,7 @@ startBtn.addEventListener("click", async () => {
   }
   const s = document.createElement("script");
   s.dataset.naomiLoader = "1";
-  s.src = "data/loader.js?v=81";
+  s.src = "data/loader.js?v=82";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。ページを開き直して再試行してください。"; };
   document.body.appendChild(s);
   setTimeout(()=>{ try{

@@ -1,13 +1,13 @@
-// NAOMI Gundam PWA service worker (naomi-v81): force-update build.
+// NAOMI Gundam PWA service worker (naomi-v82): force-update build.
 // v66 device log still showed the old build (old core-option errors), so:
 // - Page AND scripts/report JSON are network-first with a unique
 //   cache-busting query on the network fetch, so HTTP/CDN/SW caches
 //   cannot serve a stale build. Cache is offline fallback only.
 // - The ~10MB core bundle stays cache-first ONLY under its versioned
-//   URL (?v=80): a new build means a new URL = guaranteed fresh core,
+//   URL (?v=82): a new build means a new URL = guaranteed fresh core,
 //   and activate deletes every older cache.
 // - blob:/data: requests (user-selected ROM files) never intercepted.
-const CACHE = 'naomi-gundam-v81';
+const CACHE = 'naomi-gundam-v82';
 const ASSETS = ["./", "index.html", "manifest.webmanifest",
   "icon-180.png", "icon-192.png", "icon-512.png"];
 
@@ -42,7 +42,7 @@ function isPageRequest(request, url) {
 }
 
 // Scripts and the core report decide which core loads; never serve
-// them stale. The core bundle itself is versioned (?v=80) instead.
+// them stale. The core bundle itself is versioned (?v=82) instead.
 function isFreshAsset(url) {
   return /\.(?:js|json|css|webmanifest)$/.test(url.pathname)
     && !url.pathname.endsWith('/sw.js');

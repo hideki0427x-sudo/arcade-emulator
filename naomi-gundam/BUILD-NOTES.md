@@ -1220,3 +1220,48 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   must advance visibly faster than ~3s/21s. Risks: sh4clock 100 may
   slow game logic that needs full cycles/frame (physics steps),
   frame_skip 4 choppier view, tick 256 widens SMC staleness window.
+
+## v82 (Rally 2 speed: size-8 LUT + dual chain + rally log/audio/PVR cuts, core rebuilt)
+- Context: v81 published, device video sent, result unknown; v80 race
+  was ~14% speed. Overnight speed candidate, device unverified.
+- Core (wasm_emit.h emitMmuLutCond8): size-8 read/write (FMOV pair /
+  double) in MMU blocks now use the v74 inline LUT like 1/2/4-byte
+  accesses. Translated pairs previously took two import calls each.
+  LUT arm requires 8-byte alignment (aligned pair cannot straddle a
+  4K page; one LUT entry + one page-gen bump stay exact) and both
+  words area-3; unaligned translated pairs still import (trap
+  semantics). P1/P2 arm unchanged; non-MMU emission untouched, so
+  Gundam DC blocks compile identically.
+- Core (rec_wasm.cpp wasm_mmu_batch): two successor links per entry
+  (branch ping-pong relearned every block with one link; identity
+  check val[pc]===nextEntry keeps stale links unmatchable),
+  combined gen/ASID key (one property compare per block),
+  revalidation tick 256 -> 1024, stats log every 600 -> 6000 slices.
+  Stats/hybrid strings now [MMU-JIT v82].
+- Page, rally2 only (Gundam unchanged): frame_skipping 4 -> 6
+  (render 1 of 7, max valid), canvas cap 256x192 -> 192x144
+  (internal 320x240 kept), sh4clock 100 kept (option minimum).
+  emulator.min.js getRetroArchCfg rally-only: audio_latency
+  192 -> 384 (fewer driver wakeups), log_verbosity false +
+  frontend/libretro log level 0 (Gundam keeps 192/true/2/2).
+  DSP off kept; AICA mixing itself not cut (timer interrupts).
+- Core rebuilt incremental (rec_wasm.cpp, wasm_emit.h) + link-v82.sh
+  (= link-v81 flags), abort non-fatal JS patch reapplied, both
+  bundles regenerated stored-zip, other entries kept.
+  wasm 59c0f979..., js 0346169d..., bundles cbfa395d....
+- Page naomi-v82-2026-12-18, sw cache naomi-gundam-v82, arcade
+  v2026-12-18n links ?v=82 both cards. Landscape style md5
+  f42810e1 unchanged. Backup naomi-v81-2026-12-18/ +
+  arcade-v2026-12-18m-2026-12-18/ (with data/cores, MD5SUMS).
+- Verified: node --check inline (4+3), both sw, loader, emulator,
+  core js; WebAssembly.validate; bundle js/wasm byte-identical to
+  shipped files; batch dual-link/key harness; local HTTP 200
+  arcade /, /sw.js, naomi ?v=82&title=rally2, sw/loader/emulator/
+  bundle ?v=82; v82/v2026-12-18n labels; [MMU-JIT v82] in core js.
+  Not pushed, device unverified: Rally 2 .cdi + dc_bios.zip in (3)
+  must still boot and race timer must advance faster than v81;
+  Gundam DC must still boot/play. Risks: LUT size-8 protection/
+  dirty unchecked (same as v74 LUT), tick 1024 widens SMC
+  staleness window, frame_skip 6 choppier view, canvas 192x144
+  softer picture, audio_latency 384 more audio delay, rally log
+  level 0 hides core warnings in device logs.
