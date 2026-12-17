@@ -426,3 +426,25 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   Loads will be slower; that is expected.
 - ?v=52, sw naomi-gundam-v52. Backup
   ~/workspace/backups/naomi-v51-2026-12-17/. Not pushed.
+
+## v53 (Dreamcast Disc 2 CHD trial, NAOMI mode retained, no core rebuild)
+- User approved publishing DC trial 2026-12-17; Disc 2 CHD on hand.
+  Prepared draft ~/workspace/proactivity/naomi-dc/index-dc-draft.html
+  (based on v52) applied as v53.
+- DC mode: select only Disc 2 .chd in (2), no zip in (1) ->
+  EJS_gameUrl = chd File, gameName gundam-dc-disc2, HLE BIOS
+  forced enabled, gdrom_fast_loading enabled for DC only,
+  no /gundmxgd/gdl-0006.chd external, BIOS raw extraction
+  skipped when no zip (dc_boot/dc_flash added to RAW_RE).
+- NAOMI mode unchanged: zip+chd, HLE per checkbox (OFF),
+  gdrom_fast_loading disabled. Light settings kept exactly:
+  internal 320x240, sh4clock 100, frame_skipping "2", canvas
+  cap 480x360, per-strip, DSP off, audio on, log WARN, diag 60s.
+- Core unchanged (wasm e259f076, bundles d58ac226).
+  ?v=53, sw cache naomi-gundam-v53 (also fixes sw CACHE name
+  left at v51 in v52). Backup ~/workspace/backups/naomi-v52-2026-12-17/.
+  MD5: index c7cd7b8d, sw 5b446a4b. Not pushed (parent pushes).
+- Verified: node --check sw/core/emulator/loader/inline x3,
+  local serve 200 index/sw/loader/emulator/both bundles/
+  flycast.json ?v=53, v53 label. Device unverified: DC Disc 2
+  reaches opening? stage start/speed/sound unknown.

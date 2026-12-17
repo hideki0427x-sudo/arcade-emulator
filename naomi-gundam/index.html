@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v52-2026-12-17">
+<meta name="app-build" content="naomi-v53-2026-12-17">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -100,14 +100,14 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v52-2026-12-17（アプリ版・ソース再ビルド版（libzip/chdstream正式リンク））<br>
-v52は軽い設定のまま、読み込みの高速化だけを切った版です（実機未検証）。出撃カウント020を越えて、作戦説明後にステージが始まるか見てください。読み込みは遅くなります。HLE BIOSのチェックは外してください（OFF）。<br>
+ビルド: naomi-v53-2026-12-17（ドリームキャスト版対応・実機未検証）<br>
+v53はドリームキャスト版Disc 2（DX側）の .chd だけを選ぶと、①のzipなしでドリームキャスト版として起動を試みます（HLE BIOS自動ON）。NAOMI版は従来どおり①＋②で、HLE BIOSはOFFです。軽い設定は維持します。ドリームキャスト版でオープニングまで進むか見てください。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ）を使います。<br>タイトル画面では、まず「コイン（SELECT）」を押してから「スタート（START）」を押してください（フリープレイ設定でもコイン→スタートの順が確実です）。</div>
 <div id="game"></div>
-<label>① ROM zip（gundmxgd.zip）<input id="zip" type="file" accept=".zip"></label>
-<label>② GD-ROMイメージ（.chd・ファイル名は何でもOK）<input id="chd" type="file" accept=".chd"></label>
+<label>① ROM zip（NAOMI版のみ・gundmxgd.zip／ドリームキャスト版では不要）<input id="zip" type="file" accept=".zip"></label>
+<label>② ディスクイメージ（.chd・NAOMI版はgdl-0006.chd／ドリームキャスト版はDisc 2のCHD）<input id="chd" type="file" accept=".chd"></label>
 <label>③ BIOS（naomi.zip・あれば）<input id="bios" type="file" accept=".bin,.zip" multiple></label>
 <label style="font-size:14px"><input id="hle" type="checkbox" style="display:inline;width:auto;margin:0 8px 0 0">HLE BIOSで起動（黒画面が続く場合の切り分け用。通常はOFF）</label>
 <button id="start" disabled>ファイルを選んでください</button>
@@ -235,9 +235,10 @@ function update(){
   lines.push("chd: " + (files.chd ? files.chd.name + "（" + fmt(files.chd.size) + "）" : "未選択"));
   lines.push("BIOS: " + (files.bios.length ? files.bios.map(f=>f.name).join(", ") : "未選択"));
   lines.push("コア: 単一スレッド版（flycast-wasm.data）");
-  const ready = files.zip && files.chd;
-  lines.push(ready ? "ファイルが揃いました。「起動」を押してください。" :
-    "gundmxgd.zip と .chd の両方が必要です。BIOS（naomi.zip）は無くても起動を試みます。");
+  const isDC = !files.zip && !!files.chd;
+  const ready = files.chd && (files.zip || isDC);
+  lines.push(ready ? (isDC ? "ドリームキャスト版として起動します（HLE BIOS自動ON）。「起動」を押してください。" : "ファイルが揃いました。「起動」を押してください。") :
+    "NAOMI版は gundmxgd.zip と .chd の両方、ドリームキャスト版はDisc 2の .chd だけが必要です。");
   st.textContent = lines.join("\n");
   startBtn.disabled = !ready;
   startBtn.textContent = ready ? "起動" : "ファイルを選んでください";
@@ -409,7 +410,7 @@ async function extractEntry(file, e) {
   }
   throw new Error("zip method " + e.method + " unsupported");
 }
-const RAW_RE = /(\.pic$|eeprom.*\.bin$|^epr-21576.*\.ic27$|^sp500.*\.bin$|^315-(6146|6215)\.bin$)/i;
+const RAW_RE = /(\.pic$|eeprom.*\.bin$|^epr-21576.*\.ic27$|^sp500.*\.bin$|^315-(6146|6215)\.bin$|^dc_(boot|flash)\.bin$)/i;
 async function extractRaw(file, external) {
   if (!file || !/\.zip$/i.test(file.name)) return 0;
   let n = 0;
@@ -447,12 +448,13 @@ startBtn.addEventListener("click", async () => {
   // Flycast NAOMI GD-ROM: run the zip, CHD lives in a subfolder named
   // after the MAME ID. One CHD copy only: it is hundreds of MB and MEMFS
   // duplicates risk OOM on iOS.
-  external["/gundmxgd/gdl-0006.chd"] = files.chd;
+  const isDC = !files.zip;
+  if (!isDC) external["/gundmxgd/gdl-0006.chd"] = files.chd;
   // v18: GD-ROM games need the naomigd BIOS set (parent of gundmxgd),
   // not only naomi.zip. The user's naomi.zip / merged game zip contain
   // epr-21576/77/78 + sp5001, so alias the chosen BIOS (or the merged
   // game zip itself when no BIOS chosen) under both archive names.
-  const biosFiles = files.bios.length ? files.bios : [files.zip];
+  const biosFiles = files.bios.length ? files.bios : (files.zip ? [files.zip] : []);
   for (const f of biosFiles) {
    for (const alias of ["naomi.zip","naomigd.zip", f.name]) {
     // v13: cover every plausible RetroArch system_directory. The cfg
@@ -472,16 +474,16 @@ startBtn.addEventListener("click", async () => {
    }
   }
   st.textContent = "状態: zipからBIOS/PICを展開しています…";
-  let rawCount = await extractRaw(files.zip, external);
+  let rawCount = files.zip ? await extractRaw(files.zip, external) : 0;
   for (const f of files.bios) rawCount += await extractRaw(f, external);
   console.log("extracted raw BIOS/PIC/eeprom files: " + rawCount);
   st.textContent = "状態: コアを読み込んでいます…（初回は約10MB）";
-  console.log("external: /gundmxgd/gdl-0006.chd (" + fmt(files.chd.size) + ")" +
+  console.log("external: " + (isDC ? "dreamcast chd " + files.chd.name : "/gundmxgd/gdl-0006.chd") + " (" + fmt(files.chd.size) + ")" +
     (files.bios.length ? ", bios " + files.bios.map(f=>f.name).join(",") + " -> system/dc/ (+all system dirs)" : ", no bios (HLE)"));
   window.EJS_player = "#game";
   window.EJS_core = "flycast";
-  window.EJS_gameUrl = files.zip;
-  window.EJS_gameName = "gundmxgd";
+  window.EJS_gameUrl = isDC ? files.chd : files.zip;
+  window.EJS_gameName = isDC ? "gundam-dc-disc2" : "gundmxgd";
   window.EJS_pathtodata = "data/";
   window.EJS_threads = false;
   window.EJS_disableCue = true;
@@ -503,11 +505,11 @@ startBtn.addEventListener("click", async () => {
     // RetroArch on its stock GLSL path only.
     webgl2Enabled: "enabled",
     shader: "disabled",
-    reicast_hle_bios: document.getElementById("hle").checked ? "enabled" : "disabled",
+    reicast_hle_bios: (isDC || document.getElementById("hle").checked) ? "enabled" : "disabled",
     reicast_region: "Japan",
     reicast_language: "Japanese",
     reicast_force_freeplay: "enabled",
-    reicast_gdrom_fast_loading: "disabled", // v52: v40 passed countdown with fast loading OFF; v48+ enabled froze at 020 grey
+    reicast_gdrom_fast_loading: isDC ? "enabled" : "disabled", // NAOMI v52 OFF; DC draft ON to skip disc seek timing (unverified)
     reicast_enable_dsp: "disabled",
     reicast_broadcast: "NTSC",
     reicast_dc_32mb_mod: "disabled",
@@ -823,11 +825,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=52",
-    "flycast.json": "data/cores/reports/flycast.json?v=52",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=52",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=52",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=52"
+    "emulator.min.js": "data/emulator.min.js?v=53",
+    "flycast.json": "data/cores/reports/flycast.json?v=53",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=53",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=53",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=53"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -1068,7 +1070,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=52";
+  s.src = "data/loader.js?v=53";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
