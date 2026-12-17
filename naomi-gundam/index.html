@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v54-2026-12-17">
+<meta name="app-build" content="naomi-v55-2026-12-17">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -88,20 +88,28 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#10131c;color:#eef1f8;font-family:sans-serif;padding:14px}
 h1{font-size:19px;margin:4px 0 8px}.sub{color:#aab3c8;font-size:13px;line-height:1.6}
-#game{aspect-ratio:4/3;background:#000;border:2px solid #39415c;border-radius:12px;margin:12px 0;overflow:hidden}
-#game canvas{width:100%!important;height:100%!important;display:block}
+#game{position:relative;aspect-ratio:4/3;background:#000;border:2px solid #39415c;border-radius:12px;margin:12px auto;overflow:hidden;width:100%}
+#game canvas{width:100%!important;height:100%!important;display:block;object-fit:contain!important;background:#000}
+.ejs_canvas_parent{width:100%!important;height:100%!important}
+@media(orientation:portrait){
+ #game{overflow:visible;margin-bottom:218px}
+ .ejs_virtualGamepad_parent{top:calc(100% + 10px)!important;bottom:auto!important;height:198px!important;left:0!important}
+}
+@media(orientation:landscape){
+ body{padding:4px}
+ #game{width:min(100%,calc((100dvh - 8px)*4/3))!important;max-height:calc(100dvh - 8px);margin:0 auto}
+}
 label{display:block;background:#1b2133;border:1px solid #39415c;border-radius:10px;padding:12px;margin:8px 0;font-size:15px}
 input{display:block;margin-top:8px;width:100%}
 #status{background:#17251b;border:1px solid #2e5c3a;border-radius:10px;padding:12px;line-height:1.7;font-size:14px;white-space:pre-wrap}
 #start{width:100%;min-height:60px;border-radius:14px;border:0;background:#2e7d46;color:#fff;font-size:18px;margin-top:10px}
 #start:disabled{background:#39415c;color:#aab3c8}
 a{color:#8ab4ff}
-@media(orientation:landscape){body{padding:8px}#game{max-height:72vh;margin:auto}}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v54-2026-12-17（ドリームキャスト版対応・実機未検証）<br>
-v54はドリームキャスト版の途切れを減らした版です（実機未検証）。②にDisc 2（DX側）の .chd だけを選んでください。NAOMI版は従来どおり①＋②です。軽い設定は維持します。途切れが減ったか見てください。<br>
+ビルド: naomi-v55-2026-12-17（ドリームキャスト版対応・実機未検証）<br>
+v55は映像を滑らかにし、縦画面では操作キーをモニターの下へ移し、横画面では映像全体が映るようにした版です（実機未検証）。②にDisc 2（DX側）の .chd だけを選んでください。NAOMI版は従来どおり①＋②です。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ）を使います。<br>タイトル画面では、まず「コイン（SELECT）」を押してから「スタート（START）」を押してください（フリープレイ設定でもコイン→スタートの順が確実です）。</div>
@@ -795,7 +803,7 @@ startBtn.addEventListener("click", async () => {
     // waiting on non-DMA (input/link/interrupt); DMA sched rising
     // but done flat = transfer stall; pvrNullCtx rising = render
     // with no TA context; sh4pc fixed = wait loop address.
-    reicast_sh4clock: "150", // v54: 100 was half-speed logic -> choppy DC; 150 smoother, still light
+    reicast_sh4clock: "180", // v55: smoother DC balance (100/150 choppy, 200 stock heavier)
     reicast_delay_frame_swapping: "disabled",
     reicast_alpha_sorting: "per-strip (fast, least accurate)", // v48 lighten
     reicast_oit_abuffer_size: "512MB",
@@ -806,8 +814,8 @@ startBtn.addEventListener("click", async () => {
     reicast_dcnet: "disabled",
     reicast_upnp: "disabled",
     reicast_emulate_bba: "disabled",
-    reicast_frame_skipping: "1", // v54: render 1 of 2 (skip2 too choppy on DC)
-    reicast_auto_skip_frame: "more", // v49: note core docs say applies only with threaded rendering (kept disabled in wasm)
+    reicast_frame_skipping: "disabled", // v55: render every frame for smooth video (internal 320 keeps it light)
+    reicast_auto_skip_frame: "disabled", // v55: no auto skip // v49: note core docs say applies only with threaded rendering (kept disabled in wasm)
     reicast_anisotropic_filtering: "off",
     reicast_fog: "disabled",
     reicast_volume_modifier_enable: "disabled",
@@ -825,11 +833,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=54",
-    "flycast.json": "data/cores/reports/flycast.json?v=54",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=54",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=54",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=54"
+    "emulator.min.js": "data/emulator.min.js?v=55",
+    "flycast.json": "data/cores/reports/flycast.json?v=55",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=55",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=55",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=55"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -1070,7 +1078,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=54";
+  s.src = "data/loader.js?v=55";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });

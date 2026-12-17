@@ -468,3 +468,9 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   v54 label. Device unverified: DC choppiness reduced?
   opening/stage/speed/sound unknown. Risk: sh4 150 + skip1
   heavier than v53; if heavier overall, revert sh4 to 100 first.
+
+## naomi-v55 (2026-12-17)
+- Smooth video attempt: frame_skipping disabled, auto_skip disabled, sh4clock 180, internal 320x240 kept.
+- Portrait: EmulatorJS virtual gamepad repositioned below monitor (overflow visible, deck margin).
+- Landscape: #game width capped by viewport height x4/3, canvas object-fit contain; whole image visible, no top/bottom crop.
+- Unverified on device; do not claim fixed.
