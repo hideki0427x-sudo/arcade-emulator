@@ -1315,3 +1315,46 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   real-sec ~31%). Gundam DC must still boot/play. Risks: interrupt
   delivery delayed up to 7 blocks, cycle overshoot <=7 blocks,
   epoch is a JS number counter (no wraparound concern in practice).
+
+## v84 (Rally 2 speed: PVR render 1-of-13 + rally vsync/audio cuts, core rebuilt)
+- Context: v83 dispatch change (epoch chain identity + checks every
+  8 blocks) had no effect on device; v81 baseline ~31% race speed
+  (~5 game-sec/16 real-sec) still stands. v84 attacks a different
+  bottleneck: PVR render + frontend vsync/audio work, rally only.
+- Core (ta_ctx.cpp QueueRender): when config::SkipFrame>=6 render
+  1 of 13 frames instead of 1 of 7 (effective skip 12). Only the
+  rally2 page sets frame_skipping 6; Gundam sets 2, so its divisor
+  stays SkipFrame+1=3 exactly as before.
+- emulator.min.js getRetroArchCfg, rally-only
+  (window.__dcTitle.dcOnly): video_vsync true -> false,
+  audio_out_rate = 22050 (default 44100 on emscripten; sound kept,
+  less resample/output work), audio_resampler_quality = 0 (lowest;
+  default NORMAL=2, CC resampler). Gundam cfg unchanged: vsync
+  true, no audio_out_rate/resampler lines (defaults), latency 192.
+  Verified by extracting getRetroArchCfg in Node for dcOnly
+  true/false/undefined.
+- No other cuts: canvas cap already 192x144 rally, internal
+  320x240 minimum, fog/mipmap/aniso/volume-modifier already off,
+  DSP off, audio not muted. Landscape CSS untouched
+  (style md5 f42810e1 unchanged). No NAOMI/Yakyuken entries added.
+- Core rebuilt incremental (ta_ctx.cpp; libretro.cpp also rebuilt)
+  + link-v84.sh (= link-v83 flags), abort non-fatal JS patch
+  reapplied, both bundles regenerated stored-zip, other entries
+  kept. wasm ef10076c..., js 1d3b6ae0... (= v83, JS unchanged),
+  bundles 47c0ee5a....
+- Page naomi-v84-2026-12-18, sw cache naomi-gundam-v84, arcade
+  v2026-12-18p links ?v=84 both cards. Backup
+  naomi-v83-2026-12-18/ + arcade-v2026-12-18o-2026-12-18/
+  (with data/cores + emulator/loader, MD5SUMS). Not pushed.
+- Verified: node --check inline (naomi 4, arcade 3), both sw,
+  loader, emulator, core js; WebAssembly.validate; bundle js/wasm
+  byte-identical to shipped files, other bundle entries unchanged
+  vs v83 backup; local HTTP 200 arcade /, /sw.js, naomi ?v=84&
+  title=rally2, sw/loader/emulator/bundle ?v=84; v84/v2026-12-18p
+  labels; style md5 f42810e1. Device unverified: Rally 2 .cdi +
+  dc_bios.zip in (3) must still boot and race timer must beat
+  ~5s/16s; Gundam DC must still boot/play. Risks: render 1-of-13
+  choppier view (frame updates ~4-5/s at current speed), vsync off
+  may tear, 22050Hz + lowest resampler quality duller/rougher
+  audio; if PVR/frontend was not the bottleneck, gain may be nil
+  like v83.
