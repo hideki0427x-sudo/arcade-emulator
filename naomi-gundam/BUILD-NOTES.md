@@ -1019,3 +1019,42 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   UsesFPU only; an FPU op the decoder misses would run under
   FD=1 without trapping), FD set mid-block before an FPU op in
   the same block (pre-existing JIT behavior, also non-MMU).
+
+## v76 (Rally 2 batch signed-key fix: kernel blocks batch again, core rebuilt)
+- Device v75: stuck at SEGA / Powered by Windows CE logo. Stats
+  identical every 600 slices: jitBlocks~9031, interpInstr=0,
+  batchBlocks~307, batchCalls~8744, imports~933, fdExits=0. So FD
+  gate worked (no interp), but batch exited ~once per block and C++
+  executed each block singly: batch was not engaging in this loop.
+- Cause: JS block-cache keys are signed i32 (block_pc EM_JS param),
+  so kernel/P1 PCs >= 0x80000000 are stored under negative keys,
+  while wasm_mmu_batch read pc unsigned from HEAPU32 and looked up
+  cache[pc] -> always miss for kernel blocks. User-process VAs
+  (< 0x80000000, v74 windows batchBlocks~9900) were unaffected.
+  Fix: cache[pc | 0] in wasm_mmu_batch (node harness: old lookup
+  undefined, new lookup hits for 0x8c012340 and user VA alike).
+- Also: valcache-hit path no longer calls wasm_mmu_val_set every
+  dispatch (EM_JS crossing + tick reset defeating 64th-run batch
+  revalidation; JS val entry already set at full validation with
+  same gen/ASID). Evict-for-recompile now clears the valcache slot
+  too (stale hasFpu). Stats now [MMU-JIT v76] ... exits=0/1/2/3/4/5
+  (batch exit-code counts) + pc=0x... so a still-stuck log shows
+  where it loops and why batch exits.
+- Page settings unchanged (rally sh4clock 100, frame_skip 4, canvas
+  256x192). Core rebuilt incremental (rec_wasm.cpp) + link-v76.sh
+  (= link-v75 flags), abort non-fatal JS patch reapplied, both
+  bundles regenerated stored-zip, other entries kept.
+  wasm 12cfecb2..., js 935af86a..., bundles 8d29b299....
+- ?v=76, sw cache naomi-gundam-v76, arcade v2026-12-18h links ?v=76.
+  Landscape style md5 f42810e1 unchanged vs v75.
+  Backup naomi-v75-2026-12-18/ + arcade-v2026-12-18g-2026-12-18/.
+- Verified: node --check inline (4+3), both sw, loader, emulator,
+  core js; WebAssembly.validate; signed-key harness; bundle js/wasm
+  byte-identical to shipped files; local HTTP 200 all routes ?v=76;
+  v76/v2026-12-18h labels; [MMU-JIT v76] and cache[pc|0] in core js.
+  Not pushed, device unverified: with dc_bios.zip in (3), Rally 2
+  must pass the SEGA/WinCE logo; stats should show batchBlocks
+  ~= jitBlocks and batchCalls far below jitBlocks. If still stuck,
+  exits=/pc= in the stats line identifies the loop. Risk: logo
+  stall may be a genuine wait (disc/interrupt) that batch speed
+  alone does not resolve.
