@@ -795,3 +795,32 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
 - Not pushed, device unverified: rally2 must reach title/race, not
   Main Menu/Fatal. If still Fatal, core log now shows MMU AT lines +
   exception epc/evn/tea; try with dc_boot.bin in slot (3) next.
+
+## v70 (Rally 2 real BIOS zip detection fix, no core rebuild)
+- Device v69 with dc_bios.zip in slot (3): extracted raw files: 2
+  (dc_boot.bin + dc_flash.bin), still Fatal SH4 exception when
+  blocked: epc=fffffd1f pc=fffffd21 evn=0e0 (AddressErrorRead =
+  WinCE API trap address) tea=fffffd1f pteh=fffffc00 mmucr=1,
+  sr=70008000 (MD/RB/BL/FD).
+- Root cause found in page: hasRealBios only matched a chosen file
+  literally named dc_boot.bin; dc_bios.zip never matched, so
+  reicast_hle_bios stayed enabled and the game booted under reios
+  despite the real BIOS being extracted. WinCE syscall trap then
+  arrives with BL=1 and Do_Exception throws.
+- Fix: hasRealBios inspects chosen zip entries for dc_boot.bin
+  (parseZipEntries), logs hasRealBios/hle_bios; status line treats
+  a chosen BIOS zip as real-BIOS boot. extractRaw now places
+  dc_boot.bin/dc_nvmem.bin in every plausible system_directory
+  (same set as biosFiles loop), not just system/dc.
+- Core unchanged (v69 wasm d14d37ed, bundles aaf0117e).
+  ?v=70, sw cache naomi-gundam-v70, arcade v2026-12-18b links ?v=70.
+  Backup naomi-v69-2026-12-18/ + arcade-v2026-12-18a-2026-12-18/.
+- Verified: node --check inline (4+3) + both sw; local HTTP 200
+  arcade /, /sw.js, naomi ?v=70&title=rally2, sw/loader/emulator
+  ?v=70; v70 label present. MD5 index 94576791, sw 0bfff694,
+  arcade index 2fdfad5f, root sw c9d8dce7.
+- Not pushed, device unverified: with dc_bios.zip in (3), log must
+  show hasRealBios=true and rally2 must reach title/race, not
+  Main Menu/Fatal. If still Fatal under real BIOS, next is the
+  wasm JIT VA-keyed dispatch vs TLB remap (block cache keyed by
+  vaddr, no translation check) / interpreter-when-MMU test.
