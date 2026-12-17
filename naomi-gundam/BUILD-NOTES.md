@@ -677,3 +677,28 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   Not pushed, device unverified: rally2 must reach title/race,
   not Main Menu; if still menu, status line + core log now show
   header/path/argv and the core's own load-failure reason.
+
+## v66 (Rally 2 MMU core rebuild + texupscale fix)
+- Device v65 log: `nvmem is DISABLED`, texupscale invalid values,
+  still RetroArch Main Menu. Findings: nvmem/virtmem is a no-op
+  stub on Emscripten by design (512MB mirrored mapping impossible
+  in wasm heap); MMU translation is software (FAST_MMU in build.h)
+  and does not need virtmem. Real gate was mmu_set_state(): MMU
+  only enabled if WinCE kernel magic found at fixed addresses,
+  which HLE boot apparently missed.
+- Core patch (source core/hw/sh4/modules/mmu.cpp): enable full
+  MMU whenever CCN_MMUCR.AT==1, log "Enabling Full MMU support
+  (AT=1, v66)". Incremental rebuild + link-v66.sh (same flags as
+  v58), abort non-fatal patch reapplied, both bundles regenerated
+  (uncompressed zip, other entries kept). wasm 58e81ac0..., js
+  2b71d654..., bundles bf9c4ed6....
+- texupscale: options only exist #ifdef _OPENMP (not built), so
+  page values were invalid; removed reicast_texupscale and
+  _max_filtered_texture_size from page options entirely.
+- ?v=66, sw naomi-gundam-v66, arcade v2026-12-17n links ?v=66.
+  Landscape lock/UI/settings otherwise unchanged.
+  Backup naomi-v65-2026-12-17/ + arcade-v2026-12-17m-2026-12-17/.
+- Not pushed, device unverified: rally2 must reach title/race,
+  not Main Menu; MMU-on speed and 606MB MEMFS still unconfirmed.
+  If still menu, load failure is before MMU (content/HLE/memory)
+  and core log BOOT lines will show it.
