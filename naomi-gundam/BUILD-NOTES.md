@@ -1145,3 +1145,46 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
 - Verified: inline scripts parse (4+3), both sw node --check,
   no accept= on disc input. Not pushed, device unverified:
   .cdi/.chd must be selectable in slot (2) on iPhone.
+
+## v80 (Rally 2 speed: sh4clock back to 200, frame_skip 2, MMU JIT chaining, core rebuilt)
+- Device v79: .cdi selectable and boots, better than before but
+  still extremely slow. v73 rally settings (sh4clock 100 = half
+  SH4 cycles, frame_skipping 4 = render 1 of 5) trade game-logic
+  speed and smoothness for host load; with the v74-v76 batch/FD/
+  signed-key fixes in, that trade now reads as slow-motion.
+- Page, rally2 only (Gundam unchanged): sh4clock 100 -> 200
+  (stock), frame_skipping 4 -> 2 (render 1 of 3). Canvas cap
+  256x192, internal 320x240, DSP off, per-strip kept. Core asset
+  URLs ?v=76 -> ?v=80 (new core build).
+- Core (rec_wasm.cpp wasm_mmu_batch): successor chaining. Each
+  validated entry remembers the successor observed after it
+  (nextPc/nextEntry/nextFn); a chained hit skips the block-cache
+  lookup. Identity check val[pc] === nextEntry keeps it exact:
+  wasm_mmu_val_set replaces the entry object on revalidation and
+  val_clear deletes it, so a stale link cannot match. gen/ASID/
+  FD/tick/cycle/pending/interrupt checks unchanged; 64th-run
+  tick exit still forces C++ revalidation and clears the link.
+  HEAP index expressions hoisted out of the batch loop. Stats
+  now [MMU-JIT v80] ... chainHits=N (reset each stats window).
+- Core rebuilt incremental (rec_wasm.cpp) + link-v80.sh
+  (= link-v76 flags), abort non-fatal JS patch reapplied, both
+  bundles regenerated stored-zip, other entries kept.
+  wasm 76059bfb..., js e54919a6..., bundles a00fcb82....
+- Page naomi-v80-2026-12-18, sw cache naomi-gundam-v80, arcade
+  v2026-12-18l links ?v=80. Landscape style md5 f42810e1
+  unchanged. Backup naomi-v79-2026-12-18/ +
+  arcade-v2026-12-18k-2026-12-18/ (with data/cores).
+- Verified: chain harness on the extracted batch JS (kernel->
+  user block ping-pong: 126 blocks to tick-revalidate exit,
+  chainHits=124; entry replacement relearns link), node --check
+  inline (4+3), both sw, loader, emulator, core js;
+  WebAssembly.validate; bundle js/wasm byte-identical to shipped
+  files; local HTTP 200 arcade /, /sw.js, naomi ?v=80&title=
+  rally2, sw/loader/emulator/bundle ?v=80; v80/v2026-12-18l
+  labels. Not pushed, device unverified: Rally 2 .cdi + dc_bios
+  .zip in (3) must still boot and run visibly faster/smoother;
+  stats chainHits should be a large share of batchBlocks.
+  Risks: sh4clock 200 + frame_skip 2 is heavier per frame than
+  v73-v79 -- if the host cannot keep up it may stutter more even
+  though game logic runs at stock speed; chaining link is
+  single-successor (branchy code relearns often).
