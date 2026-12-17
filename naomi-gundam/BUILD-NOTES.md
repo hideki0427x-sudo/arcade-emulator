@@ -487,3 +487,21 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   frame_skipping disabled->"1" (render 1 of 2; every-frame choppy),
   delay_frame_swapping enabled, internal 320x240/UI v55 kept.
   ?v=56, sw naomi-gundam-v56. Backup naomi-v55-2026-12-17/. Not pushed.
+
+## naomi-v57 (2026-12-17)
+- User: still very choppy; landscape max display; controls outside
+  screen left/right.
+- Landscape: body padding 0, #game width min(100vw,100dvh*4/3),
+  height min(100dvh,100vw*3/4), no border/radius, overflow visible,
+  canvas contain (whole 4:3 image, full viewport height).
+  Virtual pad parent widened to 100vw (offset by --side margin);
+  stick cluster centered in left margin, buttons in right margin,
+  Select/Start left-bottom, Fast/Slow right-bottom, opacity .55,
+  pointer-events none on parent / auto on clusters.
+  Geometry check 844x390: game 520x390, side 162, stick ends 144,
+  buttons start 698 (game span 162-682) = fully outside.
+  Narrow-margin devices: clusters clamp to 6px, semi-transparent
+  overlap. Portrait below-monitor deck unchanged.
+- Choppy: frame_skipping "1"->"2" (render 1 of 3), sh4clock 200,
+  internal 320x240 kept. ?v=57, sw naomi-gundam-v57.
+  Backup naomi-v56-2026-12-17/. Not pushed, device unverified.

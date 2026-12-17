@@ -1,11 +1,11 @@
-// Arcade emulator root PWA service worker (v2026-12-17d).
+// Arcade emulator root PWA service worker (v2026-12-17e).
 // Network-first for the page so a new build is never stuck behind a
 // stale cache (the "stuck at v11" incident); cache is offline fallback
 // only. Subdirectories (naomi-gundam/, nes-emulator/, gba-emulator/)
 // have their own service workers with longer scope and are not touched
 // here. Large WASM assets are passed through, never cached, so install
 // stays light and storage cannot fill with engine bundles.
-const CACHE = 'arcade-v2026-12-17d';
+const CACHE = 'arcade-v2026-12-17e';
 const ASSETS = ["./", "index.html", "manifest.webmanifest",
   "icon-180.png", "icon-192.png", "icon-512.png"];
 

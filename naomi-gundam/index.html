@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v56-2026-12-17">
+<meta name="app-build" content="naomi-v57-2026-12-17">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -96,8 +96,29 @@ h1{font-size:19px;margin:4px 0 8px}.sub{color:#aab3c8;font-size:13px;line-height
  .ejs_virtualGamepad_parent{top:calc(100% + 10px)!important;bottom:auto!important;height:198px!important;left:0!important}
 }
 @media(orientation:landscape){
- body{padding:4px}
- #game{width:min(100%,calc((100dvh - 8px)*4/3))!important;max-height:calc(100dvh - 8px);margin:0 auto}
+ /* v57: 最大表示（画面いっぱいの高さ・4:3 contain・余白最小）＋
+    操作キー／ボタンは映像の外の左右クラスターへ（半透明）。
+    左右の余白幅 --side の中央にスティック（左）／ボタン（右）を置く。
+    余白が狭い端末では画面端に寄り、半透明で映像に重なる。 */
+ body{padding:0}
+ h1{font-size:15px;margin:4px 8px}
+ .sub{font-size:11px;line-height:1.4;margin:0 8px}
+ #game{--side:calc((100vw - min(100vw,100dvh*4/3))/2);
+  width:min(100vw,calc(100dvh*4/3))!important;
+  height:min(100dvh,calc(100vw*3/4));
+  max-height:100dvh;margin:0 auto;border:0;border-radius:0;overflow:visible}
+ .ejs_virtualGamepad_parent{left:calc(-1*var(--side))!important;width:100vw!important;
+  top:0!important;bottom:0!important;height:100%!important;pointer-events:none}
+ .ejs_virtualGamepad_left,.ejs_virtualGamepad_right,
+ .ejs_virtualGamepad_bottom,.ejs_virtualGamepad_top{pointer-events:auto;opacity:.55}
+ .ejs_virtualGamepad_left{left:max(6px,calc(var(--side)/2 - 62px))!important;
+  bottom:auto!important;top:50%!important;transform:translateY(-50%)}
+ .ejs_virtualGamepad_right{right:max(6px,calc(var(--side)/2 - 65px))!important;
+  bottom:auto!important;top:50%!important;transform:translateY(-50%)}
+ .ejs_virtualGamepad_bottom{left:max(6px,calc(var(--side)/2 - 62px))!important;
+  margin-left:0!important;bottom:8px!important}
+ .ejs_virtualGamepad_top{left:auto!important;
+  right:max(6px,calc(var(--side)/2 - 62px))!important;width:124px!important;bottom:8px!important}
 }
 label{display:block;background:#1b2133;border:1px solid #39415c;border-radius:10px;padding:12px;margin:8px 0;font-size:15px}
 input{display:block;margin-top:8px;width:100%}
@@ -108,8 +129,8 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v56-2026-12-17（ドリームキャスト版対応・実機未検証）<br>
-v56は途切れ対策版です（実機未検証）。縦画面の操作キー位置と横画面の全体表示はそのままです。②にDisc 2（DX側）の .chd だけを選んでください。NAOMI版は従来どおり①＋②です。<br>
+ビルド: naomi-v57-2026-12-17（ドリームキャスト版対応・実機未検証）<br>
+v57は横画面最大表示＋操作キーを映像の外の左右へ移した版です（実機未検証）。縦画面は操作キーがモニターの下です。②にDisc 2（DX側）の .chd だけを選んでください。NAOMI版は従来どおり①＋②です。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ）を使います。<br>タイトル画面では、まず「コイン（SELECT）」を押してから「スタート（START）」を押してください（フリープレイ設定でもコイン→スタートの順が確実です）。</div>
@@ -814,7 +835,7 @@ startBtn.addEventListener("click", async () => {
     reicast_dcnet: "disabled",
     reicast_upnp: "disabled",
     reicast_emulate_bba: "disabled",
-    reicast_frame_skipping: "1", // v56: render 1 of 2; every-frame at 180 was choppy on device
+    reicast_frame_skipping: "2", // v57: render 1 of 3; still choppy at skip1/sh4 200 on device
     reicast_auto_skip_frame: "disabled", // v55: no auto skip // v49: note core docs say applies only with threaded rendering (kept disabled in wasm)
     reicast_anisotropic_filtering: "off",
     reicast_fog: "disabled",
@@ -833,11 +854,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=56",
-    "flycast.json": "data/cores/reports/flycast.json?v=56",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=56",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=56",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=56"
+    "emulator.min.js": "data/emulator.min.js?v=57",
+    "flycast.json": "data/cores/reports/flycast.json?v=57",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=57",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=57",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=57"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -1078,7 +1099,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=56";
+  s.src = "data/loader.js?v=57";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
