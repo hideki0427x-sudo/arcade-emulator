@@ -932,3 +932,49 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   interp share. Risks: sh4clock 100 may slow game logic/timers,
   frame_skip 4 choppier steering view, valcache SMC staleness up to
   64 dispatches of a self-modified block.
+
+## v74 (Rally 2 deeper speed: JS batch dispatch + inline LUT fastmem, core rebuilt)
+- Device v73: boots with real BIOS, still very slow. User: continue.
+  No stats line received, so v74 attacks both known walls and logs more.
+- Bottleneck analysis: (1) MMU dispatch crossed C++<->JS per block
+  (wasm_execute_block EM_JS + JS object lookup + try/catch) while the
+  non-MMU path stays in wasm via call_indirect; (2) every translated
+  data access (WinCE VA < 0x80000000) went through the read/write
+  import -> mmu_data_translation bucket walk, because the emitted
+  direct-RAM fast path was restricted to untranslated P1/P2.
+- JS batch dispatch (rec_wasm.cpp wasm_mmu_batch): one EM_JS call runs
+  up to 8192 C++-validated blocks (Module._mmuVal pc->{gen,asid,tick},
+  set on validation/valcache hit, cleared on trap/evict). Per block JS
+  checks cycle_counter, pending-exception byte, interrupt_pend,
+  SR.FD, gen/ASID from memory; exits to C++ with code miss/pending/
+  interrupt/FD/trap (blocks encoded in return). Every 64th execution
+  of a block returns miss for C++ revalidation (SMC insurance kept).
+- Inline LUT fastmem (wasm_emit.h emitMmuLutCond, read/write 1/2/4):
+  MMU blocks translate VA via mmuAddressLUT inline; LUT hit landing in
+  area 3 with SH4 alignment uses direct RAM (write arm keeps the
+  page-gen bump), everything else imports as before. LUT filled in
+  mmu_data_translation on successful >=4K translations (1K entries
+  excluded; protection/dirty unchecked upstream too); invalidated in
+  UTLB_Sync for the remapped VA range, plus existing ASID slot-0 flush
+  and mmu_flush_table. Size-8 accesses still P1/P2-or-import.
+- Stats every 600 slices now: jitBlocks/interpInstr/batchBlocks/
+  batchCalls/imports (import counter in the MMU guard wrappers), so a
+  device log shows whether batching/LUT actually engaged.
+- Page settings unchanged from v73 (rally sh4clock 100, frame_skip 4,
+  canvas 256x192). Core rebuilt incremental (rec_wasm.cpp, wasm_emit.h,
+  fastmmu.cpp) + link-v74.sh (= link-v73 flags), abort non-fatal JS
+  patch reapplied, both bundles regenerated stored-zip, other entries
+  kept. wasm 9128abe1..., js 904a13f8..., bundles ff2ab717....
+- ?v=74, sw cache naomi-gundam-v74, arcade v2026-12-18f links ?v=74.
+  Landscape style md5 f42810e1 unchanged vs v73.
+  Backup naomi-v73-2026-12-18/ + arcade-v2026-12-18e-2026-12-18/.
+- Verified: node --check inline (4+3), both sw, loader, emulator,
+  core js; WebAssembly.validate; JS batch harness (timeslice 100
+  blocks code0, tick-revalidate miss, gen mismatch miss, pending, FD,
+  trap+pc); local HTTP 200 all routes ?v=74; v74/v2026-12-18f labels;
+  [MMU-JIT v74] in core js. Not pushed, device unverified: with
+  dc_bios.zip in (3), Rally 2 must still boot and run visibly faster;
+  stats line should show batchBlocks ~= jitBlocks and imports much
+  lower than jitBlocks. Risks: LUT staleness if a remap path bypasses
+  UTLB_Sync/flush (ASID>slot0 sharing is upstream semantics), batch
+  tick/gen checks, size-8 import residue.
