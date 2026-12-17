@@ -646,3 +646,34 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
 - Verified: node --check inline (4+3), emulator, both sw;
   naming/path harness; local HTTP 200. Not pushed, device
   unverified: rally2 must reach title/race, not Main Menu.
+
+## v65 (Rally 2 still Main Menu: WinCE + safe filename + on-screen load result)
+- Device v64 rally2: same RetroArch Main Menu. Gundam DC Disc 2
+  (165MB, spaces/parens name) loads through the same chunked path,
+  so path alone was probably not the cause. Key difference:
+  Sega Rally 2 is a Windows CE title (MMU); page pinned
+  reicast_force_wince=disabled for all titles and auto-detect
+  apparently missed it, so retro_load_game fails and RetroArch
+  falls back to Main Menu. v65 enables force_wince only for
+  title=rally2 (significant perf cost expected; Gundam/NAOMI
+  unchanged disabled). HLE BIOS stays ON for rally2; if WinCE
+  needs a real dc_boot.bin that will show in the verbose log.
+- Chunked content now uses a safe MEMFS filename derived from
+  gameName + real extension (rally2: /sega-rally-2-japan.chd,
+  Gundam DC: /gundam-dc-disc2.chd); config.gameUrl/EJS_gameUrl
+  set to that absolute path, startGame argv is exactly
+  ["-v", path]. Original name kept in logs/status only.
+- On-screen load result: page checks CHD header (MComprHD magic
+  + version) before start; emulator.min.js reports via
+  window.__dcLoadStatus: write start (path/original/size),
+  size-verified ready, and exact callMain argv into #status.
+  Verbose (-v + core log) now also on for rally2 (log cap 200
+  lines kept for memory).
+- ?v=65, sw naomi-gundam-v65, arcade v2026-12-17m links ?v=65.
+  Landscape CSS byte-identical vs v64 (style md5 fe652bf3...).
+  Backup naomi-v64-2026-12-17/ + arcade-v2026-12-17l-2026-12-17/.
+- Verified: node --check inline (4+3), emulator, both sw;
+  naming/argv + CHD-header harness; local HTTP 200 all routes.
+  Not pushed, device unverified: rally2 must reach title/race,
+  not Main Menu; if still menu, status line + core log now show
+  header/path/argv and the core's own load-failure reason.
