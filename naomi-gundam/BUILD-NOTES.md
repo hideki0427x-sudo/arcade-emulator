@@ -1188,3 +1188,35 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   v73-v79 -- if the host cannot keep up it may stutter more even
   though game logic runs at stock speed; chaining link is
   single-successor (branchy code relearns often).
+
+## v81 (Rally 2 major speed: half clock + frame_skip 4 + batch locals, core rebuilt)
+- Device v80 race video: ~3 game-sec per 21 real-sec (~14% speed).
+  v80 raised rally sh4clock 100 -> 200 and frame_skip 4 -> 2; at
+  host-bound speed that doubled SH4 work per frame and raised PVR
+  renders, reading as slow-motion.
+- Page, rally2 only (Gundam unchanged): sh4clock 200 -> 100 (half
+  the SH4 cycles per frame; race timer is vblank-driven), frame_
+  skipping 2 -> 4 (render 1 of 5; SkipFrame skips PVR render in
+  ta_ctx). Canvas cap 256x192, internal 320x240, DSP off kept.
+- Core (rec_wasm.cpp wasm_mmu_batch): HEAP views + chain counter
+  hoisted to locals (v80 did ~8 Module.* lookups per block; views
+  refreshed every 128 blocks if memory grew, detached view exits
+  safely via miss), revalidation tick 64 -> 256. Stats/hybrid log
+  strings now [MMU-JIT v81].
+- Core rebuilt incremental (rec_wasm.cpp) + link-v81.sh
+  (= link-v80 flags), abort non-fatal JS patch reapplied, both
+  bundles regenerated stored-zip, other entries kept.
+  wasm 123e9838..., js 35c01aef..., bundles 7806816c....
+- Page naomi-v81-2026-12-18, sw cache naomi-gundam-v81, arcade
+  v2026-12-18m links ?v=81. Landscape style md5 f42810e1
+  unchanged. Backup naomi-v80-2026-12-18/ +
+  arcade-v2026-12-18l-2026-12-18/ (with data/cores).
+- Verified: node --check inline (4+3), both sw, loader, emulator,
+  core js; WebAssembly.validate; bundle js/wasm byte-identical to
+  shipped files; local HTTP 200 arcade /, /sw.js, naomi ?v=81&
+  title=rally2, sw/loader/emulator/bundle ?v=81; v81/v2026-12-18m
+  labels; [MMU-JIT v81] in core js. Not pushed, device unverified:
+  Rally 2 .cdi + dc_bios.zip in (3) must still boot and race timer
+  must advance visibly faster than ~3s/21s. Risks: sh4clock 100 may
+  slow game logic that needs full cycles/frame (physics steps),
+  frame_skip 4 choppier view, tick 256 widens SMC staleness window.
