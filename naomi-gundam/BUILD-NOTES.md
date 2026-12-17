@@ -474,3 +474,16 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
 - Portrait: EmulatorJS virtual gamepad repositioned below monitor (overflow visible, deck margin).
 - Landscape: #game width capped by viewport height x4/3, canvas object-fit contain; whole image visible, no top/bottom crop.
 - Unverified on device; do not claim fixed.
+
+## v56 (threaded infeasible -> alternative lightening, no core rebuild)
+- Threaded rebuild assessed infeasible here: link uses ASYNCIFY=1
+  (Emscripten Asyncify is incompatible with pthreads; RA emscripten
+  main loop depends on it), Flycast wasm JIT dispatches via EM_ASM
+  on main thread, threaded_rendering needs GL on a worker
+  (OffscreenCanvas), coi COOP/COEP SW conflicts with PWA sw.js
+  single scope, iOS Safari SharedArrayBuffer constraints, and all
+  Flycast+RA objects would need -pthread rebuild (RAM 661MiB avail).
+- v56 alternative: sh4clock 180->200 (stock full-speed logic),
+  frame_skipping disabled->"1" (render 1 of 2; every-frame choppy),
+  delay_frame_swapping enabled, internal 320x240/UI v55 kept.
+  ?v=56, sw naomi-gundam-v56. Backup naomi-v55-2026-12-17/. Not pushed.

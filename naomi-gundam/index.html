@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v55-2026-12-17">
+<meta name="app-build" content="naomi-v56-2026-12-17">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -108,8 +108,8 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v55-2026-12-17（ドリームキャスト版対応・実機未検証）<br>
-v55は映像を滑らかにし、縦画面では操作キーをモニターの下へ移し、横画面では映像全体が映るようにした版です（実機未検証）。②にDisc 2（DX側）の .chd だけを選んでください。NAOMI版は従来どおり①＋②です。<br>
+ビルド: naomi-v56-2026-12-17（ドリームキャスト版対応・実機未検証）<br>
+v56は途切れ対策版です（実機未検証）。縦画面の操作キー位置と横画面の全体表示はそのままです。②にDisc 2（DX側）の .chd だけを選んでください。NAOMI版は従来どおり①＋②です。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ）を使います。<br>タイトル画面では、まず「コイン（SELECT）」を押してから「スタート（START）」を押してください（フリープレイ設定でもコイン→スタートの順が確実です）。</div>
@@ -803,8 +803,8 @@ startBtn.addEventListener("click", async () => {
     // waiting on non-DMA (input/link/interrupt); DMA sched rising
     // but done flat = transfer stall; pvrNullCtx rising = render
     // with no TA context; sh4pc fixed = wait loop address.
-    reicast_sh4clock: "180", // v55: smoother DC balance (100/150 choppy, 200 stock heavier)
-    reicast_delay_frame_swapping: "disabled",
+    reicast_sh4clock: "200", // v56: stock SH4 full-speed logic, render half via frame_skip
+    reicast_delay_frame_swapping: "enabled", // v56: avoid flashing/glitchy video
     reicast_alpha_sorting: "per-strip (fast, least accurate)", // v48 lighten
     reicast_oit_abuffer_size: "512MB",
     reicast_oit_layers: "8",
@@ -814,7 +814,7 @@ startBtn.addEventListener("click", async () => {
     reicast_dcnet: "disabled",
     reicast_upnp: "disabled",
     reicast_emulate_bba: "disabled",
-    reicast_frame_skipping: "disabled", // v55: render every frame for smooth video (internal 320 keeps it light)
+    reicast_frame_skipping: "1", // v56: render 1 of 2; every-frame at 180 was choppy on device
     reicast_auto_skip_frame: "disabled", // v55: no auto skip // v49: note core docs say applies only with threaded rendering (kept disabled in wasm)
     reicast_anisotropic_filtering: "off",
     reicast_fog: "disabled",
@@ -833,11 +833,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=55",
-    "flycast.json": "data/cores/reports/flycast.json?v=55",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=55",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=55",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=55"
+    "emulator.min.js": "data/emulator.min.js?v=56",
+    "flycast.json": "data/cores/reports/flycast.json?v=56",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=56",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=56",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=56"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -856,7 +856,7 @@ startBtn.addEventListener("click", async () => {
   // sizes canvas/viewport consistently at the capped size -- unlike
   // resizing the canvas behind its back (v22 black screen).
   try {
-    const MAXW = 480, MAXH = 360; // v51 canvas cap (v50 320 too small)
+    const MAXW = 400, MAXH = 300; // v56 canvas cap // v51 canvas cap (v50 320 too small)
     const realDPR = window.devicePixelRatio || 1;
     const effDPR = () => {
       const c = document.querySelector("#game canvas");
@@ -1078,7 +1078,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=55";
+  s.src = "data/loader.js?v=56";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
