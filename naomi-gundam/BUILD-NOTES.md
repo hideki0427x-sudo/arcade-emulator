@@ -511,3 +511,21 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
 - Core: fast c_dispatch_loop default again (clean dispatch opt-in via Module._useCleanDispatch=1; clean per-block SMC/interrupt checks were for NAOMI freeze, DC target now - NAOMI may regress), AICA 44.1kHz emscripten_get_now instrumentation removed (aica.cpp), link -O3 (compile already Release -O3; LTO/SIMD full rebuild infeasible: Asyncify+pthreads, RAM ~239MiB avail, objects not bitcode).
 - v57 UI/settings kept (landscape max, side controls, portrait deck, internal320, sh4 200, frame_skip 2).
 - Rebuilt incremental + link-v58.sh, abort-swallow reapplied, bundles stored. ?v=58, sw naomi-gundam-v58. Backup naomi-v57-2026-12-17/. Not pushed, device unverified.
+
+## v59 (landscape lock)
+- User approved v58 landscape screenshot ("fix this state") and showed
+  scrolling to page text/file selectors in landscape ("do not let
+  this happen").
+- Landscape only: html/body height 100dvh, overflow hidden,
+  overscroll none; body>*:not(#game) display none (hides title,
+  description, file labels, start/update/copy buttons, status,
+  diag, log, corelog, credits); #game position fixed inset 0,
+  margin auto, width min(100vw,100dvh*4/3), height
+  min(100dvh,100vw*3/4) = centered max 4:3. Controls unchanged
+  from v57/v58: stick left margin, buttons right margin,
+  Select/Start left-bottom, Fast/Slow right-bottom, opacity .55.
+- Portrait unchanged (file selection + controls below monitor).
+  Note: file selection must be done in portrait.
+- Version naomi-v59-2026-12-17, ?v=59 asset URLs, sw cache
+  naomi-gundam-v59 (also fixes sw cache left at v57 in v58).
+  Backup naomi-v58-2026-12-17/. Not pushed, device unverified.
