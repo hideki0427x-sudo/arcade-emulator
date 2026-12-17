@@ -448,3 +448,23 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   local serve 200 index/sw/loader/emulator/both bundles/
   flycast.json ?v=53, v53 label. Device unverified: DC Disc 2
   reaches opening? stage start/speed/sound unknown.
+
+## v54 (DC smoother, still light, no core rebuild)
+- Device v53 DC Disc 2: very choppy.
+- v54: frame_skipping "2" -> "1" (render 1 of 2), sh4clock
+  100 -> 150 (100 = half-speed game logic, choppy/slow-motion),
+  audio_latency 128 -> 192 in emulator.min.js cfg (less audio
+  blocking/stutter). Light kept: internal 320x240, canvas cap
+  480x360, per-strip, DSP off, audio on, log WARN, diag 60s.
+  DC mode (Disc 2 CHD only, HLE auto ON, DC gdrom fast ON) and
+  NAOMI mode unchanged. Core unchanged (wasm e259f076,
+  bundles d58ac226).
+- ?v=54, sw cache naomi-gundam-v54. Backup
+  ~/workspace/backups/naomi-v53-2026-12-17/ (MD5SUMS.txt).
+  MD5: index f9500e4b, sw cc6da9ec, emulator.min.js b8800e07.
+  Not pushed (parent pushes).
+- Verified: node --check sw/emulator/core/inline x3, local
+  serve 200 index/sw/emulator/both bundles/flycast.json ?v=54,
+  v54 label. Device unverified: DC choppiness reduced?
+  opening/stage/speed/sound unknown. Risk: sh4 150 + skip1
+  heavier than v53; if heavier overall, revert sh4 to 100 first.
