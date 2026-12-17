@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v47-2026-12-17">
+<meta name="app-build" content="naomi-v48-2026-12-17">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -100,8 +100,8 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v47-2026-12-17（アプリ版・ソース再ビルド版（libzip/chdstream正式リンク））<br>
-v47はJITを切った純インタプリタ版です（実機未検証・かなり遅くなります）。作戦説明後にステージが始まるか切り分け用です。黒画面になったら、下の【診断v43】の行とコアログをコピーして送ってください。HLE BIOSのチェックは外してください（OFF）。ステージ読み込みは遅くなります。止まって見えても数分待ってください。説明後は射撃ボタン（A）も押してみてください。<br>
+ビルド: naomi-v48-2026-12-17（アプリ版・ソース再ビルド版（libzip/chdstream正式リンク））<br>
+v48は軽量化版です（実機未検証）。JITを戻し、描画・読み込み設定を軽くしました。作戦説明後にステージが始まるか、動作が軽くなったか見てください。黒画面になったら、下の【診断v43】の行とコアログをコピーして送ってください。HLE BIOSのチェックは外してください（OFF）。ステージ読み込みは遅くなります。止まって見えても数分待ってください。説明後は射撃ボタン（A）も押してみてください。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ）を使います。<br>タイトル画面では、まず「コイン（SELECT）」を押してから「スタート（START）」を押してください（フリープレイ設定でもコイン→スタートの順が確実です）。</div>
@@ -507,7 +507,7 @@ startBtn.addEventListener("click", async () => {
     reicast_region: "Japan",
     reicast_language: "Japanese",
     reicast_force_freeplay: "enabled",
-    reicast_gdrom_fast_loading: "disabled",
+    reicast_gdrom_fast_loading: "enabled", // v48 test: AICA fix (v46) may change earlier fast-loading freeze
     reicast_enable_dsp: "disabled",
     reicast_broadcast: "NTSC",
     reicast_dc_32mb_mod: "disabled",
@@ -793,9 +793,9 @@ startBtn.addEventListener("click", async () => {
     // waiting on non-DMA (input/link/interrupt); DMA sched rising
     // but done flat = transfer stall; pvrNullCtx rising = render
     // with no TA context; sh4pc fixed = wait loop address.
-    reicast_sh4clock: "200",
+    reicast_sh4clock: "150", // v48 lighten (100 too low: timers)
     reicast_delay_frame_swapping: "disabled",
-    reicast_alpha_sorting: "per-triangle (normal)",
+    reicast_alpha_sorting: "per-strip (fast, least accurate)", // v48 lighten
     reicast_oit_abuffer_size: "512MB",
     reicast_oit_layers: "8",
     reicast_cable_type: "VGA",
@@ -804,14 +804,14 @@ startBtn.addEventListener("click", async () => {
     reicast_dcnet: "disabled",
     reicast_upnp: "disabled",
     reicast_emulate_bba: "disabled",
-    reicast_frame_skipping: "disabled",
+    reicast_frame_skipping: "1", // v48 lighten: render 1 of 2
     reicast_auto_skip_frame: "disabled",
     reicast_anisotropic_filtering: "off",
     reicast_fog: "disabled",
     reicast_volume_modifier_enable: "disabled",
     reicast_texupscale: "1",
     reicast_texupscale_max_filtered_texture_size: "256",
-    reicast_mipmapping: "enabled",
+    reicast_mipmapping: "disabled", // v48 lighten
     reicast_texture_filtering: "0",
     reicast_fix_upscale_bleeding_edge: "disabled",
     reicast_vmu_sound: "disabled",
@@ -823,11 +823,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=46",
-    "flycast.json": "data/cores/reports/flycast.json?v=46",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=46",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=46",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=46"
+    "emulator.min.js": "data/emulator.min.js?v=48",
+    "flycast.json": "data/cores/reports/flycast.json?v=48",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=48",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=48",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=48"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -846,7 +846,7 @@ startBtn.addEventListener("click", async () => {
   // sizes canvas/viewport consistently at the capped size -- unlike
   // resizing the canvas behind its back (v22 black screen).
   try {
-    const MAXW = 960, MAXH = 720;
+    const MAXW = 640, MAXH = 480; // v48 lighten
     const realDPR = window.devicePixelRatio || 1;
     const effDPR = () => {
       const c = document.querySelector("#game canvas");
@@ -887,7 +887,7 @@ startBtn.addEventListener("click", async () => {
       };
       window.ResizeObserver.prototype = OrigRO.prototype;
     }
-    console.log("[perf] canvas cap 960x720 installed, realDPR=" + realDPR);
+    console.log("[perf] canvas cap 640x480 installed, realDPR=" + realDPR);
   } catch (e) { console.warn("canvas cap failed: " + e.message); }
 
   // v21: iOS Safari has no Pointer Lock. Emscripten's
@@ -1068,7 +1068,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=46";
+  s.src = "data/loader.js?v=48";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });

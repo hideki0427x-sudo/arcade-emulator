@@ -316,3 +316,30 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   naomi-gundam-v47. Backup ~/workspace/backups/naomi-v46-2026-12-17/.
   Not pushed. Expect much slower; if stage starts, JIT is culprit;
   if same black, PVR/subsystem port is.
+
+## v48 (lightened JIT restore)
+- Device v47: user reported operation far too heavy (pure
+  interpreter as expected).
+- Core: INTERP_ONLY 1->0 (JIT restored); clean_dispatch_loop
+  default ON (v45) kept; AICA RTC/ARM guard + DSP off (v46)
+  kept; YUV/null-guard/GLES3 kept. Rebuilt + link-v48.sh,
+  abort-swallow reapplied, bundles stored. ?v=48, sw
+  naomi-gundam-v48. Backup ~/workspace/backups/naomi-v47-2026-12-17/.
+  Not pushed.
+- Lighten defaults: sh4clock 200->150 (100 known too low for
+  timers), frame_skipping disabled->"1", alpha per-triangle ->
+  per-strip, mipmapping enabled->disabled, canvas backing cap
+  960x720 -> 640x480 (native), fog stays OFF, DSP stays OFF.
+- gdrom_fast_loading disabled->enabled as a test: v40 needed it
+  OFF to pass countdown 018, but that was pre-AICA-fix; v46
+  AICA/DSP fix may have changed the timing picture. If countdown
+  freezes again at 018/019, this is the first knob to revert.
+- Asset URLs bumped ?v=46 -> ?v=48 (v47 page still pointed at
+  ?v=46; SW cache bump masked it).
+- MD5: index 8be4603d, sw e5722faa, core js fd23c2a1,
+  wasm 217a58f2 (= v46 core, JIT restored deterministically),
+  both .data de4c3543 (= v46 bundles).
+- Verified: node --check core/sw/inline x3, WebAssembly.validate,
+  local serve 200 index/sw/loader/emulator/both bundles/report
+  ?v=48, v48 label. Device unverified: speed, countdown pass
+  with gdrom fast ON, briefing -> stage start.
