@@ -1126,3 +1126,22 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   (compressed route: unpkg import + full-size Blob, may crash
   iPhone) and boot; CDI boot/speed itself unconfirmed (WinCE
   MMU path same as CHD). Direct .cdi select is the safer test.
+
+## naomi-v79 (2026-12-18) iOS file picker accept fix
+- Device report: in slot (2) only .rar was selectable; .cdi/.chd
+  were greyed out in the iOS Files picker. Cause: accept=
+  ".chd,.cdi,.rar" -- .rar has a known iOS UTI, .chd/.cdi do
+  not, so iOS greys the unknown extensions when mixed with a
+  known one.
+- Fix: removed the accept attribute from the disc input
+  entirely (all files selectable; JS still validates the
+  extension and rejects non-.chd/.cdi/.rar with a message).
+  Slot (1) .zip and slot (3) .bin/.zip accept unchanged
+  (selectable on device). Landscape style md5 f42810e1
+  unchanged. Core/bundles untouched (v76 core).
+- Page naomi-v79-2026-12-18, sw cache naomi-gundam-v79, arcade
+  v2026-12-18k links ?v=79. Backup naomi-v78-2026-12-18/ +
+  arcade-v2026-12-18j-2026-12-18/ (page/sw/notes only).
+- Verified: inline scripts parse (4+3), both sw node --check,
+  no accept= on disc input. Not pushed, device unverified:
+  .cdi/.chd must be selectable in slot (2) on iPhone.
