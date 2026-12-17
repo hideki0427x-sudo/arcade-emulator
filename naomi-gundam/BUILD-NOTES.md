@@ -765,3 +765,33 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
 - Backup naomi-v67-2026-12-17/ + arcade-v2026-12-17o-2026-12-17/.
   Not pushed, device unverified: log must lose the invalid
   option errors; then MMU line + rally2 title/race are next.
+
+## v69 (Rally 2 Fatal SH4 exception: MMU force revert + real BIOS slot)
+- Device v68 rally2: content loads, RetroArch Main Menu with
+  "Fatal: SH4 exception..." overlay. That is Do_Exception throwing
+  "SH4 exception when blocked" (SR.BL=1) and load failing back to menu.
+- Root suspect: v66 mmu_set_state force-enabled full MMU on any
+  AT=1 write, before WinCE kernel installed TLB entries/VBR handler;
+  first TLB miss then arrives blocked and is fatal. Reverted to
+  upstream WinCE kernel-magic detection in mmu_set_state; on-demand
+  enable in UTLB_Sync (fastmmu, non-SQ mapping) was already upstream.
+  Every AT transition now logs pc/mmuOn/winceMagic (v69), and
+  Do_Exception logs epc/pc/evn/vbr/sr/tea/pteh/mmucr before throwing.
+- reicast_force_wince removed from page options: no such core option
+  is defined in this build (only a display-visibility key); WinCE is
+  detected from IP.BIN (wince flag / 0WINCEOS.BIN).
+- Real BIOS slot for rally2: slot (3) shown again; dc_boot.bin
+  (+ dc_nvmem.bin, dc_flash.bin aliased to dc_nvmem.bin, also inside
+  a zip via extractRaw) placed in system/dc/ etc.; if dc_boot.bin
+  chosen, reicast_hle_bios=disabled (real BIOS boot), else HLE ON.
+  Status line shows BIOS choice / real-vs-HLE.
+- Core rebuilt incremental (mmu.cpp, sh4_interrupts.cpp) + link-v69.sh
+  (= link-v66 flags), abort non-fatal JS patch reapplied, both bundles
+  regenerated stored-zip, other entries kept. wasm d14d37ed..., js
+  898bbd62..., bundles aaf0117e....
+- ?v=69, sw cache naomi-gundam-v69 (was left at v67), arcade
+  v2026-12-18a links ?v=69. Landscape lock/UI/settings otherwise
+  unchanged. Backup naomi-v68-2026-12-17/ + arcade-v2026-12-17p-2026-12-17/.
+- Not pushed, device unverified: rally2 must reach title/race, not
+  Main Menu/Fatal. If still Fatal, core log now shows MMU AT lines +
+  exception epc/evn/tea; try with dc_boot.bin in slot (3) next.

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v68-2026-12-17">
+<meta name="app-build" content="naomi-v69-2026-12-18">
 <script>
 /* ===== 強制更新 v68（版チェック＋キャッシュ消去＋リロード） =====
    v66でも実機ログが旧版（旧コア設定エラー残存）だったため強化:
@@ -213,33 +213,33 @@ a{color:#8ab4ff}
       var sub=document.getElementById("pageSub");
       if(sub) sub.innerHTML=sub.innerHTML.replace(
         "v60はオートセーブ版です（実機未検証）。",
-        "v68は保存済み設定の消去版です（古いコア設定が残らないよう消してから起動します・実機未検証）。画面左上の版表示が v68 か確認してください。ガンダムは従来どおりです。");
+        "v69はラリー2のMMU修正版です（実機未検証）。画面左上の版表示が v69 か確認してください。ガンダムは従来どおりです。");
       return;
     }
     document.getElementById("pageTitle").textContent=c.name;
     document.getElementById("pageSub").innerHTML=
       "ドリームキャスト版（Sega Rally 2 (Japan).chd）／Flycast WASMコア組み込み版<br>"+
-      "ビルド: naomi-v68-2026-12-17（保存済み設定消去・実機未検証）<br>"+
+      "ビルド: naomi-v69-2026-12-18（MMU修正・実機未検証）<br>"+
       "⚠ メモリ警告: Sega Rally 2 (Japan).chd は約606MBあります。分割書き込みでJS側の丸ごとコピーは避けますが、コアのメモリ内にはCHD全体が入るため、iPhoneではページが落ちる可能性があります。他のタブ・アプリを閉じてから起動してください。落ちた場合はページを開き直してください（同じページでの再起動はできません）。<br>"+
-      "縦画面で②に <b>Sega Rally 2 (Japan).chd</b> だけを選んで「起動」を押してください。①③は不要です（表示しません）。"+
+      "縦画面で②に <b>Sega Rally 2 (Japan).chd</b> を選んで「起動」を押してください。①は不要です（表示しません）。③に実BIOS <b>dc_boot.bin</b>（あれば dc_nvmem.bin / dc_flash.bin も一緒に）がある場合は選んでください。その場合は実BIOSで起動します。なければHLE BIOSで起動します。"+
       "VMUセーブは30秒ごと・画面を離れる時に端末内へ自動保存し、次回起動時に復元します（ガンダムとは別に保存します）。"+
       "横画面では説明文・ファイル選択・ログを隠し、映像最大表示・操作キーは映像の外の左右に固定します。ファイル選択は縦画面で行ってください。縦画面は操作キーがモニターの下です。<br>"+
       "ホーム画面に追加すると全画面のアプリとして起動できます。<br>"+
       "ファイルはこの端末の中だけで読みます。アップロードされません。<br>"+
       "操作は画面内のバーチャルパッドを使います（左スティック＝ハンドル、ボタン＝アクセル／ブレーキ等）。";
     document.getElementById("labelZip").style.display="none";
-    document.getElementById("labelBios").style.display="none";
     document.getElementById("labelHle").style.display="none";
+    document.getElementById("labelBios").firstChild.textContent="③ 実BIOS（dc_boot.bin・あれば。dc_nvmem.bin / dc_flash.binも可）";
     document.getElementById("labelChd").firstChild.textContent=
       "② ディスクイメージ（Sega Rally 2 (Japan).chd）";
   });
 })();
 </script>
 </head><body>
-<div id="verBadge">v68</div>
+<div id="verBadge">v69</div>
 <h1 id="pageTitle">機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub" id="pageSub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v68-2026-12-17（保存済み設定消去・実機未検証）<br>
+ビルド: naomi-v69-2026-12-18（MMU修正・実機未検証）<br>
 v60はオートセーブ版です（実機未検証）。VMUセーブを30秒ごと・画面を離れる時に端末内へ自動保存し、次回起動時に復元します。横画面固定はv59のままです。横画面では説明文・ファイル選択・ログを隠し、映像最大表示・操作キーは映像の外の左右に固定します。ファイル選択は縦画面で行ってください。縦画面は操作キーがモニターの下です。②にDisc 2（DX側）の .chd だけを選んでください。NAOMI版は従来どおり①＋②です。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
@@ -349,7 +349,7 @@ if ("serviceWorker" in navigator) {
     if (__swHadController && !__swReloaded && !window.__naomiStarted) { __swReloaded = true; location.reload(); }
   });
   addEventListener("load", function () {
-    navigator.serviceWorker.register("sw.js?v=68", { updateViaCache: "none" })
+    navigator.serviceWorker.register("sw.js?v=69", { updateViaCache: "none" })
       .then(function (reg) { return reg.update(); })
       .catch(function () {});
   });
@@ -366,26 +366,26 @@ if (window.indexedDB) {
   } catch (e) {}
 }
 const st = document.getElementById("status");
-try{document.getElementById("verBadge").textContent="版: "+(window.__naomiBuild||"v68");}catch(e){}
-console.log("build " + (window.__naomiBuild||"naomi-v68"));
+try{document.getElementById("verBadge").textContent="版: "+(window.__naomiBuild||"v69");}catch(e){}
+console.log("build " + (window.__naomiBuild||"naomi-v69"));
 const startBtn = document.getElementById("start");
 const files = { bios: [] };
 let __startAttempted = false; // v63: one start per page load (retry = reload)
 function fmt(n){return n>1048576?(n/1048576).toFixed(1)+" MB":Math.round(n/1024)+" KB"}
 function update(){
-  const lines = ["状態:", "版: " + (window.__naomiBuild||"naomi-v68")];
+  const lines = ["状態:", "版: " + (window.__naomiBuild||"naomi-v69")];
   const __dcOnly = !!(window.__dcTitle && window.__dcTitle.dcOnly);
   if(!__dcOnly) lines.push("zip: " + (files.zip ? files.zip.name + "（" + fmt(files.zip.size) + "）" : "未選択"));
   lines.push("chd: " + (files.chd ? files.chd.name + "（" + fmt(files.chd.size) + "）" : "未選択"));
-  if(!__dcOnly) lines.push("BIOS: " + (files.bios.length ? files.bios.map(f=>f.name).join(", ") : "未選択"));
+  lines.push("BIOS: " + (files.bios.length ? files.bios.map(f=>f.name).join(", ") : (__dcOnly ? "未選択（HLE BIOSで起動）" : "未選択")));
   lines.push("コア: 単一スレッド版（flycast-wasm.data）");
   const T = window.__dcTitle || {dcOnly:false};
   const isDC = T.dcOnly ? !!files.chd : (!files.zip && !!files.chd);
   const ready = !!files.chd && (T.dcOnly || !!files.zip || isDC);
   if(files.chd && files.chd.size > 524288000) lines.push("⚠ メモリ警告: CHDが" + fmt(files.chd.size) + "あります。分割書き込みでJS側の丸ごとコピーは避けますが、コアのメモリ内にはCHD全体が入るため、iPhoneではページが落ちる可能性があります。他のタブ・アプリを閉じてから起動してください。落ちた場合はページを開き直してください（同じページでの再起動はできません）。");
   if(__startAttempted) lines.push("起動済みです。再試行する場合はページを開き直してください。");
-  lines.push(ready ? (isDC ? "ドリームキャスト版として起動します（HLE BIOS自動ON）。「起動」を押してください。" : "ファイルが揃いました。「起動」を押してください。") :
-    (T.dcOnly ? "②に Sega Rally 2 (Japan).chd だけを選んでください。"
+  lines.push(ready ? (isDC ? (files.bios.some(f=>/^dc_boot\.bin$/i.test(f.name)) ? "ドリームキャスト版として実BIOSで起動します。「起動」を押してください。" : "ドリームキャスト版として起動します（HLE BIOS自動ON）。「起動」を押してください。") : "ファイルが揃いました。「起動」を押してください。") :
+    (T.dcOnly ? "②に Sega Rally 2 (Japan).chd を選んでください（③実BIOSは任意）。"
               : "NAOMI版は gundmxgd.zip と .chd の両方、ドリームキャスト版はDisc 2の .chd だけが必要です。"));
   st.textContent = lines.join("\n");
   startBtn.disabled = !ready || __startAttempted;
@@ -572,6 +572,10 @@ async function extractRaw(file, external) {
         external["/home/web_user/retroarch/userdata/system/dc/" + base] = data;
         external["/home/web_user/retroarch/userdata/system/dc/naomi/" + base] = data;
         external["/system/dc/" + base] = data;
+        if (/^dc_flash\.bin$/i.test(base)) { // core wants dc_nvmem.bin
+          external["/home/web_user/retroarch/userdata/system/dc/dc_nvmem.bin"] = data;
+          external["/system/dc/dc_nvmem.bin"] = data;
+        }
         if (/\.pic$|eeprom/i.test(base)) {
           external["/gundmxgd/" + base] = data;
           external["/" + base] = data;
@@ -797,9 +801,13 @@ startBtn.addEventListener("click", async () => {
   // not only naomi.zip. The user's naomi.zip / merged game zip contain
   // epr-21576/77/78 + sp5001, so alias the chosen BIOS (or the merged
   // game zip itself when no BIOS chosen) under both archive names.
-  const biosFiles = T.dcOnly ? [] : (files.bios.length ? files.bios : (files.zip ? [files.zip] : []));
+  const biosFiles = T.dcOnly ? files.bios : (files.bios.length ? files.bios : (files.zip ? [files.zip] : []));
+  const hasRealBios = files.bios.some(f=>/^dc_boot\.bin$/i.test(f.name)); // v69 rally2 real BIOS slot
   for (const f of biosFiles) {
-   for (const alias of ["naomi.zip","naomigd.zip", f.name]) {
+   const aliases = T.dcOnly
+     ? (/^dc_flash\.bin$/i.test(f.name) ? ["dc_nvmem.bin", f.name] : [f.name])
+     : ["naomi.zip","naomigd.zip", f.name];
+   for (const alias of aliases) {
     // v13: cover every plausible RetroArch system_directory. The cfg
     // generated by EmulatorJS sets no system_directory, so the core may
     // resolve it relative to cwd ("/" -> /system/dc/naomi.zip) -- that
@@ -818,7 +826,7 @@ startBtn.addEventListener("click", async () => {
   }
   st.textContent = "状態: zipからBIOS/PICを展開しています…";
   let rawCount = (!T.dcOnly && files.zip) ? await extractRaw(files.zip, external) : 0;
-  if (!T.dcOnly) for (const f of files.bios) rawCount += await extractRaw(f, external);
+  for (const f of files.bios) rawCount += await extractRaw(f, external); // v69: also rally2 (dc_boot inside zip)
   console.log("extracted raw BIOS/PIC/eeprom files: " + rawCount);
   await __saveRestoreInto(external); // v60: VMU/flash restore before core start
   st.textContent = "状態: コアを読み込んでいます…（初回は約10MB）";
@@ -849,7 +857,7 @@ startBtn.addEventListener("click", async () => {
     // RetroArch on its stock GLSL path only.
     webgl2Enabled: "enabled",
     shader: "disabled",
-    reicast_hle_bios: (isDC || document.getElementById("hle").checked) ? "enabled" : "disabled",
+    reicast_hle_bios: ((isDC && !hasRealBios) || document.getElementById("hle").checked) ? "enabled" : "disabled", // v69: real dc_boot.bin -> real BIOS boot
     reicast_region: "Japan",
     reicast_language: "Japanese",
     reicast_force_freeplay: "enabled",
@@ -857,7 +865,8 @@ startBtn.addEventListener("click", async () => {
     reicast_enable_dsp: "disabled",
     reicast_broadcast: "NTSC",
     reicast_dc_32mb_mod: "disabled",
-    reicast_force_wince: (T.key==="rally2") ? "enabled" : "disabled", // v65: Sega Rally 2 is a WinCE title (MMU); auto-detect apparently missed it -> RA Main Menu
+    // v69: reicast_force_wince is not a real core option in this build
+    // (no such option defined); WinCE is detected from IP.BIN. Removed.
     reicast_custom_textures: "disabled",
     reicast_preload_custom_textures: "disabled",
     reicast_threaded_rendering: "disabled",
@@ -1166,11 +1175,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=68",
-    "flycast.json": "data/cores/reports/flycast.json?v=68",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=68",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=68",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=68"
+    "emulator.min.js": "data/emulator.min.js?v=69",
+    "flycast.json": "data/cores/reports/flycast.json?v=69",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=69",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=69",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=69"
   };
   window.EJS_onGameStart = () => { setTimeout(()=>__savePersist("起動後"), 5000); st.textContent = T.dcOnly ? "状態: 起動しました。タイトル画面が出たらスタート（START）を押してください。" : "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -1373,7 +1382,7 @@ startBtn.addEventListener("click", async () => {
   // size, CHD MB read, audio state) for 5 minutes, and a status
   // hint if CHD reads stay flat for 45s+ after the first minute.
   try {
-    if (T.dcOnly) throw new Error("diag disabled rally v68");
+    if (T.dcOnly) throw new Error("diag disabled rally v69");
     const t0 = Date.now();
     let lastChd = -1, flatSince = 0, stallShown = false, rafCount = 0;
     (function rafLoop(){ rafCount++; requestAnimationFrame(rafLoop); })();
@@ -1417,7 +1426,7 @@ startBtn.addEventListener("click", async () => {
   }
   const s = document.createElement("script");
   s.dataset.naomiLoader = "1";
-  s.src = "data/loader.js?v=68";
+  s.src = "data/loader.js?v=69";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。ページを開き直して再試行してください。"; };
   document.body.appendChild(s);
   setTimeout(()=>{ try{
