@@ -1222,8 +1222,12 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   frame_skip 4 choppier view, tick 256 widens SMC staleness window.
 
 ## v82 (Rally 2 speed: size-8 LUT + dual chain + rally log/audio/PVR cuts, core rebuilt)
-- Context: v81 published, device video sent, result unknown; v80 race
-  was ~14% speed. Overnight speed candidate, device unverified.
+- Context: v81 device race video (2026-12-18 03:29 JST, user then
+  slept asking for more speed): TOTAL TIME 0'01"583 at ~14s real,
+  0'06"583 at ~30s real = ~5 game-sec / 16 real-sec = ~31% speed
+  (v80 was ~14%, so v81 roughly doubled it; still not playable).
+  v82 is the next overnight candidate on that baseline, device
+  unverified: race timer must beat ~5s/16s.
 - Core (wasm_emit.h emitMmuLutCond8): size-8 read/write (FMOV pair /
   double) in MMU blocks now use the v74 inline LUT like 1/2/4-byte
   accesses. Translated pairs previously took two import calls each.
@@ -1258,7 +1262,12 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   shipped files; batch dual-link/key harness; local HTTP 200
   arcade /, /sw.js, naomi ?v=82&title=rally2, sw/loader/emulator/
   bundle ?v=82; v82/v2026-12-18n labels; [MMU-JIT v82] in core js.
-  Not pushed, device unverified: Rally 2 .cdi + dc_bios.zip in (3)
+  Independently re-verified 2026-12-18 early morning (inline parse,
+  node --check, wasm validate, bundle byte-identity, local 200s,
+  style md5 f42810e1). Committed 1885046 and pushed 03:36 JST
+  (before the v81-video analysis above was recorded here); morning
+  step is the device check, not another publish. Device
+  unverified: Rally 2 .cdi + dc_bios.zip in (3)
   must still boot and race timer must advance faster than v81;
   Gundam DC must still boot/play. Risks: LUT size-8 protection/
   dirty unchecked (same as v74 LUT), tick 1024 widens SMC
