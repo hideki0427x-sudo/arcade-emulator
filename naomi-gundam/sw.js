@@ -1,10 +1,10 @@
-// NAOMI Gundam PWA service worker (naomi-v67): force-update build.
-// v66 device log still showed the old build (texupscale errors), so:
+// NAOMI Gundam PWA service worker (naomi-v68): force-update build.
+// v66 device log still showed the old build (old core-option errors), so:
 // - Page AND scripts/report JSON are network-first with a unique
 //   cache-busting query on the network fetch, so HTTP/CDN/SW caches
 //   cannot serve a stale build. Cache is offline fallback only.
 // - The ~10MB core bundle stays cache-first ONLY under its versioned
-//   URL (?v=67): a new build means a new URL = guaranteed fresh core,
+//   URL (?v=68): a new build means a new URL = guaranteed fresh core,
 //   and activate deletes every older cache.
 // - blob:/data: requests (user-selected ROM files) never intercepted.
 const CACHE = 'naomi-gundam-v67';
@@ -42,7 +42,7 @@ function isPageRequest(request, url) {
 }
 
 // Scripts and the core report decide which core loads; never serve
-// them stale. The core bundle itself is versioned (?v=67) instead.
+// them stale. The core bundle itself is versioned (?v=68) instead.
 function isFreshAsset(url) {
   return /\.(?:js|json|css|webmanifest)$/.test(url.pathname)
     && !url.pathname.endsWith('/sw.js');
@@ -91,7 +91,7 @@ self.addEventListener('fetch', (e) => {
   }
 
   // Core bundle / wasm / icons: cache-first under versioned URLs.
-  // ?v=67 is a new cache key, so the v67 core cannot be the stale one;
+  // ?v=68 is a new cache key, so the v68 core cannot be the stale one;
   // activate already deleted all older caches.
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);

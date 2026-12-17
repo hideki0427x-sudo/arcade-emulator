@@ -739,3 +739,29 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   server older=no reload, fetch-fail+?v=68=reload, retry3=stop);
   local HTTP 200 all routes ?v=67 incl. bundle; landscape CSS diff
   is only the #verBadge exemption.
+
+## v68 (purge stored core options; bundle default cleanup)
+- Device v67 log: badge v67 reached device, but invalid-value
+  errors for the removed texture-upscale option persisted.
+  Two sources: (1) stored EmulatorJS settings in localStorage
+  from older builds, (2) core.json inside both bundles still
+  carried the removed option as a default (page no longer
+  overrides it since v66, exposing the bundle default).
+- Page: on build change (localStorage naomi-options-build),
+  purge ejs-settings + ejs-*-settings + any key mentioning the
+  removed option / reicast_ / retroarch; autosave mirrors
+  (naomi-autosave: / dc-autosave-rally2:) and VMU DBs untouched.
+- Bundles: core.json option removed from both .data files
+  (uncompressed zip, other entries kept; bundles now identical
+  7505a4ae...). emulator.min.js also strips the removed option
+  from bundle defaults and from getCoreSettings output
+  (defaultOptions + stored-settings branches) as defense.
+- MMU log line verified present in shipped wasm and in both
+  bundles: "Enabling Full MMU support (AT=1, v66)"
+  (wasm 58e81ac0 unchanged). Page important-lines filter now
+  also matches mmu|wince so the line surfaces on screen.
+- ?v=68, sw naomi-gundam-v68, arcade v2026-12-17p links ?v=68.
+  Landscape lock/UI/settings otherwise unchanged.
+- Backup naomi-v67-2026-12-17/ + arcade-v2026-12-17o-2026-12-17/.
+  Not pushed, device unverified: log must lose the invalid
+  option errors; then MMU line + rally2 title/race are next.

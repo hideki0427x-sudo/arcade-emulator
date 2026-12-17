@@ -9,10 +9,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v67-2026-12-17">
+<meta name="app-build" content="naomi-v68-2026-12-17">
 <script>
-/* ===== 強制更新 v67（版チェック＋キャッシュ消去＋リロード） =====
-   v66でも実機ログが旧版（texupscaleエラー残存）だったため強化:
+/* ===== 強制更新 v68（版チェック＋キャッシュ消去＋リロード） =====
+   v66でも実機ログが旧版（旧コア設定エラー残存）だったため強化:
    - チェックは起動直後から複数回（CDN反映待ちを吸収）、no-store＋
      毎回違うクエリでHTTP/CDN/SWキャッシュを必ず回避する。
    - _uv が付いていても新版が届いていなければ最大3回まで再試行
@@ -25,6 +25,26 @@
   var meta=document.querySelector('meta[name="app-build"]');
   var myVer=meta?meta.getAttribute('content'):'';
   window.__naomiBuild=myVer;
+  /* v68: purge stored RetroArch/core options on version change.
+     Old builds stored core options (localStorage ejs-*-settings)
+     incl. values this core no longer defines, which RetroArch
+     then rejected as invalid on every boot. On build change,
+     drop every EmulatorJS settings key + any key mentioning the
+     removed option, but NEVER the autosave mirrors
+     (naomi-autosave: / dc-autosave-rally2:) or VMU IndexedDBs. */
+  try{
+    if(localStorage.getItem('naomi-options-build')!==myVer){
+      var drop=[];
+      for(var i=0;i<localStorage.length;i++){
+        var k=localStorage.key(i)||'';
+        if(k.indexOf('naomi-autosave:')===0||k.indexOf('dc-autosave-rally2:')===0) continue;
+        if(k==='ejs-settings'||/^ejs-.*-settings$/.test(k)||new RegExp("tex"+"upscale|reicast_|retroarch","i").test(k)) drop.push(k);
+      }
+      drop.forEach(function(k){localStorage.removeItem(k);});
+      localStorage.setItem('naomi-options-build',myVer);
+      window.__naomiPurgedOptions=drop.length;
+    }
+  }catch(e){}
   var busy=false, lastCheck=0;
   function verNum(v){var m=/v(\d+)/.exec(v||'');return m?parseInt(m[1],10):0;}
   function clearCachesAndSW(){
@@ -193,13 +213,13 @@ a{color:#8ab4ff}
       var sub=document.getElementById("pageSub");
       if(sub) sub.innerHTML=sub.innerHTML.replace(
         "v60はオートセーブ版です（実機未検証）。",
-        "v67は強制更新版です（古い版が残らないようキャッシュを消して取り直します・実機未検証）。画面左上の版表示が v67 か確認してください。ガンダムは従来どおりです。");
+        "v68は保存済み設定の消去版です（古いコア設定が残らないよう消してから起動します・実機未検証）。画面左上の版表示が v68 か確認してください。ガンダムは従来どおりです。");
       return;
     }
     document.getElementById("pageTitle").textContent=c.name;
     document.getElementById("pageSub").innerHTML=
       "ドリームキャスト版（Sega Rally 2 (Japan).chd）／Flycast WASMコア組み込み版<br>"+
-      "ビルド: naomi-v67-2026-12-17（強制更新・版表示・実機未検証）<br>"+
+      "ビルド: naomi-v68-2026-12-17（保存済み設定消去・実機未検証）<br>"+
       "⚠ メモリ警告: Sega Rally 2 (Japan).chd は約606MBあります。分割書き込みでJS側の丸ごとコピーは避けますが、コアのメモリ内にはCHD全体が入るため、iPhoneではページが落ちる可能性があります。他のタブ・アプリを閉じてから起動してください。落ちた場合はページを開き直してください（同じページでの再起動はできません）。<br>"+
       "縦画面で②に <b>Sega Rally 2 (Japan).chd</b> だけを選んで「起動」を押してください。①③は不要です（表示しません）。"+
       "VMUセーブは30秒ごと・画面を離れる時に端末内へ自動保存し、次回起動時に復元します（ガンダムとは別に保存します）。"+
@@ -216,10 +236,10 @@ a{color:#8ab4ff}
 })();
 </script>
 </head><body>
-<div id="verBadge">v67</div>
+<div id="verBadge">v68</div>
 <h1 id="pageTitle">機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub" id="pageSub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v67-2026-12-17（強制更新・版表示・実機未検証）<br>
+ビルド: naomi-v68-2026-12-17（保存済み設定消去・実機未検証）<br>
 v60はオートセーブ版です（実機未検証）。VMUセーブを30秒ごと・画面を離れる時に端末内へ自動保存し、次回起動時に復元します。横画面固定はv59のままです。横画面では説明文・ファイル選択・ログを隠し、映像最大表示・操作キーは映像の外の左右に固定します。ファイル選択は縦画面で行ってください。縦画面は操作キーがモニターの下です。②にDisc 2（DX側）の .chd だけを選んでください。NAOMI版は従来どおり①＋②です。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
@@ -260,7 +280,7 @@ XMLHttpRequest.prototype.send=function(){this.addEventListener("loadend",()=>sho
 
 const coreEl=document.getElementById("corelog");
 const coreLines=[];let renderTimer=null;
-const IMPORTANT=/error|fail|cannot|can not|unable|not found|missing|invalid|bios|naomi|gdrom|\.chd|warn|libretro|flycast|abort|exception/i;
+const IMPORTANT=/mmu|wince|error|fail|cannot|can not|unable|not found|missing|invalid|bios|naomi|gdrom|\.chd|warn|libretro|flycast|abort|exception/i;
 function renderCoreLog(){
   renderTimer=null;
   const imp=coreLines.filter(l=>IMPORTANT.test(l)).slice(-60);
@@ -329,7 +349,7 @@ if ("serviceWorker" in navigator) {
     if (__swHadController && !__swReloaded && !window.__naomiStarted) { __swReloaded = true; location.reload(); }
   });
   addEventListener("load", function () {
-    navigator.serviceWorker.register("sw.js?v=67", { updateViaCache: "none" })
+    navigator.serviceWorker.register("sw.js?v=68", { updateViaCache: "none" })
       .then(function (reg) { return reg.update(); })
       .catch(function () {});
   });
@@ -346,14 +366,14 @@ if (window.indexedDB) {
   } catch (e) {}
 }
 const st = document.getElementById("status");
-try{document.getElementById("verBadge").textContent="版: "+(window.__naomiBuild||"v67");}catch(e){}
-console.log("build " + (window.__naomiBuild||"naomi-v67"));
+try{document.getElementById("verBadge").textContent="版: "+(window.__naomiBuild||"v68");}catch(e){}
+console.log("build " + (window.__naomiBuild||"naomi-v68"));
 const startBtn = document.getElementById("start");
 const files = { bios: [] };
 let __startAttempted = false; // v63: one start per page load (retry = reload)
 function fmt(n){return n>1048576?(n/1048576).toFixed(1)+" MB":Math.round(n/1024)+" KB"}
 function update(){
-  const lines = ["状態:", "版: " + (window.__naomiBuild||"naomi-v67")];
+  const lines = ["状態:", "版: " + (window.__naomiBuild||"naomi-v68")];
   const __dcOnly = !!(window.__dcTitle && window.__dcTitle.dcOnly);
   if(!__dcOnly) lines.push("zip: " + (files.zip ? files.zip.name + "（" + fmt(files.zip.size) + "）" : "未選択"));
   lines.push("chd: " + (files.chd ? files.chd.name + "（" + fmt(files.chd.size) + "）" : "未選択"));
@@ -881,8 +901,7 @@ startBtn.addEventListener("click", async () => {
     //   per-strip path but must be valid), cable "VGA" (valid
     //   VGA / TV (RGB) / TV (Composite)), anisotropic "off"
     //   (valid off/2/4/8/16), fog + volume modifier off (shadow
-    //   pass), texupscale "1"=disabled (core.json's "disabled"
-    //   was invalid), internal resolution stays 640x480.
+    //   pass), internal resolution stays 640x480.
     // v25: v24 reached game start then froze early. Suspects:
     // sh4clock 100 too low (game timers/watchdogs time out when
     // SH4 runs at half speed vs AICA/PVR), DSP disabled (AICA DSP
@@ -1147,11 +1166,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=67",
-    "flycast.json": "data/cores/reports/flycast.json?v=67",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=67",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=67",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=67"
+    "emulator.min.js": "data/emulator.min.js?v=68",
+    "flycast.json": "data/cores/reports/flycast.json?v=68",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=68",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=68",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=68"
   };
   window.EJS_onGameStart = () => { setTimeout(()=>__savePersist("起動後"), 5000); st.textContent = T.dcOnly ? "状態: 起動しました。タイトル画面が出たらスタート（START）を押してください。" : "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -1354,7 +1373,7 @@ startBtn.addEventListener("click", async () => {
   // size, CHD MB read, audio state) for 5 minutes, and a status
   // hint if CHD reads stay flat for 45s+ after the first minute.
   try {
-    if (T.dcOnly) throw new Error("diag disabled rally v67");
+    if (T.dcOnly) throw new Error("diag disabled rally v68");
     const t0 = Date.now();
     let lastChd = -1, flatSince = 0, stallShown = false, rafCount = 0;
     (function rafLoop(){ rafCount++; requestAnimationFrame(rafLoop); })();
@@ -1398,7 +1417,7 @@ startBtn.addEventListener("click", async () => {
   }
   const s = document.createElement("script");
   s.dataset.naomiLoader = "1";
-  s.src = "data/loader.js?v=67";
+  s.src = "data/loader.js?v=68";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。ページを開き直して再試行してください。"; };
   document.body.appendChild(s);
   setTimeout(()=>{ try{
