@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v57-2026-12-17">
+<meta name="app-build" content="naomi-v58-2026-12-17">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -129,8 +129,8 @@ a{color:#8ab4ff}
 </style></head><body>
 <h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v57-2026-12-17（ドリームキャスト版対応・実機未検証）<br>
-v57は横画面最大表示＋操作キーを映像の外の左右へ移した版です（実機未検証）。縦画面は操作キーがモニターの下です。②にDisc 2（DX側）の .chd だけを選んでください。NAOMI版は従来どおり①＋②です。<br>
+ビルド: naomi-v58-2026-12-17（ドリームキャスト版対応・実機未検証）<br>
+v58はコア最適化版です（実機未検証）。横画面最大表示・操作キーは映像の外の左右、縦画面はモニターの下です。縦画面は操作キーがモニターの下です。②にDisc 2（DX側）の .chd だけを選んでください。NAOMI版は従来どおり①＋②です。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ）を使います。<br>タイトル画面では、まず「コイン（SELECT）」を押してから「スタート（START）」を押してください（フリープレイ設定でもコイン→スタートの順が確実です）。</div>
@@ -854,11 +854,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=57",
-    "flycast.json": "data/cores/reports/flycast.json?v=57",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=57",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=57",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=57"
+    "emulator.min.js": "data/emulator.min.js?v=58",
+    "flycast.json": "data/cores/reports/flycast.json?v=58",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=58",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=58",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=58"
   };
   window.EJS_onGameStart = () => { st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -1099,7 +1099,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=57";
+  s.src = "data/loader.js?v=58";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });

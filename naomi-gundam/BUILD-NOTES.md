@@ -505,3 +505,9 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
 - Choppy: frame_skipping "1"->"2" (render 1 of 3), sh4clock 200,
   internal 320x240 kept. ?v=57, sw naomi-gundam-v57.
   Backup naomi-v56-2026-12-17/. Not pushed, device unverified.
+
+## v58 (core optimization, DC speed)
+- Device v57 DC: playable, timer 175->165 in 44s real (~23% speed), too choppy. User: continue.
+- Core: fast c_dispatch_loop default again (clean dispatch opt-in via Module._useCleanDispatch=1; clean per-block SMC/interrupt checks were for NAOMI freeze, DC target now - NAOMI may regress), AICA 44.1kHz emscripten_get_now instrumentation removed (aica.cpp), link -O3 (compile already Release -O3; LTO/SIMD full rebuild infeasible: Asyncify+pthreads, RAM ~239MiB avail, objects not bitcode).
+- v57 UI/settings kept (landscape max, side controls, portrait deck, internal320, sh4 200, frame_skip 2).
+- Rebuilt incremental + link-v58.sh, abort-swallow reapplied, bundles stored. ?v=58, sw naomi-gundam-v58. Backup naomi-v57-2026-12-17/. Not pushed, device unverified.
