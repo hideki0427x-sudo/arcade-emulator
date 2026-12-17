@@ -548,3 +548,23 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   Backup naomi-v59-2026-12-17/. Node stub test: persist/blank-guard/
   restore/unchanged-skip pass. Not pushed, device unverified
   (VMU fwrite flush timing in MEMFS + real save->reload unconfirmed).
+
+## v61 (Sega Rally 2 DC title param, no core rebuild)
+- User request: add `Sega Rally 2 (Japan).chd` to arcade emulator.
+- Page generalized by `?title=rally2`: DC CHD only (select chd in (2),
+  (1)/(3)/HLE hidden), HLE BIOS auto ON, gdrom fast loading ON (DC
+  path), EJS_gameName `sega-rally-2-japan`, rally guidance/controls
+  text, start guidance without coin step. No param = Gundam default
+  exactly as v60 (NAOMI zip+chd or DC Disc 2 chd, coin->start).
+- Autosave per title: Gundam keeps v60 keys (IndexedDB
+  `naomi-gundam-autosave`, localStorage prefix `naomi-autosave:`) so
+  existing saves survive; rally2 uses IndexedDB `dc-rally2-autosave`
+  + prefix `dc-autosave-rally2:` (does not match Gundam prefix, no
+  cross-restore/overwrite of VMU files).
+- Landscape lock / side controls / portrait deck unchanged (v59-v60).
+  Core/settings unchanged. ?v=61 asset URLs, sw cache naomi-gundam-v61.
+- Arcade: card `セガラリー2（DC版）` -> `naomi-gundam/?v=61&title=rally2`,
+  Gundam card -> `?v=61`, 8 titles, build v2026-12-17i, root sw cache i.
+- Backup naomi-v60-2026-12-17/ + arcade-v2026-12-17h-2026-12-17/.
+  Not pushed, device unverified: rally2 opening/stage/speed/sound/
+  steering feel and per-title save restore unconfirmed.

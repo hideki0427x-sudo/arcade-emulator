@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v60-2026-12-17">
+<meta name="app-build" content="naomi-v61-2026-12-17">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -128,19 +128,74 @@ input{display:block;margin-top:8px;width:100%}
 #start{width:100%;min-height:60px;border-radius:14px;border:0;background:#2e7d46;color:#fff;font-size:18px;margin-top:10px}
 #start:disabled{background:#39415c;color:#aab3c8}
 a{color:#8ab4ff}
-</style></head><body>
-<h1>機動戦士ガンダム 連邦 vs. ジオン DX</h1>
-<div class="sub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v60-2026-12-17（ドリームキャスト版対応・実機未検証）<br>
+</style>
+<script>
+/* v61: title parameter. Default (no param) = Gundam exactly as v60
+   (NAOMI zip+chd or DC Disc 2 chd). ?title=rally2 = Sega Rally 2
+   (Japan) DC CHD only. Autosave storage is per title: Gundam keeps
+   the v60 IndexedDB/localStorage keys so existing saves survive;
+   rally2 uses its own keys and can never overwrite Gundam VMU data.
+   Landscape lock / controls layout unchanged from v59-v60. */
+(function(){
+  var t=null;
+  try{ t=new URLSearchParams(location.search).get("title"); }catch(e){}
+  var rally = (t==="rally2");
+  window.__dcTitle = rally ? {
+    key:"rally2", dcOnly:true, gameName:"sega-rally-2-japan",
+    name:"セガラリー2（ドリームキャスト版）",
+    docTitle:"セガラリー2（DC版）",
+    chdName:"Sega Rally 2 (Japan).chd",
+    saveDb:"dc-rally2-autosave", savePrefix:"dc-autosave-rally2:"
+  } : {
+    key:"gundam", dcOnly:false, gameName:"gundam-dc-disc2",
+    name:"機動戦士ガンダム 連邦 vs. ジオン DX",
+    docTitle:"機動戦士ガンダム 連邦 vs. ジオン DX（NAOMI）",
+    chdName:"Disc 2の .chd",
+    saveDb:"naomi-gundam-autosave", savePrefix:"naomi-autosave:"
+  };
+  document.title = window.__dcTitle.docTitle;
+  document.addEventListener("DOMContentLoaded",function(){
+    var c=window.__dcTitle;
+    var mt=document.querySelector('meta[name="apple-mobile-web-app-title"]');
+    if(mt) mt.setAttribute("content", rally?"セガラリー2":"ガンダムDX");
+    if(!rally){
+      var sub=document.getElementById("pageSub");
+      if(sub) sub.innerHTML=sub.innerHTML.replace(
+        "v60はオートセーブ版です（実機未検証）。",
+        "v61はセガラリー2（DC版）対応版です（実機未検証）。ガンダムは従来どおりです。");
+      return;
+    }
+    document.getElementById("pageTitle").textContent=c.name;
+    document.getElementById("pageSub").innerHTML=
+      "ドリームキャスト版（Sega Rally 2 (Japan).chd）／Flycast WASMコア組み込み版<br>"+
+      "ビルド: naomi-v61-2026-12-17（セガラリー2対応・実機未検証）<br>"+
+      "縦画面で②に <b>Sega Rally 2 (Japan).chd</b> だけを選んで「起動」を押してください。①③は不要です（表示しません）。"+
+      "VMUセーブは30秒ごと・画面を離れる時に端末内へ自動保存し、次回起動時に復元します（ガンダムとは別に保存します）。"+
+      "横画面では説明文・ファイル選択・ログを隠し、映像最大表示・操作キーは映像の外の左右に固定します。ファイル選択は縦画面で行ってください。縦画面は操作キーがモニターの下です。<br>"+
+      "ホーム画面に追加すると全画面のアプリとして起動できます。<br>"+
+      "ファイルはこの端末の中だけで読みます。アップロードされません。<br>"+
+      "操作は画面内のバーチャルパッドを使います（左スティック＝ハンドル、ボタン＝アクセル／ブレーキ等）。";
+    document.getElementById("labelZip").style.display="none";
+    document.getElementById("labelBios").style.display="none";
+    document.getElementById("labelHle").style.display="none";
+    document.getElementById("labelChd").firstChild.textContent=
+      "② ディスクイメージ（Sega Rally 2 (Japan).chd）";
+  });
+})();
+</script>
+</head><body>
+<h1 id="pageTitle">機動戦士ガンダム 連邦 vs. ジオン DX</h1>
+<div class="sub" id="pageSub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
+ビルド: naomi-v61-2026-12-17（ドリームキャスト版対応・実機未検証）<br>
 v60はオートセーブ版です（実機未検証）。VMUセーブを30秒ごと・画面を離れる時に端末内へ自動保存し、次回起動時に復元します。横画面固定はv59のままです。横画面では説明文・ファイル選択・ログを隠し、映像最大表示・操作キーは映像の外の左右に固定します。ファイル選択は縦画面で行ってください。縦画面は操作キーがモニターの下です。②にDisc 2（DX側）の .chd だけを選んでください。NAOMI版は従来どおり①＋②です。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
 操作は画面内のバーチャルパッド（射撃・格闘・ジャンプ・サーチ）を使います。<br>タイトル画面では、まず「コイン（SELECT）」を押してから「スタート（START）」を押してください（フリープレイ設定でもコイン→スタートの順が確実です）。</div>
 <div id="game"></div>
-<label>① ROM zip（NAOMI版のみ・gundmxgd.zip／ドリームキャスト版では不要）<input id="zip" type="file" accept=".zip"></label>
-<label>② ディスクイメージ（.chd・NAOMI版はgdl-0006.chd／ドリームキャスト版はDisc 2のCHD）<input id="chd" type="file" accept=".chd"></label>
-<label>③ BIOS（naomi.zip・あれば）<input id="bios" type="file" accept=".bin,.zip" multiple></label>
-<label style="font-size:14px"><input id="hle" type="checkbox" style="display:inline;width:auto;margin:0 8px 0 0">HLE BIOSで起動（黒画面が続く場合の切り分け用。通常はOFF）</label>
+<label id="labelZip">① ROM zip（NAOMI版のみ・gundmxgd.zip／ドリームキャスト版では不要）<input id="zip" type="file" accept=".zip"></label>
+<label id="labelChd">② ディスクイメージ（.chd・NAOMI版はgdl-0006.chd／ドリームキャスト版はDisc 2のCHD）<input id="chd" type="file" accept=".chd"></label>
+<label id="labelBios">③ BIOS（naomi.zip・あれば）<input id="bios" type="file" accept=".bin,.zip" multiple></label>
+<label id="labelHle" style="font-size:14px"><input id="hle" type="checkbox" style="display:inline;width:auto;margin:0 8px 0 0">HLE BIOSで起動（黒画面が続く場合の切り分け用。通常はOFF）</label>
 <button id="start" disabled>ファイルを選んでください</button>
 <button id="btnForceUpdate" style="width:100%;min-height:44px;border-radius:10px;border:1px solid #39415c;background:#1b2133;color:#eef1f8;font-size:15px;margin-top:8px">⬆ 最新版に更新（キャッシュ消去）</button>
 <div id="status">状態: ファイル未選択</div>
@@ -263,14 +318,17 @@ const files = { bios: [] };
 function fmt(n){return n>1048576?(n/1048576).toFixed(1)+" MB":Math.round(n/1024)+" KB"}
 function update(){
   const lines = ["状態:"];
-  lines.push("zip: " + (files.zip ? files.zip.name + "（" + fmt(files.zip.size) + "）" : "未選択"));
+  const __dcOnly = !!(window.__dcTitle && window.__dcTitle.dcOnly);
+  if(!__dcOnly) lines.push("zip: " + (files.zip ? files.zip.name + "（" + fmt(files.zip.size) + "）" : "未選択"));
   lines.push("chd: " + (files.chd ? files.chd.name + "（" + fmt(files.chd.size) + "）" : "未選択"));
-  lines.push("BIOS: " + (files.bios.length ? files.bios.map(f=>f.name).join(", ") : "未選択"));
+  if(!__dcOnly) lines.push("BIOS: " + (files.bios.length ? files.bios.map(f=>f.name).join(", ") : "未選択"));
   lines.push("コア: 単一スレッド版（flycast-wasm.data）");
-  const isDC = !files.zip && !!files.chd;
-  const ready = files.chd && (files.zip || isDC);
+  const T = window.__dcTitle || {dcOnly:false};
+  const isDC = T.dcOnly ? !!files.chd : (!files.zip && !!files.chd);
+  const ready = !!files.chd && (T.dcOnly || !!files.zip || isDC);
   lines.push(ready ? (isDC ? "ドリームキャスト版として起動します（HLE BIOS自動ON）。「起動」を押してください。" : "ファイルが揃いました。「起動」を押してください。") :
-    "NAOMI版は gundmxgd.zip と .chd の両方、ドリームキャスト版はDisc 2の .chd だけが必要です。");
+    (T.dcOnly ? "②に Sega Rally 2 (Japan).chd だけを選んでください。"
+              : "NAOMI版は gundmxgd.zip と .chd の両方、ドリームキャスト版はDisc 2の .chd だけが必要です。"));
   st.textContent = lines.join("\n");
   startBtn.disabled = !ready;
   startBtn.textContent = ready ? "起動" : "ファイルを選んでください";
@@ -505,7 +563,7 @@ const __SAVE_RE = /^(vmu_save_[A-D][12]\.bin|dc_nvmem\.bin|.*\.[A-D][12]\.bin|.*
 function __saveDb(){
   return new Promise((resolve,reject)=>{
     if(!window.indexedDB) return reject(new Error("no indexedDB"));
-    const req=indexedDB.open("naomi-gundam-autosave",1);
+    const req=indexedDB.open((window.__dcTitle||{}).saveDb||"naomi-gundam-autosave",1);
     req.onupgradeneeded=()=>{ req.result.createObjectStore("files",{keyPath:"path"}); };
     req.onsuccess=()=>resolve(req.result);
     req.onerror=()=>reject(req.error);
@@ -535,7 +593,7 @@ function __saveMirrorWrite(recs){
       const u8=new Uint8Array(r.data); let bin="";
       for(let i=0;i<u8.length;i+=0x8000)
         bin+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));
-      localStorage.setItem("naomi-autosave:"+r.path,
+      localStorage.setItem(((window.__dcTitle||{}).savePrefix||"naomi-autosave:")+r.path,
         JSON.stringify({updated:r.updated,b64:btoa(bin)}));
     }
   }catch(e){ /* quota: IndexedDB copy still stands */ }
@@ -545,12 +603,13 @@ function __saveMirrorAll(){
   try{
     for(let i=0;i<localStorage.length;i++){
       const k=localStorage.key(i);
-      if(!k||k.indexOf("naomi-autosave:")!==0) continue;
+      const __pfx=(window.__dcTitle||{}).savePrefix||"naomi-autosave:";
+      if(!k||k.indexOf(__pfx)!==0) continue;
       try{
         const v=JSON.parse(localStorage.getItem(k));
         const bin=atob(v.b64), u8=new Uint8Array(bin.length);
         for(let j=0;j<bin.length;j++) u8[j]=bin.charCodeAt(j);
-        out.push({path:k.slice("naomi-autosave:".length),
+        out.push({path:k.slice(__pfx.length),
           data:u8.buffer, updated:v.updated||0, size:u8.length});
       }catch(e){}
     }
@@ -655,13 +714,14 @@ startBtn.addEventListener("click", async () => {
   // Flycast NAOMI GD-ROM: run the zip, CHD lives in a subfolder named
   // after the MAME ID. One CHD copy only: it is hundreds of MB and MEMFS
   // duplicates risk OOM on iOS.
-  const isDC = !files.zip;
+  const T = window.__dcTitle || {dcOnly:false,gameName:"gundam-dc-disc2"};
+  const isDC = T.dcOnly ? true : !files.zip;
   if (!isDC) external["/gundmxgd/gdl-0006.chd"] = files.chd;
   // v18: GD-ROM games need the naomigd BIOS set (parent of gundmxgd),
   // not only naomi.zip. The user's naomi.zip / merged game zip contain
   // epr-21576/77/78 + sp5001, so alias the chosen BIOS (or the merged
   // game zip itself when no BIOS chosen) under both archive names.
-  const biosFiles = files.bios.length ? files.bios : (files.zip ? [files.zip] : []);
+  const biosFiles = T.dcOnly ? [] : (files.bios.length ? files.bios : (files.zip ? [files.zip] : []));
   for (const f of biosFiles) {
    for (const alias of ["naomi.zip","naomigd.zip", f.name]) {
     // v13: cover every plausible RetroArch system_directory. The cfg
@@ -681,8 +741,8 @@ startBtn.addEventListener("click", async () => {
    }
   }
   st.textContent = "状態: zipからBIOS/PICを展開しています…";
-  let rawCount = files.zip ? await extractRaw(files.zip, external) : 0;
-  for (const f of files.bios) rawCount += await extractRaw(f, external);
+  let rawCount = (!T.dcOnly && files.zip) ? await extractRaw(files.zip, external) : 0;
+  if (!T.dcOnly) for (const f of files.bios) rawCount += await extractRaw(f, external);
   console.log("extracted raw BIOS/PIC/eeprom files: " + rawCount);
   await __saveRestoreInto(external); // v60: VMU/flash restore before core start
   st.textContent = "状態: コアを読み込んでいます…（初回は約10MB）";
@@ -691,7 +751,7 @@ startBtn.addEventListener("click", async () => {
   window.EJS_player = "#game";
   window.EJS_core = "flycast";
   window.EJS_gameUrl = isDC ? files.chd : files.zip;
-  window.EJS_gameName = isDC ? "gundam-dc-disc2" : "gundmxgd";
+  window.EJS_gameName = isDC ? T.gameName : "gundmxgd";
   window.EJS_pathtodata = "data/";
   window.EJS_threads = false;
   window.EJS_disableCue = true;
@@ -1033,13 +1093,13 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=60",
-    "flycast.json": "data/cores/reports/flycast.json?v=60",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=60",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=60",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=60"
+    "emulator.min.js": "data/emulator.min.js?v=61",
+    "flycast.json": "data/cores/reports/flycast.json?v=61",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=61",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=61",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=61"
   };
-  window.EJS_onGameStart = () => { setTimeout(()=>__savePersist("起動後"), 5000); st.textContent = "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
+  window.EJS_onGameStart = () => { setTimeout(()=>__savePersist("起動後"), 5000); st.textContent = T.dcOnly ? "状態: 起動しました。タイトル画面が出たらスタート（START）を押してください。" : "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
   // v28 [perf]: cap canvas backing store at 960x720.
   // Device logs: canvas 1194x905 portrait, 2736x2061 landscape/
@@ -1278,7 +1338,7 @@ startBtn.addEventListener("click", async () => {
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=60";
+  s.src = "data/loader.js?v=61";
   s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
   document.body.appendChild(s);
 });
