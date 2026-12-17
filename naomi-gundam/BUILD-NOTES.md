@@ -1371,3 +1371,52 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
 - Backup naomi-v84-2026-12-18/ + arcade-v2026-12-18p-2026-12-18/.
 - Device unverified candidate: Rally .cdi + dc_bios.zip must pass
   race start without reload; speed expected ~v83 (~31% baseline).
+
+## v86 (Rally 2 speed: logging fully off + on-page speed ratio, page only, core unchanged)
+- Context: v85 = v83 core/settings restored after v84 crash
+  (PVR 1-of-13 + vsync off + 22050Hz/resampler bundled; none of
+  those repeated here). Baseline race speed ~31% (~5 game-sec /
+  16 real-sec, v81 video). Offline profile/simulation first:
+  page core-log pipeline measured 0.81us/line in Node (iPhone JS
+  est. ~3us/line JS side, plus wasm printf/UTF8 decode per line);
+  rAF/vsync quantization model: baseline avg frame period 53.3ms
+  sits just above the 3-vsync boundary (50.0ms), so removing a
+  per-frame work class can cross a boundary and gain more than
+  its raw share. Speed-ratio poll math measured negligible.
+- ONE speed change, rally2 only: logging fully off. v82 intended
+  "log off" but set frontend/libretro log level 0 = DEBUG (most
+  verbose) and the page still forced __naomiVerbose=true, so
+  emulator.min.js passed "-v" to RetroArch on every rally boot.
+  v86: page __naomiVerbose = !dcOnly (rally: no -v; Gundam keeps
+  verbose for diagnosis), emulator.min.js getRetroArchCfg rally
+  frontend_log_level/libretro_log_level "0" -> "3" (ERROR;
+  log_verbosity false already). Every RA/core log line crosses
+  wasm printf -> JS print -> page log pipeline, so this removes
+  that whole per-event work class during race streaming; it
+  cannot add crash risk (strictly less work/memory). Core
+  wasm/js/bundles byte-identical to v83/v85 (7514b3aa/1d3b6ae0/
+  3a139faf), all rally settings unchanged (sh4clock 100,
+  frame_skip 6, canvas 192x144, vsync on, audio 44100/default).
+- On-page speed ratio: #verBadge now appends 速度N%／最高M%
+  (emulated frames/sec vs 60fps nominal, core frame counter via
+  EJS_emulator.gameManager.getFrameNum(), polled 1x/sec, text
+  updated only on change). Inside existing badge, so landscape
+  CSS/layout untouched (style md5 f42810e1 unchanged). No NAOMI/
+  Yakyuken entries added; arcade menu still DC Gundam + DC
+  Rally2 cards only.
+- Page naomi-v86-2026-12-18, sw cache naomi-gundam-v86, arcade
+  v2026-12-18r links ?v=86 both cards. Backup
+  naomi-v85-2026-12-18/ + arcade-v2026-12-18q-2026-12-18/
+  (with data/cores, MD5SUMS).
+- Verified: inline scripts parse (naomi 4, arcade 3), both sw,
+  loader, emulator, core js; style md5 f42810e1; core/bundle
+  hashes match v83; getRetroArchCfg harness dcOnly true/false/
+  undefined (rally levels 3/3 + verbosity false + vsync true +
+  no audio_out_rate; Gundam 2/2 + true unchanged); verbose flag
+  rally false / Gundam true; speed-ratio harness 186 frames/10s
+  = 31%. Device unverified candidate: Rally ② Sega Rally 2.cdi
+  ③ dc_bios.zip, race timer over 16 real-sec must beat ~5
+  game-sec and badge 速度% must beat ~31%; Gundam DC must still
+  boot/play. Risks: if RA config already suppressed DEBUG
+  despite -v/level 0, gain may be nil (badge will show it);
+  rally core-log diagnosis is now ERROR-only.
