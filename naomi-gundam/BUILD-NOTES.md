@@ -413,3 +413,16 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
   (wasm e259f076, bundles d58ac226).
 - ?v=51, sw naomi-gundam-v51. Backup
   ~/workspace/backups/naomi-v50-2026-12-17/. Not pushed.
+
+## v52 (gdrom fast loading off, light settings kept, no core rebuild)
+- Device v51: choppy, froze at sortie countdown 020, grey washed
+  screen. gdrom_fast_loading has been enabled since v48 test;
+  v40 with it disabled passed countdown 018 to mission briefing.
+- v52: reicast_gdrom_fast_loading enabled -> disabled only.
+  Light settings kept exactly: internal 320x240, sh4clock 100,
+  frame_skipping "2", canvas cap 480x360, per-strip, DSP off,
+  audio driver on (rwebaudio), log WARN, diag 60s.
+  Core = v50/v51 unchanged (wasm e259f076, bundles d58ac226).
+  Loads will be slower; that is expected.
+- ?v=52, sw naomi-gundam-v52. Backup
+  ~/workspace/backups/naomi-v51-2026-12-17/. Not pushed.
