@@ -529,3 +529,22 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
 - Version naomi-v59-2026-12-17, ?v=59 asset URLs, sw cache
   naomi-gundam-v59 (also fixes sw cache left at v57 in v58).
   Backup naomi-v58-2026-12-17/. Not pushed, device unverified.
+
+## v60 (autosave)
+- User request: autosave. VMU/flash files mirrored from core MEMFS
+  (EJS_emulator.gameManager.FS) to IndexedDB `naomi-gundam-autosave`
+  every 30s + visibilitychange(hidden) + pagehide, with synchronous
+  localStorage mirror for pagehide. Restore on boot via
+  EJS_externalFiles after extractRaw (save wins), before core start.
+- Paths (Flycast libretro shell, per_content_vmus disabled default):
+  system/dc/vmu_save_[A-D][12].bin (core writes on VMU block write),
+  system/dc/dc_nvmem.bin (flash, core writes on stop; mirrored when
+  present), plus /data/saves scan (*.[A-D][12].bin, *.srm).
+  Blank (all 00/FF) or unchanged (FNV hash) files never overwrite.
+  gm.saveSaveFiles() called before scan to flush SRAM.
+- Portrait #savestatus line: 保存あり/復元済み/自動保存済み HH:MM:SS.
+  Landscape v59 lock/UI unchanged (status hidden in landscape).
+- Version naomi-v60-2026-12-17, ?v=60, sw naomi-gundam-v60.
+  Backup naomi-v59-2026-12-17/. Node stub test: persist/blank-guard/
+  restore/unchanged-skip pass. Not pushed, device unverified
+  (VMU fwrite flush timing in MEMFS + real save->reload unconfirmed).
