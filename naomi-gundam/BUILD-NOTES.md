@@ -590,3 +590,38 @@ with fixes, instead of binary-patching the nasomers/flycast-wasm v1.0 core.
 - ?v=62, sw naomi-gundam-v62, arcade v2026-12-17j links ?v=62.
   Backup naomi-v61-2026-12-17/ + arcade-v2026-12-17i-2026-12-17/.
   Not pushed, device unverified: rally2 opening/race, crash gone?
+
+## v63 (Rally 2 gameUrl.startsWith + duplicate EJS_STORAGE, no core rebuild)
+- Device v62 rally2 log (606.5MB CHD): `REJECT this.config.gameUrl
+  .startsWith is not a function` then on retry `JSERR SyntaxError:
+  Can't create duplicate variable: 'EJS_STORAGE'`, repeated.
+- Root cause 1: v62 chunked downloadRom called getBaseFileName(true)
+  while config.gameUrl was still a File; getBaseFileName (and
+  saveInBrowserSupported) called .startsWith("blob:") unguarded.
+  Both now require typeof gameUrl === "string" first; File/Blob
+  falls through to gameName (`sega-rally-2-japan` + `.chd`).
+  Chunked path keeps real extension (.chd/.zip/.cue/.iso), frees
+  window.EJS_gameUrl to the filename string after write, and now
+  rejects on write failure instead of resolving into startGame
+  with no ROM. >500MB files log a MEMFS memory warning.
+- Root cause 2: retry without reload re-appended loader.js ->
+  emulator.min.js top-level class declarations (EJS_STORAGE etc.)
+  threw duplicate-variable. Fixes at three layers: page
+  __startAttempted (one start per page load, inputs disabled,
+  retry = reload), loader.js window.__EJSLoaderStarted guard +
+  skip bundle fetch if EmulatorJS already defined, and bundle
+  wrapped in once-only IIFE (window.__EJSBundleLoaded).
+- 606MB memory warning in rally page text + status when chosen
+  CHD >500MB: chunked write avoids JS-heap copy but MEMFS/wasm
+  still holds whole CHD; iOS may terminate page; close other
+  tabs/apps; crash retry requires reload.
+- Landscape lock CSS byte-identical vs v62 (md5 d216a0cb...).
+  ?v=63, sw naomi-gundam-v63, arcade v2026-12-17k links ?v=63.
+  Backup naomi-v62-2026-12-17/ + arcade-v2026-12-17j-2026-12-17/.
+- Verified: node --check (inline 4+3, loader, emulator, both sw);
+  Node harness loads bundle twice (no duplicate), File gameUrl
+  guards, chunked success (fileName sega-rally-2-japan.chd,
+  gameUrl -> string), chunked failure rejects, string/blob
+  gameUrl; loader double-start guard; local HTTP 200 all routes.
+  Not pushed, device unverified: rally2 opening/race and whether
+  606MB MEMFS survives on iPhone still unconfirmed.

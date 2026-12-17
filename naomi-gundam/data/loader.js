@@ -1,4 +1,13 @@
 (async function() {
+    // v63: prevent double start. Re-appending loader.js (retry after a
+    // failed start without reloading) re-loaded emulator.min.js, whose
+    // top-level class declarations threw "Can't create duplicate
+    // variable: 'EJS_STORAGE'", and could create a second emulator.
+    if (window.__EJSLoaderStarted) {
+        console.warn("EmulatorJS loader already started; reload the page to retry");
+        return;
+    }
+    window.__EJSLoaderStarted = true;
     const scripts = [
         "emulator.js",
         "nipplejs.js",
@@ -75,7 +84,11 @@
         }
         await loadStyle("emulator.css");
     } else {
-        await loadScript("emulator.min.js");
+        // Bundle also self-guards (window.__EJSBundleLoaded); skip the
+        // fetch entirely if a previous load already defined it.
+        if (typeof window.EmulatorJS !== "function") {
+            await loadScript("emulator.min.js");
+        }
         await loadStyle("emulator.min.css");
     }
     const config = {};

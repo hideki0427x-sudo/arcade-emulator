@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ガンダムDX">
-<meta name="app-build" content="naomi-v62-2026-12-17">
+<meta name="app-build" content="naomi-v63-2026-12-17">
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -162,13 +162,14 @@ a{color:#8ab4ff}
       var sub=document.getElementById("pageSub");
       if(sub) sub.innerHTML=sub.innerHTML.replace(
         "v60はオートセーブ版です（実機未検証）。",
-        "v62はセガラリー2のメモリ削減版です（実機未検証）。ガンダムは従来どおりです。");
+        "v63はセガラリー2の起動エラー修正版です（実機未検証）。ガンダムは従来どおりです。");
       return;
     }
     document.getElementById("pageTitle").textContent=c.name;
     document.getElementById("pageSub").innerHTML=
       "ドリームキャスト版（Sega Rally 2 (Japan).chd）／Flycast WASMコア組み込み版<br>"+
-      "ビルド: naomi-v62-2026-12-17（セガラリー2メモリ削減・実機未検証）<br>"+
+      "ビルド: naomi-v63-2026-12-17（セガラリー2起動エラー修正・実機未検証）<br>"+
+      "⚠ メモリ警告: Sega Rally 2 (Japan).chd は約606MBあります。分割書き込みでJS側の丸ごとコピーは避けますが、コアのメモリ内にはCHD全体が入るため、iPhoneではページが落ちる可能性があります。他のタブ・アプリを閉じてから起動してください。落ちた場合はページを開き直してください（同じページでの再起動はできません）。<br>"+
       "縦画面で②に <b>Sega Rally 2 (Japan).chd</b> だけを選んで「起動」を押してください。①③は不要です（表示しません）。"+
       "VMUセーブは30秒ごと・画面を離れる時に端末内へ自動保存し、次回起動時に復元します（ガンダムとは別に保存します）。"+
       "横画面では説明文・ファイル選択・ログを隠し、映像最大表示・操作キーは映像の外の左右に固定します。ファイル選択は縦画面で行ってください。縦画面は操作キーがモニターの下です。<br>"+
@@ -186,7 +187,7 @@ a{color:#8ab4ff}
 </head><body>
 <h1 id="pageTitle">機動戦士ガンダム 連邦 vs. ジオン DX</h1>
 <div class="sub" id="pageSub">NAOMI GD-ROM（gundmxgd）／Flycast WASMコア組み込み版<br>
-ビルド: naomi-v62-2026-12-17（ドリームキャスト版対応・実機未検証）<br>
+ビルド: naomi-v63-2026-12-17（ドリームキャスト版対応・実機未検証）<br>
 v60はオートセーブ版です（実機未検証）。VMUセーブを30秒ごと・画面を離れる時に端末内へ自動保存し、次回起動時に復元します。横画面固定はv59のままです。横画面では説明文・ファイル選択・ログを隠し、映像最大表示・操作キーは映像の外の左右に固定します。ファイル選択は縦画面で行ってください。縦画面は操作キーがモニターの下です。②にDisc 2（DX側）の .chd だけを選んでください。NAOMI版は従来どおり①＋②です。<br>
 ホーム画面に追加すると全画面のアプリとして起動できます。<br>
 ファイルはこの端末の中だけで読みます。アップロードされません。<br>
@@ -315,6 +316,7 @@ if (window.indexedDB) {
 const st = document.getElementById("status");
 const startBtn = document.getElementById("start");
 const files = { bios: [] };
+let __startAttempted = false; // v63: one start per page load (retry = reload)
 function fmt(n){return n>1048576?(n/1048576).toFixed(1)+" MB":Math.round(n/1024)+" KB"}
 function update(){
   const lines = ["状態:"];
@@ -326,12 +328,14 @@ function update(){
   const T = window.__dcTitle || {dcOnly:false};
   const isDC = T.dcOnly ? !!files.chd : (!files.zip && !!files.chd);
   const ready = !!files.chd && (T.dcOnly || !!files.zip || isDC);
+  if(files.chd && files.chd.size > 524288000) lines.push("⚠ メモリ警告: CHDが" + fmt(files.chd.size) + "あります。分割書き込みでJS側の丸ごとコピーは避けますが、コアのメモリ内にはCHD全体が入るため、iPhoneではページが落ちる可能性があります。他のタブ・アプリを閉じてから起動してください。落ちた場合はページを開き直してください（同じページでの再起動はできません）。");
+  if(__startAttempted) lines.push("起動済みです。再試行する場合はページを開き直してください。");
   lines.push(ready ? (isDC ? "ドリームキャスト版として起動します（HLE BIOS自動ON）。「起動」を押してください。" : "ファイルが揃いました。「起動」を押してください。") :
     (T.dcOnly ? "②に Sega Rally 2 (Japan).chd だけを選んでください。"
               : "NAOMI版は gundmxgd.zip と .chd の両方、ドリームキャスト版はDisc 2の .chd だけが必要です。"));
   st.textContent = lines.join("\n");
-  startBtn.disabled = !ready;
-  startBtn.textContent = ready ? "起動" : "ファイルを選んでください";
+  startBtn.disabled = !ready || __startAttempted;
+  startBtn.textContent = __startAttempted ? "起動済み（再試行は開き直してください）" : (ready ? "起動" : "ファイルを選んでください");
 }
 
 // DIAG-BEGIN
@@ -701,8 +705,15 @@ __saveStoredAll().then(recs=>{
 }).catch(()=>__saveStatus("なし（遊ぶと30秒ごとに自動保存します）"));
 
 startBtn.addEventListener("click", async () => {
+  if (__startAttempted) {
+    st.textContent = "状態: 既に起動済みです。再試行する場合はページを開き直してください。";
+    return;
+  }
+  __startAttempted = true; // v63: prevent double loader/emulator (EJS_STORAGE duplicate)
   unlockAudio();
   startBtn.disabled = true;
+  startBtn.textContent = "起動済み（再試行は開き直してください）";
+  ["zip","chd","bios","hle"].forEach(id=>{const el=document.getElementById(id); if(el) el.disabled=true;});
   st.textContent = "状態: コアを読み込んでいます…（初回は約10MB）";
   const external = {};
   // v12: pass File objects directly, never blob URLs. EmulatorJS
@@ -764,7 +775,7 @@ startBtn.addEventListener("click", async () => {
   window.EJS_disableDatabases = true;
   // v19: verbose core log. NOT EJS_debug (never read) and NOT
   // EJS_DEBUG_XX (loader would fetch unshipped src/*.js).
-  window.__naomiVerbose = !T.dcOnly; // v62 rally memory
+  window.__naomiVerbose = !T.dcOnly; // v62 rally memory, kept v63
   window.EJS_disableLocalStorage = true;
   window.EJS_defaultOptions = {
     // v21: force WebGL2 (Flycast HW render) and no post shader.
@@ -1093,11 +1104,11 @@ startBtn.addEventListener("click", async () => {
     reicast_detect_vsync_swap_interval: "disabled"
   };
   window.EJS_paths = {
-    "emulator.min.js": "data/emulator.min.js?v=62",
-    "flycast.json": "data/cores/reports/flycast.json?v=62",
-    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=62",
-    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=62",
-    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=62"
+    "emulator.min.js": "data/emulator.min.js?v=63",
+    "flycast.json": "data/cores/reports/flycast.json?v=63",
+    "flycast-thread-wasm.data": "data/cores/flycast-thread-wasm.data?v=63",
+    "flycast-wasm.data": "data/cores/flycast-wasm.data?v=63",
+    "flycast-legacy-wasm.data": "data/cores/flycast-wasm.data?v=63"
   };
   window.EJS_onGameStart = () => { setTimeout(()=>__savePersist("起動後"), 5000); st.textContent = T.dcOnly ? "状態: 起動しました。タイトル画面が出たらスタート（START）を押してください。" : "状態: 起動しました。タイトル画面が出たら、コイン（SELECT）→スタート（START）の順に押してください。"; };
   setTimeout(() => { if (!document.querySelector("#game canvas")) st.textContent += "\nまだ画面が出ない場合は、ページを開き直して再試行してください（初回はコア取得に時間がかかります）。"; }, 60000);
@@ -1300,7 +1311,7 @@ startBtn.addEventListener("click", async () => {
   // size, CHD MB read, audio state) for 5 minutes, and a status
   // hint if CHD reads stay flat for 45s+ after the first minute.
   try {
-    if (T.dcOnly) throw new Error("diag disabled rally v62");
+    if (T.dcOnly) throw new Error("diag disabled rally v63");
     const t0 = Date.now();
     let lastChd = -1, flatSince = 0, stallShown = false, rafCount = 0;
     (function rafLoop(){ rafCount++; requestAnimationFrame(rafLoop); })();
@@ -1338,9 +1349,14 @@ startBtn.addEventListener("click", async () => {
     }, 1000);
     setTimeout(() => clearInterval(watchCanvas), 120000);
   } catch (e) { console.warn("diag failed: " + e.message); }
+  if (window.__EJSLoaderStarted || document.querySelector("script[data-naomi-loader]")) {
+    st.textContent = "状態: 既に起動済みです。再試行する場合はページを開き直してください。";
+    return;
+  }
   const s = document.createElement("script");
-  s.src = "data/loader.js?v=62";
-  s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。"; };
+  s.dataset.naomiLoader = "1";
+  s.src = "data/loader.js?v=63";
+  s.onerror = () => { st.textContent = "状態: フロントエンドの読み込みに失敗しました。ページを開き直して再試行してください。"; };
   document.body.appendChild(s);
   setTimeout(()=>{ try{
     files.zip=null; files.chd=null; files.bios=[];
