@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-18r" />
+<meta name="app-build" content="v2026-12-19a" />
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -81,7 +81,7 @@
 })();
 </script>
 <link rel="icon" href="data:," />
-<title>アーケード エミュレータ（8タイトル統合版）</title>
+<title>アーケード エミュレータ（7タイトル統合版）</title>
 <style>
   :root{
     --bg:#0d0f14; --panel:#171b23; --panel2:#1f242f; --line:#2c333f;
@@ -459,18 +459,18 @@ if("serviceWorker" in navigator){
 </head>
 <body>
 <div class="wrap">
-  <h1>アーケード エミュレータ（8タイトル統合版）</h1>
-  <p class="sub">8タイトル対応の統合エミュレータです。『Exciting Hour』『Mat Mania』『出世大相撲』は軽量な自作JSコア、『Punk Shot』『Rave Racer』『鉄拳3』はMAMEのWASMコア、『機動戦士ガンダム 連邦vs.ジオンDX（DC版）』『セガラリー2（DC版）』は専用ページで動きます。お手持ちのROMファイルを選ぶと、この端末の中だけで実行します（どのゲームのzipでも、まとめて選んでもOK。中身をCRCで照合して自動で振り分けます）。音が出ないときは「🔊 音声を有効化」ボタンを押してください（iPhoneでは音声の開始にタップが必要です）。</p>
+  <h1>アーケード エミュレータ（7タイトル統合版）</h1>
+  <p class="sub">7タイトル対応の統合エミュレータです。『Exciting Hour』『Mat Mania』『出世大相撲』は軽量な自作JSコア、『Punk Shot』『Rave Racer』『鉄拳3』はMAMEのWASMコア、『機動戦士ガンダム 連邦vs.ジオンDX（DC版）』は専用ページで動きます。お手持ちのROMファイルを選ぶと、この端末の中だけで実行します（どのゲームのzipでも、まとめて選んでもOK。中身をCRCで照合して自動で振り分けます）。音が出ないときは「🔊 音声を有効化」ボタンを押してください（iPhoneでは音声の開始にタップが必要です）。</p>
 
   <div class="statusBar">
     <span><span class="dot" id="runDot"></span><b id="runState">ROM未読み込み</b></span>
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-18r</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-19a</b></span>
   </div>
 
-  <!-- ゲーム選択メニュー（8タイトル）。ROMが揃ったゲームだけ押せる。ガンダムDC版・セガラリー2DC版は専用ページへ遷移。 -->
+  <!-- ゲーム選択メニュー（7タイトル）。ROMが揃ったゲームだけ押せる。ガンダムDC版は専用ページへ遷移。 -->
   <div class="panel" style="margin-top:2px">
     <h2>ゲーム選択</h2>
     <div class="gameGrid">
@@ -481,7 +481,6 @@ if("serviceWorker" in navigator){
       <button class="gameBtn" id="gmRave" disabled><span class="gname">Rave Racer</span><span class="gmeta">ナムコ レース／MAME WASM</span><span class="gstat miss" id="gsRave">ROM未読込</span></button>
       <button class="gameBtn" id="gmTekken" disabled><span class="gname">鉄拳3</span><span class="gmeta">ナムコ 格闘／MAME WASM</span><span class="gstat miss" id="gsTekken">ROM未読込</span></button>
       <button class="gameBtn" id="gmGundamDc"><span class="gname">機動戦士ガンダム 連邦vs.ジオンDX（DC版）</span><span class="gmeta">カプコン／ドリームキャスト版・専用ページ</span><span class="gstat ok">Disc 2のCHDで起動</span></button>
-      <button class="gameBtn" id="gmRally2Dc"><span class="gname">セガラリー2（DC版）</span><span class="gmeta">セガ／ドリームキャスト版・専用ページ</span><span class="gstat ok">Sega Rally 2 (Japan).chdで起動</span></button>
     </div>
     <p>WASMコアのゲームは、初回起動時にエンジン（約38MB）を読み込みます（読み込み中は進捗を表示します）。ゲームを切り替えると、前のコアは終了します。</p>
   </div>
@@ -2976,7 +2975,6 @@ document.getElementById('gmPunk').addEventListener('click',function(){ bootWasm(
 document.getElementById('gmRave').addEventListener('click',function(){ bootWasm(RAVE_DEF); });
 document.getElementById('gmTekken').addEventListener('click',function(){ bootWasm(TEKKEN_DEF); });
 document.getElementById('gmGundamDc').addEventListener('click',function(){ location.href='naomi-gundam/?v=86'; });
-document.getElementById('gmRally2Dc').addEventListener('click',function(){ location.href='naomi-gundam/?v=86&title=rally2'; });
 btnSetPunk.addEventListener('click',function(){ bootWasm(PUNK_DEF); });
 btnSetRave.addEventListener('click',function(){ bootWasm(RAVE_DEF); });
 btnSetTekken.addEventListener('click',function(){ bootWasm(TEKKEN_DEF); });
