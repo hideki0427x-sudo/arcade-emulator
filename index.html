@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-18r" />
+<meta name="app-build" content="v2026-12-18s" />
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -353,16 +353,19 @@
        (brake left, accel right); view/shift + coin as a compact 2x2
        grid at the bottom of the right column. Both clusters are wide
        (196px), so each main button is ~93px wide x 124px tall. */
+    /* Rave Racer only: screen spans full width, steering/pedals below it */
+    .wrap.wasmStage:has(#deckRave:not([style*="none"])){grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);}
+    .wrap.wasmStage:has(#deckRave:not([style*="none"])) #screenBoxWasm{grid-column:1/-1;grid-row:5;}
     .wrap.wasmStage #deckRave .deckMain{display:contents;}
-    .wrap.wasmStage #deckRave .steerBtns{grid-column:1;grid-row:5;align-self:center;justify-self:center;
-      flex:0 0 auto;flex-direction:row;gap:10px;width:196px;height:124px;}
+    .wrap.wasmStage #deckRave .steerBtns{grid-column:1;grid-row:6;align-self:center;justify-self:stretch;
+      flex:0 0 auto;flex-direction:row;gap:10px;width:auto;height:76px;}
     .wrap.wasmStage #deckRave .steerBtns button{flex:1 1 0;font-size:2rem;min-height:0;}
-    .wrap.wasmStage #deckRave .pedalBtns{grid-column:3;grid-row:5;align-self:center;justify-self:center;
-      flex:0 0 auto;flex-direction:row;gap:10px;width:196px;height:124px;}
+    .wrap.wasmStage #deckRave .pedalBtns{grid-column:3;grid-row:6;align-self:center;justify-self:stretch;
+      flex:0 0 auto;flex-direction:row;gap:10px;width:auto;height:76px;}
     .wrap.wasmStage #deckRave .pedalBtns button{flex:1 1 0;font-size:1rem;min-height:0;}
-    .wrap.wasmStage #deckRave .deckSub{grid-column:3;grid-row:5;align-self:end;justify-self:center;
-      display:grid;grid-template-columns:1fr 1fr;flex:0 0 auto;width:172px;gap:4px;margin:0 0 2px;}
-    .wrap.wasmStage #deckRave .deckSub .btn{min-height:30px;height:30px;font-size:.72rem;padding:.1em .3em;}
+    .wrap.wasmStage #deckRave .deckSub{grid-column:2;grid-row:6;align-self:center;justify-self:center;
+      display:grid;grid-template-columns:1fr 1fr;flex:0 0 auto;width:172px;gap:4px;margin:0;}
+    .wrap.wasmStage #deckRave .deckSub .btn{min-height:34px;height:34px;font-size:.72rem;padding:.1em .3em;}
     /* Tekken 3: stick left, LP/RP/LK/RK 2x2 right, coin/start bottom right */
     .wrap.wasmStage #deckTekken .padRow{display:contents;}
     .wrap.wasmStage #deckTekken .stickWrap{grid-column:1;grid-row:5;align-self:center;justify-self:center;width:132px;height:132px;}
@@ -425,16 +428,18 @@
   .wrap.land.wasmStage #deckPunk .deckSub .btn{flex:0 0 auto;min-height:36px;font-size:.82rem;
     padding:.2em .7em;white-space:nowrap;}
   /* Rave Racer: ◀▶ 横並び／ブレーキ・アクセル横並び（値はメディアクエリ側と同一） */
+  .wrap.land.wasmStage:has(#deckRave:not([style*="none"])){grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);}
+  .wrap.land.wasmStage:has(#deckRave:not([style*="none"])) #screenBoxWasm{grid-column:1/-1;grid-row:5;}
   .wrap.land.wasmStage #deckRave .deckMain{display:contents;}
-  .wrap.land.wasmStage #deckRave .steerBtns{grid-column:1;grid-row:5;align-self:center;justify-self:center;
-    flex:0 0 auto;flex-direction:row;gap:10px;width:196px;height:124px;}
+  .wrap.land.wasmStage #deckRave .steerBtns{grid-column:1;grid-row:6;align-self:center;justify-self:stretch;
+    flex:0 0 auto;flex-direction:row;gap:10px;width:auto;height:76px;}
   .wrap.land.wasmStage #deckRave .steerBtns button{flex:1 1 0;font-size:2rem;min-height:0;}
-  .wrap.land.wasmStage #deckRave .pedalBtns{grid-column:3;grid-row:5;align-self:center;justify-self:center;
-    flex:0 0 auto;flex-direction:row;gap:10px;width:196px;height:124px;}
+  .wrap.land.wasmStage #deckRave .pedalBtns{grid-column:3;grid-row:6;align-self:center;justify-self:stretch;
+    flex:0 0 auto;flex-direction:row;gap:10px;width:auto;height:76px;}
   .wrap.land.wasmStage #deckRave .pedalBtns button{flex:1 1 0;font-size:1rem;min-height:0;}
-  .wrap.land.wasmStage #deckRave .deckSub{grid-column:3;grid-row:5;align-self:end;justify-self:center;
-    display:grid;grid-template-columns:1fr 1fr;flex:0 0 auto;width:172px;gap:4px;margin:0 0 2px;}
-  .wrap.land.wasmStage #deckRave .deckSub .btn{min-height:30px;height:30px;font-size:.72rem;padding:.1em .3em;}
+  .wrap.land.wasmStage #deckRave .deckSub{grid-column:2;grid-row:6;align-self:center;justify-self:center;
+    display:grid;grid-template-columns:1fr 1fr;flex:0 0 auto;width:172px;gap:4px;margin:0;}
+  .wrap.land.wasmStage #deckRave .deckSub .btn{min-height:34px;height:34px;font-size:.72rem;padding:.1em .3em;}
     /* Tekken 3: stick left, LP/RP/LK/RK 2x2 right, coin/start bottom right */
     .wrap.land.wasmStage #deckTekken .padRow{display:contents;}
     .wrap.land.wasmStage #deckTekken .stickWrap{grid-column:1;grid-row:5;align-self:center;justify-self:center;width:132px;height:132px;}
@@ -467,7 +472,7 @@ if("serviceWorker" in navigator){
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-18r</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-18s</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（8タイトル）。ROMが揃ったゲームだけ押せる。ガンダムDC版・セガラリー2DC版は専用ページへ遷移。 -->
