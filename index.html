@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-19g" />
+<meta name="app-build" content="v2026-12-19h" />
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -499,7 +499,7 @@ if("serviceWorker" in navigator){
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-19g</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-19h</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（10タイトル）。ROMが揃ったゲームだけ押せる。ガンダムDC版は専用ページへ遷移。 -->
@@ -2780,7 +2780,7 @@ function bootWasm(def){
     var alpineNv=(wasmStore.alpinesa||{})['alpinesa_defaults.nv'];
     if(alpineNv) cfgFiles=[{path:'/nvram/alpines/eeprom',data:alpineNv},{path:'/nvram/alpinesa/eeprom',data:alpineNv}];
     args=['alpines','-rompath','/roms','-skip_gameinfo','-numprocessors','1','-video','soft','-window','-autoframeskip','-cfg_directory','/cfg','-nvram_directory','/nvram'];
-    wasmRunningHint='起動しました。最初に「LOCKING STEP」と表示された後、しばらく黒い画面が続く場合があります。そのまま数分待ってください。画面が出たらコイン投入 → 決定／スタートで開始、左◀▶長押しでステップを傾け、急カーブでは同じ向きの右エッジボタンも一緒に長押ししてください。3D基板のため動作は重く、スローモーション気味になる場合があります。音が出ない場合は画面をタップするか「音声を有効化」を押してください。';
+    wasmRunningHint='起動しました。アトラクトは「LOCKING／UNLOCKING STEP」の黒画面と円形の雪山画面を繰り返します（現在のコアの表示限界です）。円形画面が出たらコイン投入 → 決定／スタートを1回押して、そのまま数分待ってください。青空と雪山のコース画面まで進みますが、そこで止まる場合があります。左左◀▶長押しでステップを傾け、急カーブでは同じ向きの右エッジボタンも一緒に長押ししてください。3D基板のため動作は重く、スローモーション気味になる場合があります。音が出ない場合は画面をタップするか「音声を有効化」を押してください。';
   } else {
     if(!av.alpineR2Ok){ setWasmStatus('err','アルペンレーサー2のROMが不足しています。下のROM一覧で不足ファイルを確認してください。'); showGameUI('alpine'); return; }
     driver='alpinr2b';
@@ -2788,7 +2788,7 @@ function bootWasm(def){
     var alpineR2Nv=(wasmStore.alpinr2b||{})['alpiner2_defaults.nv'];
     if(alpineR2Nv) cfgFiles=[{path:'/nvram/alpinr2b/eeprom',data:alpineR2Nv},{path:'/nvram/alpinr2a/eeprom',data:alpineR2Nv}];
     args=['alpinr2b','-rompath','/roms','-skip_gameinfo','-numprocessors','1','-video','soft','-window','-autoframeskip','-cfg_directory','/cfg','-nvram_directory','/nvram'];
-    wasmRunningHint='起動しました。最初に「LOCKING STEP」と表示された後、しばらく黒い画面が続く場合があります。そのまま数分待ってください。画面が出たらコイン投入 → 決定／スタートで開始、左◀▶長押しでステップを傾け、急カーブでは同じ向きの右エッジボタンも一緒に長押ししてください。3D基板のため動作は重く、スローモーション気味になる場合があります。音が出ない場合は画面をタップするか「音声を有効化」を押してください。';
+    wasmRunningHint='起動しました。アトラクトは「LOCKING／UNLOCKING STEP」の黒画面と円形の雪山画面を繰り返します（現在のコアの表示限界です）。円形画面が出たらコイン投入 → 決定／スタートを1回押して、そのまま数分待ってください。青空と雪山のコース画面まで進みますが、そこで止まる場合があります。左左◀▶長押しでステップを傾け、急カーブでは同じ向きの右エッジボタンも一緒に長押ししてください。3D基板のため動作は重く、スローモーション気味になる場合があります。音が出ない場合は画面をタップするか「音声を有効化」を押してください。';
   }
   teardownWasm();
   machine=null; running=false; paused=false;
