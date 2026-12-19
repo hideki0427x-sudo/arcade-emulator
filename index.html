@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-19h" />
+<meta name="app-build" content="v2026-12-19i" />
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -226,6 +226,9 @@
   #rvAccel.active{background:#1f7a43;}
   #rvBrake{background:#5b1a1d;border-color:#93343a;}
   #rvBrake.active{background:#93343a;}
+  /* Sega Rally portrait: steering left, brake/accel on the right */
+  #deckSrally .deckMain{flex-direction:row;}
+  #deckSrally .pedalBtns{margin-left:auto;}
   .deckSub{display:flex;gap:8px;margin-top:8px;}
   .deckSub .btn{flex:1;min-height:3rem;font-size:.92rem;}
   .wbtn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);
@@ -359,16 +362,17 @@
        (brake left, accel right); view/shift + coin as a compact 2x2
        grid at the bottom of the right column. Both clusters are wide
        (196px), so each main button is ~93px wide x 124px tall. */
-    .wrap.wasmStage #deckRave,#deckSrally .deckMain{display:contents;}
-    .wrap.wasmStage #deckRave,#deckSrally .steerBtns{grid-column:1;grid-row:5;align-self:center;justify-self:center;
+    .wrap.wasmStage #deckRave,.wrap.wasmStage #deckSrally .deckMain{display:contents;}
+    .wrap.wasmStage #deckRave,.wrap.wasmStage #deckSrally .steerBtns{grid-column:1;grid-row:5;align-self:center;justify-self:center;
       flex:0 0 auto;flex-direction:row;gap:10px;width:196px;height:124px;}
-    .wrap.wasmStage #deckRave,#deckSrally .steerBtns button{flex:1 1 0;font-size:2rem;min-height:0;}
-    .wrap.wasmStage #deckRave,#deckSrally .pedalBtns{grid-column:3;grid-row:5;align-self:center;justify-self:center;
+    .wrap.wasmStage #deckRave,.wrap.wasmStage #deckSrally .steerBtns button{flex:1 1 0;font-size:2rem;min-height:0;}
+    .wrap.wasmStage #deckRave,.wrap.wasmStage #deckSrally .pedalBtns{grid-column:3;grid-row:5;align-self:center;justify-self:center;
       flex:0 0 auto;flex-direction:row;gap:10px;width:196px;height:124px;}
-    .wrap.wasmStage #deckRave,#deckSrally .pedalBtns button{flex:1 1 0;font-size:1rem;min-height:0;}
-    .wrap.wasmStage #deckRave,#deckSrally .deckSub{grid-column:3;grid-row:5;align-self:end;justify-self:center;
+    .wrap.wasmStage #deckRave,.wrap.wasmStage #deckSrally .pedalBtns button{flex:1 1 0;font-size:1rem;min-height:0;}
+    .wrap.wasmStage #deckRave,.wrap.wasmStage #deckSrally .deckSub{grid-column:3;grid-row:5;align-self:end;justify-self:center;
       display:grid;grid-template-columns:1fr 1fr;flex:0 0 auto;width:172px;gap:4px;margin:0 0 2px;}
-    .wrap.wasmStage #deckRave,#deckSrally .deckSub .btn{min-height:30px;height:30px;font-size:.72rem;padding:.1em .3em;}
+    .wrap.wasmStage #deckRave,.wrap.wasmStage #deckSrally .deckSub .btn{min-height:30px;height:30px;font-size:.72rem;padding:.1em .3em;}
+    .wrap.wasmStage #deckSrally .deckSub{grid-template-columns:repeat(4,1fr);width:196px;}
     /* Alpine: swing ◀▶ left (same row/height as Rave steering), edge
        ◀▶ right so both thumbs can hold swing+edge together for sharp
        turns, coin + decision/view at the bottom of the right column. */
@@ -444,16 +448,16 @@
   .wrap.land.wasmStage #deckPunk .deckSub .btn{flex:0 0 auto;min-height:36px;font-size:.82rem;
     padding:.2em .7em;white-space:nowrap;}
   /* Rave Racer: ◀▶ 横並び／ブレーキ・アクセル横並び（値はメディアクエリ側と同一） */
-  .wrap.land.wasmStage #deckRave,#deckSrally .deckMain{display:contents;}
-  .wrap.land.wasmStage #deckRave,#deckSrally .steerBtns{grid-column:1;grid-row:5;align-self:center;justify-self:center;
+  .wrap.land.wasmStage #deckRave,.wrap.land.wasmStage #deckSrally .deckMain{display:contents;}
+  .wrap.land.wasmStage #deckRave,.wrap.land.wasmStage #deckSrally .steerBtns{grid-column:1;grid-row:5;align-self:center;justify-self:center;
     flex:0 0 auto;flex-direction:row;gap:10px;width:196px;height:124px;}
-  .wrap.land.wasmStage #deckRave,#deckSrally .steerBtns button{flex:1 1 0;font-size:2rem;min-height:0;}
-  .wrap.land.wasmStage #deckRave,#deckSrally .pedalBtns{grid-column:3;grid-row:5;align-self:center;justify-self:center;
+  .wrap.land.wasmStage #deckRave,.wrap.land.wasmStage #deckSrally .steerBtns button{flex:1 1 0;font-size:2rem;min-height:0;}
+  .wrap.land.wasmStage #deckRave,.wrap.land.wasmStage #deckSrally .pedalBtns{grid-column:3;grid-row:5;align-self:center;justify-self:center;
     flex:0 0 auto;flex-direction:row;gap:10px;width:196px;height:124px;}
-  .wrap.land.wasmStage #deckRave,#deckSrally .pedalBtns button{flex:1 1 0;font-size:1rem;min-height:0;}
-  .wrap.land.wasmStage #deckRave,#deckSrally .deckSub{grid-column:3;grid-row:5;align-self:end;justify-self:center;
+  .wrap.land.wasmStage #deckRave,.wrap.land.wasmStage #deckSrally .pedalBtns button{flex:1 1 0;font-size:1rem;min-height:0;}
+  .wrap.land.wasmStage #deckRave,.wrap.land.wasmStage #deckSrally .deckSub{grid-column:3;grid-row:5;align-self:end;justify-self:center;
     display:grid;grid-template-columns:1fr 1fr;flex:0 0 auto;width:172px;gap:4px;margin:0 0 2px;}
-  .wrap.land.wasmStage #deckRave,#deckSrally .deckSub .btn{min-height:30px;height:30px;font-size:.72rem;padding:.1em .3em;}
+  .wrap.land.wasmStage #deckRave,.wrap.land.wasmStage #deckSrally .deckSub .btn{min-height:30px;height:30px;font-size:.72rem;padding:.1em .3em;}
   /* Alpine: スイング◀▶左／エッジ◀▶右（値はメディアクエリ側と同一） */
   .wrap.land.wasmStage #deckAlpine .deckMain{display:contents;}
   .wrap.land.wasmStage #deckAlpine .steerBtns{grid-column:1;grid-row:5;align-self:center;justify-self:center;
@@ -474,7 +478,6 @@
     .wrap.land.wasmStage #deckTekken .tkBtn{width:72px;height:72px;}
     .wrap.land.wasmStage #deckTekken .deckSub{grid-column:3;grid-row:5;align-self:end;justify-self:center;flex:0 0 auto;flex-direction:row;gap:6px;margin:0 0 2px;}
     .wrap.land.wasmStage #deckTekken .deckSub .btn{flex:0 0 auto;min-height:36px;font-size:.82rem;padding:.2em .7em;white-space:nowrap;}
-  .wrap.wasmStage #deckSrally .deckSub{grid-template-columns:repeat(4,1fr);width:196px;}
   .wrap.land.wasmStage #deckSrally .deckSub{grid-template-columns:repeat(4,1fr);width:196px;}
 </style>
 <script>
@@ -499,7 +502,7 @@ if("serviceWorker" in navigator){
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-19h</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-19i</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（10タイトル）。ROMが揃ったゲームだけ押せる。ガンダムDC版は専用ページへ遷移。 -->
