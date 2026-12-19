@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-19f" />
+<meta name="app-build" content="v2026-12-19g" />
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -81,7 +81,7 @@
 })();
 </script>
 <link rel="icon" href="data:," />
-<title>アーケード エミュレータ（8タイトル統合版）</title>
+<title>アーケード エミュレータ（10タイトル統合版）</title>
 <style>
   :root{
     --bg:#0d0f14; --panel:#171b23; --panel2:#1f242f; --line:#2c333f;
@@ -219,7 +219,10 @@
   .steerBtns button{flex:1 1 0;font-size:1.5rem;min-height:76px;}
   .pedalBtns{display:flex;gap:8px;flex:1.2 1 0;}
   .pedalBtns button{flex:1 1 0;min-height:76px;font-size:1rem;line-height:1.25;}
-  #rvAccel{background:#14532d;border-color:#1f7a43;flex-grow:1.4;}
+  #rvAccel,#srAccel{background:#14532d;border-color:#1f7a43;flex-grow:1.4;}
+  #srAccel.active{background:#1f7a43;}
+  #srBrake{background:#5b1a1d;border-color:#93343a;}
+  #srBrake.active{background:#93343a;}
   #rvAccel.active{background:#1f7a43;}
   #rvBrake{background:#5b1a1d;border-color:#93343a;}
   #rvBrake.active{background:#93343a;}
@@ -310,9 +313,9 @@
     .abBtn{width:48px;height:48px;font-size:1rem;}
     .deckSub{margin:0;flex:0 0 104px;flex-direction:column;gap:4px;}
     .deckSub .btn{flex:0 0 auto;min-height:32px;font-size:.78rem;padding:.15em .4em;}
-    #deckRave .deckMain{flex:1 1 auto;}
-    #deckRave .deckSub{display:grid;grid-template-columns:1fr 1fr;flex:0 0 172px;gap:4px;}
-    #deckRave .deckSub .btn{min-height:30px;font-size:.72rem;}
+    #deckRave,#deckSrally .deckMain{flex:1 1 auto;}
+    #deckRave,#deckSrally .deckSub{display:grid;grid-template-columns:1fr 1fr;flex:0 0 172px;gap:4px;}
+    #deckRave,#deckSrally .deckSub .btn{min-height:30px;font-size:.72rem;}
     #deckAlpine .deckMain{flex:1 1 auto;}
     #deckAlpine .deckSub{display:grid;grid-template-columns:1fr;flex:0 0 140px;gap:4px;}
     #deckAlpine .deckSub .btn{min-height:30px;font-size:.72rem;}
@@ -356,16 +359,16 @@
        (brake left, accel right); view/shift + coin as a compact 2x2
        grid at the bottom of the right column. Both clusters are wide
        (196px), so each main button is ~93px wide x 124px tall. */
-    .wrap.wasmStage #deckRave .deckMain{display:contents;}
-    .wrap.wasmStage #deckRave .steerBtns{grid-column:1;grid-row:5;align-self:center;justify-self:center;
+    .wrap.wasmStage #deckRave,#deckSrally .deckMain{display:contents;}
+    .wrap.wasmStage #deckRave,#deckSrally .steerBtns{grid-column:1;grid-row:5;align-self:center;justify-self:center;
       flex:0 0 auto;flex-direction:row;gap:10px;width:196px;height:124px;}
-    .wrap.wasmStage #deckRave .steerBtns button{flex:1 1 0;font-size:2rem;min-height:0;}
-    .wrap.wasmStage #deckRave .pedalBtns{grid-column:3;grid-row:5;align-self:center;justify-self:center;
+    .wrap.wasmStage #deckRave,#deckSrally .steerBtns button{flex:1 1 0;font-size:2rem;min-height:0;}
+    .wrap.wasmStage #deckRave,#deckSrally .pedalBtns{grid-column:3;grid-row:5;align-self:center;justify-self:center;
       flex:0 0 auto;flex-direction:row;gap:10px;width:196px;height:124px;}
-    .wrap.wasmStage #deckRave .pedalBtns button{flex:1 1 0;font-size:1rem;min-height:0;}
-    .wrap.wasmStage #deckRave .deckSub{grid-column:3;grid-row:5;align-self:end;justify-self:center;
+    .wrap.wasmStage #deckRave,#deckSrally .pedalBtns button{flex:1 1 0;font-size:1rem;min-height:0;}
+    .wrap.wasmStage #deckRave,#deckSrally .deckSub{grid-column:3;grid-row:5;align-self:end;justify-self:center;
       display:grid;grid-template-columns:1fr 1fr;flex:0 0 auto;width:172px;gap:4px;margin:0 0 2px;}
-    .wrap.wasmStage #deckRave .deckSub .btn{min-height:30px;height:30px;font-size:.72rem;padding:.1em .3em;}
+    .wrap.wasmStage #deckRave,#deckSrally .deckSub .btn{min-height:30px;height:30px;font-size:.72rem;padding:.1em .3em;}
     /* Alpine: swing ◀▶ left (same row/height as Rave steering), edge
        ◀▶ right so both thumbs can hold swing+edge together for sharp
        turns, coin + decision/view at the bottom of the right column. */
@@ -441,16 +444,16 @@
   .wrap.land.wasmStage #deckPunk .deckSub .btn{flex:0 0 auto;min-height:36px;font-size:.82rem;
     padding:.2em .7em;white-space:nowrap;}
   /* Rave Racer: ◀▶ 横並び／ブレーキ・アクセル横並び（値はメディアクエリ側と同一） */
-  .wrap.land.wasmStage #deckRave .deckMain{display:contents;}
-  .wrap.land.wasmStage #deckRave .steerBtns{grid-column:1;grid-row:5;align-self:center;justify-self:center;
+  .wrap.land.wasmStage #deckRave,#deckSrally .deckMain{display:contents;}
+  .wrap.land.wasmStage #deckRave,#deckSrally .steerBtns{grid-column:1;grid-row:5;align-self:center;justify-self:center;
     flex:0 0 auto;flex-direction:row;gap:10px;width:196px;height:124px;}
-  .wrap.land.wasmStage #deckRave .steerBtns button{flex:1 1 0;font-size:2rem;min-height:0;}
-  .wrap.land.wasmStage #deckRave .pedalBtns{grid-column:3;grid-row:5;align-self:center;justify-self:center;
+  .wrap.land.wasmStage #deckRave,#deckSrally .steerBtns button{flex:1 1 0;font-size:2rem;min-height:0;}
+  .wrap.land.wasmStage #deckRave,#deckSrally .pedalBtns{grid-column:3;grid-row:5;align-self:center;justify-self:center;
     flex:0 0 auto;flex-direction:row;gap:10px;width:196px;height:124px;}
-  .wrap.land.wasmStage #deckRave .pedalBtns button{flex:1 1 0;font-size:1rem;min-height:0;}
-  .wrap.land.wasmStage #deckRave .deckSub{grid-column:3;grid-row:5;align-self:end;justify-self:center;
+  .wrap.land.wasmStage #deckRave,#deckSrally .pedalBtns button{flex:1 1 0;font-size:1rem;min-height:0;}
+  .wrap.land.wasmStage #deckRave,#deckSrally .deckSub{grid-column:3;grid-row:5;align-self:end;justify-self:center;
     display:grid;grid-template-columns:1fr 1fr;flex:0 0 auto;width:172px;gap:4px;margin:0 0 2px;}
-  .wrap.land.wasmStage #deckRave .deckSub .btn{min-height:30px;height:30px;font-size:.72rem;padding:.1em .3em;}
+  .wrap.land.wasmStage #deckRave,#deckSrally .deckSub .btn{min-height:30px;height:30px;font-size:.72rem;padding:.1em .3em;}
   /* Alpine: スイング◀▶左／エッジ◀▶右（値はメディアクエリ側と同一） */
   .wrap.land.wasmStage #deckAlpine .deckMain{display:contents;}
   .wrap.land.wasmStage #deckAlpine .steerBtns{grid-column:1;grid-row:5;align-self:center;justify-self:center;
@@ -471,6 +474,8 @@
     .wrap.land.wasmStage #deckTekken .tkBtn{width:72px;height:72px;}
     .wrap.land.wasmStage #deckTekken .deckSub{grid-column:3;grid-row:5;align-self:end;justify-self:center;flex:0 0 auto;flex-direction:row;gap:6px;margin:0 0 2px;}
     .wrap.land.wasmStage #deckTekken .deckSub .btn{flex:0 0 auto;min-height:36px;font-size:.82rem;padding:.2em .7em;white-space:nowrap;}
+  .wrap.wasmStage #deckSrally .deckSub{grid-template-columns:repeat(4,1fr);width:196px;}
+  .wrap.land.wasmStage #deckSrally .deckSub{grid-template-columns:repeat(4,1fr);width:196px;}
 </style>
 <script>
 /* ルートSW（network-first）: ページは常に最新を取りに行き、オフライン時
@@ -486,18 +491,18 @@ if("serviceWorker" in navigator){
 </head>
 <body>
 <div class="wrap">
-  <h1>アーケード エミュレータ（9タイトル統合版）</h1>
-  <p class="sub">9タイトル対応の統合エミュレータです。『Exciting Hour』『Mat Mania』『出世大相撲』は軽量な自作JSコア、『Punk Shot』『Rave Racer』『アルペンサーファー』『アルペンレーサー2』『鉄拳3』はMAMEのWASMコア、『機動戦士ガンダム 連邦vs.ジオンDX（DC版）』は専用ページで動きます。お手持ちのROMファイルを選ぶと、この端末の中だけで実行します（どのゲームのzipでも、まとめて選んでもOK。中身をCRCで照合して自動で振り分けます）。音が出ないときは「🔊 音声を有効化」ボタンを押してください（iPhoneでは音声の開始にタップが必要です）。</p>
+  <h1>アーケード エミュレータ（10タイトル統合版）</h1>
+  <p class="sub">10タイトル対応の統合エミュレータです。『Exciting Hour』『Mat Mania』『出世大相撲』は軽量な自作JSコア、『Punk Shot』『Rave Racer』『アルペンサーファー』『アルペンレーサー2』『セガラリー チャンピオンシップ』『鉄拳3』はMAMEのWASMコア、『機動戦士ガンダム 連邦vs.ジオンDX（DC版）』は専用ページで動きます。お手持ちのROMファイルを選ぶと、この端末の中だけで実行します（どのゲームのzipでも、まとめて選んでもOK。中身をCRCで照合して自動で振り分けます）。音が出ないときは「🔊 音声を有効化」ボタンを押してください（iPhoneでは音声の開始にタップが必要です）。</p>
 
   <div class="statusBar">
     <span><span class="dot" id="runDot"></span><b id="runState">ROM未読み込み</b></span>
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-19f</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-19g</b></span>
   </div>
 
-  <!-- ゲーム選択メニュー（9タイトル）。ROMが揃ったゲームだけ押せる。ガンダムDC版は専用ページへ遷移。 -->
+  <!-- ゲーム選択メニュー（10タイトル）。ROMが揃ったゲームだけ押せる。ガンダムDC版は専用ページへ遷移。 -->
   <div class="panel" style="margin-top:2px">
     <h2>ゲーム選択</h2>
     <div class="gameGrid">
@@ -508,6 +513,7 @@ if("serviceWorker" in navigator){
       <button class="gameBtn" id="gmRave" disabled><span class="gname">Rave Racer</span><span class="gmeta">ナムコ レース／MAME WASM</span><span class="gstat miss" id="gsRave">ROM未読込</span></button>
       <button class="gameBtn" id="gmAlpine" disabled><span class="gname">アルペンサーファー</span><span class="gmeta">ナムコ スキー／MAME WASM</span><span class="gstat miss" id="gsAlpine">ROM未読込</span></button>
       <button class="gameBtn" id="gmAlpineR2" disabled><span class="gname">アルペンレーサー2</span><span class="gmeta">ナムコ スキー／MAME WASM</span><span class="gstat miss" id="gsAlpineR2">ROM未読込</span></button>
+      <button class="gameBtn" id="gmSrally" disabled><span class="gname">セガラリー チャンピオンシップ</span><span class="gmeta">セガ Model 2 レース／MAME WASM</span><span class="gstat miss" id="gsSrally">ROM未読込</span></button>
       <button class="gameBtn" id="gmTekken" disabled><span class="gname">鉄拳3</span><span class="gmeta">ナムコ 格闘／MAME WASM</span><span class="gstat miss" id="gsTekken">ROM未読込</span></button>
       <button class="gameBtn" id="gmGundamDc"><span class="gname">機動戦士ガンダム 連邦vs.ジオンDX（DC版）</span><span class="gmeta">カプコン／ドリームキャスト版・専用ページ</span><span class="gstat ok">Disc 2のCHDで起動</span></button>
     </div>
@@ -631,6 +637,30 @@ if("serviceWorker" in navigator){
     </div>
   </div>
 
+  <!-- セガラリー デッキ（画面の真下）: ◀▶ハンドル、右ブレーキ／アクセル、下段コイン／スタート／視点／ギア -->
+  <div class="wasmDeck" id="deckSrally" style="display:none">
+    <div class="deckMain">
+      <div class="steerBtns">
+        <button class="wbtn" id="srLeft" aria-label="ハンドル左">◀</button>
+        <button class="wbtn" id="srRight" aria-label="ハンドル右">▶</button>
+      </div>
+      <div class="pedalBtns">
+        <button class="wbtn" id="srBrake">ブレーキ<br />(Alt)</button>
+        <button class="wbtn" id="srAccel">アクセル<br />(Ctrl)</button>
+      </div>
+    </div>
+    <div class="deckSub">
+      <button class="btn coinGold" id="srCoin">🪙 コイン (5)</button>
+      <button class="btn" id="srStart">スタート (1)</button>
+      <button class="btn" id="srView">視点 (Shift)</button>
+      <button class="btn" id="srGearN">ギア N</button>
+      <button class="btn" id="srGear1">ギア 1</button>
+      <button class="btn" id="srGear2">ギア 2</button>
+      <button class="btn" id="srGear3">ギア 3</button>
+      <button class="btn" id="srGear4">ギア 4</button>
+    </div>
+  </div>
+
   <!-- 鉄拳3 デッキ（画面の真下） -->
   <div class="wasmDeck" id="deckTekken" style="display:none">
     <div class="padRow">
@@ -655,7 +685,7 @@ if("serviceWorker" in navigator){
 
   <div class="panel" id="romPanel">
     <h2>ROM読み込み（全ゲーム共通の入口）</h2>
-    <p>どのゲームのzipでも、まとめて選んでもOKです。中身をCRC32で照合して、ゲームごとに自動で振り分けます。Exciting Hourは親セットmatmania.zip側のグラフィック／サウンドROMも必要です（excthour.zip と matmania.zip の2つ、または中身をまとめたzip 1つ、または展開済みファイル群）。Mat Mania単体でも起動できます。『出世大相撲』は ssozumo.zip 単体、『Punk Shot』は punkshot.zip（日本版は punkshotj.zip）、『Rave Racer』は全部入りの raveracj.zip 1つ（または raveracej.zip／raverace.zip／namcoc74.zip）、『アルペンサーファー』は alpinesa.zip 1つ、『アルペンレーサー2』は alpinr2b.zip 1つ、『鉄拳3』は tekken3.zip 1つ（日本版は tekken3je1.zip＋tekken3.zip）で起動できます。鉄拳3とアルペンサーファー／アルペンレーサー2は3D基板のため動作は重く、スローモーション気味になる場合があります。</p>
+    <p>どのゲームのzipでも、まとめて選んでもOKです。中身をCRC32で照合して、ゲームごとに自動で振り分けます。Exciting Hourは親セットmatmania.zip側のグラフィック／サウンドROMも必要です（excthour.zip と matmania.zip の2つ、または中身をまとめたzip 1つ、または展開済みファイル群）。Mat Mania単体でも起動できます。『出世大相撲』は ssozumo.zip 単体、『Punk Shot』は punkshot.zip（日本版は punkshotj.zip）、『Rave Racer』は全部入りの raveracj.zip 1つ（または raveracej.zip／raverace.zip／namcoc74.zip）、『アルペンサーファー』は alpinesa.zip 1つ、『アルペンレーサー2』は alpinr2b.zip 1つ、『セガラリー チャンピオンシップ』は srallyc.zip 1つ、『鉄拳3』は tekken3.zip 1つ（日本版は tekken3je1.zip＋tekken3.zip）で起動できます。鉄拳3とアルペンサーファー／アルペンレーサー2／セガラリーは3D基板のため動作は重く、スローモーション気味になる場合があります。</p>
     <div class="fileBtns">
       <button class="btn primary" id="btnPick">📁 ROMファイルを選ぶ</button>
       <button class="btn" id="btnPick2">別のファイルを追加</button>
@@ -671,6 +701,7 @@ if("serviceWorker" in navigator){
       <button class="btn blue" id="btnSetRave" disabled>▶ Rave Racer で起動</button>
       <button class="btn blue" id="btnSetAlpine" disabled>▶ アルペンサーファー で起動</button>
       <button class="btn blue" id="btnSetAlpineR2" disabled>▶ アルペンレーサー2 で起動</button>
+      <button class="btn blue" id="btnSetSrally" disabled>▶ セガラリー で起動</button>
       <button class="btn blue" id="btnSetTekken" disabled>▶ 鉄拳3 で起動</button>
     </div>
   </div>
@@ -727,12 +758,13 @@ if("serviceWorker" in navigator){
       2P移動: <b>I J K L</b>　ボタン1: <b>N</b>　ボタン2: <b>M</b><br />
       コイン: <b>C</b>　1Pスタート: <b>Enter</b>　2Pスタート: <b>Shift</b>　ポーズ: <b>P</b>　リセット: <b>R</b>
     </p>
-    <p>対応ROM（CRC32で照合します）: Exciting Hour = e29/e28/e27/e30/e31/e32/e5/e3 ＋ 親セット共通分（k4-0/k5-0/ks-02/k6-00〜kq-00/PROM 4種）。Mat Mania = k0-03/k1-03/k2-03/ku-02/kv-02/kw-02/kt-02/kr-02 ＋ 共通分。出世大相撲 = ssozumo.zip の36ファイル（ic61.g01〜ic57.g41ほか、親セット不要）。Punk Shot = punkshot.zip／punkshotj.zip の各8ファイル。Rave Racer = raverace／raveracej／namcoc74 の計51ファイル。アルペンサーファー = alpinesa.zip の22ファイル（EEPROM初期値 alpinesa_defaults.nv 含む）。アルペンレーサー2 = alpinr2b.zip の30ファイル（EEPROM初期値 alpiner2_defaults.nv 含む）。鉄拳3 = tekken3 の13ファイル（tet2vere1.2e/2j、tet1rom0l.6〜tet1fl3u.13、tet1verb.11s、tet1wave0.5/1.4）。日本版 tekken3je1 は tet1vere1.2e/2j＋cl1-iob.ic5/cl1-leda.ic5＋共通分。</p>
+    <p>対応ROM（CRC32で照合します）: Exciting Hour = e29/e28/e27/e30/e31/e32/e5/e3 ＋ 親セット共通分（k4-0/k5-0/ks-02/k6-00〜kq-00/PROM 4種）。Mat Mania = k0-03/k1-03/k2-03/ku-02/kv-02/kw-02/kt-02/kr-02 ＋ 共通分。出世大相撲 = ssozumo.zip の36ファイル（ic61.g01〜ic57.g41ほか、親セット不要）。Punk Shot = punkshot.zip／punkshotj.zip の各8ファイル。Rave Racer = raverace／raveracej／namcoc74 の計51ファイル。アルペンサーファー = alpinesa.zip の22ファイル（EEPROM初期値 alpinesa_defaults.nv 含む）。アルペンレーサー2 = alpinr2b.zip の30ファイル（EEPROM初期値 alpiner2_defaults.nv 含む）。セガラリー = srallyc.zip の32ファイル。鉄拳3 = tekken3 の13ファイル（tet2vere1.2e/2j、tet1rom0l.6〜tet1fl3u.13、tet1verb.11s、tet1wave0.5/1.4）。日本版 tekken3je1 は tet1vere1.2e/2j＋cl1-iob.ic5/cl1-leda.ic5＋共通分。</p>
     <p class="keys">
       <b>Punk Shot:</b> 移動: <b>←↑↓→</b>　A ショット: <b>Ctrl</b>　B パス: <b>Alt</b>　コイン: <b>5</b>　スタート: <b>1</b>（コイン投入後、Aボタンでも開始できます）　2P（キーボードのみ）: 移動 <b>R F D G</b>、A: <b>A</b>、B: <b>S</b>、スタート: <b>2</b><br />
       <b>鉄拳3:</b> 移動: <b>←↑↓→</b>　LP: <b>Ctrl</b>　RP: <b>Alt</b>　LK: <b>Space</b>　RK: <b>Shift</b>　コイン: <b>5</b>　スタート: <b>1</b><br />
       <b>Rave Racer:</b> ハンドル: <b>←→</b>　アクセル: <b>Ctrl</b>　ブレーキ: <b>Alt</b>　視点: <b>Shift</b>　コイン: <b>5</b>　シフト: <b>↑↓</b><br />
       <b>アルペンサーファー／アルペンレーサー2:</b> スイング／選択: <b>←→</b>（長押しで傾きます）　エッジ: <b>D</b>（左）／<b>G</b>（右）　決定／スタート／視点: <b>1</b>　コイン: <b>5</b>。急カーブは曲がる向きのスイングとエッジを両方長押ししてください<br />
+      <b>セガラリー:</b> ハンドル: <b>←→</b>　アクセル: <b>Ctrl</b>　ブレーキ: <b>Alt</b>　視点: <b>Shift</b>　ギア: <b>Q W E R T</b>（N/1/2/3/4）　コイン: <b>5</b>　スタート: <b>1</b><br />
       WASMゲームのポーズは <b>P</b>、リセットは <b>F3</b> でも操作できます（上部のボタンも連動します）。
     </p>
   </div>
@@ -1641,7 +1673,7 @@ var elRunDot=document.getElementById('runDot'), elRunState=document.getElementBy
     elAud=document.getElementById('audState'), elCrc=document.getElementById('crcList'),
     btnSetExct=document.getElementById('btnSetExct'), btnSetMat=document.getElementById('btnSetMat'),
     btnSetSso=document.getElementById('btnSetSso'), btnSetPunk=document.getElementById('btnSetPunk'),
-    btnSetRave=document.getElementById('btnSetRave'), btnSetAlpine=document.getElementById('btnSetAlpine'), btnSetAlpineR2=document.getElementById('btnSetAlpineR2'),
+    btnSetRave=document.getElementById('btnSetRave'), btnSetAlpine=document.getElementById('btnSetAlpine'), btnSetAlpineR2=document.getElementById('btnSetAlpineR2'), btnSetSrally=document.getElementById('btnSetSrally'),
     btnSetTekken=document.getElementById('btnSetTekken');
 
 var buffersPlayed=0, lastBufferPeak=0;
@@ -1819,9 +1851,9 @@ function setAvailability(){
   var ssoOk=SSO_FILES.every(function(n){return !!files[n];});
   btnSetExct.disabled=!exctOk; btnSetMat.disabled=!matOk; btnSetSso.disabled=!ssoOk;
   var w=wasmAvailability();
-  btnSetPunk.disabled=!w.punkOk; btnSetRave.disabled=!w.raveOk; btnSetAlpine.disabled=!w.alpineOk; btnSetAlpineR2.disabled=!w.alpineR2Ok; btnSetTekken.disabled=!w.tekkenOk;
+  btnSetPunk.disabled=!w.punkOk; btnSetRave.disabled=!w.raveOk; btnSetAlpine.disabled=!w.alpineOk; btnSetAlpineR2.disabled=!w.alpineR2Ok; btnSetSrally.disabled=!w.srallyOk; btnSetTekken.disabled=!w.tekkenOk;
   refreshGameMenu({exctOk:exctOk,matOk:matOk,ssoOk:ssoOk}, w);
-  return {exctOk:exctOk,matOk:matOk,ssoOk:ssoOk,punkOk:w.punkOk,raveOk:w.raveOk,alpineOk:w.alpineOk,alpineR2Ok:w.alpineR2Ok,tekkenOk:w.tekkenOk};
+  return {exctOk:exctOk,matOk:matOk,ssoOk:ssoOk,punkOk:w.punkOk,raveOk:w.raveOk,alpineOk:w.alpineOk,alpineR2Ok:w.alpineR2Ok,srallyOk:w.srallyOk,tekkenOk:w.tekkenOk};
 }
 function reportFiles(){
   var lines=[];
@@ -1858,6 +1890,7 @@ function reportFiles(){
   wgroup('Rave Racer（MAME）',['raverace','raveracej','namcoc74']);
   wgroup('アルペンサーファー（MAME）',['alpinesa']);
   wgroup('アルペンレーサー2（MAME）',['alpinr2b']);
+  wgroup('セガラリー（MAME）',['srallyc']);
   wgroup('鉄拳3（MAME）',['tekken3','tekken3je1']);
   elCrc.textContent=lines.join('\n');
   var av=setAvailability();
@@ -1868,6 +1901,7 @@ function reportFiles(){
   if(av.raveOk) lines.push('\nRave Racer: 起動できます');
   if(av.alpineOk) lines.push('\nアルペンサーファー: 起動できます');
   if(av.alpineR2Ok) lines.push('\nアルペンレーサー2: 起動できます');
+  if(av.srallyOk) lines.push('セガラリー: 起動できます');
   if(av.tekkenOk) lines.push('\n鉄拳3: 起動できます（'+(wa.tekkenDriver==='tekken3je1'?'日本版 tekken3je1':'World版 tekken3')+'）');
   elCrc.textContent=lines.join('\n');
 }
@@ -2103,6 +2137,7 @@ var WASM_SETS={
   namcoc74:[["c74.bin",16384,"a3dce360"]],
   alpinesa:[["af1ccrh.1d",524288,"95a02a27"],["af1ccrl.3d",2097152,"6c054698"],["af1cg0.8d",2097152,"7423f3ff"],["af1cg1.10d",2097152,"ea76689a"],["af1cg2.12d",2097152,"2a38943a"],["af1cg3.13d",2097152,"7f5a3e0f"],["af1cg4.14d",2097152,"a5ee13e2"],["af1data.8k",524288,"ef13ebe8"],["af1ptrl0.18k",524288,"31ce46d3"],["af1ptrl1.16k",524288,"e869bf00"],["af1ptrm0.18j",524288,"ef7f4d8a"],["af1ptrm1.16j",524288,"7dd01d52"],["af1ptru0.18f",524288,"177f1591"],["af1ptru1.16f",524288,"7521d18e"],["af1scg0b.12f",2097152,"46a6222a"],["af1wavea.2l",4194304,"28cca494"],["af2ver-a_ll.ic2",2097152,"e776159d"],["af2ver-a_lm.ic3",2097152,"c5333d38"],["af2ver-a_um.ic4",2097152,"5977fc6e"],["af2ver-a_uu.ic5",2097152,"54ee33a1"],["c71.bin",8192,"47c623ab"],["alpinesa_defaults.nv",8192,"d9e74daa"]],
   alpinr2b:[["alpiner2_defaults.nv",8192,"1f21154e"],["ars1ccrh.1d",524288,"a17660bb"],["ars1ccrl.3d",2097152,"fc8c9161"],["ars1cg0.8d",2097152,"74f4515c"],["ars1cg1.10d",2097152,"329a95c1"],["ars1cg2.12d",2097152,"5648345a"],["ars1cg3.13d",2097152,"a752f205"],["ars1cg4.14d",2097152,"54bf35b6"],["ars1cg5.16d",2097152,"e24a19a2"],["ars1ptrl0.18k",524288,"f04e0e61"],["ars1ptrl1.16k",524288,"8bdb4970"],["ars1ptrl2.15k",524288,"ec993a4f"],["ars1ptrl3.14k",524288,"4d453f3c"],["ars1ptrm0.18j",524288,"d1bdc524"],["ars1ptrm1.16j",524288,"86b81c81"],["ars1ptrm2.15j",524288,"24116b83"],["ars1ptrm3.14j",524288,"772bede3"],["ars1ptru0.18f",524288,"a4cf197a"],["ars1ptru1.16f",524288,"1deb1fc0"],["ars1ptru2.15f",524288,"bcfad0ba"],["ars1ptru3.14f",524288,"73ce6958"],["ars1scg0.12f",2097152,"bc49ed86"],["ars1wavea.2l",4194304,"f8d107e9"],["ars2data.8k",524288,"29b36dcb"],["ars2ver-b.2",2097152,"ed977f83"],["ars2ver-b.3",2097152,"8e7a9983"],["ars2ver-b.4",2097152,"610e49c2"],["ars2ver-b.5",2097152,"7f3517b0"],["ars2waveb.1l",4194304,"deab4ad1"],["c71.bin",8192,"47c623ab"]],
+  srallyc:[["epr-16726.bin",131072,"c179b8c7"],["epr-17888c.12",524288,"3d6808aa"],["epr-17889c.13",524288,"f43c7802"],["epr-17890a.30",262144,"5bac3fa1"],["epr-17891.ic12",65536,"9a33b437"],["mpr-16310.15",524288,"c078a780"],["mpr-16311.16",524288,"452a492b"],["mpr-16312.14",524288,"a25fef5b"],["mpr-17744.8",2097152,"71fed098"],["mpr-17745.9",2097152,"8ecca705"],["mpr-17746.10",2097152,"8fe311f4"],["mpr-17747.11",2097152,"543593fd"],["mpr-17748.16",2097152,"3148a2b2"],["mpr-17749.17",2097152,"0838d184"],["mpr-17750.20",2097152,"232aec29"],["mpr-17751.21",2097152,"ed87ac62"],["mpr-17752.24",2097152,"d6aa86ce"],["mpr-17753.25",2097152,"6db0eb36"],["mpr-17754.28",2097152,"81a84f67"],["mpr-17755.29",2097152,"2a6e7da4"],["mpr-17756.31",2097152,"7725f111"],["mpr-17757.32",2097152,"1616e649"],["mpr-17884.6",2097152,"4cfc95e1"],["mpr-17885.7",2097152,"a08d2467"],["mpr-17886.36",2097152,"54a72923"],["mpr-17887.37",2097152,"38c31fdd"],["opr-14742a.45",131072,"90c6b117"],["opr-14743a.46",131072,"ae7f446b"],["opr-14744.58",131072,"730ea9e0"],["opr-14745.59",131072,"4c934d96"],["opr-14746.62",131072,"2a266cbd"],["opr-14747.63",131072,"a4ad5e19"]],
   tekken3:[["tet2vere1.2e",2097152,"7ded5461"],["tet2vere1.2j",2097152,"25c96e1e"],["tet1rom0l.6",4194304,"2886bb32"],["tet1rom0u.9",4194304,"c5705b92"],["tet1rom1l.7",4194304,"0397d283"],["tet1rom1u.10",4194304,"502ba5cd"],["tet1rom2l.8",4194304,"e03b1c24"],["tet1rom2u.11",4194304,"75eb2ab3"],["tet1fl3l.12",2097152,"45513073"],["tet1fl3u.13",2097152,"1917d993"],["tet1verb.11s",524288,"c92b98d1"],["tet1wave0.5",4194304,"77ba7975"],["tet1wave1.4",4194304,"ffeba79f"]],
   tekken3je1:[["tet1vere1.2e",2097152,"8b01113b"],["tet1vere1.2j",2097152,"df4c96fb"],["tet1rom0l.6",4194304,"2886bb32"],["tet1rom0u.9",4194304,"c5705b92"],["tet1rom1l.7",4194304,"0397d283"],["tet1rom1u.10",4194304,"502ba5cd"],["tet1rom2l.8",4194304,"e03b1c24"],["tet1rom2u.11",4194304,"75eb2ab3"],["tet1fl3l.12",2097152,"45513073"],["tet1fl3u.13",2097152,"1917d993"],["tet1verb.11s",524288,"c92b98d1"],["tet1wave0.5",4194304,"77ba7975"],["tet1wave1.4",4194304,"ffeba79f"],["cl1-iob.ic5",262144,"abb90360"],["cl1-leda.ic5",262144,"43602a58"]]
 };
@@ -2140,6 +2175,7 @@ function wasmAvailability(){
     punkDriver: punkDriver,
     raveOk: missing.raverace.length===0 && missing.raveracej.length===0 && missing.namcoc74.length===0,
     alpineOk: missing.alpinesa.filter(function(n){ return n!=='alpinesa_defaults.nv'; }).length===0,
+    srallyOk: missing.srallyc.length===0,
     alpineR2Ok: missing.alpinr2b.filter(function(n){ return n!=='alpiner2_defaults.nv'; }).length===0,
     tekkenOk: !!tekkenDriver,
     tekkenDriver: tekkenDriver,
@@ -2163,6 +2199,7 @@ function refreshGameMenu(av, w){
   stat('gsRave', w.raveOk, w.missing.raverace.length+w.missing.raveracej.length+w.missing.namcoc74.length, anyW);
   stat('gsAlpine', w.alpineOk, w.missing.alpinesa.length, anyW);
   stat('gsAlpineR2', w.alpineR2Ok, w.missing.alpinr2b.length, anyW);
+  stat('gsSrally', w.srallyOk, w.missing.srallyc.length, anyW);
   stat('gsTekken', w.tekkenOk, Math.min(w.missing.tekken3.length, w.missing.tekken3je1.length), anyW);
   document.getElementById('gmExct').disabled=!av.exctOk;
   document.getElementById('gmMat').disabled=!av.matOk;
@@ -2171,12 +2208,13 @@ function refreshGameMenu(av, w){
   document.getElementById('gmRave').disabled=!w.raveOk;
   document.getElementById('gmAlpine').disabled=!w.alpineOk;
   document.getElementById('gmAlpineR2').disabled=!w.alpineR2Ok;
+  document.getElementById('gmSrally').disabled=!w.srallyOk;
   document.getElementById('gmTekken').disabled=!w.tekkenOk;
   markPlaying();
 }
 var curGameId=null;
 function markPlaying(){
-  var map={gmExct:'excthour',gmMat:'matmania',gmSso:'ssozumo',gmPunk:'punkshot',gmRave:'raveracer',gmAlpine:'alpinesa',gmAlpineR2:'alpinr2b',gmTekken:'tekken3'};
+  var map={gmExct:'excthour',gmMat:'matmania',gmSso:'ssozumo',gmPunk:'punkshot',gmRave:'raveracer',gmAlpine:'alpinesa',gmAlpineR2:'alpinr2b',gmSrally:'srallyc',gmTekken:'tekken3'};
   Object.keys(map).forEach(function(id){
     var el=document.getElementById(id);
     if(el) el.classList.toggle('playing', map[id]===curGameId);
@@ -2187,7 +2225,7 @@ function markPlaying(){
 function showGameUI(kind){
   var js=(kind==='js');
   /* Landscape three-column stage applies only to the WASM titles. */
-  document.querySelector('.wrap').classList.toggle('wasmStage', kind==='punk'||kind==='rave'||kind==='alpine'||kind==='tekken');
+  document.querySelector('.wrap').classList.toggle('wasmStage', kind==='punk'||kind==='rave'||kind==='alpine'||kind==='srally'||kind==='tekken');
   syncLandClass();
   document.getElementById('screenBoxJs').style.display=js?'':'none';
   document.querySelector('.controls').style.display=js?'':'none';
@@ -2198,6 +2236,7 @@ function showGameUI(kind){
   document.getElementById('deckPunk').style.display=(kind==='punk')?'':'none';
   document.getElementById('deckRave').style.display=(kind==='rave')?'':'none';
   document.getElementById('deckAlpine').style.display=(kind==='alpine')?'':'none';
+  document.getElementById('deckSrally').style.display=(kind==='srally')?'':'none';
   document.getElementById('deckTekken').style.display=(kind==='tekken')?'':'none';
   if(js){ document.getElementById('wasmProgress').style.display='none'; updateDipPanels(); }
   else {
@@ -2638,6 +2677,33 @@ var RAVE_DEF={id:'raveracer', title:'Rave Racer', jsUrl:'assets/raveracer.js', w
 /* アルペンサーファーも同じNamco System 22コア（raveracer.js/wasm）にドライバが入っているため流用する */
 var ALPINE_DEF={id:'alpinesa', title:'アルペンサーファー', jsUrl:'assets/raveracer.js', wasmUrl:'assets/raveracer.wasm', sizeLabel:'約39MB', canvasW:640, canvasH:480, aspect:'4 / 3', deck:'alpine'};
 /* アルペンレーサー2も同じNamcoコアにドライバalpinr2bが入っているため流用し、操作デッキも共用する */
+var SRALLY_DEF={id:'srallyc', title:'セガラリー チャンピオンシップ', jsUrl:'assets/srallyc.js', wasmUrl:'assets/srallyc.wasm', sizeLabel:'約40MB', canvasW:640, canvasH:480, aspect:'4 / 3', deck:'srally'};
+/* セガラリー: ギア(BUTTON1-5)と視点(BUTTON6)を通常キーへ割当。既定はペダル等と競合するため */
+function srallyCfgFiles(){
+  var ports=[['P1_BUTTON1','KEYCODE_Q'],['P1_BUTTON2','KEYCODE_W'],['P1_BUTTON3','KEYCODE_E'],
+             ['P1_BUTTON4','KEYCODE_R'],['P1_BUTTON5','KEYCODE_T'],['P1_BUTTON6','KEYCODE_LSHIFT']];
+  function xml(sys){
+    var out='<?xml version="1.0"?>\n<mameconfig version="10">\n\t<system name="'+sys+'">\n\t\t<input>\n';
+    ports.forEach(function(q){
+      out+='\t\t\t<port type="'+q[0]+'">\n\t\t\t\t<newseq type="standard">'+q[1]+'</newseq>\n\t\t\t</port>\n';
+    });
+    return out+'\t\t</input>\n\t</system>\n</mameconfig>\n';
+  }
+  function ctrlrXml(){
+    var out='<?xml version="1.0"?>\n<mameconfig version="10">\n';
+    ['default','srallyc'].forEach(function(sys){
+      out+='\t<system name="'+sys+'">\n\t\t<input>\n';
+      ports.forEach(function(q){
+        out+='\t\t\t<port type="'+q[0]+'">\n\t\t\t\t<newseq type="standard">'+q[1]+'</newseq>\n\t\t\t</port>\n';
+      });
+      out+='\t\t</input>\n\t</system>\n';
+    });
+    return out+'</mameconfig>\n';
+  }
+  return [{path:'/cfg/default.cfg',data:xml('default')},
+          {path:'/cfg/srallyc.cfg',data:xml('srallyc')},
+          {path:'/ctrlr/srally.cfg',data:ctrlrXml()}];
+}
 var ALPINER2_DEF={id:'alpinr2b', title:'アルペンレーサー2', jsUrl:'assets/raveracer.js', wasmUrl:'assets/raveracer.wasm', sizeLabel:'約39MB', canvasW:640, canvasH:480, aspect:'4 / 3', deck:'alpine'};
 /* 鉄拳3: BUTTON3既定のSpaceがiPhoneで拾われないため、ボタンを
    通常の文字キーへMAME設定で割り当て直す。(LK=BUTTON4=Vで左キック確認。
@@ -2696,6 +2762,13 @@ function bootWasm(def){
     romSets=['raverace','raveracej','namcoc74'];
     args=['raveracej','-rompath','/roms','-skip_gameinfo','-numprocessors','1','-video','soft','-window','-autoframeskip','-cfg_directory','/cfg','-nvram_directory','/nvram'];
     wasmRunningHint='起動しました。コイン投入 → アクセルでスタートできます。音が出ない場合は画面をタップするか「音声を有効化」を押してください。';
+  } else if(def===SRALLY_DEF){
+    if(!av.srallyOk){ setWasmStatus('err','セガラリーのROMが不足しています。下のROM一覧で不足ファイルを確認してください。'); showGameUI('srally'); return; }
+    driver='srallyc';
+    romSets=['srallyc'];
+    cfgFiles=srallyCfgFiles();
+    args=['srallyc','-rompath','/roms','-skip_gameinfo','-numprocessors','1','-video','soft','-window','-autoframeskip','-cfg_directory','/cfg','-nvram_directory','/nvram','-ctrlrpath','/ctrlr','-ctrlr','srally'];
+    wasmRunningHint='起動しました。最初にWARNING画面がしばらく続きます（数十秒かかる場合があります）。アトラクト画面が出たらコイン投入（初期設定では2回で1クレジット）→ スタートで開始です。AT選択ならギア操作は不要、MTならギアボタンで変速してください。3D基板のため動作は重く、スローモーション気味になる場合があります。音が出ない場合は画面をタップするか「音声を有効化」を押してください。';
   } else if(def===ALPINE_DEF){
     if(!av.alpineOk){ setWasmStatus('err','アルペンサーファーのROMが不足しています。下のROM一覧で不足ファイルを確認してください。'); showGameUI('alpine'); return; }
     /* zipの中身は親セットalpines寄り（主ROM 4本中3本がalpinesのCRC）で、
@@ -3068,6 +3141,19 @@ bindWasmHold('alEdgeLeft','KeyD',68);
 bindWasmHold('alEdgeRight','KeyG',71);
 bindWasmTap('alStart','Digit1',49);
 bindWasmTap('alCoin','Digit5',53);
+/* セガラリー デッキ */
+bindWasmHold('srLeft','ArrowLeft',37);
+bindWasmHold('srRight','ArrowRight',39);
+bindWasmHold('srAccel','ControlLeft',17);
+bindWasmHold('srBrake','AltLeft',18);
+bindWasmTap('srCoin','Digit5',53);
+bindWasmTap('srStart','Digit1',49);
+bindWasmTap('srView','ShiftLeft',16);
+bindWasmTap('srGearN','KeyQ',81);
+bindWasmTap('srGear1','KeyW',87);
+bindWasmTap('srGear2','KeyE',69);
+bindWasmTap('srGear3','KeyR',82);
+bindWasmTap('srGear4','KeyT',84);
 /* ゲーム選択／起動ボタン */
 document.getElementById('gmExct').addEventListener('click',function(){ startSet('excthour'); });
 document.getElementById('gmMat').addEventListener('click',function(){ startSet('matmania'); });
@@ -3076,22 +3162,24 @@ document.getElementById('gmPunk').addEventListener('click',function(){ bootWasm(
 document.getElementById('gmRave').addEventListener('click',function(){ bootWasm(RAVE_DEF); });
 document.getElementById('gmAlpine').addEventListener('click',function(){ bootWasm(ALPINE_DEF); });
 document.getElementById('gmAlpineR2').addEventListener('click',function(){ bootWasm(ALPINER2_DEF); });
+document.getElementById('gmSrally').addEventListener('click',function(){ bootWasm(SRALLY_DEF); });
 document.getElementById('gmTekken').addEventListener('click',function(){ bootWasm(TEKKEN_DEF); });
 document.getElementById('gmGundamDc').addEventListener('click',function(){ location.href='naomi-gundam/?v=86'; });
 btnSetPunk.addEventListener('click',function(){ bootWasm(PUNK_DEF); });
 btnSetRave.addEventListener('click',function(){ bootWasm(RAVE_DEF); });
 btnSetAlpine.addEventListener('click',function(){ bootWasm(ALPINE_DEF); });
 btnSetAlpineR2.addEventListener('click',function(){ bootWasm(ALPINER2_DEF); });
+btnSetSrally.addEventListener('click',function(){ bootWasm(SRALLY_DEF); });
 btnSetTekken.addEventListener('click',function(){ bootWasm(TEKKEN_DEF); });
 window.__multi={
-  bootWasm:function(id){ bootWasm(id==='raveracer'?RAVE_DEF:(id==='alpinesa'?ALPINE_DEF:(id==='alpinr2b'?ALPINER2_DEF:(id==='tekken3'?TEKKEN_DEF:PUNK_DEF)))); },
+  bootWasm:function(id){ bootWasm(id==='raveracer'?RAVE_DEF:(id==='alpinesa'?ALPINE_DEF:(id==='alpinr2b'?ALPINER2_DEF:(id==='srallyc'?SRALLY_DEF:(id==='tekken3'?TEKKEN_DEF:PUNK_DEF))))); },
   teardownWasm:teardownWasm,
   tapKey:wasmTapKey,
   tekkenCfgFiles:tekkenCfgFiles,
   sendKey:wasmSendKey,
   state:function(){
     var av=wasmAvailability();
-    return {phase:wasmPhase, game:curGameId, punkOk:av.punkOk, punkDriver:av.punkDriver, raveOk:av.raveOk, alpineOk:av.alpineOk, alpineR2Ok:av.alpineR2Ok, tekkenOk:av.tekkenOk, tekkenDriver:av.tekkenDriver,
+    return {phase:wasmPhase, game:curGameId, punkOk:av.punkOk, punkDriver:av.punkDriver, raveOk:av.raveOk, alpineOk:av.alpineOk, alpineR2Ok:av.alpineR2Ok, srallyOk:av.srallyOk, tekkenOk:av.tekkenOk, tekkenDriver:av.tekkenDriver,
       missing:av.missing, hasFrame:!!wasmFrame};
   }
 };
