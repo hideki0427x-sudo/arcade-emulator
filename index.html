@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-20a" />
+<meta name="app-build" content="v2026-12-21a" />
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -502,7 +502,7 @@ if("serviceWorker" in navigator){
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-20a</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-21a</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（9タイトル）。ROMが揃ったゲームだけ押せる。ガンダムDC版は専用ページへ遷移。 -->
@@ -1072,7 +1072,7 @@ AY8910.prototype.render=function(out, n, sampleRate){
     var sum=0;
     for(var ch=0;ch<3;ch++){
       this.tonePhase[ch]+=toneFreq[ch]/sampleRate;
-      if(this.tonePhase[ch]>=1){ this.tonePhase[ch]-=1; this.toneOut[ch]^=1; }
+      if(this.tonePhase[ch]>=1){ var tc=Math.floor(this.tonePhase[ch]); this.tonePhase[ch]-=tc; if(tc&1) this.toneOut[ch]^=1; }
       var toneEn=!(mixer&(1<<ch)), noiseEn=!(mixer&(8<<ch));
       var gate=(!toneEn||this.toneOut[ch])&&(!noiseEn||this.noiseOut);
       var volReg=r[8+ch];
@@ -1082,10 +1082,10 @@ AY8910.prototype.render=function(out, n, sampleRate){
       if(gate) sum+=amp;
     }
     this.noisePhase+=noiseFreq/sampleRate;
-    if(this.noisePhase>=1){ this.noisePhase-=1; var bit=(this.noiseRng&1)^((this.noiseRng>>3)&1); this.noiseRng=(this.noiseRng>>1)|(bit<<16); this.noiseOut=this.noiseRng&1; }
+    while(this.noisePhase>=1){ this.noisePhase-=1; var bit=(this.noiseRng&1)^((this.noiseRng>>3)&1); this.noiseRng=(this.noiseRng>>1)|(bit<<16); this.noiseOut=this.noiseRng&1; }
     if(!this.envHold){
       this.envPhase+=envFreq/sampleRate;
-      if(this.envPhase>=1){
+      while(this.envPhase>=1&&!this.envHold){
         this.envPhase-=1;
         var shape=r[13]&0x0F;
         this.envLevel+=this.envDir;
@@ -1113,29 +1113,74 @@ function softClip(v){
   return sg*(0.65+0.20*Math.tanh((a-0.65)/0.20));
 }
 
-/* Shared final mix for both machines: AY bus x0.90 + DAC x0.60, then a
-   one-pole DC blocker, then softClip. The DAC is dac_8bit_r2r
-   write_signed8 (MAME): the input byte is full-range unsigned scaled to a
-   signed output, so 0x80 (the value the sound program parks on the DAC
-   when idle) is exactly silence. The AY chips output a unipolar signal
-   (0..+max), so without the DC blocker the mix carries a large positive
-   DC offset (~+0.05 measured) that eats headroom on the positive side;
-   the real board's output is AC-coupled, and the blocker (~12 Hz
-   high-pass, state kept on the machine) reproduces that. The blocker
-   removes that inaudible DC power, so the bus gains carry a x1.1 makeup
-   over the previous build (AY x0.75 -> x0.825, DAC x0.50 -> x0.55,
-   balance unchanged) to hold the perceived loudness; softClip's 0.85
-   ceiling guarantees the peaks regardless of how hard the mix is driven. */
-function mixSegment(mach, seg, n, audio, audioPos, dcR){
-  var dac=(mach.dacValue-128)/128*0.55;
+/* Shared final mix for both machines. Measured 2026-12-21 (attract +
+   gameplay, 48 kHz): peaks only reached 0.74 and softClip compressed by
+   at most 0.09 dB, so the audible "clipping" was not the limiter. It was
+   aliasing: unfiltered square/noise harmonics plus the DAC's full-scale
+   zero-order-hold steps (sample-to-sample jumps up to 1.22, 20-24 kHz
+   energy ~160x a band-limited reference on ssozumo). The chain is now:
+   AY rendered at 2x and pair-averaged (see renderAySegment), DAC eased
+   with a one-pole (fc ~7 kHz) and trimmed (0.55 -> 0.44 matmania family /
+   0.42 ssozumo, whose DAC measured hottest), AY x0.88 (x1.00 ssozumo
+   to hold loudness after band-limiting), one-pole DC
+   blocker (~12 Hz; AY output is unipolar and the real board is
+   AC-coupled), 2nd-order Butterworth low-pass at 13 kHz, then softClip
+   last so filter ringing can never push peaks past its 0.85 ceiling. */
+function initAudioState(mach, dacGain, ayGain){
+  mach.dacGain=dacGain; mach.ayGain=ayGain||0.88; mach.dacSmooth=0; mach.audioFrac=0;
+  mach.lpRate=0; mach.lpB0=1; mach.lpB1=0; mach.lpB2=0; mach.lpA1=0; mach.lpA2=0;
+  mach.lpX1=0; mach.lpX2=0; mach.lpY1=0; mach.lpY2=0;
+}
+function setupAudioFilter(mach, sampleRate){
+  if(mach.lpRate===sampleRate) return;
+  mach.lpRate=sampleRate;
+  var fc=Math.min(13000, sampleRate*0.30);
+  var w=2*Math.PI*fc/sampleRate, alpha=Math.sin(w)/(2*0.70710678), cw=Math.cos(w);
+  var a0=1+alpha;
+  mach.lpB0=((1-cw)/2)/a0; mach.lpB1=(1-cw)/a0; mach.lpB2=mach.lpB0;
+  mach.lpA1=(-2*cw)/a0; mach.lpA2=(1-alpha)/a0;
+  mach.lpX1=0; mach.lpX2=0; mach.lpY1=0; mach.lpY2=0;
+}
+/* Exact average samples per frame (835/836 alternating at 48 kHz).
+   Rounding every frame up made each buffer ~0.05% too long, so the
+   scheduled queue grew until playAudioBuffer dropped a buffer about
+   every 35 s after ~7 minutes: a periodic seam click and ~250 ms of
+   standing audio delay. */
+function audioFrameLength(mach, sampleRate){
+  mach.audioFrac+=sampleRate/FPS;
+  var len=Math.floor(mach.audioFrac);
+  mach.audioFrac-=len;
+  return len;
+}
+/* Render both AY chips at twice the output rate and average each pair:
+   a cheap half-band decimation that softens square/noise edges before
+   they can fold back as harsh aliasing. */
+function renderAySegment(mach, n, sampleRate){
+  var hi=new Float32Array(n*2);
+  mach.ay1.render(hi,n*2,sampleRate*2);
+  mach.ay2.render(hi,n*2,sampleRate*2);
+  var seg=new Float32Array(n);
+  for(var i=0;i<n;i++) seg[i]=(hi[i*2]+hi[i*2+1])*0.5;
+  return seg;
+}
+function mixSegment(mach, seg, n, audio, audioPos, dcR, sampleRate){
+  setupAudioFilter(mach, sampleRate);
+  var dacTarget=(mach.dacValue-128)/128*mach.dacGain;
+  var dacAlpha=1-Math.exp(-2*Math.PI*7000/sampleRate);
+  var dac=mach.dacSmooth;
   var x0=mach.dcX, y0=mach.dcY;
+  var lx1=mach.lpX1, lx2=mach.lpX2, ly1=mach.lpY1, ly2=mach.lpY2;
   for(var s=0;s<n;s++){
-    var raw=seg[s]*0.825+dac;
+    dac+=(dacTarget-dac)*dacAlpha;
+    var raw=seg[s]*mach.ayGain+dac;
     var y=raw-x0+dcR*y0; x0=raw; y0=y;
-    var val=softClip(y);
+    var lp=mach.lpB0*y+mach.lpB1*lx1+mach.lpB2*lx2-mach.lpA1*ly1-mach.lpA2*ly2;
+    lx2=lx1; lx1=y; ly2=ly1; ly1=lp;
+    var val=softClip(lp);
     audio[audioPos+s]=val; mach.audioEnergy+=Math.abs(val);
   }
-  mach.dcX=x0; mach.dcY=y0;
+  mach.dacSmooth=dac; mach.dcX=x0; mach.dcY=y0;
+  mach.lpX1=lx1; mach.lpX2=lx2; mach.lpY1=ly1; mach.lpY2=ly2;
   mach.audioSamples+=n;
 }
 
@@ -1230,7 +1275,7 @@ function Machine(files, setName){
   this.soundLatch=0; this.latchPending=false; this.nmiEnable=false; this.dacValue=128; this.dcX=0; this.dcY=0;
   this.nmiPhase=0; // free-running 900 Hz NMI phase accumulator for the sound CPU (see runFrame)
   this.ay1=new AY8910(1500000); this.ay2=new AY8910(1500000);
-  this.audioEnergy=0; this.audioSamples=0;
+  this.audioEnergy=0; this.audioSamples=0; initAudioState(this,0.44,0.88);
 
   var self=this;
   this.maincpu=new CPU6502(function(a){ return self.mainRead(a); }, function(a,v){ self.mainWrite(a,v); });
@@ -1292,7 +1337,7 @@ Machine.prototype.reset=function(){
   this.ram.fill(0);
   this.maincpu.reset(); this.sndcpu.reset();
   this.latchPending=false; this.sndcpu.irqLine=false; this.nmiEnable=false; this.nmiPhase=0;
-  this.dacValue=128; this.dcX=0; this.dcY=0;
+  this.dacValue=128; this.dcX=0; this.dcY=0; initAudioState(this,this.dacGain,this.ayGain);
 };
 /* Run one frame; returns audio Float32Array (mono) if sampleRate given */
 Machine.prototype.runFrame=function(sampleRate){
@@ -1303,7 +1348,7 @@ Machine.prototype.runFrame=function(sampleRate){
   // ~7.7% longer than the frame period, so scheduled audio ran ahead of real
   // time until the player's timeline reset overlapped buffers (see
   // playAudioBuffer) and the summed output hard-clipped.
-  if(sampleRate){ audio=new Float32Array(Math.round(sampleRate/FPS)); audioPerLine=audio.length/272; }
+  if(sampleRate){ audio=new Float32Array(audioFrameLength(this,sampleRate)); audioPerLine=audio.length/272; }
   var dcR=sampleRate?Math.exp(-2*Math.PI*12/sampleRate):0;
   for(var line=0;line<272;line++){
     // events
@@ -1325,9 +1370,8 @@ Machine.prototype.runFrame=function(sampleRate){
     if(audio){
       var n=Math.floor(audioPerLine*(line+1))-Math.floor(audioPerLine*line);
       if(n>0){
-        var seg=new Float32Array(n);
-        this.ay1.render(seg,n,sampleRate); this.ay2.render(seg,n,sampleRate);
-        mixSegment(this, seg, n, audio, audioPos, dcR);
+        var seg=renderAySegment(this,n,sampleRate);
+        mixSegment(this, seg, n, audio, audioPos, dcR, sampleRate);
         audioPos+=n;
       }
     }
@@ -1335,9 +1379,8 @@ Machine.prototype.runFrame=function(sampleRate){
   if(audio&&audioPos<audio.length){
     // per-line floor() distribution can leave the buffer a sample short
     var tn=audio.length-audioPos;
-    var tseg=new Float32Array(tn);
-    this.ay1.render(tseg,tn,sampleRate); this.ay2.render(tseg,tn,sampleRate);
-    mixSegment(this, tseg, tn, audio, audioPos, dcR);
+    var tseg=renderAySegment(this,tn,sampleRate);
+    mixSegment(this, tseg, tn, audio, audioPos, dcR, sampleRate);
     audioPos+=tn;
   }
   this.maincpu.irqLine=false;
@@ -1482,7 +1525,7 @@ function SsoMachine(files){
   this.scroll=0; this.colorBank=0; this.flipScreen=false; this.vblank=false;
   this.soundLatch=0; this.nmiMask=0; this.dacValue=128; this.dcX=0; this.dcY=0;
   this.ay1=new AY8910(1500000); this.ay2=new AY8910(1500000);
-  this.audioEnergy=0; this.audioSamples=0;
+  this.audioEnergy=0; this.audioSamples=0; initAudioState(this,0.42,1.00);
 
   var self=this;
   this.maincpu=new CPU6502(function(a){ return self.mainRead(a); }, function(a,v){ self.mainWrite(a,v); });
@@ -1540,13 +1583,13 @@ SsoMachine.prototype.reset=function(){
   this.ram.fill(0); this.sndRam.fill(0);
   this.maincpu.reset(); this.sndcpu.reset();
   this.sndcpu.irqLine=false; this.nmiMask=0;
-  this.dacValue=128; this.dcX=0; this.dcY=0;
+  this.dacValue=128; this.dcX=0; this.dcY=0; initAudioState(this,this.dacGain,this.ayGain);
 };
 SsoMachine.prototype.runCpuUntil=Machine.prototype.runCpuUntil;
 SsoMachine.prototype.runFrame=function(sampleRate){
   var mainPerLine=MAIN_HZ/FPS/272, sndPerLine=SSO_SND_HZ/FPS/272;
   var audio=null, audioPos=0, audioPerLine=0;
-  if(sampleRate){ audio=new Float32Array(Math.round(sampleRate/FPS)); audioPerLine=audio.length/272; }
+  if(sampleRate){ audio=new Float32Array(audioFrameLength(this,sampleRate)); audioPerLine=audio.length/272; }
   var dcR=sampleRate?Math.exp(-2*Math.PI*12/sampleRate):0;
   for(var line=0;line<272;line++){
     if(line===248){ this.vblank=true; this.maincpu.irqLine=true; }
@@ -1559,18 +1602,16 @@ SsoMachine.prototype.runFrame=function(sampleRate){
     if(audio){
       var n=Math.floor(audioPerLine*(line+1))-Math.floor(audioPerLine*line);
       if(n>0){
-        var seg=new Float32Array(n);
-        this.ay1.render(seg,n,sampleRate); this.ay2.render(seg,n,sampleRate);
-        mixSegment(this, seg, n, audio, audioPos, dcR);
+        var seg=renderAySegment(this,n,sampleRate);
+        mixSegment(this, seg, n, audio, audioPos, dcR, sampleRate);
         audioPos+=n;
       }
     }
   }
   if(audio&&audioPos<audio.length){
     var tn2=audio.length-audioPos;
-    var tseg2=new Float32Array(tn2);
-    this.ay1.render(tseg2,tn2,sampleRate); this.ay2.render(tseg2,tn2,sampleRate);
-    mixSegment(this, tseg2, tn2, audio, audioPos, dcR);
+    var tseg2=renderAySegment(this,tn2,sampleRate);
+    mixSegment(this, tseg2, tn2, audio, audioPos, dcR, sampleRate);
     audioPos+=tn2;
   }
   this.maincpu.irqLine=false;
@@ -1677,7 +1718,7 @@ var elRunDot=document.getElementById('runDot'), elRunState=document.getElementBy
     btnSetRave=document.getElementById('btnSetRave'), btnSetAlpineR2=document.getElementById('btnSetAlpineR2'), btnSetSrally=document.getElementById('btnSetSrally'),
     btnSetTekken=document.getElementById('btnSetTekken');
 
-var buffersPlayed=0, lastBufferPeak=0;
+var buffersPlayed=0, lastBufferPeak=0, audioFadeNext=false;
 function refreshAudioUI(){
   var btn=document.getElementById('btnAudioOn');
   if(!audioCtx){ elAud.textContent='未有効化'; if(btn) btn.textContent='🔊 音声を有効化'; return; }
@@ -1737,7 +1778,15 @@ function playAudioBuffer(samples){
   // top of buffers still waiting to play, so two buffers summed at the
   // destination and hard-clipped — the crackling distortion heard on the
   // phone even though each buffer on its own peaked at ~0.56-0.77.
-  if(nextAudioTime-audioCtx.currentTime>0.25) return;
+  if(nextAudioTime-audioCtx.currentTime>0.25){ audioFadeNext=true; return; }
+  // After an underrun gap or a dropped buffer the waveform restarts at an
+  // arbitrary phase; a 4 ms fade-in turns that seam click into silence.
+  if(audioFadeNext||nextAudioTime<audioCtx.currentTime+0.004){
+    samples=new Float32Array(samples);
+    var fade=Math.min(samples.length, Math.round(audioCtx.sampleRate*0.004));
+    for(var fi=0;fi<fade;fi++) samples[fi]*=fi/fade;
+    audioFadeNext=false;
+  }
   var buf=audioCtx.createBuffer(1,samples.length,audioCtx.sampleRate);
   buf.copyToChannel(samples,0);
   var src=audioCtx.createBufferSource(); src.buffer=buf; src.connect(gainNode);
