@@ -1021,16 +1021,16 @@ function unexportedRuntimeSymbol(sym) {
 // end include: runtime_debug.js
 // === Body ===
 var ASM_CONSTS = {
-  4347156: () => {
+  4347124: () => {
     JSMESS.running = true;
   },
-  4347179: ($0, $1) => {
+  4347147: ($0, $1) => {
     jsmame_update_audio_stream($0, $1);
   },
-  4347219: $0 => {
+  4347187: $0 => {
     jsmame_set_mastervolume($0);
   },
-  4347252: $0 => {
+  4347220: $0 => {
     var str = UTF8ToString($0) + "\n\n" + "Abort/Retry/Ignore/AlwaysIgnore? [ariA] :";
     var reply = window.prompt(str, "i");
     if (reply === null) {
@@ -1038,7 +1038,7 @@ var ASM_CONSTS = {
     }
     return allocate(intArrayFromString(reply), "i8", ALLOC_NORMAL);
   },
-  4347477: () => {
+  4347445: () => {
     if (typeof (AudioContext) !== "undefined") {
       return true;
     } else if (typeof (webkitAudioContext) !== "undefined") {
@@ -1046,7 +1046,7 @@ var ASM_CONSTS = {
     }
     return false;
   },
-  4347624: () => {
+  4347592: () => {
     if ((typeof (navigator.mediaDevices) !== "undefined") && (typeof (navigator.mediaDevices.getUserMedia) !== "undefined")) {
       return true;
     } else if (typeof (navigator.webkitGetUserMedia) !== "undefined") {
@@ -1054,7 +1054,7 @@ var ASM_CONSTS = {
     }
     return false;
   },
-  4347858: $0 => {
+  4347826: $0 => {
     if (typeof (Module["SDL2"]) === "undefined") {
       Module["SDL2"] = {};
     }
@@ -1076,11 +1076,11 @@ var ASM_CONSTS = {
     }
     return SDL2.audioContext === undefined ? -1 : 0;
   },
-  4348351: () => {
+  4348319: () => {
     var SDL2 = Module["SDL2"];
     return SDL2.audioContext.sampleRate;
   },
-  4348419: ($0, $1, $2, $3) => {
+  4348387: ($0, $1, $2, $3) => {
     var SDL2 = Module["SDL2"];
     var have_microphone = function(stream) {
       if (SDL2.capture.silenceTimer !== undefined) {
@@ -1121,7 +1121,7 @@ var ASM_CONSTS = {
       }, have_microphone, no_microphone);
     }
   },
-  4350071: ($0, $1, $2, $3) => {
+  4350039: ($0, $1, $2, $3) => {
     var SDL2 = Module["SDL2"];
     SDL2.audio.scriptProcessorNode = SDL2.audioContext["createScriptProcessor"]($1, 0, $0);
     SDL2.audio.scriptProcessorNode["onaudioprocess"] = function(e) {
@@ -1133,7 +1133,7 @@ var ASM_CONSTS = {
     };
     SDL2.audio.scriptProcessorNode["connect"](SDL2.audioContext["destination"]);
   },
-  4350481: ($0, $1) => {
+  4350449: ($0, $1) => {
     var SDL2 = Module["SDL2"];
     var numChannels = SDL2.capture.currentCaptureBuffer.numberOfChannels;
     for (var c = 0; c < numChannels; ++c) {
@@ -1152,7 +1152,7 @@ var ASM_CONSTS = {
       }
     }
   },
-  4351086: ($0, $1) => {
+  4351054: ($0, $1) => {
     var SDL2 = Module["SDL2"];
     var numChannels = SDL2.audio.currentOutputBuffer["numberOfChannels"];
     for (var c = 0; c < numChannels; ++c) {
@@ -1165,7 +1165,7 @@ var ASM_CONSTS = {
       }
     }
   },
-  4351566: $0 => {
+  4351534: $0 => {
     var SDL2 = Module["SDL2"];
     if ($0) {
       if (SDL2.capture.silenceTimer !== undefined) {
@@ -1203,7 +1203,7 @@ var ASM_CONSTS = {
       SDL2.audioContext = undefined;
     }
   },
-  4352738: ($0, $1, $2) => {
+  4352706: ($0, $1, $2) => {
     var w = $0;
     var h = $1;
     var pixels = $2;
@@ -1274,7 +1274,7 @@ var ASM_CONSTS = {
     }
     SDL2.ctx.putImageData(SDL2.image, 0, 0);
   },
-  4354207: ($0, $1, $2, $3, $4) => {
+  4354175: ($0, $1, $2, $3, $4) => {
     var w = $0;
     var h = $1;
     var hot_x = $2;
@@ -1311,18 +1311,18 @@ var ASM_CONSTS = {
     stringToUTF8(url, urlBuf, url.length + 1);
     return urlBuf;
   },
-  4355196: $0 => {
+  4355164: $0 => {
     if (Module["canvas"]) {
       Module["canvas"].style["cursor"] = UTF8ToString($0);
     }
   },
-  4355279: () => {
+  4355247: () => {
     if (Module["canvas"]) {
       Module["canvas"].style["cursor"] = "none";
     }
   },
-  4355348: () => window.innerWidth,
-  4355378: () => window.innerHeight
+  4355316: () => window.innerWidth,
+  4355346: () => window.innerHeight
 };
 
 // end include: preamble.js
@@ -19106,7 +19106,7 @@ var dynCall_iiiiijj = Module["dynCall_iiiiijj"] = createExportWrapper("dynCall_i
 
 var dynCall_iiiiiijj = Module["dynCall_iiiiiijj"] = createExportWrapper("dynCall_iiiiiijj", 10);
 
-var ___emscripten_embedded_file_data = Module["___emscripten_embedded_file_data"] = 4018284;
+var ___emscripten_embedded_file_data = Module["___emscripten_embedded_file_data"] = 4018252;
 
 function invoke_viiiiiiiii(index, a1, a2, a3, a4, a5, a6, a7, a8, a9) {
   var sp = stackSave();

@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-19j" />
+<meta name="app-build" content="v2026-12-20a" />
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -502,7 +502,7 @@ if("serviceWorker" in navigator){
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-19j</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-20a</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（9タイトル）。ROMが揃ったゲームだけ押せる。ガンダムDC版は専用ページへ遷移。 -->
@@ -2670,7 +2670,7 @@ var PUNK_DEF={id:'punkshot', title:'Punk Shot', jsUrl:'assets/punkshot.js', wasm
 var TEKKEN_DEF={id:'tekken3', title:'鉄拳3', jsUrl:'assets/tekken3.js?v=20261215g', wasmUrl:'assets/tekken3.wasm?v=20261215g', sizeLabel:'約30MB', canvasW:512, canvasH:384, aspect:'4 / 3', deck:'tekken'};
 var RAVE_DEF={id:'raveracer', title:'Rave Racer', jsUrl:'assets/raveracer.js', wasmUrl:'assets/raveracer.wasm', sizeLabel:'約39MB', canvasW:640, canvasH:480, aspect:'4 / 3', deck:'rave'};
 /* アルペンレーサー2も同じNamcoコアにドライバalpinr2bが入っているため流用し、操作デッキも共用する */
-var SRALLY_DEF={id:'srallyc', title:'セガラリー チャンピオンシップ', jsUrl:'assets/srallyc.js', wasmUrl:'assets/srallyc.wasm', sizeLabel:'約40MB', canvasW:640, canvasH:480, aspect:'4 / 3', deck:'srally'};
+var SRALLY_DEF={id:'srallyc', title:'セガラリー チャンピオンシップ', jsUrl:'assets/srallyc.js?v=20261220a', wasmUrl:'assets/srallyc.wasm?v=20261220a', sizeLabel:'約40MB', canvasW:640, canvasH:480, aspect:'4 / 3', deck:'srally'};
 /* セガラリー: ギア(BUTTON1-5)と視点(BUTTON6)を通常キーへ割当。既定はペダル等と競合するため */
 function srallyCfgFiles(){
   var ports=[['P1_BUTTON1','KEYCODE_Q'],['P1_BUTTON2','KEYCODE_W'],['P1_BUTTON3','KEYCODE_E'],
