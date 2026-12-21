@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-22d" />
+<meta name="app-build" content="v2026-12-22e" />
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -542,7 +542,7 @@ if("serviceWorker" in navigator){
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-22d</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-22e</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（10タイトル）。ROMが揃ったゲームだけ押せる。ガンダムDC版は専用ページへ遷移。 -->
@@ -2473,12 +2473,121 @@ var MAME_HOST=[
 '  window.addEventListener("error",function(e){ var m=(e&&e.message)||"不明なエラー"; try{ H.log("子画面エラー: "+m, true); }catch(_){} try{ if(H.fatal) H.fatal(m); }catch(_){} });',
 '  window.addEventListener("unhandledrejection",function(e){ var r=e&&e.reason; var m="非同期エラー: "+((r&&(r.message||r.name))||String(r||"不明")); try{ H.log(m, true); }catch(_){} try{ if(H.fatal) H.fatal(m); }catch(_){} });',
 '  try{ var __tc=document.createElement("canvas"); var __gl=null; try{ __gl=__tc.getContext("webgl")||__tc.getContext("experimental-webgl"); }catch(e2){} H.log("WebGL: "+(__gl?"利用可（ただし描画はソフトウェア描画に固定しています）":"利用不可（描画はソフトウェア描画です）")); }catch(e){}',
+'  /* Rail Chase 2 audio (2026-12-22e): the core mix itself does not clip',
+'     (measured peak -12..-15 dBFS, 0 samples at full scale, attract+game).',
+'     The harshness is the stock js_sound ring buffer: the game runs at',
+'     ~37% speed, so it produces ~16k frames/s while WebAudio consumes',
+'     44.1/48k frames/s, and tick() pads the rest of every 4096-frame',
+'     block by holding the last sample (DC buzz ~12x/s). For rchase2 only,',
+'     intercept the sample stream and play it back stretched to the real',
+'     production rate (linear interpolation, buffer-level servo), so the',
+'     sound is continuous slow-motion matching the picture, plus the',
+'     -12 dB master attenuation (gain 0.625 in js_sound terms). Other',
+'     titles keep the stock path untouched. */',
+'  var __smooth=null;',
+'  function __smoothGain(db){ var g=1+(db/32); if(g<0)g=0; if(g>1)g=1; return g; }',
+'  function __smoothTick(S,ev){',
+'    var L=ev.outputBuffer.getChannelData(0), R=ev.outputBuffer.getChannelData(1);',
+'    var now=performance.now();',
+'    if(S.lastProdT){',
+'      var dt=(now-S.lastProdT)/1000;',
+'      if(dt>0.02){',
+'        var inst=(S.produced-S.lastProd)/dt;',
+'        if(inst>1000&&inst<60000) S.prodRate=S.prodRate?S.prodRate*0.85+inst*0.15:inst;',
+'        S.lastProd=S.produced; S.lastProdT=now;',
+'      }',
+'    } else { S.lastProd=S.produced; S.lastProdT=now; }',
+'    var target=7000;',
+'    if(!S.started&&S.write-S.read>target) S.started=true;',
+'    if(!S.started||!S.prodRate){ for(var i=0;i<L.length;i++){ L[i]=0; R[i]=0; } return; }',
+'    var step=S.prodRate/S.ctx.sampleRate;',
+'    var level=S.write-S.read;',
+'    var adj=1+((level-target)/target)*0.6; if(adj<0.7)adj=0.7; if(adj>1.4)adj=1.4;',
+'    step*=adj; S.step=step; S.level=level;',
+'    for(var i=0;i<L.length;i++){',
+'      if(S.write-S.read<2){',
+'        S.underruns++; S.lastL*=0.995; S.lastR*=0.995;',
+'        L[i]=S.lastL; R[i]=S.lastR; continue;',
+'      }',
+'      var base=Math.floor(S.read), frac=S.read-base;',
+'      var idx=(base%S.cap)*2, idx2=((base+1)%S.cap)*2;',
+'      var l=S.buf[idx]+(S.buf[idx2]-S.buf[idx])*frac;',
+'      var r=S.buf[idx+1]+(S.buf[idx2+1]-S.buf[idx+1])*frac;',
+'      S.read+=step; S.consumed+=step;',
+'      if(l>0.95)l=0.95; if(l<-0.95)l=-0.95;',
+'      if(r>0.95)r=0.95; if(r<-0.95)r=-0.95;',
+'      L[i]=l; R[i]=r; S.lastL=l; S.lastR=r;',
+'      var al=l<0?-l:l; if(al>S.outPeak)S.outPeak=al;',
+'      S.outSumSq+=l*l+r*r; S.outN+=2;',
+'    }',
+'    S.level=S.write-S.read;',
+'  }',
+'  function __smoothInit(){',
+'    if(__smooth||!cfg.audioSmooth) return __smooth;',
+'    try{',
+'      var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;',
+'      var ctx=new AC();',
+'      var gain=ctx.createGain();',
+'      gain.gain.value=__smoothGain(cfg.masterVolume||0);',
+'      gain.connect(ctx.destination);',
+'      var cap=262144;',
+'      var S={ctx:ctx,gain:gain,buf:new Float32Array(cap*2),cap:cap,',
+'        write:0,read:0,level:0,started:false,produced:0,consumed:0,',
+'        underruns:0,overflows:0,outPeak:0,outSumSq:0,outN:0,',
+'        prodRate:0,lastProd:0,lastProdT:0,step:0,lastL:0,lastR:0,',
+'        volDb:(cfg.masterVolume||0),ctxRate:ctx.sampleRate};',
+'      var node=ctx.createScriptProcessor(4096,0,2);',
+'      node.onaudioprocess=function(ev){ __smoothTick(S,ev); };',
+'      node.connect(gain); S.node=node;',
+'      __smooth=S; window.__smoothStats=S;',
+'      H.log("音声: スムーズ再生（実速度に合わせて伸縮・音量"+S.volDb+"dB）を有効化しました");',
+'    }catch(e){ H.log("音声スムーズ再生の初期化に失敗: "+(e&&e.message||e),true); __smooth=null; }',
+'    return __smooth;',
+'  }',
+'  function __smoothPush(pBuffer,samples){',
+'    var S=__smoothInit(); if(!S) return false;',
+'    var H16=window.Module&&window.Module.HEAP16; if(!H16) return false;',
+'    var off=(pBuffer/2)|0;',
+'    for(var i=0;i<samples;i++){',
+'      if(S.write-S.read>=S.cap-2){ S.read=S.write-S.cap+8192; S.overflows++; }',
+'      var idx=(S.write%S.cap)*2;',
+'      S.buf[idx]=H16[off+i*2]/32766;',
+'      S.buf[idx+1]=H16[off+i*2+1]/32766;',
+'      S.write++;',
+'    }',
+'    S.produced+=samples; S.level=S.write-S.read;',
+'    return true;',
+'  }',
+'  if(cfg.audioSmooth){',
+'    var __wrapTries=0;',
+'    var __wrapTimer=setInterval(function(){',
+'      __wrapTries++;',
+'      if(typeof window.jsmame_update_audio_stream==="function"&&!window.__smoothWrapped){',
+'        window.__smoothWrapped=true;',
+'        var __origUpdate=window.jsmame_update_audio_stream;',
+'        window.jsmame_update_audio_stream=function(pBuffer,samples){',
+'          if(__smoothPush(pBuffer,samples)) return;',
+'          return __origUpdate(pBuffer,samples);',
+'        };',
+'        if(typeof window.jsmame_set_mastervolume==="function"){',
+'          var __origVol=window.jsmame_set_mastervolume;',
+'          window.jsmame_set_mastervolume=function(db){',
+'            var S=__smoothInit();',
+'            if(S){ S.volDb=db; S.gain.gain.value=__smoothGain(db); return; }',
+'            return __origVol(db);',
+'          };',
+'        }',
+'        clearInterval(__wrapTimer);',
+'      } else if(__wrapTries>6000){ clearInterval(__wrapTimer); }',
+'    },5);',
+'  }',
 '  function resumeAudio(){',
 '    try{ if(window.jsmame_web_audio&&window.jsmame_web_audio.get_context){ var ctx=window.jsmame_web_audio.get_context(); if(ctx&&ctx.resume){ var p=ctx.resume(); if(p&&p.catch) p.catch(function(){}); } } }catch(e){}',
-'    try{ if(window.jsmame_set_mastervolume) window.jsmame_set_mastervolume(0); }catch(e){}',
+'    try{ var S=__smoothInit(); if(S&&S.ctx.state!=="running"){ var p2=S.ctx.resume(); if(p2&&p2.catch)p2.catch(function(){}); } }catch(e){}',
+'    try{ if(window.jsmame_set_mastervolume) window.jsmame_set_mastervolume(cfg.masterVolume||0); }catch(e){}',
 '  }',
 '  window.__resumeAudio=resumeAudio;',
-'  window.__closeAudio=function(){ try{ if(window.jsmame_web_audio&&window.jsmame_web_audio.get_context){ var c=window.jsmame_web_audio.get_context(); if(c&&c.close&&c.state!=="closed"){ var p=c.close(); if(p&&p.catch)p.catch(function(){}); } } }catch(e){} };',
+'  window.__closeAudio=function(){ try{ if(__smooth&&__smooth.ctx&&__smooth.ctx.state!=="closed"){ var p0=__smooth.ctx.close(); if(p0&&p0.catch)p0.catch(function(){}); } }catch(e){} try{ if(window.jsmame_web_audio&&window.jsmame_web_audio.get_context){ var c=window.jsmame_web_audio.get_context(); if(c&&c.close&&c.state!=="closed"){ var p=c.close(); if(p&&p.catch)p.catch(function(){}); } } }catch(e){} };',
 '  try{ if(navigator.audioSession) navigator.audioSession.type="playback"; }catch(e){}',
 '  var __lastResume=0; document.addEventListener("visibilitychange",function(){ var now=Date.now(); if(!document.hidden&&now-__lastResume>1000){ __lastResume=now; resumeAudio(); } });',
 '  window.addEventListener("pagehide",function(){ window.__closeAudio(); });',
@@ -2910,7 +3019,7 @@ function bootWasm(def){
     driver='rchase2';
     romSets=['rchase2'];
     cfgFiles=rchase2CfgFiles();
-    args=['rchase2','-rompath','/roms','-skip_gameinfo','-numprocessors','1','-video','soft','-window','-noautoframeskip','-frameskip','4','-samplerate','44100','-mouse','-cfg_directory','/cfg','-nvram_directory','/nvram','-ctrlrpath','/ctrlr','-ctrlr','rchase2'];
+    args=['rchase2','-rompath','/roms','-skip_gameinfo','-numprocessors','1','-video','soft','-window','-noautoframeskip','-frameskip','4','-samplerate','44100','-volume','-12','-mouse','-cfg_directory','/cfg','-nvram_directory','/nvram','-ctrlrpath','/ctrlr','-ctrlr','rchase2'];
     wasmRunningHint='起動しました。最初にWARNING画面がしばらく続きます。タイトルが出たらコインを2回（1人乗りは2クレジット）→ スタートで開始です。照準はゲーム画面か左の照準パッドをドラッグ（ドラッグでは撃ちません）、撃つのは右の「撃つ」ボタンです。3D基板のため動作は重く、スローモーション気味になる場合があります。音が出ない場合は画面をタップするか「音声を有効化」を押してください。';
   } else {
     if(!av.alpineR2Ok){ setWasmStatus('err','アルペンレーサー2のROMが不足しています。下のROM一覧で不足ファイルを確認してください。'); showGameUI('alpine'); return; }
@@ -2983,6 +3092,7 @@ function bootWasm(def){
         jsSource:got.jsText,
         jsUrls:[got.base+assetFileName(def.jsUrl)+assetUrlQuery(def.jsUrl)].concat(assetBaseCandidates().filter(function(b){ return b!==got.base; }).map(function(b){ return b+assetFileName(def.jsUrl)+assetUrlQuery(def.jsUrl); })), wasmBinary:wasmBuffer, assetBase:got.base,
         canvasW:def.canvasW, canvasH:def.canvasH, args:args, romFiles:romFiles, cfgFiles:cfgFiles,
+        masterVolume:(def===RCHASE2_DEF?-12:0), audioSmooth:(def===RCHASE2_DEF),
         hooks:{
           log:function(t,err){
             if(typeof t==='string'&&t.indexOf('WebGL: ')===0) wasmGlInfo=t.slice(7);
