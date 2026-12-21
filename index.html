@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-22a" />
+<meta name="app-build" content="v2026-12-22b" />
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -542,7 +542,7 @@ if("serviceWorker" in navigator){
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-22a</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-22b</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（10タイトル）。ROMが揃ったゲームだけ押せる。ガンダムDC版は専用ページへ遷移。 -->
@@ -2880,7 +2880,7 @@ function bootWasm(def){
     if(!av.rchase2Ok){ setWasmStatus('err','レールチェイス2のROMが不足しています。下のROM一覧で不足ファイルを確認してください。'); showGameUI('rchase2'); return; }
     driver='rchase2';
     romSets=['rchase2'];
-    args=['rchase2','-rompath','/roms','-skip_gameinfo','-numprocessors','1','-video','soft','-window','-autoframeskip','-cfg_directory','/cfg','-nvram_directory','/nvram'];
+    args=['rchase2','-rompath','/roms','-skip_gameinfo','-numprocessors','1','-video','soft','-window','-autoframeskip','-mouse','-cfg_directory','/cfg','-nvram_directory','/nvram'];
     wasmRunningHint='起動しました。最初にWARNING画面がしばらく続きます。タイトルが出たらコインを2回（1人乗りは2クレジット）→ スタートで開始です。照準はゲーム画面をドラッグ（押している間撃ちます）か、左の照準パッド＋右の「撃つ」ボタンで操作してください。3D基板のため動作は重く、スローモーション気味になる場合があります。音が出ない場合は画面をタップするか「音声を有効化」を押してください。';
   } else {
     if(!av.alpineR2Ok){ setWasmStatus('err','アルペンレーサー2のROMが不足しています。下のROM一覧で不足ファイルを確認してください。'); showGameUI('alpine'); return; }
@@ -3262,24 +3262,38 @@ bindWasmTap('srGear1','KeyW',87);
 bindWasmTap('srGear2','KeyE',69);
 bindWasmTap('srGear3','KeyR',82);
 bindWasmTap('srGear4','KeyT',84);
-/* レールチェイス2 デッキ: 照準はマウス絶対座標（AD_STICK X/Y）へ注入。
-   実マウスで照準が動くことをヘッドレス実ROMで確認済みのため、合成
-   MouseEventを子iframeのcanvas/document/windowへ送る。撃つ=Ctrl
-   (BUTTON1既定)。画面オーバーレイのドラッグでも同じ経路を使う。 */
-function rcAim(fx, fy){
+/* レールチェイス2 デッキ: 照準はAD_STICK X/Y（相対アナログ）。
+   診断（2026-12-22、実ROM+LUAでP1_X/P1_Y読み）: -mouseなしでは実マウスでも
+   照準が動かず、合成MouseEvent/PointerEventは-mouseありでも効かない。
+   合成TouchEvent（touchstart/touchmove）を子canvasへ送るとSDLのタッチ→
+   マウス変換で照準が動く（+50px/1280px幅でポート25変化＝画面全幅ドラッグで
+   約640/255倍）。そのため座標を中心基準で0.4倍に縮めて注入し、画面全幅の
+   ドラッグで照準がほぼ全範囲を移動する感度にする。撃つ=Ctrl。 */
+var rcTouchOn=false;
+function rcAim(fx, fy, phase){
+  fx=Math.max(0,Math.min(1,fx)); fy=Math.max(0,Math.min(1,fy));
+  var knob=document.getElementById('rcKnob');
+  if(knob){ knob.style.left=(fx*100)+'%'; knob.style.top=(fy*100)+'%'; }
   if(!wasmFrame||!wasmFrame.contentWindow) return;
   var w=wasmFrame.contentWindow, d=w.document;
+  var cv=d.getElementById('canvas');
+  if(!cv) return;
   var iw=wasmFrame.clientWidth||640, ih=wasmFrame.clientHeight||480;
-  var x=Math.max(0,Math.min(1,fx))*iw, y=Math.max(0,Math.min(1,fy))*ih;
-  var knob=document.getElementById('rcKnob');
-  if(knob){ knob.style.left=(Math.max(0,Math.min(1,fx))*100)+'%'; knob.style.top=(Math.max(0,Math.min(1,fy))*100)+'%'; }
-  ['mousemove'].forEach(function(type){
-    var ev;
-    try{ ev=new w.MouseEvent(type,{clientX:x,clientY:y,bubbles:true,cancelable:true,view:w}); }catch(e){ return; }
-    var cv=d.getElementById('canvas');
-    if(cv) cv.dispatchEvent(ev);
-    try{ ev=new w.MouseEvent(type,{clientX:x,clientY:y,bubbles:true,cancelable:true,view:w}); d.dispatchEvent(ev); }catch(e){}
-  });
+  var x=iw/2+(fx-0.5)*iw*0.4, y=ih/2+(fy-0.5)*ih*0.4;
+  var type=(phase==='down')?'touchstart':(phase==='up'?'touchend':'touchmove');
+  if(type==='touchmove'&&!rcTouchOn) type='touchstart';
+  rcTouchOn=(type!=='touchend');
+  try{
+    var t={identifier:7,target:cv,clientX:x,clientY:y,screenX:x,screenY:y,pageX:x,pageY:y};
+    var ev=new w.Event(type,{bubbles:true,cancelable:true});
+    ev.touches=(type==='touchend')?[]:[t];
+    ev.targetTouches=ev.touches;
+    ev.changedTouches=[t];
+    cv.dispatchEvent(ev);
+  }catch(e){}
+}
+function rcAimEnd(){
+  if(rcTouchOn) rcAim(0.5,0.5,'up');
 }
 function rcShoot(on){
   var el=document.getElementById('rcShoot');
@@ -3291,25 +3305,25 @@ bindWasmTap('rcCoin','Digit5',53);
 bindWasmTap('rcStart','Digit1',49);
 (function(){
   var pad=document.getElementById('rcPad'), pid=null;
-  function upd(e){
+  function upd(e,phase){
     var r=pad.getBoundingClientRect();
-    rcAim((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);
+    rcAim((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,phase);
   }
-  pad.addEventListener('pointerdown',function(e){ e.preventDefault(); wasmResumeAudio(); pid=e.pointerId; try{pad.setPointerCapture(e.pointerId);}catch(err){} upd(e); });
-  pad.addEventListener('pointermove',function(e){ if(pid===e.pointerId) upd(e); });
-  ['pointerup','pointercancel'].forEach(function(ev){ pad.addEventListener(ev,function(){ pid=null; }); });
+  pad.addEventListener('pointerdown',function(e){ e.preventDefault(); wasmResumeAudio(); pid=e.pointerId; try{pad.setPointerCapture(e.pointerId);}catch(err){} upd(e,'down'); });
+  pad.addEventListener('pointermove',function(e){ if(pid===e.pointerId){ e.preventDefault(); upd(e,'move'); } });
+  ['pointerup','pointercancel'].forEach(function(ev){ pad.addEventListener(ev,function(e){ if(pid===e.pointerId){ pid=null; upd(e,'up'); } }); });
   pad.addEventListener('contextmenu',function(e){ e.preventDefault(); });
 })();
 function bindRcOverlay(ov){
   var pid=null;
-  function upd(e){
+  function upd(e,phase){
     var r=ov.getBoundingClientRect();
-    rcAim((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);
+    rcAim((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,phase);
   }
-  ov.addEventListener('pointerdown',function(e){ e.preventDefault(); wasmResumeAudio(); pid=e.pointerId; try{ov.setPointerCapture(e.pointerId);}catch(err){} upd(e); rcShoot(true); });
-  ov.addEventListener('pointermove',function(e){ if(pid===e.pointerId) upd(e); });
+  ov.addEventListener('pointerdown',function(e){ e.preventDefault(); wasmResumeAudio(); pid=e.pointerId; try{ov.setPointerCapture(e.pointerId);}catch(err){} upd(e,'down'); rcShoot(true); });
+  ov.addEventListener('pointermove',function(e){ if(pid===e.pointerId){ e.preventDefault(); upd(e,'move'); } });
   ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){
-    ov.addEventListener(ev,function(){ if(pid!==null){ pid=null; rcShoot(false); } });
+    ov.addEventListener(ev,function(e){ if(pid!==null){ pid=null; upd(e,'up'); rcShoot(false); } });
   });
   ov.addEventListener('contextmenu',function(e){ e.preventDefault(); });
 }
