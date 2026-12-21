@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-22b" />
+<meta name="app-build" content="v2026-12-22c" />
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -542,7 +542,7 @@ if("serviceWorker" in navigator){
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-22b</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-22c</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（10タイトル）。ROMが揃ったゲームだけ押せる。ガンダムDC版は専用ページへ遷移。 -->
@@ -2880,7 +2880,7 @@ function bootWasm(def){
     if(!av.rchase2Ok){ setWasmStatus('err','レールチェイス2のROMが不足しています。下のROM一覧で不足ファイルを確認してください。'); showGameUI('rchase2'); return; }
     driver='rchase2';
     romSets=['rchase2'];
-    args=['rchase2','-rompath','/roms','-skip_gameinfo','-numprocessors','1','-video','soft','-window','-autoframeskip','-mouse','-cfg_directory','/cfg','-nvram_directory','/nvram'];
+    args=['rchase2','-rompath','/roms','-skip_gameinfo','-numprocessors','1','-video','soft','-window','-noautoframeskip','-frameskip','4','-samplerate','11025','-mouse','-cfg_directory','/cfg','-nvram_directory','/nvram'];
     wasmRunningHint='起動しました。最初にWARNING画面がしばらく続きます。タイトルが出たらコインを2回（1人乗りは2クレジット）→ スタートで開始です。照準はゲーム画面をドラッグ（押している間撃ちます）か、左の照準パッド＋右の「撃つ」ボタンで操作してください。3D基板のため動作は重く、スローモーション気味になる場合があります。音が出ない場合は画面をタップするか「音声を有効化」を押してください。';
   } else {
     if(!av.alpineR2Ok){ setWasmStatus('err','アルペンレーサー2のROMが不足しています。下のROM一覧で不足ファイルを確認してください。'); showGameUI('alpine'); return; }
