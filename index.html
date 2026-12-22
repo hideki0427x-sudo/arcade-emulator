@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-22e" />
+<meta name="app-build" content="v2026-12-22f" />
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -542,7 +542,7 @@ if("serviceWorker" in navigator){
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-22e</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-22f</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（10タイトル）。ROMが揃ったゲームだけ押せる。ガンダムDC版は専用ページへ遷移。 -->
@@ -2473,54 +2473,109 @@ var MAME_HOST=[
 '  window.addEventListener("error",function(e){ var m=(e&&e.message)||"不明なエラー"; try{ H.log("子画面エラー: "+m, true); }catch(_){} try{ if(H.fatal) H.fatal(m); }catch(_){} });',
 '  window.addEventListener("unhandledrejection",function(e){ var r=e&&e.reason; var m="非同期エラー: "+((r&&(r.message||r.name))||String(r||"不明")); try{ H.log(m, true); }catch(_){} try{ if(H.fatal) H.fatal(m); }catch(_){} });',
 '  try{ var __tc=document.createElement("canvas"); var __gl=null; try{ __gl=__tc.getContext("webgl")||__tc.getContext("experimental-webgl"); }catch(e2){} H.log("WebGL: "+(__gl?"利用可（ただし描画はソフトウェア描画に固定しています）":"利用不可（描画はソフトウェア描画です）")); }catch(e){}',
-'  /* Rail Chase 2 audio (2026-12-22e): the core mix itself does not clip',
-'     (measured peak -12..-15 dBFS, 0 samples at full scale, attract+game).',
-'     The harshness is the stock js_sound ring buffer: the game runs at',
-'     ~37% speed, so it produces ~16k frames/s while WebAudio consumes',
-'     44.1/48k frames/s, and tick() pads the rest of every 4096-frame',
-'     block by holding the last sample (DC buzz ~12x/s). For rchase2 only,',
-'     intercept the sample stream and play it back stretched to the real',
-'     production rate (linear interpolation, buffer-level servo), so the',
-'     sound is continuous slow-motion matching the picture, plus the',
-'     -12 dB master attenuation (gain 0.625 in js_sound terms). Other',
-'     titles keep the stock path untouched. */',
+'  /* Rail Chase 2 audio (2026-12-22f): the game runs at ~35% speed, so it',
+'     produces ~16k audio frames/s while WebAudio consumes 44.1/48k/s.',
+'     v22e stretched by resampling, which dropped the pitch to ~35% and',
+'     sounded wrong. This version time-stretches with WSOLA (overlap-add',
+'     grains with correlation search), so playback is continuous at the',
+'     game\'s slow speed but pitch stays natural. Underruns fade to',
+'     silence instead of holding the last sample (the stock js_sound DC',
+'     buzz). Soft-knee limiter above 0.8 keeps peaks clean; master gain',
+'     is the -12 dB mapping. Other titles keep the stock path. */',
 '  var __smooth=null;',
 '  function __smoothGain(db){ var g=1+(db/32); if(g<0)g=0; if(g>1)g=1; return g; }',
+'  function __smoothAt(S,pos,ch){',
+'    var idx=((pos%S.cap)+S.cap)%S.cap;',
+'    return S.buf[idx*2+ch];',
+'  }',
+'  function __smoothSoft(x){',
+'    var a=x<0?-x:x;',
+'    if(a<=0.8) return x;',
+'    return (x<0?-1:1)*(0.8+0.15*Math.tanh((a-0.8)/0.15));',
+'  }',
+'  function __smoothEmit(S,L,R,i,l,r){',
+'    l=__smoothSoft(l); r=__smoothSoft(r);',
+'    L[i]=l; R[i]=r;',
+'    var al=l<0?-l:l; if(al>S.outPeak)S.outPeak=al;',
+'    var ar=r<0?-r:r; if(ar>S.outPeak)S.outPeak=ar;',
+'    S.outSumSq+=l*l+r*r; S.outN+=2; S.dcSum+=l+r;',
+'    if(S.outN>2){',
+'      var jl=l-S.lastOutL; if(jl<0)jl=-jl;',
+'      var jr=r-S.lastOutR; if(jr<0)jr=-jr;',
+'      if(jl>S.maxJump)S.maxJump=jl;',
+'      if(jr>S.maxJump)S.maxJump=jr;',
+'    }',
+'    S.lastOutL=l; S.lastOutR=r;',
+'    S.outCap[S.outCapN%S.outCap.length]=(l+r)*0.5; S.outCapN++;',
+'  }',
+'  function __smoothShift(S){',
+'    S.olaL.copyWithin(0,S.Hs); S.olaR.copyWithin(0,S.Hs);',
+'    S.olaL.fill(0,S.W-S.Hs); S.olaR.fill(0,S.W-S.Hs);',
+'  }',
 '  function __smoothTick(S,ev){',
 '    var L=ev.outputBuffer.getChannelData(0), R=ev.outputBuffer.getChannelData(1);',
-'    var now=performance.now();',
-'    if(S.lastProdT){',
-'      var dt=(now-S.lastProdT)/1000;',
-'      if(dt>0.02){',
-'        var inst=(S.produced-S.lastProd)/dt;',
-'        if(inst>1000&&inst<60000) S.prodRate=S.prodRate?S.prodRate*0.85+inst*0.15:inst;',
-'        S.lastProd=S.produced; S.lastProdT=now;',
-'      }',
-'    } else { S.lastProd=S.produced; S.lastProdT=now; }',
-'    var target=7000;',
-'    if(!S.started&&S.write-S.read>target) S.started=true;',
-'    if(!S.started||!S.prodRate){ for(var i=0;i<L.length;i++){ L[i]=0; R[i]=0; } return; }',
-'    var step=S.prodRate/S.ctx.sampleRate;',
-'    var level=S.write-S.read;',
-'    var adj=1+((level-target)/target)*0.6; if(adj<0.7)adj=0.7; if(adj>1.4)adj=1.4;',
-'    step*=adj; S.step=step; S.level=level;',
-'    for(var i=0;i<L.length;i++){',
-'      if(S.write-S.read<2){',
-'        S.underruns++; S.lastL*=0.995; S.lastR*=0.995;',
-'        L[i]=S.lastL; R[i]=S.lastR; continue;',
-'      }',
-'      var base=Math.floor(S.read), frac=S.read-base;',
-'      var idx=(base%S.cap)*2, idx2=((base+1)%S.cap)*2;',
-'      var l=S.buf[idx]+(S.buf[idx2]-S.buf[idx])*frac;',
-'      var r=S.buf[idx+1]+(S.buf[idx2+1]-S.buf[idx+1])*frac;',
-'      S.read+=step; S.consumed+=step;',
-'      if(l>0.95)l=0.95; if(l<-0.95)l=-0.95;',
-'      if(r>0.95)r=0.95; if(r<-0.95)r=-0.95;',
-'      L[i]=l; R[i]=r; S.lastL=l; S.lastR=r;',
-'      var al=l<0?-l:l; if(al>S.outPeak)S.outPeak=al;',
-'      S.outSumSq+=l*l+r*r; S.outN+=2;',
+'    var target=5000, W=S.W, Hs=S.Hs, SEARCH=96, CLEN=192;',
+'    S.level=S.write-S.nominal;',
+'    if(!S.started&&S.level>target*0.8){',
+'      S.started=true; S.nominal=S.write-target; S.prevPos=S.nominal;',
+'      S.olaL.fill(0); S.olaR.fill(0); S.fade=0;',
 '    }',
-'    S.level=S.write-S.read;',
+'    var baseRate=S.prodRate?S.prodRate/S.ctx.sampleRate:0.37;',
+'    var outPos=0;',
+'    while(outPos<L.length){',
+'      S.level=S.write-S.nominal;',
+'      var canRun=S.started&&S.level>(W+SEARCH+CLEN+64);',
+'      if(!canRun){',
+'        if(S.started) S.underruns++;',
+'        S.silentGrains++;',
+'        for(var j=0;j<Hs&&outPos<L.length;j++,outPos++){',
+'          S.fade=Math.max(0,S.fade-1/256);',
+'          __smoothEmit(S,L,R,outPos,S.olaL[j]*S.fade,S.olaR[j]*S.fade);',
+'        }',
+'        __smoothShift(S);',
+'        continue;',
+'      }',
+'      var adj=1+0.4*Math.tanh((S.level-target)/target);',
+'      var rate=baseRate*adj;',
+'      if(rate<0.12)rate=0.12; if(rate>1.02)rate=1.02;',
+'      S.rate=rate; S.step=rate;',
+'      var nominal=Math.round(S.nominal);',
+'      var refPos=Math.round(S.prevPos)+Hs;',
+'      var bestD=0, bestC=-Infinity, d, k, c, cp;',
+'      for(d=-SEARCH;d<=SEARCH;d+=2){',
+'        c=0; cp=nominal+d;',
+'        for(k=0;k<CLEN;k+=2){',
+'          c+=((__smoothAt(S,cp+k,0)+__smoothAt(S,cp+k,1))*0.5)*',
+'             ((__smoothAt(S,refPos+k,0)+__smoothAt(S,refPos+k,1))*0.5);',
+'        }',
+'        if(c>bestC){ bestC=c; bestD=d; }',
+'      }',
+'      for(d=bestD-1;d<=bestD+1;d+=2){',
+'        if(d<-SEARCH||d>SEARCH) continue;',
+'        c=0; cp=nominal+d;',
+'        for(k=0;k<CLEN;k+=2){',
+'          c+=((__smoothAt(S,cp+k,0)+__smoothAt(S,cp+k,1))*0.5)*',
+'             ((__smoothAt(S,refPos+k,0)+__smoothAt(S,refPos+k,1))*0.5);',
+'        }',
+'        if(c>bestC){ bestC=c; bestD=d; }',
+'      }',
+'      var pos=nominal+bestD, m;',
+'      for(m=0;m<W;m++){',
+'        var w=S.win[m];',
+'        S.olaL[m]+=__smoothAt(S,pos+m,0)*w;',
+'        S.olaR[m]+=__smoothAt(S,pos+m,1)*w;',
+'      }',
+'      S.prevPos=pos;',
+'      S.nominal+=Hs*rate;',
+'      S.consumed=S.nominal;',
+'      S.grains++;',
+'      for(var j2=0;j2<Hs&&outPos<L.length;j2++,outPos++){',
+'        S.fade=Math.min(1,S.fade+1/512);',
+'        __smoothEmit(S,L,R,outPos,S.olaL[j2]*S.fade,S.olaR[j2]*S.fade);',
+'      }',
+'      __smoothShift(S);',
+'    }',
+'    S.level=S.write-S.nominal;',
 '  }',
 '  function __smoothInit(){',
 '    if(__smooth||!cfg.audioSmooth) return __smooth;',
@@ -2530,18 +2585,24 @@ var MAME_HOST=[
 '      var gain=ctx.createGain();',
 '      gain.gain.value=__smoothGain(cfg.masterVolume||0);',
 '      gain.connect(ctx.destination);',
-'      var cap=262144;',
-'      var S={ctx:ctx,gain:gain,buf:new Float32Array(cap*2),cap:cap,',
-'        write:0,read:0,level:0,started:false,produced:0,consumed:0,',
-'        underruns:0,overflows:0,outPeak:0,outSumSq:0,outN:0,',
-'        prodRate:0,lastProd:0,lastProdT:0,step:0,lastL:0,lastR:0,',
+'      var cap=262144, W=512, Hs=128;',
+'      var win=new Float32Array(W);',
+'      for(var i=0;i<W;i++) win[i]=(0.5-0.5*Math.cos(2*Math.PI*i/(W-1)))*(2*Hs/W);',
+'      var S={ctx:ctx,gain:gain,buf:new Float32Array(cap*2),cap:cap,W:W,Hs:Hs,win:win,',
+'        olaL:new Float32Array(W),olaR:new Float32Array(W),',
+'        write:0,nominal:0,prevPos:0,level:0,started:false,fade:0,',
+'        produced:0,consumed:0,underruns:0,overflows:0,silentGrains:0,grains:0,',
+'        outPeak:0,outSumSq:0,outN:0,maxJump:0,dcSum:0,lastOutL:0,lastOutR:0,',
+'        prodRate:0,lastProd:0,lastProdT:0,step:0,rate:0,',
+'        inCap:new Float32Array(65536),inCapN:0,',
+'        outCap:new Float32Array(65536),outCapN:0,',
 '        volDb:(cfg.masterVolume||0),ctxRate:ctx.sampleRate};',
 '      var node=ctx.createScriptProcessor(4096,0,2);',
 '      node.onaudioprocess=function(ev){ __smoothTick(S,ev); };',
 '      node.connect(gain); S.node=node;',
 '      __smooth=S; window.__smoothStats=S;',
-'      H.log("音声: スムーズ再生（実速度に合わせて伸縮・音量"+S.volDb+"dB）を有効化しました");',
-'    }catch(e){ H.log("音声スムーズ再生の初期化に失敗: "+(e&&e.message||e),true); __smooth=null; }',
+'      H.log("音声: ピッチを保ったまま実速度に合わせる再生（音量"+S.volDb+"dB）を有効化しました");',
+'    }catch(e){ H.log("音声再生の初期化に失敗: "+(e&&e.message||e),true); __smooth=null; }',
 '    return __smooth;',
 '  }',
 '  function __smoothPush(pBuffer,samples){',
@@ -2549,13 +2610,23 @@ var MAME_HOST=[
 '    var H16=window.Module&&window.Module.HEAP16; if(!H16) return false;',
 '    var off=(pBuffer/2)|0;',
 '    for(var i=0;i<samples;i++){',
-'      if(S.write-S.read>=S.cap-2){ S.read=S.write-S.cap+8192; S.overflows++; }',
+'      if(S.write-S.nominal>=S.cap-1024){ S.nominal=S.write-S.cap+8192; S.prevPos=S.nominal; S.overflows++; }',
 '      var idx=(S.write%S.cap)*2;',
-'      S.buf[idx]=H16[off+i*2]/32766;',
-'      S.buf[idx+1]=H16[off+i*2+1]/32766;',
+'      var l=H16[off+i*2]/32766, r=H16[off+i*2+1]/32766;',
+'      S.buf[idx]=l; S.buf[idx+1]=r;',
+'      S.inCap[S.inCapN%S.inCap.length]=(l+r)*0.5; S.inCapN++;',
 '      S.write++;',
 '    }',
-'    S.produced+=samples; S.level=S.write-S.read;',
+'    S.produced+=samples; S.level=S.write-S.nominal;',
+'    var now=performance.now();',
+'    if(S.lastProdT){',
+'      var dt=(now-S.lastProdT)/1000;',
+'      if(dt>0.02){',
+'        var inst=(S.produced-S.lastProd)/dt;',
+'        if(inst>1000&&inst<60000) S.prodRate=S.prodRate?S.prodRate*0.85+inst*0.15:inst;',
+'        S.lastProd=S.produced; S.lastProdT=now;',
+'      }',
+'    } else { S.lastProd=S.produced; S.lastProdT=now; }',
 '    return true;',
 '  }',
 '  if(cfg.audioSmooth){',
@@ -3403,64 +3474,146 @@ bindWasmTap('srGear2','KeyE',69);
 bindWasmTap('srGear3','KeyR',82);
 bindWasmTap('srGear4','KeyT',84);
 /* レールチェイス2 デッキ: 照準はAD_STICK X/Y（相対アナログ）。
-   診断（2026-12-22、実ROM+LUAでP1_X/P1_Y読み）: -mouseなしでは実マウスでも
-   照準が動かず、合成MouseEvent/PointerEventは-mouseありでも効かない。
-   合成TouchEvent（touchstart/touchmove）を子canvasへ送るとSDLのタッチ→
-   マウス変換で照準が動く（+50px/1280px幅でポート25変化＝画面全幅ドラッグで
-   約640/255倍）。そのため座標を中心基準で0.4倍に縮めて注入し、画面全幅の
-   ドラッグで照準がほぼ全範囲を移動する感度にする。撃つ=Ctrl。 */
-var rcTouchOn=false;
-function rcAim(fx, fy, phase){
-  fx=Math.max(0,Math.min(1,fx)); fy=Math.max(0,Math.min(1,fy));
-  var knob=document.getElementById('rcKnob');
-  if(knob){ knob.style.left=(fx*100)+'%'; knob.style.top=(fy*100)+'%'; }
-  if(!wasmFrame||!wasmFrame.contentWindow) return;
-  var w=wasmFrame.contentWindow, d=w.document;
-  var cv=d.getElementById('canvas');
-  if(!cv) return;
-  var iw=wasmFrame.clientWidth||640, ih=wasmFrame.clientHeight||480;
-  var x=iw/2+(fx-0.5)*iw*0.4, y=ih/2+(fy-0.5)*ih*0.4;
-  var type=(phase==='down')?'touchstart':(phase==='up'?'touchend':'touchmove');
-  if(type==='touchmove'&&!rcTouchOn) type='touchstart';
-  rcTouchOn=(type!=='touchend');
+   診断（2026-12-22、実ROM+LUAでP1_X/P1_Y読み、canvas CSS幅390px）:
+   - 合成TouchEventのtouchmoveだけが照準を動かす（touchstart/touchendの
+     位置は無関係＝離して掴み直しても跳ばない）。
+   - 注入1pxでポート0.5変化。+x注入でポートは減り照準は右へ動く。
+   - 注入座標はcanvas範囲にクランプされる（範囲外の移動は失われる）。
+   - 旧方式（絶対位置を0.4倍で注入）は画面ドラッグで照準が指の約0.3倍
+     しか動かず、パッドとも感度が違った＝「動きがおかしい」の主因。
+   新方式（v2026-12-22f）: 指の移動量そのままで照準が動く（画面ドラッグ
+   1:1、パッドは全幅ドラッグで画面の95%）。目標位置へrAFで滑らかに
+   追従させ、注入座標が端に寄ったらtouchend→中央でtouchstartして
+   付け替える（開始/終了位置は照準に影響しないため跳ばない）。
+   撃つ=Ctrl（割当は従来どおり変更なし）。 */
+var rcAimS={vx:0.5,vy:0.5,tx:0.5,ty:0.5,ivx:0.5,ivy:0.5,injX:0,injY:0,
+  touchOn:false,active:0,raf:0,lastT:0,events:0,recenters:0};
+window.__rcAim=rcAimS;
+function rcCanvasInfo(){
+  if(!wasmFrame||!wasmFrame.contentWindow) return null;
+  var w=wasmFrame.contentWindow, cv=w.document.getElementById('canvas');
+  if(!cv) return null;
+  return {w:w,cv:cv,iw:wasmFrame.clientWidth||640,ih:wasmFrame.clientHeight||480};
+}
+function rcSendTouch(type,x,y){
+  var c=rcCanvasInfo(); if(!c) return false;
   try{
-    var t={identifier:7,target:cv,clientX:x,clientY:y,screenX:x,screenY:y,pageX:x,pageY:y};
-    var ev=new w.Event(type,{bubbles:true,cancelable:true});
+    var t={identifier:7,target:c.cv,clientX:x,clientY:y,screenX:x,screenY:y,pageX:x,pageY:y};
+    var ev=new c.w.Event(type,{bubbles:true,cancelable:true});
     ev.touches=(type==='touchend')?[]:[t];
     ev.targetTouches=ev.touches;
     ev.changedTouches=[t];
-    cv.dispatchEvent(ev);
-  }catch(e){}
+    c.cv.dispatchEvent(ev);
+    rcAimS.events++;
+    return true;
+  }catch(e){ return false; }
 }
-function rcAimEnd(){
-  if(rcTouchOn) rcAim(0.5,0.5,'up');
+function rcInject(){
+  var c=rcCanvasInfo(); if(!c) return;
+  /* 照準を画面全幅動かすにはポート255変化＝注入510px必要 */
+  var dx=(rcAimS.vx-rcAimS.ivx)*510, dy=(rcAimS.vy-rcAimS.ivy)*510;
+  if(!rcAimS.touchOn){
+    if(Math.abs(dx)<0.75&&Math.abs(dy)<0.75) return;
+    rcAimS.injX=c.iw/2; rcAimS.injY=c.ih/2;
+    if(!rcSendTouch('touchstart',rcAimS.injX,rcAimS.injY)) return;
+    rcAimS.touchOn=true;
+  }
+  var guard=0;
+  while((Math.abs(dx)>=0.75||Math.abs(dy)>=0.75)&&guard++<10){
+    var roomX=dx>0?(c.iw-24)-rcAimS.injX:rcAimS.injX-24;
+    var roomY=dy>0?(c.ih-24)-rcAimS.injY:rcAimS.injY-24;
+    var s=1;
+    if(Math.abs(dx)>0.01) s=Math.min(s,roomX/Math.abs(dx));
+    if(Math.abs(dy)>0.01) s=Math.min(s,roomY/Math.abs(dy));
+    if(s<0.08){
+      /* 端に寄ったので中央へ付け替える。開始/終了位置は照準に
+         影響しないことを実ROMで確認済みなので跳ばない。 */
+      rcSendTouch('touchend',rcAimS.injX,rcAimS.injY);
+      rcAimS.injX=c.iw/2; rcAimS.injY=c.ih/2;
+      rcSendTouch('touchstart',rcAimS.injX,rcAimS.injY);
+      rcAimS.recenters++;
+      continue;
+    }
+    if(s>1) s=1;
+    var stepX=dx*s, stepY=dy*s;
+    var m=Math.max(Math.abs(stepX),Math.abs(stepY));
+    if(m>160){ stepX*=160/m; stepY*=160/m; s*=160/m; }
+    rcAimS.injX+=stepX; rcAimS.injY+=stepY;
+    rcSendTouch('touchmove',rcAimS.injX,rcAimS.injY);
+    rcAimS.ivx+=stepX/510; rcAimS.ivy+=stepY/510;
+    dx-=stepX; dy-=stepY;
+    if(s>=0.999) break;
+  }
+}
+function rcAimLoop(t){
+  rcAimS.raf=0;
+  var dt=rcAimS.lastT?Math.min(50,t-rcAimS.lastT):16;
+  rcAimS.lastT=t;
+  var f=1-Math.exp(-dt/28);
+  rcAimS.vx+=(rcAimS.tx-rcAimS.vx)*f;
+  rcAimS.vy+=(rcAimS.ty-rcAimS.vy)*f;
+  if(Math.abs(rcAimS.tx-rcAimS.vx)<0.0004) rcAimS.vx=rcAimS.tx;
+  if(Math.abs(rcAimS.ty-rcAimS.vy)<0.0004) rcAimS.vy=rcAimS.ty;
+  rcInject();
+  var knob=document.getElementById('rcKnob');
+  if(knob){ knob.style.left=(rcAimS.vx*100)+'%'; knob.style.top=(rcAimS.vy*100)+'%'; }
+  if(rcAimS.active>0||rcAimS.vx!==rcAimS.tx||rcAimS.vy!==rcAimS.ty){
+    rcAimS.raf=requestAnimationFrame(rcAimLoop);
+  } else {
+    rcAimS.lastT=0;
+    if(rcAimS.touchOn){
+      rcSendTouch('touchend',rcAimS.injX,rcAimS.injY);
+      rcAimS.touchOn=false;
+    }
+  }
+}
+function rcAimKick(){
+  if(!rcAimS.raf){ rcAimS.lastT=0; rcAimS.raf=requestAnimationFrame(rcAimLoop); }
+}
+function rcBindAim(el,sensX,sensY){
+  var pid=null, lx=0, ly=0;
+  el.addEventListener('pointerdown',function(e){
+    e.preventDefault(); wasmResumeAudio();
+    if(pid!==null) return;
+    pid=e.pointerId; lx=e.clientX; ly=e.clientY;
+    try{ el.setPointerCapture(e.pointerId); }catch(err){}
+    rcAimS.active++; rcAimKick();
+  });
+  el.addEventListener('pointermove',function(e){
+    if(pid!==e.pointerId) return;
+    e.preventDefault();
+    var r=el.getBoundingClientRect();
+    var evs=(e.getCoalescedEvents&&e.getCoalescedEvents())||[];
+    if(!evs.length) evs=[e];
+    for(var i=0;i<evs.length;i++){
+      var dx=evs[i].clientX-lx, dy=evs[i].clientY-ly;
+      lx=evs[i].clientX; ly=evs[i].clientY;
+      rcAimS.tx=Math.max(0,Math.min(1,rcAimS.tx+dx*sensX(r)));
+      rcAimS.ty=Math.max(0,Math.min(1,rcAimS.ty+dy*sensY(r)));
+    }
+    rcAimKick();
+  });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){
+    el.addEventListener(ev,function(e){
+      if(pid!==null&&(ev==='lostpointercapture'||pid===e.pointerId)){
+        pid=null;
+        rcAimS.active=Math.max(0,rcAimS.active-1);
+        rcAimKick();
+      }
+    });
+  });
+  el.addEventListener('contextmenu',function(e){ e.preventDefault(); });
 }
 bindWasmHold('rcShoot','ControlLeft',17);
 bindWasmTap('rcCoin','Digit5',53);
 bindWasmTap('rcStart','Digit1',49);
-(function(){
-  var pad=document.getElementById('rcPad'), pid=null;
-  function upd(e,phase){
-    var r=pad.getBoundingClientRect();
-    rcAim((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,phase);
-  }
-  pad.addEventListener('pointerdown',function(e){ e.preventDefault(); wasmResumeAudio(); pid=e.pointerId; try{pad.setPointerCapture(e.pointerId);}catch(err){} upd(e,'down'); });
-  pad.addEventListener('pointermove',function(e){ if(pid===e.pointerId){ e.preventDefault(); upd(e,'move'); } });
-  ['pointerup','pointercancel'].forEach(function(ev){ pad.addEventListener(ev,function(e){ if(pid===e.pointerId){ pid=null; upd(e,'up'); } }); });
-  pad.addEventListener('contextmenu',function(e){ e.preventDefault(); });
-})();
+rcBindAim(document.getElementById('rcPad'),
+  function(r){ return 0.95/r.width; },
+  function(r){ return 0.95/r.height; });
 function bindRcOverlay(ov){
-  var pid=null;
-  function upd(e,phase){
-    var r=ov.getBoundingClientRect();
-    rcAim((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,phase);
-  }
-  ov.addEventListener('pointerdown',function(e){ e.preventDefault(); wasmResumeAudio(); pid=e.pointerId; try{ov.setPointerCapture(e.pointerId);}catch(err){} upd(e,'down'); });
-  ov.addEventListener('pointermove',function(e){ if(pid===e.pointerId){ e.preventDefault(); upd(e,'move'); } });
-  ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){
-    ov.addEventListener(ev,function(e){ if(pid!==null){ pid=null; upd(e,'up'); } });
-  });
-  ov.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+  rcBindAim(ov,
+    function(r){ return 1/r.width; },
+    function(r){ return 1/r.height; });
 }
 /* ゲーム選択／起動ボタン */
 document.getElementById('gmExct').addEventListener('click',function(){ startSet('excthour'); });
