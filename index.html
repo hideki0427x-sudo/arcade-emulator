@@ -170,7 +170,7 @@
   /* ===== 統合版：ゲーム選択メニュー ===== */
   .gameGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
   .gameBtn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);
-    border-radius:10px;padding:10px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:4.2rem;}
+    border-radius:10px;padding:10px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:4.2rem;text-decoration:none;font:inherit;}
   .gameBtn:disabled{opacity:.45;cursor:not-allowed;}
   .gameBtn.playing{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;}
   .gameBtn .gname{font-weight:700;font-size:.95rem;}
@@ -558,7 +558,7 @@ if("serviceWorker" in navigator){
       <button class="gameBtn" id="gmSrally" disabled><span class="gname">セガラリー チャンピオンシップ</span><span class="gmeta">セガ Model 2 レース／MAME WASM</span><span class="gstat miss" id="gsSrally">ROM未読込</span></button>
       <button class="gameBtn" id="gmRchase2" disabled><span class="gname">レールチェイス2</span><span class="gmeta">セガ Model 2 ガンシューティング／MAME WASM</span><span class="gstat miss" id="gsRchase2">ROM未読込</span></button>
       <button class="gameBtn" id="gmTekken" disabled><span class="gname">鉄拳3</span><span class="gmeta">ナムコ 格闘／MAME WASM</span><span class="gstat miss" id="gsTekken">ROM未読込</span></button>
-      <button class="gameBtn" id="gmGundamDc"><span class="gname">機動戦士ガンダム 連邦vs.ジオンDX（DC版）</span><span class="gmeta">カプコン／ドリームキャスト版・専用ページ</span><span class="gstat ok">Disc 2のCHDで起動</span></button>
+      <a class="gameBtn" id="gmGundamDc" href="naomi-gundam/?v=86"><span class="gname">機動戦士ガンダム 連邦vs.ジオンDX（DC版）</span><span class="gmeta">カプコン／ドリームキャスト版・専用ページ</span><span class="gstat ok">Disc 2のCHDで起動</span></a>
     </div>
     <p>WASMコアのゲームは、初回起動時にエンジン（約38MB）を読み込みます（読み込み中は進捗を表示します）。ゲームを切り替えると、前のコアは終了します。</p>
   </div>
@@ -3625,7 +3625,6 @@ document.getElementById('gmAlpineR2').addEventListener('click',function(){ bootW
 document.getElementById('gmSrally').addEventListener('click',function(){ bootWasm(SRALLY_DEF); });
 document.getElementById('gmRchase2').addEventListener('click',function(){ bootWasm(RCHASE2_DEF); });
 document.getElementById('gmTekken').addEventListener('click',function(){ bootWasm(TEKKEN_DEF); });
-document.getElementById('gmGundamDc').addEventListener('click',function(){ location.href='naomi-gundam/?v=86'; });
 btnSetPunk.addEventListener('click',function(){ bootWasm(PUNK_DEF); });
 btnSetRave.addEventListener('click',function(){ bootWasm(RAVE_DEF); });
 btnSetAlpineR2.addEventListener('click',function(){ bootWasm(ALPINER2_DEF); });
