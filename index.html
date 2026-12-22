@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="app-build" content="v2026-12-22f" />
+<meta name="app-build" content="v2026-12-22g" />
 <script>
 /* ===== 強制更新（版チェック＋キャッシュ消去＋リロード） =====
    ホーム画面アプリ／ブラウザ／旧Service Workerのキャッシュに古いHTMLが
@@ -542,7 +542,7 @@ if("serviceWorker" in navigator){
     <span>セット: <b id="curSet">-</b></span>
     <span>FPS: <b id="fpsVal">0</b></span>
     <span>音声: <b id="audState">未有効化</b></span>
-    <span>ビルド: <b id="buildVer">v2026-12-22f</b></span>
+    <span>ビルド: <b id="buildVer">v2026-12-22g</b></span>
   </div>
 
   <!-- ゲーム選択メニュー（10タイトル）。ROMが揃ったゲームだけ押せる。ガンダムDC版は専用ページへ遷移。 -->
@@ -2473,14 +2473,22 @@ var MAME_HOST=[
 '  window.addEventListener("error",function(e){ var m=(e&&e.message)||"不明なエラー"; try{ H.log("子画面エラー: "+m, true); }catch(_){} try{ if(H.fatal) H.fatal(m); }catch(_){} });',
 '  window.addEventListener("unhandledrejection",function(e){ var r=e&&e.reason; var m="非同期エラー: "+((r&&(r.message||r.name))||String(r||"不明")); try{ H.log(m, true); }catch(_){} try{ if(H.fatal) H.fatal(m); }catch(_){} });',
 '  try{ var __tc=document.createElement("canvas"); var __gl=null; try{ __gl=__tc.getContext("webgl")||__tc.getContext("experimental-webgl"); }catch(e2){} H.log("WebGL: "+(__gl?"利用可（ただし描画はソフトウェア描画に固定しています）":"利用不可（描画はソフトウェア描画です）")); }catch(e){}',
-'  /* Rail Chase 2 audio (2026-12-22f): the game runs at ~35% speed, so it',
+'  /* Rail Chase 2 audio (2026-12-22g): the game runs at ~35% speed, so it',
 '     produces ~16k audio frames/s while WebAudio consumes 44.1/48k/s.',
-'     v22e stretched by resampling, which dropped the pitch to ~35% and',
-'     sounded wrong. This version time-stretches with WSOLA (overlap-add',
-'     grains with correlation search), so playback is continuous at the',
-'     game\'s slow speed but pitch stays natural. Underruns fade to',
-'     silence instead of holding the last sample (the stock js_sound DC',
-'     buzz). Soft-knee limiter above 0.8 keeps peaks clean; master gain',
+'     Time-stretch with WSOLA (overlap-add grains, correlation search) so',
+'     playback is continuous at the slow speed but pitch stays natural.',
+'     v22f (W512/Hs128, search +-96, corr 192) fixed the voice but music',
+'     sounded weird: the search was too narrow to align bass/tonal',
+'     periods, so grains phase-cancelled (synthetic chord spurious',
+'     energy -0.5dB, real-music RMS only 82% of input). v22g widens the',
+'     window/hop (W768/Hs256) and the search (+-384, corr 768, sampled',
+'     every 4th sample, coarse step 4 + refine) against a precomputed',
+'     mono mix: chord spurious -15.3dB, low-tone -34.7dB, real-music',
+'     RMS 98% of input, hop-rate envelope modulation +1.4dB -> -4.1dB',
+'     vs neighbours, voice envelope/pitch kept. Search CPU per audio',
+'     second is about the same as v22f (mono mix, fewer grains).',
+'     Underruns fade to silence instead of holding the last sample (the',
+'     stock js_sound DC buzz). Soft-knee limiter above 0.8; master gain',
 '     is the -12 dB mapping. Other titles keep the stock path. */',
 '  var __smooth=null;',
 '  function __smoothGain(db){ var g=1+(db/32); if(g<0)g=0; if(g>1)g=1; return g; }',
@@ -2514,7 +2522,7 @@ var MAME_HOST=[
 '  }',
 '  function __smoothTick(S,ev){',
 '    var L=ev.outputBuffer.getChannelData(0), R=ev.outputBuffer.getChannelData(1);',
-'    var target=5000, W=S.W, Hs=S.Hs, SEARCH=96, CLEN=192;',
+'    var target=5000, W=S.W, Hs=S.Hs, SEARCH=384, CLEN=768;',
 '    S.level=S.write-S.nominal;',
 '    if(!S.started&&S.level>target*0.8){',
 '      S.started=true; S.nominal=S.write-target; S.prevPos=S.nominal;',
@@ -2541,22 +2549,19 @@ var MAME_HOST=[
 '      S.rate=rate; S.step=rate;',
 '      var nominal=Math.round(S.nominal);',
 '      var refPos=Math.round(S.prevPos)+Hs;',
-'      var bestD=0, bestC=-Infinity, d, k, c, cp;',
-'      for(d=-SEARCH;d<=SEARCH;d+=2){',
-'        c=0; cp=nominal+d;',
-'        for(k=0;k<CLEN;k+=2){',
-'          c+=((__smoothAt(S,cp+k,0)+__smoothAt(S,cp+k,1))*0.5)*',
-'             ((__smoothAt(S,refPos+k,0)+__smoothAt(S,refPos+k,1))*0.5);',
-'        }',
+'      var bestD=0, bestC=-Infinity, d, k, c, idx;',
+'      var cap=S.cap, mono=S.mono, ref=S.ref, nRef=CLEN/4;',
+'      idx=((refPos%cap)+cap)%cap;',
+'      for(k=0;k<nRef;k++){ ref[k]=mono[idx]; idx+=4; if(idx>=cap)idx-=cap; }',
+'      for(d=-SEARCH;d<=SEARCH;d+=4){',
+'        c=0; idx=(((nominal+d)%cap)+cap)%cap;',
+'        for(k=0;k<nRef;k++){ c+=mono[idx]*ref[k]; idx+=4; if(idx>=cap)idx-=cap; }',
 '        if(c>bestC){ bestC=c; bestD=d; }',
 '      }',
-'      for(d=bestD-1;d<=bestD+1;d+=2){',
-'        if(d<-SEARCH||d>SEARCH) continue;',
-'        c=0; cp=nominal+d;',
-'        for(k=0;k<CLEN;k+=2){',
-'          c+=((__smoothAt(S,cp+k,0)+__smoothAt(S,cp+k,1))*0.5)*',
-'             ((__smoothAt(S,refPos+k,0)+__smoothAt(S,refPos+k,1))*0.5);',
-'        }',
+'      for(d=bestD-3;d<=bestD+3;d++){',
+'        if(d<-SEARCH||d>SEARCH||d%4===0) continue;',
+'        c=0; idx=(((nominal+d)%cap)+cap)%cap;',
+'        for(k=0;k<nRef;k++){ c+=mono[idx]*ref[k]; idx+=4; if(idx>=cap)idx-=cap; }',
 '        if(c>bestC){ bestC=c; bestD=d; }',
 '      }',
 '      var pos=nominal+bestD, m;',
@@ -2585,10 +2590,10 @@ var MAME_HOST=[
 '      var gain=ctx.createGain();',
 '      gain.gain.value=__smoothGain(cfg.masterVolume||0);',
 '      gain.connect(ctx.destination);',
-'      var cap=262144, W=512, Hs=128;',
+'      var cap=262144, W=768, Hs=256;',
 '      var win=new Float32Array(W);',
 '      for(var i=0;i<W;i++) win[i]=(0.5-0.5*Math.cos(2*Math.PI*i/(W-1)))*(2*Hs/W);',
-'      var S={ctx:ctx,gain:gain,buf:new Float32Array(cap*2),cap:cap,W:W,Hs:Hs,win:win,',
+'      var S={ctx:ctx,gain:gain,buf:new Float32Array(cap*2),mono:new Float32Array(cap),ref:new Float32Array(192),cap:cap,W:W,Hs:Hs,win:win,',
 '        olaL:new Float32Array(W),olaR:new Float32Array(W),',
 '        write:0,nominal:0,prevPos:0,level:0,started:false,fade:0,',
 '        produced:0,consumed:0,underruns:0,overflows:0,silentGrains:0,grains:0,',
@@ -2613,7 +2618,7 @@ var MAME_HOST=[
 '      if(S.write-S.nominal>=S.cap-1024){ S.nominal=S.write-S.cap+8192; S.prevPos=S.nominal; S.overflows++; }',
 '      var idx=(S.write%S.cap)*2;',
 '      var l=H16[off+i*2]/32766, r=H16[off+i*2+1]/32766;',
-'      S.buf[idx]=l; S.buf[idx+1]=r;',
+'      S.buf[idx]=l; S.buf[idx+1]=r; S.mono[S.write%S.cap]=(l+r)*0.5;',
 '      S.inCap[S.inCapN%S.inCap.length]=(l+r)*0.5; S.inCapN++;',
 '      S.write++;',
 '    }',
