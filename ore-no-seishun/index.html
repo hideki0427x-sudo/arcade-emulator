@@ -80,7 +80,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v31-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v32-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -108,7 +108,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v31-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v32-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -2799,14 +2799,14 @@ function act1Pass(){
  addDecor(m,'tree',6,8);addDecor(m,'tree',33,9);addDecor(m,'tree',8,25);
  m.lamps=[[16,15],[23,15],[16,22],[23,22]];
  addDecor(m,'pillar',22,14);addDecor(m,'pillar',17,14);
- m.pickups=[{id:'diary',x:21*T+16,y:15*T+16,z:0,label:'青いバインダーを調べる'}];
+ m.pickups=[{id:'diary',x:20*T+16,y:16*T+16,z:0,label:'青いバインダーを調べる'}];
  m.heals=[{x:11*T+16,y:19*T+16}];
  m.chests=[{id:'act1_ruins1',x:31*T+16,y:6*T+16,loot:{gold:150}}];
- m.spawns=[]; /* v31: no ambient monsters; the first fight is scripted at the stone gate */
+ m.spawns=[]; /* v32: no ambient monsters; the first fight is scripted at the stone gate */
  m.signs.push({x:17*T+16,y:26*T+16,
-  text:'【召喚の神殿跡】南の石門：王都周辺・街道（近づいてAで調べると移動）。石柱の陰の青いバインダーは部活の練習日誌'});
+  text:'【召喚の神殿跡】南の石門：外への出口（近づいてAで調べると開く）。足元の少し先に転がっている青いバインダーは練習日誌'});
  gate(m,18,30,'Area_AstelOutskirts',7,16,'ruinsFightDone',
-  '石門は静かに閉ざされている。練習日誌を拾い、門前の魔物を退けてから進もう。','王都周辺・街道');
+  '石門は静かに閉ざされている。青いバインダーを拾い、門前の生き物を退けてから進もう。','外');
 
  /* ---- Area_AstelOutskirts: merchant escort on the highway ---- */
  m=base('Area_AstelOutskirts','王都周辺・街道','field','field',44,32);
@@ -2824,16 +2824,16 @@ function act1Pass(){
  n=addNpc(m,30,14,'行商人トマ','merchant','#7a4a2e','#c07a2e',[]);
  n.roamS=true;
  n=addNpc(m,37,11,'街道の農夫','villager','#3a2a1c','#5a6e3a',
-  ['農夫「東の城門は紹介状がないと通れない決まりだ。行商人のトマさんが魔物に囲まれて困ってたよ」']);
+  ['農夫「東の城門の門番は、身元の分からん者に厳しくてね。行商人のトマさんが魔物に襲われて困ってたよ」']);
  addNpc(m,16,13,'旅の剣士','villager','#2a2a3a','#4a5a7a',
   ['旅の剣士「王都アステルの城壁が見えるだろう。あそこがこの街道の終点だ」']);
  addNpc(m,24,19,'旅の商人','villager','#7a4a2e','#8a6ea8',
   ['旅の商人「最近この街道は魔物が多くてね。素手の若いの、あんたも気をつけな」']);
  m.signs.push({x:24*T+16,y:14*T+16,
-  text:'【王都周辺・街道】西の石門：召喚の神殿跡　東の城門：王都アステル・下町（要・紹介状）。街道の行商人が魔物に囲まれている'});
- gate(m,0,15,'Area_SummonRuins',20,24,null,'','召喚の神殿跡');
+  text:'【王都周辺・街道】西の石門：古い廃墟　東の城門：王都アステル・下町。街道の行商人が魔物に襲われている'});
+ gate(m,0,15,'Area_SummonRuins',20,24,null,'','廃墟');
  gate(m,41,15,'Area_AstelCity',7,16,'helpedMerchant',
-  '城門の門番「紹介状のない者は通せない。街道の行商人を助けて、紹介状をもらってきなさい」','王都アステル・下町');
+  '城門の門番「どこの者だ？ 身元が分からん者は通せない」','王都アステル・下町');
 
  /* ---- Area_AstelCity: downtown, informant, grassland gate ---- */
  m=base('Area_AstelCity','王都アステル・下町','town','town',40,32);
@@ -2856,17 +2856,17 @@ function act1Pass(){
  addNpc(m,12,12,'道具屋のルル','shop','#c05a2e','#2f8f6a',[]);
  addNpc(m,8,12,'宿屋のマリア','inn','#7a4a2e','#b84a6e',[]);
  n=addNpc(m,24,27,'南門の門番','villager','#2a2a3a','#4a5a7a',
-  ['門番「南門の先は緑風の大草原だ。酒場の主人ヴェルに話を聞いた者だけが通れる」']);
+  ['門番「南門の先は緑風の大草原だ。今は通せない。何か探してるなら、酒場の主人に聞いてみな」']);
  n.roamS=true;
  addNpc(m,17,18,'下町の少女','villager','#e08a3a','#e8b83a',
-  ['少女「酒場の主人ヴェルさんは何でも知ってるんだって。聖騎士の砦のこともね」']);
+  ['少女「スマホ？ ニホン？ なにそれ、食べ物？ 変なこと言うお兄さんだね。困ってるなら、酒場の主人に聞いてみたら？」']);
  addNpc(m,10,20,'下町の男','villager','#3a2a1c','#5a6e3a',
-  ['下町の男「黒い服に素手……どこの国の奴だ？ 王都じゃ見ない格好だな」']);
+  ['下町の男「日本？ 警察？ 聞いたこともない。変なことを言う奴だな。困ってるなら酒場の主人に聞きな」']);
  m.signs.push({x:17*T+16,y:22*T+16,
   text:'【王都アステル・下町】西の城門：街道　南門：緑風の大草原（酒場の主人の話を聞いてから）。酒場は北東、宿屋と武器屋は北西'});
  gate(m,0,15,'Area_AstelOutskirts',36,16,null,'','王都周辺・街道');
  gate(m,18,30,'f_grassland',22,29,'act1Cleared',
-  '南門の門番「酒場の主人ヴェルに話を聞いてから通す決まりだ。酒場は下町の奥、北東だ」','緑風の大草原');
+  '南門の門番「今は通せない。何か探してるなら、下町の奥の酒場で主人に聞いてみな」','緑風の大草原');
 
  /* object heights (these maps are built after applyElevation) */
  ['Area_SummonRuins','Area_AstelOutskirts','Area_AstelCity'].forEach(function(id){
@@ -2877,7 +2877,7 @@ function act1Pass(){
  /* return gate on the grassland (Area_Grassland) back to downtown */
  m=MAPS.f_grassland;
  var ex={x:21,y:24,w:3,h:2,to:'Area_AstelCity',tx:20,ty:24,
-  req:'act1Cleared',msg:'城門は閉ざされている。酒場の主人の話を聞いてから進もう。',
+  req:'act1Cleared',msg:'城門は閉ざされている。酒場の主人に話を聞いてから進もう。',
   kind:'gate',label:'王都アステル・下町',interact:true};
  m.exits.push(ex);rectT(m,21,24,3,2,',');
 }
@@ -3091,10 +3091,10 @@ function objective(){
  if(G.flags.cleared&&G.mapId==='school')return '銀髪の転校生に話しかけよう';
  if(G.flags.cleared)return '翌朝、教室の窓辺へ向かおう';
  if(!G.flags.summoned)return '別棟の武道場へ向かおう';
- if(!G.flags.pickedUpDiary)return '石柱の陰に落ちた青いバインダーを調べよう';
- if(!G.flags.helpedMerchant&&!G.flags.ruinsFightDone)return '南の石門へ向かおう';
- if(!G.flags.helpedMerchant)return G.flags.merchantFight?'魔物を全部倒して行商人を助けよう':'街道で魔物に囲まれた行商人を助けよう';
- if(!G.flags.act1Cleared)return '王都アステル・下町の酒場で主人に話を聞こう';
+ if(!G.flags.pickedUpDiary)return '足元の少し先に転がっている青いバインダーを調べよう';
+ if(!G.flags.helpedMerchant&&!G.flags.ruinsFightDone)return '出口の石門へ向かおう';
+ if(!G.flags.helpedMerchant)return G.flags.merchantFight?'魔物を全部倒して行商人を助けよう':'街道で人を探そう';
+ if(!G.flags.act1Cleared)return '下町の酒場で主人に、ここがどこか聞こう';
  if(soloAct1())return '緑風の大草原を抜け、聖騎士の砦・ロアへ向かえ';
  if(!G.flags.elder)return G.mapId==='town'?'北の王宮別館でオルフェに会おう':'緑風の大草原の城門から王都へ入り、オルフェに会おう';
  if(!G.flags.midboss)return '四天王・獣将ガルドを倒そう（深緑の迷宮樹海）';
@@ -3166,8 +3166,9 @@ function startClassroom(){
   toast('教室を出て、廊下→階段（屋上は寄り道可）→昇降口・中庭→別棟の武道場へ')});
  restoreMusic();setTrack('evening');startAmbient();
 }
-/* v31 Act 1 solo: Celes and Lilith do not appear at the summoning.
-   They join in Act 2, on the grassland (joinCompanionsAct2). Until
+/* v32 Act 1 solo (revised): Celes and Lilith do not appear at the
+   summoning. Sota does not yet understand where he is; Act 1 is
+   confusion and isolation, not resolve.
    then soloAct1() hides them everywhere (field, HUD, ring, AI,
    enemy targeting). Legacy saves without act1Solo keep their party
    exactly as it was (loadGame marks them joined). */
@@ -3181,34 +3182,58 @@ function summonEvent(){
  enterMap('Area_SummonRuins',20,18,true);G.mode='dialogue';
  burst(leader().x,leader().y-20,'#bfe0ff',40,200,1.0,4.2,-40);sfx('spirit');
  startDialogue([
-  {name:'',text:'暗転明け。さっきまでオレンジ色の夕日に包まれていたはずの視界が、青白い月光と冷たい石造りの天井に切り替わった。'},
-  {name:'',text:'足元には光を失い、黒くひび割れた魔法陣の痕跡。周囲には芽衣の姿も、通学路の音もない。'},
-  {name:'蒼太',text:'蒼太「……痛ぇ。なんだここ、アスファルトじゃねぇ……石畳か？」'},
-  {name:'蒼太',text:'蒼太「おい、芽衣！ 芽衣、どこだ！ ……返事してくれよ！」'},
-  {name:'',text:'声は高い天井に虚しく反響するだけだった。スマホを取り出しても、画面は「圏外」のまま。'},
-  {name:'',text:'重たい足取りで起き上がる。まずは周囲を見渡そう。石柱の陰に、青いバインダーが落ちている。'}
- ],function(){saveGame(false);toast('石柱の陰に落ちた青いバインダーを調べよう')});
+  {name:'',text:'冷たい石畳の上で目を覚ました。夕焼けの通学路が一瞬で消えたことが、理解できない。'},
+  {name:'蒼太',text:'蒼太「……は？ なに、これ……」'},
+  {name:'蒼太',text:'蒼太「さっきまで、道路に……芽衣といたよな……？」'},
+  {name:'蒼太',text:'蒼太「おい、芽衣！ 芽衣、どこだよ！」'},
+  {name:'',text:'ポケットからスマホを取り出した。電波は完全に圏外で、GPSも現在地を表示しない。'},
+  {name:'蒼太',text:'蒼太「圏外……？ いや、山の中か？ さっきの光、雷か何かで気絶して……誰かが運んだのか？」'},
+  {name:'',text:'足元の少し先に、青いバインダーが転がっている。'}
+ ],function(){saveGame(false);toast('足元の少し先に転がっている青いバインダーを調べよう')});
 }
 /* Act 1 scripted triggers + the Act 2 meeting on the grassland.
    Called from update() in play mode only. */
 function act1Triggers(){
  if(!G.party.length||G.mode!=='play')return;
  var L=leader();
- /* 1-1 first fight: two small monsters at the stone gate */
+ /* 1-2 first entry: no poles, no asphalt, a castle-like town */
+ if(G.mapId==='Area_AstelOutskirts'&&G.flags.summoned&&
+    !G.flags.act1OutskirtsSeen&&!G.flags.helpedMerchant){
+  G.flags.act1OutskirtsSeen=true;
+  startDialogue([
+   {name:'',text:'暗い廃墟を抜けると、電柱もアスファルトもない広大な草原が広がっていた。遠くには、中世の城のような街並みが見える。'},
+   {name:'蒼太',text:'蒼太「……電柱が、ない。道路も……車も……なんだよ、ここ……」'},
+   {name:'',text:'とにかく人を探そう。街道の先へ進んだ。'}
+  ],function(){saveGame(false);toast('街道の先で人を探そう')});
+  return;
+ }
+ /* 1-3 first entry: medieval clothes, nothing of Sota's world works */
+ if(G.mapId==='Area_AstelCity'&&G.flags.summoned&&
+    !G.flags.act1CitySeen&&!G.flags.act1Cleared){
+  G.flags.act1CitySeen=true;
+  startDialogue([
+   {name:'',text:'王都アステル・下町。歩いている人々は全員、中世のような服を着ていた。'},
+   {name:'',text:'スマホのことも、日本のことも、誰に聞いても「変なことを言う奴」としか思われなかった。'},
+   {name:'',text:'お金（日本円）も全く通じず、宿にも入れなかった。'},
+   {name:'',text:'疲れ果てた蒼太は、門番や街の人に教えてもらった酒場へ駆け込むことにした。'}
+  ],function(){saveGame(false);toast('下町の酒場で主人に、ここがどこか聞こう')});
+  return;
+ }
+ /* 1-1 first fight: one impossible creature at the stone gate */
  if(G.mapId==='Area_SummonRuins'&&G.flags.pickedUpDiary&&
     !G.flags.ruinsFightDone&&!G.flags.ruinsFight&&
     dist(L.x,L.y,19.5*T,30.5*T)<195){
   G.flags.ruinsFight=true;sfx('boss');
-  [[17,27],[23,27]].forEach(function(p){
-   var e=makeEnemy('slime',p[0],p[1],0);e.act1Ruins=true;e.aggro=true;
-   G.enemies.push(e)});
+  var e=makeEnemy('slime',20,27,0);e.act1Ruins=true;e.aggro=true;
+  G.enemies.push(e);
   startDialogue([
-   {name:'',text:'出口の石門に近づくと、廃墟を徘徊する小型の魔物が2体、襲いかかってきた！'},
-   {name:'蒼太',text:'蒼太「武器はなし……。武道場で覚えた通りだ。受けて、正拳、蹴り、ステップで捌く！」'}
-  ],function(){saveGame(false);toast('小型の魔物2体を素手で倒そう')});
+   {name:'',text:'出口の石門へ近づくと、現実には絶対にあり得ない姿の生き物が立ちふさがった。'},
+   {name:'蒼太',text:'蒼太（着ぐるみか？ 野生動物か？）'},
+   {name:'',text:'生き物が本気で襲いかかってきた。蒼太は考えるより先に、空手の体勢で迎撃した。'}
+  ],function(){saveGame(false);toast('襲いかかる生き物を素手で退けよう')});
   return;
  }
- /* 1-2 merchant surrounded on the highway */
+ /* 1-2 merchant attacked on the highway; Sota steps in by reflex */
  if(G.mapId==='Area_AstelOutskirts'&&!G.flags.helpedMerchant&&
     !G.flags.merchantFight){
   var mer=null;
@@ -3220,8 +3245,7 @@ function act1Triggers(){
     var w=makeEnemy('wolf',p[0],p[1],0);w.escort=true;w.aggro=true;
     G.enemies.push(w)});
    startDialogue([
-    {name:'行商人',text:'行商人「ひぃっ、誰か！ 衛兵はいないのか！」'},
-    {name:'',text:'街道の中ほど、荷馬車の前に倒れた行商人が魔物に囲まれている。蒼太は迷わず割り込んだ。'}
+    {name:'',text:'街道で、魔物に襲われていた行商人を見つけた。蒼太は反射的に割り込んだ。'}
    ],function(){saveGame(false);toast('魔物を全部倒して行商人を助けよう')});
    return;
   }
@@ -3243,11 +3267,11 @@ function joinCompanionsAct2(){
  burst(L.x,L.y-24,'#ffd75e',46,220,1.0,4.4,-60);sfx('spirit');
  startDialogue([
   {name:'',text:'緑風の大草原。南門を抜けた蒼太の前に、銀髪の女性剣士と金髪の少女が立っていた。'},
-  {name:'セレス',text:'セレス「待って。黒い服に素手……酒場の主人から聞いた『黒い服の素手使い』は、あなたね」'},
+  {name:'セレス',text:'セレス「待って。黒い服に素手……酒場の主人から聞いた妙な迷子は、あなたね」'},
   {name:'リリス',text:'リリス「来てくださったのですね、古の拳聖さま！ 私は王女リリス。どうか魔王ゼノスを討ってください」'},
   {name:'蒼太',text:'蒼太「拳聖？ 俺は神谷蒼太、日本の高校2年生で空手部だ。部活の帰りに、芽衣が告白してくれて、返事をしようとした瞬間に魔法陣が――」'},
   {name:'リリス',text:'リリス「『こうこうせい』？ 『からて』？ 『こくはく』……？ アステルには、その言葉も概念もありません」'},
-  {name:'セレス',text:'セレス「私は女性剣士セレス。聖騎士の砦・ロアで『次元の揺らぎ』を調べていて、東の召喚の神殿跡の異変を追ってきたの」'},
+  {name:'セレス',text:'セレス「私は女性剣士セレス。聖騎士の砦・ロアで『妙な現象』を調べていて、東の古い廃墟の異変を追ってきたの」'},
   {name:'蒼太',text:'蒼太「元の世界へ帰る方法を知ってるのか？」'},
   {name:'リリス',text:'リリス「帰還の条件は一つだけ。魔王ゼノスを討つことです。それ以外に道はありません。異世界では『ソータ』とお呼びしますね、拳聖さま」'},
   {name:'ソータ',text:'ソータ「魔王とかどうでもいい、あの返事の続きをしに帰る！ 芽衣を、あの夕日の校門前に置いてきたままにはしない」'},
@@ -3643,9 +3667,7 @@ function toggleDungeonMap(){
 }
 function enterMap(id,tx,ty,quiet){
  G.mapId=id;var m=M();
- /* v31: leaving the dark ruins, the highway opens up in morning light */
- if(id==='Area_AstelOutskirts'&&G.flags.act1Solo&&!G.flags.act1Morning){
-  G.flags.act1Morning=true;G.time=7.6;}
+ /* v32: revised Act 1 stays in the same night; no morning jump. */
  G.party.forEach(function(h,i){
   h.x=tx*T+16+(i===0?0:i===1?-30:30);h.y=ty*T+22+(i%2)*10;h.dir='down';h.face=Math.PI/2;h.down=h.hp<=0;
   h.z=heightAt(m,h.x,h.y,undefined);h.zVis=h.z;h.fallT=0;h.path=null;h.navT=0;
@@ -3685,8 +3707,7 @@ function spawnEnemies(){
  if(!m.safe&&!act1Map&&G.weekday===2&&G.enemies.length)G.enemies.push(makeEnemy('bee',20,10,m.tier));
  if(!m.safe&&!act1Map&&G.weekday===5&&G.enemies.length)G.enemies.push(makeEnemy('cultist',24,12,m.tier));
  if(G.mapId==='Area_SummonRuins'&&G.flags.ruinsFight&&!G.flags.ruinsFightDone){
-  [[17,27],[23,27]].forEach(function(p){
-   var e=makeEnemy('slime',p[0],p[1],0);e.act1Ruins=true;e.aggro=true;G.enemies.push(e)}); }
+  var re=makeEnemy('slime',20,27,0);re.act1Ruins=true;re.aggro=true;G.enemies.push(re); }
  if(!m.safe&&G.weekday===6)G.enemies.forEach(function(e){e.atk*=0.88});
  if(G.mapId==='Area_AstelOutskirts'&&G.flags.merchantFight&&!G.flags.helpedMerchant){
   [[27,11],[33,11],[30,19]].forEach(function(p){
@@ -3811,18 +3832,21 @@ function killEnemy(e){
     !G.enemies.some(function(o){return o.act1Ruins&&!o.dead})){
   G.flags.ruinsFightDone=true;G.flags.ruinsFight=false;sfx('chest');
   startDialogue([
-   {name:'蒼太',text:'蒼太「……効く。化け物だろうが何だろうが、間合いと芯を外さなければ殴り倒せる」'},
-   {name:'',text:'重厚な石門を調べれば、王都周辺・街道へ進める。'}
-  ],function(){saveGame(false);toast('石門を調べて街道へ進もう')});
+   {name:'蒼太',text:'蒼太「……なんだ、今のは。人間じゃねぇ……動物でもねぇ……！」'},
+   {name:'蒼太',text:'蒼太「俺の頭、どうかしちまったのか……？」'},
+   {name:'',text:'とにかく外へ出て、誰かを探そう。石門を調べれば開けられる。'}
+  ],function(){saveGame(false);toast('石門を開けて外へ出よう')});
  }
  if(e.escort&&!G.flags.helpedMerchant&&
     !G.enemies.some(function(o){return o.escort&&!o.dead})){
   G.flags.helpedMerchant=true;G.flags.merchantFight=false;sfx('chest');
   startDialogue([
-   {name:'行商人',text:'行商人「お、おい若いの……剣も持たずに素手で魔物を……!? どこの国の拳闘士だい？」'},
-   {name:'蒼太',text:'蒼太「拳闘士じゃねぇ、日本の高校生……あー、空手部だ。すまん、ちょっと聞きたい。ここじゃない『元の場所』へ帰る方法を知ってる奴、どこかにいないか？」'},
-   {name:'行商人',text:'行商人「元の場所……？ 何を言ってるかサッパリだが、珍しい魔術や『世界の歪み』を調べてるなら、この先の王都アステルへ行ってみな。町に入れるよう、門番への紹介状を書いてやるよ」'},
-   {name:'',text:'【行商人の紹介状】を手に入れた！ 東の城門から王都アステル・下町へ進める。'}
+   {name:'行商人',text:'行商人「助かった……！ お前さん、剣も持たずに素手で魔物を……！ どこの国の拳闘士だい？」'},
+   {name:'蒼太',text:'蒼太「は……？ 魔物……？ 拳闘士？ いや、俺は日本の……えっと、高校の空手部で……」'},
+   {name:'行商人',text:'行商人「ニホン？ コウコウ？ 聞いたこともねぇ国だな。……まぁいい、怪我してるなら近くの街、王都アステルまで一緒に行きな」'},
+   {name:'蒼太',text:'蒼太（日本を知らない？ 王都……？ 撮影でもドッキリでもないのか……？）'},
+   {name:'蒼太',text:'蒼太「……とりあえず、その街に行けば警察とか……いや、何か分かるはずだ」'},
+   {name:'',text:'行商人と一緒に、王都アステルへ向かうことになった。東の城門へ進もう。'}
   ],function(){saveGame(false);toast('東の城門から王都アステル・下町へ進もう')});
  }
 }
@@ -4309,7 +4333,7 @@ function update(dt){
     checkExits() is unchanged (cooldown + 4-tile guard + latch), so
     dashing through a portal can never loop. */
  var stickDash=!(kx||ky)&&(G.stick.mag||0)>=0.96;
- /* v31: until the diary is picked up, heavy steps and no dash */
+ /* v32: until the diary is picked up, heavy steps and no dash */
  var act1Heavy=(G.mapId==='Area_SummonRuins'&&!G.flags.pickedUpDiary);
  G.dashing=!!(hasInput&&(G.dashHeld||stickDash)&&!act1Heavy&&!L.guarding&&!L.charging&&L.stepT<=0);
  if(dashBtnEl&&G._dashBtnOn!==!!(G.dashHeld||G.dashing)){
@@ -5053,12 +5077,10 @@ function doInteract(t){
   G.flags.pickedUpDiary=true;sfx('chest');
   burst(t.obj.x,t.obj.y-10,'#ffd75e',34,180,0.9,4.2,-60);
   startDialogue([
-   {name:'',text:'石柱の陰に、転移の衝撃で弾け飛んだ青いバインダーが落ちていた。破れたページが散らばっている。'},
-   {name:'',text:'【部活の練習日誌】を手に入れた。白石芽衣が毎日つけていた空手部の記録。最後のページには「蒼太くん、右のガードが下がる癖あり」と走り書きされている。'},
-   {name:'蒼太',text:'蒼太「……俺、まだ返事してねぇんだよ。あいつがせっかく言ってくれたのに……」'},
-   {name:'蒼太',text:'蒼太「ふざけんなよ。誰が呼んだか知らねぇが——俺の青春を返せ。帰る道は、自分で殴ってでもこじ開けてやる」'},
-   {name:'',text:'足取りが軽くなった。ダッシュできる。南の石門へ向かおう。'}
-  ],function(){saveGame(false);toast('南の石門へ向かおう')});
+   {name:'',text:'青いバインダーを拾った。芽衣が落とした、空手部の練習日誌だった。'},
+   {name:'蒼太',text:'蒼太「……芽衣の、だ。……夢じゃ、ねぇのか……？」'},
+   {name:'',text:'拾った瞬間、これは夢ではないと感じ始めた。とにかく外へ出て、誰かを探そう。'}
+  ],function(){saveGame(false);toast('出口の石門へ向かおう')});
   return;
  }
  if(t.kind==='herb'){
@@ -5172,36 +5194,37 @@ function talkNpc(n){
  if(n.role==='merchant'){
   if(G.flags.helpedMerchant){
    startDialogue([
-    {name:'行商人',text:'行商人「紹介状があれば東の城門を通れる。王都アステルで『世界の歪み』を調べてる奴を探しな」'}]);
-  }else if(G.flags.merchantFight&&
-      G.enemies.some(function(o){return o.escort&&!o.dead})){
-   startDialogue([
-    {name:'行商人',text:'行商人「ひぃっ、魔物を全部倒してくれ！ 荷車は俺が守る！」'}]);
+    {name:'行商人',text:'行商人「王都アステルまで一緒に行こう。門番には俺から話しておくよ」'}]);
   }else{
    startDialogue([
-    {name:'行商人',text:'行商人「ひぃっ、誰か！ 衛兵はいないのか！」'}]);
+    {name:'',text:'行商人は荷車の陰で震えている。まずは魔物を全部倒そう。'}]);
   }
   return;
  }
  if(n.role==='informant'){
   if(G.flags.act1Cleared){
    startDialogue([
-    {name:'酒場の主人ヴェル',text:'酒場の主人ヴェル「聖騎士の砦・ロアは緑風の大草原の先だ。南門は開けてある。素手のまま行くなら、死なねぇようにな」'}]);
+    {name:'酒場の主人ヴェル',text:'酒場の主人ヴェル「聖騎士の砦・ロアは緑風の大草原の先だ。南門は開けてある。気をつけて行きな」'}]);
   }else if(!G.flags.helpedMerchant){
    startDialogue([
-    {name:'酒場の主人ヴェル',text:'酒場の主人ヴェル「ガキが酒場にか？ ……紹介状もなしに、話は聞かねぇよ」'}]);
+    {name:'酒場の主人ヴェル',text:'酒場の主人ヴェル「ガキが酒場にか？ ……見ない顔だな。まずは門番に事情を話しな」'}]);
   }else{
    G.flags.act1Cleared=true;sfx('spirit');
    burst(n.x,n.y-20,'#ffd75e',40,200,1,4.4,-60);
    startDialogue([
-    {name:'酒場の主人ヴェル',text:'酒場の主人ヴェル「ガキが酒場にか？ ……ああ、さっき門番から聞いた『黒い服の素手使い』か」'},
-    {name:'蒼太',text:'蒼太「元の世界へ帰る手がかりを探してる。東の廃墟——魔法陣の跡から飛ばされてきた。何か知らないか？」'},
-    {name:'酒場の主人ヴェル',text:'酒場の主人ヴェル「東の召喚の神殿跡か……。あそこは最近、魔力だか何だかが妙に騒がしいって噂だ。俺らに分かるわけねぇが、国境にある聖騎士の砦・ロアの連中なら『次元の揺らぎ』とやらを調べてるはずだ」'},
-    {name:'酒場の主人ヴェル',text:'酒場の主人ヴェル「ただし、ここを抜けた緑風の大草原は最近、魔物やゴロツキがうろついてやがる。素手のまま行くなら、死なねぇようにな」'},
-    {name:'蒼太',text:'蒼太「上等だ。……行くぞ、ロアの砦」'},
-    {name:'',text:'蒼太は練習日誌を胸ポケットにしまい直し、拳を握った。南門が開放された。'}
+    {name:'蒼太',text:'蒼太「頼む、教えてくれ！ ここがどこなのか、俺はどうやってここに……！ さっきまで、夕方の通学路にいたんだよ！」'},
+    {name:'酒場の主人ヴェル',text:'酒場の主人ヴェル「……さっきまで別の場所にいた？ そりゃまた、とんでもねぇ迷子だな」'},
+    {name:'酒場の主人ヴェル',text:'酒場の主人ヴェル「お前さんが東の古い廃墟から来たってんなら、あそこは昔『別の場所と繋がる』だの言われてた場所だ。……俺らに分かるわけねぇが、国境の聖騎士の砦・ロアにいる連中なら、そういう『妙な現象』を調べてるかもしれねぇ」'},
+    {name:'蒼太',text:'蒼太「……意味がわからない。何がどうなってんのか、さっぱりだ」'},
+    {name:'蒼太',text:'蒼太「けど……ここで突っ立ってても、芽衣のところには戻れない」'},
+    {name:'',text:'蒼太は胸ポケットの練習日誌を握りしめた。「まずはその砦へ行って、何が起きたのかを突き止める」と決意した。南門が開放された。'}
    ],function(){saveGame(false);toast('緑風の大草原を抜け、聖騎士の砦・ロアへ向かえ')});
   }
+  return;
+ }
+ if(G.mapId==='Area_AstelCity'&&n.name==='南門の門番'&&G.flags.act1Cleared){
+  startDialogue([
+   {name:'門番',text:'門番「南門は開けてある。緑風の大草原を抜けて、聖騎士の砦・ロアへ向かいな」'}]);
   return;
  }
  if(n.role==='elder'){
@@ -5244,8 +5267,8 @@ function talkNpc(n){
  if(n.role==='shop'){
   if(G.mapId==='Area_AstelCity'&&!G.flags.act1Cleared){
    startDialogue([
-    {name:'武器屋のルル',text:'武器屋のルル「素手で戦うつもりか？ 死にたいのか」'},
-    {name:'蒼太',text:'蒼太「……上等だ。素手でここまで殴って来たんだ」'}]);
+    {name:'',text:'蒼太がスマホと日本円を見せても、店の人は首をかしげるだけだった。'},
+    {name:'武器屋のルル',text:'武器屋のルル「スマホ？ ニホンエン？ 何の話だい。変なことを言う奴だね。ここじゃゴールドしか通らないよ」'}]);
    return;
   }
   startDialogue([{name:n.name,text:n.name.split('の').pop()+'「いらっしゃい！ 今日は'+WEEKDAYS[G.weekday]+'曜日。'+(G.weekday===2?'安売りの日だよ！':G.weekday===5?'特別な品が並んでるよ。':isNight()?'夜だけの特別な品もあるよ。':'稽古と装備の強化もできるよ、拳聖さま。')+'」'}],
@@ -5255,8 +5278,9 @@ function talkNpc(n){
  if(n.role==='inn'){
   if(G.mapId==='Area_AstelCity'&&!G.flags.act1Cleared){
    startDialogue([
-    {name:'宿屋のマリア',text:'宿屋のマリア「異国の銅貨は知らん」'},
-    {name:'蒼太',text:'蒼太「……所持金も、武器も、知り合いもなし。完全な部外者か」'}]);
+    {name:'',text:'蒼太は財布の日本円を見せて、泊まれないか頼んだ。'},
+    {name:'宿屋のマリア',text:'宿屋のマリア「その紙切れは何だい？ ここじゃ使えないよ。ゴールドがなきゃ泊められないね」'},
+    {name:'',text:'日本円は全く通じず、宿にも入れなかった。'}]);
    return;
   }
   var cost=G.mapId==='snowtown'?60:G.mapId==='port'?45:30;
@@ -5392,6 +5416,12 @@ function loadGame(){
    G.flags.pickedUpDiary=true;G.flags.helpedMerchant=true;
    G.flags.act1Cleared=true;G.flags.ruinsFightDone=true;
   }
+  /* v32: saves already in / past the Act 1 areas do not replay the
+     revised first-entry scenes. */
+  if(G.flags.helpedMerchant||G.mapId==='Area_AstelCity')
+   G.flags.act1OutskirtsSeen=true;
+  if(G.flags.act1Cleared||G.mapId==='Area_AstelCity')
+   G.flags.act1CitySeen=true;
   /* v31: saves from before the solo Act 1 already travel with Celes
      and Lilith; keep that party exactly as it was. Only saves that
      went through the new summoning (act1Solo) are solo until Act 2. */
@@ -8135,7 +8165,7 @@ function drawWorld(now){
   var gl=0.5+0.5*Math.sin(now*4.4+hb.x);
   circle(sx,sy-16-gl*3,3.6,'rgba(180,255,200,'+(0.45+gl*0.55)+')');
  });
- /* v31: cracked, lightless summoning circle under the landing spot */
+ /* v32: cracked, lightless summoning circle under the landing spot */
  if(m.id==='Area_SummonRuins'){
   var mcx=20*T+16-camx,mcy=18*T+24-camy;
   ctx.save();ctx.translate(mcx,mcy);ctx.scale(1,0.58);
@@ -9374,7 +9404,7 @@ function drawPause(now){
  ctx.fillText('ポーズ',W/2,y+48);
  ctx.font='16px sans-serif';ctx.fillStyle='#c8d4f5';
  ctx.fillText(M().name+'　プレイ時間 '+fmtTime(G.playTime)+'　所持金 '+G.gold+'G',W/2,y+78);
- ctx.fillText(soloAct1()?'単独行動中 ― 頼れるのは自分の拳と、芽衣の練習日誌だけ':
+ ctx.fillText(soloAct1()?'単独行動中 ― 芽衣の練習日誌を胸ポケットに入れている':
   'リリスの精霊魔法：'+Object.keys(SPIRITS).filter(function(k){return G.spirits[k]})
   .map(function(k){return SPIRITS[k].kanji}).join('・')+'（'+Object.keys(G.spirits).filter(function(k){return G.spirits[k]}).length+'/6）　'+
   WEEKDAYS[G.weekday]+'曜日',W/2,y+104);
@@ -9651,7 +9681,7 @@ function gameoverAction(i){
    var back={Area_SummonRuins:[20,18],Area_AstelOutskirts:[7,16],
     Area_AstelCity:[7,16]}[G.mapId];
    enterMap(G.mapId,back[0],back[1]);G.mode='play';saveGame(false);
-   toast('目を覚ました。拳を握り直して、もう一度進もう');
+   toast('目を覚ました。まだ何が起きたのか分からないまま、もう一度進もう');
    return;
   }
   G.bossIntro=!!G.flags.midboss;G.flameIntro=!!G.flags.flameboss;
