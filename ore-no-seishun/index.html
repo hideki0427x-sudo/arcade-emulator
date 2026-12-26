@@ -80,7 +80,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v35-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v36-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -107,7 +107,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v35-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v36-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -880,12 +880,12 @@ function buildMaps(){
  addNpc(m,8,9,'宿屋のシズク','inn','#3a6ea8','#2e7ad8',[]);
  addNpc(m,30,16,'漁師の爺さん','villager','#d8d2c8','#5a7a8a',
   ['漁師の爺さん「飛空艇アステル号があれば、雪の町までひとっ飛びじゃ。船長に頼んでみな、拳聖さま。」',
-   '漁師の爺さん「水曜は道具屋が安売り、土曜は特別な品が並ぶそうじゃ。」']);
+   '漁師の爺さん「道具屋は日によって安売りしたり、特別な品が並んだりするそうじゃ。のぞいてみな。」']);
  addNpc(m,14,18,'港の少年','villager','#e08a3a','#3fae6a',
   ['港の少年「桟橋の東に水の精霊がいるんだ。リリス王女さまなら契約できるよ！」']);
  addNpc(m,36,18,'占い師','villager','#7a4fc0','#46203f',
   ['占い師「拳聖さまの型は守りか攻めか。どちらに転んでも、絆は見守っています。」',
-   '占い師「日曜の夜は、魔物の力が少し弱まるという占いが出ています。」']);
+   '占い師「星の巡りが穏やかな夜は、魔物の力が少し弱まるという占いが出ています。」']);
  m.signs.push({x:24*T+16,y:14*T+16,text:'【港町カマル】店は北の高台、桟橋は坂道を下って南の板張りデッキへ。水の精霊は桟橋の東の岸辺'});
  m.docks=[{x:23*T+16,y:24*T+16}];
  m.spirits=[{id:'water',x:34*T+16,y:23*T+16}];
@@ -2224,7 +2224,7 @@ function geoPass(){
  addExit(m,21,31,4,2,'f_portisles',7,20,'ship','南の島々へは飛空艇アステル号で渡ろう。桟橋の飛空艇に乗ろう。');
  sign(m,'【港町カマル】店は北の高台、桟橋は坂道を下って南の板張りデッキへ。西：深緑の迷宮樹海　東の船着き場：定期船で黒鉄砦（要・型の選択）　南：南の島々（要・飛空艇）　水の精霊は桟橋の東の岸辺');
  npcLines(m,'漁師の爺さん',['漁師の爺さん「東の船着き場から北東大陸へ定期船が出る。終焉の灼熱火山のイグナスを倒したら、船長に飛空艇を頼んでみな、拳聖さま。」',
-  '漁師の爺さん「水曜は道具屋が安売り、土曜は特別な品が並ぶそうじゃ。」']);
+  '漁師の爺さん「道具屋の品揃えは日によって変わるそうじゃ。安売りの日に当たれば、だいぶ得じゃぞ。」']);
 
  /* ---- 南の島々 (was 港町カマル・南の島々) ---- */
  m=MAPS.f_portisles;m.name='南の島々';
@@ -2330,7 +2330,7 @@ function geoPass(){
  sign(m,'【氷壁の北領ユキアカリ】北：月鏡の祭壇／秘境・拳聖の里　東：船着き場（星輝の内海、要・飛空艇）　南：飛空艇の発着場');
  npcLines(m,'雪だるま職人',['雪だるま職人「天空古代遺跡は南の砂漠の地上遺跡だよ。四天王・嵐将ヴァルグが最深部で待ち構えてるんだ。」']);
  npcLines(m,'老婆',['老婆「風の精霊は極北の白銀の雪原の丘におる。リリス王女さまのゲイルは敵を吹き飛ばす便利な魔法じゃ。」']);
- npcLines(m,'鍛冶師ガンツ',['鍛冶師ガンツ「稽古と装備は+8まで鍛えられる。ソータの道着も、セレスの剣もな。」',
+ npcLines(m,'鍛冶師ガンツ',['鍛冶師ガンツ「稽古と装備の強化は+8までだ。ソータの道着も、セレスの剣も、ここで鍛えられる。」',
   '鍛冶師ガンツ「極北の雪の洞窟の四天王・氷将フリージアを倒せば、月鏡の祭壇で二度目の型が開く。」']);
 
  /* ---- 白銀の雪原 (far north): west peaks, north ice cave ---- */
@@ -5411,7 +5411,7 @@ function talkNpc(n){
     {name:'武器屋のルル',text:'武器屋のルル「スマホ？ ニホンエン？ 何の話だい。変なことを言う奴だね。ここじゃゴールドしか通らないよ」'}]);
    return;
   }
-  startDialogue([{name:n.name,text:n.name.split('の').pop()+'「いらっしゃい！ 今日は'+WEEKDAYS[G.weekday]+'曜日。'+(G.weekday===2?'安売りの日だよ！':G.weekday===5?'特別な品が並んでるよ。':isNight()?'夜だけの特別な品もあるよ。':'稽古と装備の強化もできるよ、拳聖さま。')+'」'}],
+  startDialogue([{name:n.name,text:n.name.split('の').pop()+'「いらっしゃい！ '+(G.weekday===2?'今日は安売りの日だよ！':G.weekday===5?'今日は特別な品が並んでるよ。':isNight()?'夜だけの特別な品もあるよ。':'稽古と装備の強化もできるよ、拳聖さま。')+'」'}],
    function(){G.mode='shop';G.shopSel=0});
   return;
  }
@@ -5463,17 +5463,11 @@ function talkNpc(n){
   }else startDialogue([{name:'？？？',text:'銀髪の転校生が、どこか懐かしそうに微笑んでいる。'}]);
   return;
  }
- /* v35: modern NPCs speak only their own lines. The shared
-    weekday line below is for the other world only, so the
-    prologue never has everyone saying the same thing. */
- if(M().theme==='modern'){
-  startDialogue(n.lines.map(function(s){return{name:n.name,text:s}}));
-  return;
- }
- var dayLines=['今日は'+WEEKDAYS[G.weekday]+'曜日だね。','曜日で店の品揃えが変わるって知ってた？',
-  '夜は魔物が強くなるから気をつけて。','リリスが精霊と契約すると使える魔法が増えるよ。'];
- startDialogue(n.lines.concat([n.name+'「'+dayLines[G.weekday%dayLines.length]+'」'])
-  .map(function(t){return{name:n.name,text:t}}));
+ /* v36: every NPC, modern or other-world, speaks only their
+    own lines. No shared weekday line is appended to anyone;
+    the one Friday line stays with the classroom classmate. */
+ var own=(n.lines&&n.lines.length)?n.lines:[n.name+'「……」'];
+ startDialogue(own.map(function(t){return{name:n.name,text:t}}));
 }
 /* ---------------- Shop ---------------- */
 var WEAPON_TIERS=['入門の','基礎の','鍛錬の','熟練の','達人の','師範級の','拳聖級の','伝説級の','極みの'];
