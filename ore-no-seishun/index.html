@@ -80,7 +80,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v40-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v41-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -107,7 +107,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v40-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v41-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -9107,10 +9107,11 @@ function hdGrade(cfg,now,camx,camy){
  top.addColorStop(0,hdRgba(cfg.back,cfg.backAlpha*0.30));
  top.addColorStop(1,hdRgba(cfg.back,0));
  ctx.fillStyle=top;ctx.fillRect(0,0,W,H*0.62);
- var bot=ctx.createLinearGradient(0,H*0.55,0,H);
- bot.addColorStop(0,hdRgba(cfg.fgCol,0));
- bot.addColorStop(1,hdRgba(cfg.fgCol,0.20+cfg.vig*0.18));
- ctx.fillStyle=bot;ctx.fillRect(0,H*0.55,W,H*0.45);
+ /* v41: no bottom-edge darkening. The old bottom gradient, near
+    DOF band, blurred foreground silhouettes and vignette stacked
+    into large dark blobs at the lower left/right corners in every
+    scene; the player asked for those shadows gone. In-world cast
+    shadows (characters / buildings / long sunset shadows) stay. */
  /* backlight / moonlight / magma underglow */
  hdGlowAt(cfg.backX*W,cfg.backY*H,360,cfg.back,cfg.backAlpha*0.62*ts);
  /* pixel stars under moonlight */
@@ -9126,41 +9127,14 @@ function hdGrade(cfg,now,camx,camy){
   }
   ctx.globalAlpha=1;
  }
- /* DOF focal falloff bands (far top / near bottom) */
+ /* DOF far fog only (v41): no near-bottom band, no blurred
+    foreground silhouettes at the lower corners, no vignette. */
  if(dof>0.03){
   var far=ctx.createLinearGradient(0,0,0,150);
   far.addColorStop(0,hdRgba(cfg.fog,0.30*dof));
   far.addColorStop(1,hdRgba(cfg.fog,0));
   ctx.fillStyle=far;ctx.fillRect(0,0,W,150);
-  var near=ctx.createLinearGradient(0,H-135,0,H);
-  near.addColorStop(0,hdRgba(cfg.fgCol,0));
-  near.addColorStop(1,hdRgba(cfg.fgCol,0.34*dof));
-  ctx.fillStyle=near;ctx.fillRect(0,H-135,W,135);
-  /* blurred foreground silhouettes, parallaxed (shed at tier0) */
-  if(HD2D.tier===0){/* bands only */}
-  else{
-  var spr=hdFgSprite(cfg.fg,cfg.fgCol);
-  var fw=400*(0.72+0.42*dof),fh=fw*190/520;
-  var par=-((camx*0.16)%46),fy=H-fh+16;
-  ctx.save();ctx.globalAlpha=0.58*dof;
-  ctx.drawImage(spr,-48+par,fy,fw,fh);
-  ctx.save();ctx.translate(W,0);ctx.scale(-1,1);
-  ctx.drawImage(spr,-48+par,fy,fw,fh);ctx.restore();
-  if(cfg.fg==='grass'||cfg.fg==='leaf'){
-   ctx.globalAlpha=0.34*dof;
-   ctx.save();ctx.scale(1,-1);
-   ctx.drawImage(spr,-34+par*0.6,-fh*0.70,fw*0.82,fh*0.82);ctx.restore();
-   ctx.save();ctx.translate(W,0);ctx.scale(-1,-1);
-   ctx.drawImage(spr,-34+par*0.6,-fh*0.70,fw*0.82,fh*0.82);ctx.restore();
-  }
-  ctx.restore();ctx.globalAlpha=1;
-  }
  }
- /* vignette */
- var vg=ctx.createRadialGradient(W/2,H/2,H*0.42,W/2,H/2,H*0.98);
- vg.addColorStop(0,'rgba(0,0,0,0)');
- vg.addColorStop(1,'rgba(4,6,20,'+cfg.vig+')');
- ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
 }
 /* Rooftop slab detail (v27, from the rooftop illustration): concrete
    joints, drainage grates, fallen leaves, rust stains and the long
