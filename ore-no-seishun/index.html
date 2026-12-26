@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="俺の青春を返せ。">
+
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -80,14 +81,13 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v33-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v34-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
   <button class="sysbtn" id="sysSound" type="button">音 ON</button>
   <button class="sysbtn" id="sysFull" type="button">全画面</button>
   <button class="sysbtn" id="sysSkip" type="button">プロローグをスキップ</button>
-  <button class="sysbtn" id="sysDebug" type="button">DBG ON</button>
  </div>
  <div id="stageWrap"><canvas id="cv" width="960" height="540"></canvas></div>
  <div id="stickZone"><div id="stickBase"><div id="stickKnob"></div></div></div>
@@ -108,7 +108,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v33-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v34-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -3212,7 +3212,7 @@ function freshState(){
   classes:[],spirits:{},tactics:0,weekday:0,sotaSword:false,sotaEquipped:false,travelSel:0,cutin:null,classStage:1,time:9.2,playTime:0,cam:{x:0,y:0},enemies:[],projs:[],parts:[],
   floats:[],tele:[],dialogue:null,ringSel:0,shopSel:0,pauseSel:0,classSel:0,
   shake:0,hitstop:0,toast:'',toastT:0,transCd:0,saveFlash:0,boss:null,bossIntro:false,
-  debugOn:true,fade:null,portalLog:[],portalGuard:null,portalLatch:null,portalInside:null,
+  debugOn:false,fade:null,portalLog:[],portalGuard:null,portalLatch:null,portalInside:null,
   finalIntro:false,menuCd:0,weather:[],clearTime:0,endingT:0,gameoverSel:0,
   aHeld:false,aHoldT:0,chargeFx:0,dashHeld:false,dashing:false,stick:{x:0,y:0,mag:0},keys:{},slide:{x:0,y:0},wmapZoom:1,wmapPan:{x:0,y:0},
   clickRects:[],startedAt:Date.now(),pro:null,cine:null,opening:null,guardHeld:false};
@@ -7059,7 +7059,6 @@ function render(now){
  if(G.mode==='cine'){drawCine(now);return}
  drawWorld(now);
  drawHUD(now);
- drawDebug(now);
  if(G.mode==='dialogue')drawDialogue(now);
  if(G.mode==='ring')drawRing(now);
  if(G.mode==='shop')drawShop(now);
@@ -9244,39 +9243,6 @@ function drawHUD(now){
  }
 }
 
-/* ---- Debug overlay (v13 test phase): area / position / portal log ---- */
-function drawDebug(now){
- if(!G.debugOn||!G.party.length)return;
- var L=leader(),m=M(),tx=Math.floor(L.x/T),ty=Math.floor(L.y/T);
- var guard=G.portalGuard,armTxt='ARMED';
- if(guard&&guard.mapId===G.mapId&&guard.rect&&!guard.armed)
-  armTxt='WAIT dist'+portalRectDist(tx,ty,guard.rect)+'/4';
- var lines=[
-  'DBG '+BUILD+' mode='+G.mode,
-  'area: '+(G.mapId==='f_grassland'?'Area_Grassland':G.mapId)+' '+m.name+' ('+m.w+'x'+m.h+')',
-  'act1: diary='+(G.flags.pickedUpDiary?1:0)+' ruins='+
-   (G.flags.ruinsFightDone?1:0)+' merchant='+(G.flags.helpedMerchant?1:0)+
-   ' cleared='+(G.flags.act1Cleared?1:0)+' solo='+(soloAct1()?1:0)+
-   ' joined='+(G.flags.companionsJoined?1:0),
-  'pos: tile('+tx+','+ty+') px('+Math.round(L.x)+','+Math.round(L.y)+') z='+(L.z||0).toFixed(2),
-  'move: '+(G.dashing?'DASH x1.8':'walk')+(G.dashHeld?' (btn held)':''),
-  'portal: CD '+Math.max(0,G.transCd).toFixed(2)+'s / '+armTxt+
-   (G.portalLatch?' / LATCH':''),
-  'hd2d: '+HD2D.sceneKey+' tier'+HD2D.tier+' zoom'+HD2D.zoom.toFixed(2)+
-   ' work'+HD2D.workEma.toFixed(1)+'ms '+
-   (HD2D.frameEma?Math.round(1000/HD2D.frameEma):0)+'fps rs'+HD2D.rs
- ];
- (G.portalLog||[]).slice(-3).forEach(function(s){
-  lines.push('> '+(s.length>40?s.slice(0,40):s))});
- var w=348,h=lines.length*19+14,x=10,y=190;
- ctx.fillStyle='rgba(5,8,24,0.78)';rr(x,y,w,h,10);ctx.fill();
- ctx.strokeStyle='rgba(127,232,168,0.65)';ctx.lineWidth=1.2;
- rr(x,y,w,h,10);ctx.stroke();
- ctx.font='13px monospace';ctx.textAlign='left';
- lines.forEach(function(s,i){
-  ctx.fillStyle=i===0?'#7fe8a8':'#e8f2ff';
-  ctx.fillText(s,x+10,y+22+i*19)});
-}
 function drawDialogue(now){
  var d=G.dialogue;if(!d)return;
  var line=d.lines[d.i];if(!line)return;
@@ -10342,7 +10308,7 @@ function gameoverAction(i){
 function toTitle(){
  var ready=G.titleReady;
  G=freshState();G.titleReady=ready;G.mode='title';
- G.titleSel=hasSave()?1:0;setTrack('title');sfx('cancel');syncDebugBtn();
+ G.titleSel=hasSave()?1:0;setTrack('title');sfx('cancel');
 }
 function dirPress(dx,dy){
  if(G.menuCd>0)return;G.menuCd=0.16;
@@ -10384,7 +10350,6 @@ document.addEventListener('keydown',function(ev){
  else if(ev.code==='ShiftLeft'||ev.code==='ShiftRight'){pressDash()}
  else if(ev.code==='Escape'||ev.code==='KeyP'){togglePause()}
  else if(ev.code==='KeyM'){toggleDungeonMap()}
- else if(ev.code==='KeyV'){toggleDebug()}
 });
 document.addEventListener('keyup',function(ev){
  if(KEYMAP[ev.code])G.keys[KEYMAP[ev.code]]=false;
@@ -10503,16 +10468,6 @@ cv.addEventListener('contextmenu',function(ev){ev.preventDefault()});
 document.addEventListener('contextmenu',function(ev){ev.preventDefault()});
 document.addEventListener('gesturestart',function(ev){ev.preventDefault()});
 /* system bar */
-function syncDebugBtn(){
- var b=document.getElementById('sysDebug');
- if(b)b.textContent=G.debugOn?'DBG ON':'DBG OFF';
-}
-function toggleDebug(){
- audioInit();G.debugOn=!G.debugOn;syncDebugBtn();
- toast(G.debugOn?'デバッグ表示 ON（エリア・座標・ポータル判定）':'デバッグ表示 OFF');
- sfx('decide');
-}
-document.getElementById('sysDebug').addEventListener('click',toggleDebug);
 document.getElementById('sysSkip').addEventListener('click',function(){
  audioInit();skipPrologue();});
 document.getElementById('sysPause').addEventListener('click',togglePause);
