@@ -80,7 +80,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v39-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v40-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -107,7 +107,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v39-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v40-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -271,6 +271,27 @@ function drawNpcSprite(n,x,y,height){
  hdSoftShadow(0,4,height*0.28,height*0.095,0.40);
  drawSpriteFrame(sheet,row,col,0,6,height);
  ctx.restore();return true;
+}
+/* v40: a dialogue portrait must be the person actually standing on
+   the field. Generic names are shared by different people (the
+   classroom クラスメイト is the ponytailed girl, the hallway
+   クラスメイト is the boy with glasses), so resolving the face by
+   speaker name alone showed the wrong person. Lines built from an
+   NPC therefore carry `port`: the sheet that NPC is drawn with on
+   the field (npcSprite, i.e. their `look`), unless the line's own
+   speaker prefix says someone else is talking (蒼太's replies inside
+   an NPC's lines get Sota's face and name tag, not the NPC's). */
+function npcPortraitId(n){return npcSprite(n)||''}
+function npcDialogueLines(n,src){
+ return (src||n.lines||[]).map(function(t){
+  var m=/^([^「（]{1,16})「/.exec(t),sp=m?m[1]:n.name,port;
+  if(sp==='蒼太'||sp==='ソータ')port='sota';
+  else if(sp==='セレス')port='celes';
+  else if(sp==='リリス')port='lilith';
+  else if(sp==='芽衣'||sp==='白石芽衣')port='npc_mei';
+  else port=npcPortraitId(n);
+  return {name:sp,text:t,port:port};
+ });
 }
 function clamp(v,a,b){return v<a?a:v>b?b:v}
 function lerp(a,b,t){return a+(b-a)*t}
@@ -5615,13 +5636,13 @@ function talkNpc(n){
   }else if(!G.flags.summoned&&G.mapId==='Mod_Outside'){
    startConfession();
   }else if(!G.flags.summoned){
-   startDialogue(n.lines.map(function(s){return{name:'芽衣',text:s}}));
+   startDialogue(npcDialogueLines(n));
   }else startDialogue([
    {name:'芽衣',text:'芽衣「蒼太くんの左のガード、今日も下がってないね。私、ずっと見てるから」'}]);
   return;
  }
  if(n.role==='senpai'||n.role==='friend'){
-  startDialogue(n.lines.map(function(s){return{name:n.name,text:s}}));
+  startDialogue(npcDialogueLines(n));
   return;
  }
  if(n.role==='merchant'){
@@ -5778,7 +5799,7 @@ function talkNpc(n){
     own lines. No shared weekday line is appended to anyone;
     the one Friday line stays with the classroom classmate. */
  var own=(n.lines&&n.lines.length)?n.lines:[n.name+'「……」'];
- startDialogue(own.map(function(t){return{name:n.name,text:t}}));
+ startDialogue(npcDialogueLines(n,own));
 }
 /* ---------------- Shop ---------------- */
 var WEAPON_TIERS=['入門の','基礎の','鍛錬の','熟練の','達人の','師範級の','拳聖級の','伝説級の','極みの'];
@@ -9859,10 +9880,17 @@ function drawDialogue(now){
   '市場の店主':'npc_shopkeeper','酒場の主人':'npc_townsman',
   '少女ピノ':'npc_child','港の少年':'npc_child','空手部の後輩':'npc_karate_m',
   '空手部の女子部員':'npc_karate_f','クラスメイト':'npc_student_f',
+  '男子生徒':'npc_student_m','女子生徒':'npc_student_f','先生':'npc_teacher',
+  '先輩・高坂':'npc_kosaka','行商人':'npc_townsman','酒場の主人ヴェル':'npc_townsman',
+  '武器屋のルル':'npc_shopkeeper',
   '門番':'npc_guard','おばあさん':'npc_townswoman','老婆':'npc_townswoman',
   '占い師':'npc_townswoman','雪だるま職人':'npc_townswoman',
   '釣り人':'npc_townsman','漁師の爺さん':'npc_townsman','鍛冶師ガンツ':'npc_townsman',
   '同級生':'npc_student_m'}[line.name];
+ /* v40: a line built from a field NPC carries that NPC's own sheet
+    in `port`; it wins over the name table, which cannot tell two
+    people sharing one generic name apart. */
+ if(line.port)portId=line.port;
  var tx=x+34,tw=w-68;
  if(portId&&drawPortrait(portId,x+24,y+24,92)){tx=x+134;tw=w-168}
  ctx.fillStyle='#ffffff';ctx.font='23px sans-serif';ctx.textAlign='left';
@@ -11236,6 +11264,7 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  travelDestinations:travelDestinations,doTravel:doTravel,shopItems:shopItems,
  buyItem:buyItem,jobOf:jobOf,setTrack:setTrack,update:update,render:render,
  sprites:SPR,spriteReady:spriteReady,drawHeroSprite:drawHeroSprite,npcSprite:npcSprite,drawNpcSprite:drawNpcSprite,drawPortrait:drawPortrait,
+ npcPortraitId:npcPortraitId,npcDialogueLines:npcDialogueLines,
  toggleSotaSword:toggleSotaSword,pauseAction:pauseAction,sotaSwordOn:sotaSwordOn,
  hd2d:function(){return{build:BUILD,scene:HD2D.sceneKey,tier:HD2D.tier,
   zoom:+HD2D.zoom.toFixed(3),rs:HD2D.rs,workMs:+HD2D.workEma.toFixed(2),
