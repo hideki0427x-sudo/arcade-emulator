@@ -80,7 +80,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v25-20261226</span>
+  <span class="stamp">俺の青春を返せ。 v26-20261226</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -108,7 +108,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v25-20261226',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v26-20261226',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -975,7 +975,14 @@ function buildMaps(){
  MAPS.ruins=m;
 
  /* ============================================================
-   Modern prologue (v25): seven independent HD-2D scenes.
+   Modern prologue (v26): seven independent HD-2D scenes rebuilt
+   from the two supplied school illustrations (exterior + cutaway):
+   3-storey schoolhouse left with rooftop fence / water tank /
+   external stair tower, tiled-roof dojo annex right, cherry tree,
+   brick courtyard, bicycle shed, main gate, dirt yard with soccer
+   goals; interiors carry the cutaway furniture (chalkboard, desk
+   rows, bulletin boards, lockers, shoe boxes, sinks, sandbags,
+   dojo plaque). Pictures are layout references, not backgrounds.
    Characters (Sota / Mei / student NPCs) keep their existing
    sprites, stills and colours untouched; only the background
    space is rebuilt: 2.5D geometry (side faces, elevation,
@@ -997,10 +1004,11 @@ function buildMaps(){
  m=MapDef('Mod_Classroom','放課後の教室','evening',38,30,'B','modern');m.safe=true;m.indoor=true;fillMap(m);
  borderT(m,'X');rectT(m,2,2,34,26,'B');
  rectT(m,2,24,34,4,'o'); /* rear floor strip by the lockers */
- [6,10,14,18,22,26,30].forEach(function(wx){addDecor(m,'window',wx,3)});
- addDecor(m,'board',4,5);addDecor(m,'board',5,5);addDecor(m,'board',6,5);
+ [3,5,32,34].forEach(function(wx){addDecor(m,'window',wx,3)});
+ addDecor(m,'chalkboard',15,5,1.7,'放課後'); /* wide board, cutaway front wall */
  addDecor(m,'desk',10,6,1.7); /* teacher's desk on the platform */
- addDecor(m,'notice',31,4,1,'時間割');addDecor(m,'clock',34,4);
+ addDecor(m,'shelf',4,7);addDecor(m,'shelf',26,5);
+ addDecor(m,'notice',30,8,1,'時間割');addDecor(m,'clock',15,2);
  [7,11,15,19,23,27].forEach(function(dx){[10,14,18,22].forEach(function(dy){
   if(!(dx===15&&dy===14))addDecor(m,'desk',dx,dy,1.55);});});
  [6,8,20,22].forEach(function(ly){addDecor(m,'locker',34,ly)});
@@ -1038,6 +1046,7 @@ function buildMaps(){
  [12,20,28,36].forEach(function(lx){addDecor(m,'locker',lx,24)});
  [10,18,26,34].forEach(function(px){addDecor(m,'pillar',px,11);addDecor(m,'pillar',px,20)});
  addDecor(m,'bench',15,22);addDecor(m,'bench',31,22);
+ addDecor(m,'sink',36,8);addDecor(m,'shelf',4,8);addDecor(m,'notice',33,9,1,'大会');
  addDecor(m,'door',2,12,1,'教室');addDecor(m,'door',41,12,1,'階段');
  var mate2=addNpc(m,20,15,'クラスメイト','villager','#1c1c22','#26355e',
   ['クラスメイト「夕焼け、今日は一段と赤いな。明日も晴れるかな」',
@@ -1063,10 +1072,11 @@ function buildMaps(){
  [4,8,12].forEach(function(wx){addDecor(m,'window',wx,3)});
  addDecor(m,'notice',18,3,1,'階段');addDecor(m,'clock',22,3);
  addDecor(m,'door',2,3,1,'廊下');addDecor(m,'notice',30,8,1,'屋上');
- [12,16,20].forEach(function(py){addDecor(m,'pillar',13,py);addDecor(m,'pillar',20,py)});
+ [12,16,20].forEach(function(py){addDecor(m,'rail',13,py);addDecor(m,'rail',20,py)});
  [14,18].forEach(function(wy){addDecor(m,'window',3,wy);addDecor(m,'window',30,wy)});
  addDecor(m,'bench',7,18);addDecor(m,'crates',26,19);addDecor(m,'crates',27,19);
- [6,8,26,28].forEach(function(lx){addDecor(m,'locker',lx,27)});
+ [4,6,8,10,24,26,28,30].forEach(function(lx){addDecor(m,'shoebox',lx,27)});
+ addDecor(m,'sink',29,23);addDecor(m,'shelf',4,23);
  addDecor(m,'notice',10,24,1,'掲示板');addDecor(m,'door',16,29,1,'昇降口');
  var stairBoy=addNpc(m,10,6,'男子生徒','villager','#1c1c22','#26355e',
   ['男子生徒「屋上の夕日、今日は格別だって。階段を上がって寄り道するのもありだよ」',
@@ -1088,7 +1098,7 @@ function buildMaps(){
  rectT(m,10,13,3,12,'c');rectT(m,13,20,12,2,'c'); /* walkway to the viewpoint */
  [6,14,22,30].forEach(function(sx2){addDecor(m,'skyline',sx2,1,1.6)});
  [10,26].forEach(function(sx2){addDecor(m,'skyline',sx2,30,1.3)});
- addHouse(m,7,4,9,6,'#e8dcc8','#5a6e8a','屋上階段室');
+ addHouse(m,7,4,9,6,'#e8dcc8','#5a6e8a','屋上階段室');m.houses[m.houses.length-1].style='roofhut';
  addDecor(m,'tank',31,7,1.5);
  addDecor(m,'ac',24,9);addDecor(m,'ac',27,12);addDecor(m,'ac',8,22);addDecor(m,'ac',33,18);
  addDecor(m,'crates',18,6);addDecor(m,'crates',19,6);
@@ -1111,19 +1121,29 @@ function buildMaps(){
  /* ---- Mod_Campus: 校内（昇降口・中庭・校庭） ---- */
  m=MapDef('Mod_Campus','校内・中庭','evening',46,34,'.','modern');m.safe=true;fillMap(m);
  borderT(m,'T');rectT(m,2,2,42,30,'.');
- rectT(m,8,18,30,10,'s'); /* dirt schoolyard */
- rectT(m,4,14,38,3,',');rectT(m,21,17,3,14,','); /* paths */
- rectT(m,4,10,17,4,'S');rectT(m,29,10,14,4,'S'); /* entrance / dojo porches */
- scatter(m,'F',36,221,['.']);scatter(m,'g',54,222,['.']);
- addHouse(m,4,3,16,7,'#f2e8d8','#5a6e8a','校舎・昇降口');
- addHouse(m,30,3,12,7,'#e8dcc8','#8a4a2e','武道場（別棟）');
- [6,7,8,16,17,18].forEach(function(lx){addDecor(m,'locker',lx,11)}); /* shoe lockers */
- addDecor(m,'pillar',5,13);addDecor(m,'pillar',19,13);
- addDecor(m,'pillar',30,13);addDecor(m,'pillar',41,13);
+ rectT(m,7,14,23,17,'b'); /* brick-paved courtyard (exterior ref) */
+ rectT(m,31,17,13,13,'s'); /* dirt schoolyard, far right */
+ rectT(m,28,12,16,5,'o'); /* gravel forecourt before the dojo */
+ rectT(m,3,10,18,4,'S'); /* entrance porch */
+ scatter(m,'F',26,221,['.']);scatter(m,'g',40,222,['.']);
+ addHouse(m,2,2,19,8,'#f0e6d2','#5a6e8a','校舎・昇降口');
+ m.houses[m.houses.length-1].style='school';m.houses[m.houses.length-1].stair=true;
+ addHouse(m,30,3,13,8,'#e8dcc8','#3a3f4a','武道場（別棟）');
+ m.houses[m.houses.length-1].style='dojo';
+ [5,6,7,16,17,18].forEach(function(lx){addDecor(m,'shoebox',lx,11)}); /* shoe lockers */
+ addDecor(m,'pillar',4,13);addDecor(m,'pillar',19,13);
+ addDecor(m,'lantern',29,15);addDecor(m,'lantern',42,15);
  addDecor(m,'notice',20,11,1,'昇降口');addDecor(m,'banner',27,12);
- addDecor(m,'sandbag',40,15);
- addDecor(m,'tree',24,8);addDecor(m,'tree',26,20);addDecor(m,'tree',6,24);
- addDecor(m,'bench',18,20);addDecor(m,'bench',30,24);
+ addDecor(m,'sakura',26,10,1.35);addDecor(m,'sakura',27,19,1.05);
+ addDecor(m,'tree',4,20);addDecor(m,'tree',44,14);
+ addDecor(m,'bikeshed',12,26,1.5);
+ [8,11,14,17].forEach(function(bx){addDecor(m,'bike',bx,28)});
+ addDecor(m,'goal',37,19);addDecor(m,'goal',37,28);
+ for(var fx2=31;fx2<=43;fx2++)addDecor(m,'fence',fx2,16,0.55);
+ for(var fy2=17;fy2<=30;fy2++){if(fy2!==23)addDecor(m,'fence',30,fy2,0.55)}
+ addDecor(m,'bench',18,18);addDecor(m,'bench',18,23);addDecor(m,'bench',24,26);
+ addDecor(m,'hedge',8,30);addDecor(m,'hedge',12,30);addDecor(m,'hedge',27,30);
+ addDecor(m,'vending',4,16);
  addDecor(m,'gatepost',20,31,1.2);addDecor(m,'gatepost',24,31,1.2);
  rectT(m,2,31,18,1,'T');rectT(m,25,31,19,1,'T'); /* hedge along the gate */
  var entBoy=addNpc(m,16,17,'男子生徒','villager','#1c1c22','#26355e',
@@ -1139,7 +1159,7 @@ function buildMaps(){
   ['男子生徒「武道場は校舎と別棟だから、雨の日は校庭を走るんだよな」',
    '蒼太「ああ。その分、稽古前の足慣らしになる」']);
  yardBoy.roamS=true;yardBoy.look='student_m';
- m.signs.push({x:22*T+16,y:17*T+16,text:'【校内・中庭】北西：昇降口（階段室）　北東：武道場は校舎とは別の建屋（別棟）　南：校門'});
+ m.signs.push({x:22*T+16,y:17*T+16,text:'【校内・中庭】左：3階建て校舎と昇降口　中央：レンガの中庭と桜、自転車置き場　右：瓦屋根の別棟・武道場と校庭　南：正門'});
  m.lamps=[[12,14],[24,14],[35,14],[20,22]];
  addExit(m,11,11,3,2,'Mod_Stairs',16,24);portalStyle(m,'door','階段室');
  addExit(m,34,11,3,2,'Mod_Dojo',6,15);portalStyle(m,'door','武道場（別棟）');
@@ -1152,14 +1172,15 @@ function buildMaps(){
  m=MapDef('Mod_Dojo','武道場（空手部・別棟）','evening',38,30,'B','modern');m.safe=true;m.indoor=true;fillMap(m);
  borderT(m,'X');rectT(m,2,2,34,26,'B');rectT(m,9,8,20,14,'d');
  rectT(m,9,8,20,1,'B');rectT(m,9,21,20,1,'B');
- addDecor(m,'sandbag',14,7);addDecor(m,'sandbag',18,7);
- addDecor(m,'banner',10,3);addDecor(m,'banner',25,3);
- addDecor(m,'board',16,3);addDecor(m,'board',17,3);
+ addDecor(m,'sandbag',13,7);addDecor(m,'sandbag',18,7);addDecor(m,'sandbag',23,7);
+ addDecor(m,'banner',8,3);addDecor(m,'banner',27,3);
+ addDecor(m,'plaque',18,3,1.4,'空手武道場');
  [5,9,13,17,21,25,29].forEach(function(wx){addDecor(m,'window',wx,2)});
  [8,14,20,26].forEach(function(wx){addDecor(m,'window',wx,26)});
  addDecor(m,'crates',33,24);addDecor(m,'locker',4,24);addDecor(m,'locker',5,24);
  addDecor(m,'locker',34,8);addDecor(m,'locker',34,20);
  addDecor(m,'notice',4,11,1,'出口');addDecor(m,'bench',12,24);
+ addDecor(m,'shelf',33,24);addDecor(m,'shelf',4,17);
  var senpai=addNpc(m,24,15,'先輩・高坂','senpai','#14141c','#f2ede2',
   ['高坂先輩「蒼太、踏み込みは良くなった。あとは受けの癖だ。左のガードが下がる」',
    '高坂先輩「芽衣の記録にも同じことが書いてあるはずだ。組手で直していこう」']);
@@ -1186,14 +1207,22 @@ function buildMaps(){
  borderT(m,'T');rectT(m,2,2,40,28,'.');
  rectT(m,0,15,44,3,','); /* asphalt road */
  rectT(m,0,14,44,1,'S');rectT(m,0,18,44,1,'S'); /* sidewalks */
- scatter(m,'F',40,201,['.']);scatter(m,'g',70,202,['.']);
- addHouse(m,5,3,12,6,'#f2e8d8','#5a6e8a','校舎');
- addHouse(m,25,3,10,6,'#e8dcc8','#8a4a2e','武道場（別棟）');
- addHouse(m,8,23,9,6,'#e8dcc8','#7a6a9e','');
- addHouse(m,28,24,10,6,'#f2e2c4','#4a7a8a','');
+ scatter(m,'F',30,201,['.']);scatter(m,'g',50,202,['.']);
+ rectT(m,2,10,26,4,'b'); /* brick forecourt inside the gate */
+ rectT(m,29,10,13,4,'o'); /* gravel before the dojo */
+ addHouse(m,2,2,19,8,'#f0e6d2','#5a6e8a','校舎');
+ m.houses[m.houses.length-1].style='school';m.houses[m.houses.length-1].stair=true;
+ addHouse(m,29,3,12,7,'#e8dcc8','#3a3f4a','武道場（別棟）');
+ m.houses[m.houses.length-1].style='dojo';
+ addHouse(m,7,23,9,6,'#e8dcc8','#7a6a9e','');m.houses[m.houses.length-1].style='house2';
+ addHouse(m,27,24,10,6,'#f2e2c4','#4a7a8a','');m.houses[m.houses.length-1].style='house2';
  [10,20,30,38].forEach(function(px){addDecor(m,'pole',px,13)});
  addDecor(m,'gatepost',3,13,1.2);addDecor(m,'gatepost',3,19,1.2);
- addDecor(m,'tree',20,11);addDecor(m,'tree',40,11);addDecor(m,'tree',22,21);
+ addDecor(m,'sakura',25,11,1.2);addDecor(m,'tree',40,11);addDecor(m,'tree',22,21);
+ addDecor(m,'bikeshed',13,11,1.3);
+ [9,12,15].forEach(function(bx){addDecor(m,'bike',bx,13)});
+ addDecor(m,'hedge',19,13);addDecor(m,'hedge',33,13);addDecor(m,'hedge',37,13);
+ addDecor(m,'vending',5,20);addDecor(m,'vending',6,20);
  addDecor(m,'bench',14,19);addDecor(m,'banner',6,12);
  m.lamps=[[12,14],[22,14],[32,14],[38,18]];
  var roadMate=addNpc(m,12,20,'同級生','villager','#3a2a1c','#26355e',
@@ -2626,7 +2655,7 @@ function applyElevation(){
  addStairRun(m,47,7,2,2,'E',0,'stair','o');
  clearArea(m,61,7,2,2,'o');elevRect(m,61,7,5,2,1);
  clearArea(m,54,5,5,5,'o');
- /* ---- Modern prologue scenes (v25): 2.5D elevation ---- */
+ /* ---- Modern prologue scenes (v26): 2.5D elevation ---- */
  m=MAPS.Mod_Classroom;ensureElev(m);
  elevRect(m,3,3,18,4,1); /* teacher's platform */
  addStairRun(m,21,5,2,2,'W',0,'stair','B');
@@ -4548,7 +4577,8 @@ function updateParts(dt){
    while his escort fight runs) are left to their scripts. */
 var NPC_DECOR_SOLID={desk:1,locker:1,sandbag:1,crates:1,cart:1,tent:1,
  statue:1,crystal:1,pillar:1,tree:1,boat:1,door:1,notice:1,clock:1,
- fence:1,tank:1,ac:1,pole:1,bench:1,gatepost:1,skyline:1};
+ fence:1,tank:1,ac:1,pole:1,bench:1,gatepost:1,skyline:1,sakura:1,bike:1,
+ bikeshed:1,goal:1,hedge:1,vending:1,shoebox:1,sink:1,shelf:1,rail:1,lantern:1};
 function npcRoam(n){
  if(n.roamS)return[30,20,28];
  if(['shop','inn','elder','priest','priest2','captain','hunter','sensei',
@@ -5284,7 +5314,8 @@ var TILE_COL={
  'X':['#4a4038','#3d342c','#574b40'],'k':['#3a2e2a','#322622','#463832'],
  'o':['#9a9484','#8a8474','#aaa494'],'e':['#9fd4f4','#82c2ea','#bce4fa'],
  'a':['#e8d8a8','#dfca94','#f2e4bc'],'y':['#bfe0f5','#a8d0ee','#d8eefc'],
- 'Q':['#69b84f','#5cab45','#77c65c'],'v':['#a89880','#9a8870','#b8a890']
+ 'Q':['#69b84f','#5cab45','#77c65c'],'v':['#a89880','#9a8870','#b8a890'],
+ 'b':['#cfa06e','#c4935e','#dbaf7c']
 };
 function drawGroundTile(c,tx,ty,sx,sy,theme,now){
  var cols=TILE_COL[c]||TILE_COL['.'];
@@ -5353,6 +5384,18 @@ function drawGroundTile(c,tx,ty,sx,sy,theme,now){
  if(c==='s'){
   ctx.strokeStyle='rgba(160,110,55,0.45)';ctx.lineWidth=1.6;ctx.beginPath();
   ctx.arc(sx+16,sy+22,11,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
+  if(theme==='modern'){ctx.strokeStyle='rgba(255,252,240,0.55)';ctx.lineWidth=2.4;
+   ctx.beginPath();ctx.moveTo(sx,sy+16);ctx.lineTo(sx+T,sy+16);ctx.stroke();}
+ }
+ if(c==='b'){ /* brick paving: offset courses, sunset-warm */
+  ctx.strokeStyle='rgba(130,84,48,0.38)';ctx.lineWidth=1.6;ctx.beginPath();
+  ctx.moveTo(sx,sy+10);ctx.lineTo(sx+T,sy+10);
+  ctx.moveTo(sx,sy+21);ctx.lineTo(sx+T,sy+21);
+  var boff=(ty%2)?8:20;
+  ctx.moveTo(sx+boff,sy);ctx.lineTo(sx+boff,sy+10);
+  ctx.moveTo(sx+((boff+16)%32),sy+10);ctx.lineTo(sx+((boff+16)%32),sy+21);
+  ctx.moveTo(sx+boff,sy+21);ctx.lineTo(sx+boff,sy+T);ctx.stroke();
+  ctx.fillStyle='rgba(255,220,170,0.14)';ctx.fillRect(sx,sy,T+1,3);
  }
  if(c==='W'){
   var wob=Math.sin(now*2.4+tx*1.3+ty*0.7)*3;
@@ -5537,7 +5580,198 @@ function drawPillar(sx,sy,theme,now){
   ctx.fillStyle='#ffe95e';ctx.beginPath();
   ctx.ellipse(cx,base-52,2.2,4.2,0,0,Math.PI*2);ctx.fill();}
 }
+/* ---- Modern buildings from the exterior illustration (v26) ----
+   school: 3-storey cream schoolhouse, warm window rows, flat roof
+   with green chain-link fence + water tank, entrance canopy and
+   glass doors, optional external stair tower on the east side.
+   dojo: dark tiled hip roof, timber walls, shoji, entrance plaque.
+   house2: street residence. roofhut: rooftop stair house + tank. */
+function drawModernBuilding(hs,camx,camy,now){
+ var he=tileHeightCenter(M(),hs.x+Math.floor(hs.w/2),hs.y+hs.h-1,0);
+ var x=hs.x*T-camx,y=hs.y*T-camy-he*ELEV_PX,w=hs.w*T,hh=hs.h*T;
+ hdSoftShadow(x+w/2,y+hh+6,w*0.62,16,0.42);
+ var i,j;
+ function winRow(wx,wy,ww,wh,cols,lit){
+  for(var c2=0;c2<cols;c2++){
+   var px=wx+c2*(ww+10);
+   ctx.fillStyle='#6e5a44';ctx.fillRect(px-2,wy-2,ww+4,wh+4);
+   var wg=ctx.createLinearGradient(0,wy,0,wy+wh);
+   if(lit){wg.addColorStop(0,'#ffd98a');wg.addColorStop(1,'#f09a52');}
+   else{wg.addColorStop(0,'#f7c98a');wg.addColorStop(1,'#c97e52');}
+   ctx.fillStyle=wg;ctx.fillRect(px,wy,ww,wh);
+   ctx.strokeStyle='rgba(90,64,40,0.85)';ctx.lineWidth=2;ctx.beginPath();
+   ctx.moveTo(px+ww/2,wy);ctx.lineTo(px+ww/2,wy+wh);
+   ctx.moveTo(px,wy+wh/2);ctx.lineTo(px+ww,wy+wh/2);ctx.stroke();
+   ctx.fillStyle='rgba(255,246,220,0.35)';ctx.fillRect(px,wy,ww,4);
+  }
+ }
+ function signPlate(cx,cy,text,fs){
+  ctx.font='bold '+fs+'px sans-serif';
+  var sw=ctx.measureText(text).width+20;
+  ctx.fillStyle='#4a3826';rr(cx-sw/2,cy,sw,fs+9,4);ctx.fill();
+  ctx.strokeStyle='#e8c84a';ctx.lineWidth=1.4;rr(cx-sw/2,cy,sw,fs+9,4);ctx.stroke();
+  ctx.fillStyle='#fff3d8';ctx.textAlign='center';ctx.fillText(text,cx,cy+fs+2);
+ }
+ if(hs.style==='school'){
+  var top=y+hh*0.10,base=y+hh;
+  /* east side face */
+  ctx.fillStyle='#d8c9a8';ctx.beginPath();
+  ctx.moveTo(x+w-4,top);ctx.lineTo(x+w+12,top-12);ctx.lineTo(x+w+12,base-12);
+  ctx.lineTo(x+w-4,base);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(90,60,40,0.28)';ctx.beginPath();
+  ctx.moveTo(x+w-4,top);ctx.lineTo(x+w+12,top-12);ctx.lineTo(x+w+12,base-12);
+  ctx.lineTo(x+w-4,base);ctx.closePath();ctx.fill();
+  /* facade */
+  ctx.fillStyle='#f0e6d2';ctx.fillRect(x+2,top,w-6,base-top);
+  var fsh=ctx.createLinearGradient(x,0,x+w,0);
+  fsh.addColorStop(0,'rgba(255,190,110,0.30)');fsh.addColorStop(0.55,'rgba(255,190,110,0)');
+  fsh.addColorStop(1,'rgba(70,48,60,0.20)');
+  ctx.fillStyle=fsh;ctx.fillRect(x+2,top,w-6,base-top);
+  /* floor bands */
+  ctx.fillStyle='#c9b48c';
+  for(i=1;i<3;i++)ctx.fillRect(x+2,top+(base-top)*i/3,w-6,4);
+  ctx.fillRect(x+2,base-7,w-6,7);
+  /* window rows: 3 floors */
+  var cols=Math.max(3,Math.floor((w-70)/62)),ww2=42;
+  for(j=0;j<3;j++){
+   var wy=top+14+j*((base-top)/3);
+   winRow(x+22,wy,ww2,30,cols,j===2);
+  }
+  /* roof slab + green fence + tank */
+  ctx.fillStyle='#b8a888';ctx.fillRect(x-4,top-8,w+14,10);
+  ctx.strokeStyle='rgba(47,107,74,0.95)';ctx.lineWidth=1.4;ctx.beginPath();
+  for(i=0;i<w;i+=12){ctx.moveTo(x+i,top-8);ctx.lineTo(x+i+8,top-34);
+   ctx.moveTo(x+i+8,top-8);ctx.lineTo(x+i,top-34);}
+  ctx.stroke();
+  ctx.fillStyle='#2f6b4a';ctx.fillRect(x-4,top-37,w+14,4);ctx.fillRect(x-4,top-10,w+14,3);
+  for(i=0;i<=w;i+=64)ctx.fillRect(x+i,top-40,4,32);
+  var tx2=x+w*0.62;
+  ctx.fillStyle='#e2d6bc';ctx.fillRect(tx2,top-52,44,44);
+  ctx.fillStyle='#c9b48c';ctx.fillRect(tx2-3,top-56,50,6);
+  ctx.fillStyle='#9aa2b0';rr(tx2+8,top-78,28,24,5);ctx.fill();
+  ctx.fillStyle='rgba(255,190,120,0.4)';rr(tx2+8,top-78,11,24,5);ctx.fill();
+  ctx.fillStyle='#6e7688';ctx.beginPath();
+  ctx.moveTo(tx2+5,top-76);ctx.lineTo(tx2+22,top-88);ctx.lineTo(tx2+39,top-76);
+  ctx.closePath();ctx.fill();
+  /* external stair tower (east, as in the exterior ref) */
+  if(hs.stair){
+   var sx2=x+w-52;
+   ctx.fillStyle='#e6d9be';ctx.fillRect(sx2,top+6,46,base-top-6);
+   ctx.fillStyle='rgba(90,60,40,0.22)';ctx.fillRect(sx2+34,top+6,12,base-top-6);
+   ctx.strokeStyle='#7a6a52';ctx.lineWidth=2.4;
+   for(j=0;j<3;j++){
+    var ly=top+10+j*((base-top-16)/3),lh=(base-top-16)/3;
+    ctx.beginPath();
+    for(i=0;i<5;i++){var stx=sx2+4+i*8,sty=ly+lh-4-i*(lh/5);
+     ctx.moveTo(stx,sty);ctx.lineTo(stx+8,sty);ctx.lineTo(stx+8,sty-lh/5);}
+    ctx.stroke();
+    ctx.beginPath();ctx.moveTo(sx2+2,ly+lh-14);ctx.lineTo(sx2+44,ly+2);ctx.stroke();
+   }
+  }
+  /* entrance canopy + glass doors */
+  var ex2=x+w*0.30;
+  ctx.fillStyle='#5a6e62';ctx.fillRect(ex2-58,base-58,116,8);
+  ctx.fillStyle='rgba(255,220,170,0.35)';ctx.fillRect(ex2-58,base-58,116,3);
+  ctx.fillStyle='#4a4038';ctx.fillRect(ex2-52,base-50,5,50);ctx.fillRect(ex2+47,base-50,5,50);
+  ctx.fillStyle='#3a4a56';ctx.fillRect(ex2-44,base-50,88,50);
+  var dg=ctx.createLinearGradient(0,base-50,0,base);
+  dg.addColorStop(0,'rgba(255,205,130,0.85)');dg.addColorStop(1,'rgba(150,90,70,0.85)');
+  ctx.fillStyle=dg;ctx.fillRect(ex2-40,base-46,80,46);
+  ctx.strokeStyle='#2e3a44';ctx.lineWidth=3;ctx.beginPath();
+  ctx.moveTo(ex2,base-46);ctx.lineTo(ex2,base);
+  ctx.moveTo(ex2-20,base-46);ctx.lineTo(ex2-20,base);
+  ctx.moveTo(ex2+20,base-46);ctx.lineTo(ex2+20,base);ctx.stroke();
+  if(hs.label)signPlate(x+w/2,top-64,hs.label,14);
+ }else if(hs.style==='dojo'){
+  var dtop=y+hh*0.34,dbase=y+hh;
+  /* timber walls */
+  ctx.fillStyle='#e8dcc0';ctx.fillRect(x+6,dtop,w-12,dbase-dtop);
+  ctx.fillStyle='#6e4a2a';
+  for(i=0;i<=6;i++)ctx.fillRect(x+6+i*(w-12)/6-3,dtop,6,dbase-dtop);
+  ctx.fillRect(x+6,dtop,w-12,7);ctx.fillRect(x+6,dbase-8,w-12,8);
+  var dsh=ctx.createLinearGradient(x,0,x+w,0);
+  dsh.addColorStop(0,'rgba(255,190,110,0.26)');dsh.addColorStop(1,'rgba(60,40,50,0.22)');
+  ctx.fillStyle=dsh;ctx.fillRect(x+6,dtop,w-12,dbase-dtop);
+  /* shoji windows */
+  [0.10,0.72].forEach(function(fx){
+   var px=x+w*fx;
+   ctx.fillStyle='#5e4630';ctx.fillRect(px-3,dtop+16,64,58);
+   ctx.fillStyle='#ffe9c4';ctx.fillRect(px,dtop+19,58,52);
+   ctx.strokeStyle='rgba(110,80,50,0.8)';ctx.lineWidth=1.8;ctx.beginPath();
+   for(var g2=1;g2<4;g2++){ctx.moveTo(px+g2*14.5,dtop+19);ctx.lineTo(px+g2*14.5,dtop+71);}
+   ctx.moveTo(px,dtop+36);ctx.lineTo(px+58,dtop+36);
+   ctx.moveTo(px,dtop+54);ctx.lineTo(px+58,dtop+54);ctx.stroke();
+  });
+  /* entrance + noren + plaque */
+  var dex=x+w/2;
+  ctx.fillStyle='#3a2c1c';ctx.fillRect(dex-30,dbase-66,60,66);
+  ctx.fillStyle='#7a4a3a';ctx.fillRect(dex-30,dbase-66,60,20);
+  ctx.fillStyle='#fff3d8';ctx.font='bold 13px sans-serif';ctx.textAlign='center';
+  ctx.fillText('空手部',dex,dbase-51);
+  ctx.strokeStyle='rgba(255,243,216,0.7)';ctx.lineWidth=2;ctx.beginPath();
+  ctx.moveTo(dex-10,dbase-66);ctx.lineTo(dex-10,dbase-46);
+  ctx.moveTo(dex+10,dbase-66);ctx.lineTo(dex+10,dbase-46);ctx.stroke();
+  ctx.fillStyle='rgba(255,205,130,0.5)';ctx.fillRect(dex-24,dbase-42,48,42);
+  /* tiled hip roof */
+  ctx.fillStyle='#3a3f4a';ctx.beginPath();
+  ctx.moveTo(x-16,dtop+8);ctx.lineTo(x+w*0.22,y+2);ctx.lineTo(x+w*0.78,y+2);
+  ctx.lineTo(x+w+16,dtop+8);ctx.lineTo(x+w-4,dtop+18);ctx.lineTo(x+4,dtop+18);
+  ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(200,210,230,0.28)';ctx.lineWidth=2;ctx.beginPath();
+  for(i=1;i<5;i++){var ry=y+2+(dtop+6-y)*i/5;
+   ctx.moveTo(x-16+(w*0.22+16)*i/5,ry);ctx.lineTo(x+w+16-(w*0.22+16)*i/5,ry);}
+  ctx.stroke();
+  ctx.fillStyle='rgba(255,180,110,0.30)';ctx.beginPath();
+  ctx.moveTo(x-16,dtop+8);ctx.lineTo(x+w*0.22,y+2);ctx.lineTo(x+w*0.5,y+2);
+  ctx.lineTo(x+w*0.42,dtop+14);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#2c3038';ctx.fillRect(x+w*0.22-4,y-4,w*0.56+8,9);
+  /* gable triangle + round window */
+  ctx.fillStyle='#f0e6d2';ctx.beginPath();
+  ctx.moveTo(dex-46,dtop+16);ctx.lineTo(dex,dtop-26);ctx.lineTo(dex+46,dtop+16);
+  ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#6e4a2a';ctx.lineWidth=4;ctx.beginPath();
+  ctx.moveTo(dex-46,dtop+16);ctx.lineTo(dex,dtop-26);ctx.lineTo(dex+46,dtop+16);ctx.stroke();
+  circle(dex,dtop-2,9,'#ffe9c4');ctx.strokeStyle='#6e4a2a';ctx.lineWidth=2.4;
+  ctx.beginPath();ctx.arc(dex,dtop-2,9,0,Math.PI*2);ctx.stroke();
+  if(hs.label)signPlate(dex,dtop+22,hs.label,13);
+ }else if(hs.style==='house2'){
+  var htop=y+hh*0.36,hbase=y+hh;
+  ctx.fillStyle=hs.wall;ctx.fillRect(x+4,htop,w-8,hbase-htop);
+  var hsh=ctx.createLinearGradient(x,0,x+w,0);
+  hsh.addColorStop(0,'rgba(255,190,110,0.28)');hsh.addColorStop(1,'rgba(60,40,60,0.20)');
+  ctx.fillStyle=hsh;ctx.fillRect(x+4,htop,w-8,hbase-htop);
+  ctx.fillStyle=hs.roof;ctx.beginPath();
+  ctx.moveTo(x-10,htop+6);ctx.lineTo(x+w/2,y-8);ctx.lineTo(x+w+10,htop+6);
+  ctx.lineTo(x+w-4,htop+14);ctx.lineTo(x+4,htop+14);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(255,200,140,0.35)';ctx.beginPath();
+  ctx.moveTo(x-10,htop+6);ctx.lineTo(x+w/2,y-8);ctx.lineTo(x+w/2,htop+10);
+  ctx.closePath();ctx.fill();
+  winRow(x+20,htop+16,34,30,Math.max(2,Math.floor((w-50)/52)),true);
+  ctx.fillStyle='#6e4a2a';rr(x+w/2-14,hbase-46,28,46,5);ctx.fill();
+  circle(x+w/2+8,hbase-23,3,'#ffd75e');
+ }else if(hs.style==='roofhut'){
+  var rtop=y+hh*0.22,rbase=y+hh;
+  ctx.fillStyle='#e8dcc8';ctx.fillRect(x+4,rtop,w-8,rbase-rtop);
+  ctx.fillStyle='#8a97a4';ctx.fillRect(x,rtop-8,w,10);
+  ctx.fillStyle='#6e5a44';ctx.fillRect(x+16,rtop+18,34,58);
+  ctx.fillStyle='#a87a4a';ctx.fillRect(x+19,rtop+21,28,52);
+  circle(x+42,rtop+48,3,'#ffd75e');
+  winRow(x+w-72,rtop+16,38,30,1,true);
+  var rtx=x+w*0.55;
+  ctx.strokeStyle='#4a4e5e';ctx.lineWidth=4;ctx.beginPath();
+  ctx.moveTo(rtx-16,rtop-8);ctx.lineTo(rtx-10,rtop-34);
+  ctx.moveTo(rtx+16,rtop-8);ctx.lineTo(rtx+10,rtop-34);ctx.stroke();
+  ctx.fillStyle='#b6bec9';rr(rtx-20,rtop-72,40,40,6);ctx.fill();
+  ctx.fillStyle='rgba(255,190,120,0.4)';rr(rtx-20,rtop-72,13,40,6);ctx.fill();
+  ctx.fillStyle='#6e7688';ctx.beginPath();
+  ctx.moveTo(rtx-23,rtop-70);ctx.lineTo(rtx,rtop-86);ctx.lineTo(rtx+23,rtop-70);
+  ctx.closePath();ctx.fill();
+  if(hs.label)signPlate(x+w/2,rbase-24,hs.label,13);
+ }
+}
+
 function drawHouse(hs,camx,camy,now){
+ if(hs.style){drawModernBuilding(hs,camx,camy,now);return}
  var he=tileHeightCenter(M(),hs.x+Math.floor(hs.w/2),hs.y+hs.h-1,0);
  var x=hs.x*T-camx,y=hs.y*T-camy-he*ELEV_PX,w=hs.w*T,hh=hs.h*T;
  hdSoftShadow(x+w/2,y+hh+5,w*0.60,15,0.40);
@@ -6542,6 +6776,8 @@ function drawDecor(dc,sx,sy,now){
   ctx.strokeStyle='rgba(90,60,28,0.7)';ctx.lineWidth=2;
   ctx.strokeRect(-17,-20,20,20);ctx.strokeRect(-9,-36,18,17);
  }else if(k==='desk'){
+  ctx.fillStyle='#7a5a36';rr(-13,-30,26,15,3);ctx.fill(); /* chair back behind */
+  ctx.fillStyle='#966f42';rr(-13,-30,26,5,2);ctx.fill();
   ctx.fillStyle='#6e4a2a';rr(-17,-16,34,20,3);ctx.fill();
   ctx.fillStyle='rgba(40,26,14,0.55)';rr(-17,-2,34,6,3);ctx.fill();
   ctx.fillStyle='#e6c896';rr(-18,-21,36,9,3);ctx.fill();
@@ -6556,7 +6792,7 @@ function drawDecor(dc,sx,sy,now){
   ctx.moveTo(-11,-46);ctx.lineTo(9,-46);ctx.moveTo(-11,-38);ctx.lineTo(4,-38);
   ctx.moveTo(-11,-30);ctx.lineTo(11,-30);ctx.stroke();
   ctx.fillStyle='#ffd75e';ctx.font='bold 11px sans-serif';ctx.textAlign='center';
-  ctx.fillText('空手部',0,-20);
+  ctx.fillText(dc.label||'空手部',0,-20);
  }else if(k==='window'){
   var wg=ctx.createLinearGradient(0,-62,0,-8);
   wg.addColorStop(0,'#ffb84a');wg.addColorStop(0.6,'#ff8a5e');wg.addColorStop(1,'#e86a6a');
@@ -6625,13 +6861,13 @@ function drawDecor(dc,sx,sy,now){
   ctx.moveTo(0,-46);ctx.lineTo(0,-56);ctx.moveTo(0,-46);ctx.lineTo(8,-42);ctx.stroke();
   circle(0,-46,2.2,'#d84a3a');
  }else if(k==='fence'){ /* rooftop chain-link fence, sunset glint */
-  ctx.strokeStyle='rgba(70,76,92,0.85)';ctx.lineWidth=1.1;ctx.beginPath();
+  ctx.strokeStyle='rgba(52,110,74,0.9)';ctx.lineWidth=1.1;ctx.beginPath();
   for(var fi2=-2;fi2<3;fi2++){
    ctx.moveTo(fi2*9-14,-2);ctx.lineTo(fi2*9+8,-40);
    ctx.moveTo(fi2*9+8,-2);ctx.lineTo(fi2*9-14,-40);}
   ctx.stroke();
-  ctx.fillStyle='#5a6070';ctx.fillRect(-17,-43,34,3.4);ctx.fillRect(-17,-4,34,3);
-  ctx.fillStyle='#7d8496';ctx.fillRect(-2,-46,4,48);
+  ctx.fillStyle='#2f6b4a';ctx.fillRect(-17,-43,34,3.4);ctx.fillRect(-17,-4,34,3);
+  ctx.fillStyle='#3d8560';ctx.fillRect(-2,-46,4,48);
   ctx.fillStyle='rgba(255,190,120,0.55)';ctx.fillRect(-17,-43,34,1.4);
  }else if(k==='tank'){ /* rooftop water tank on legs */
   ctx.strokeStyle='#4a4e5e';ctx.lineWidth=4.4;ctx.beginPath();
@@ -6701,6 +6937,117 @@ function drawDecor(dc,sx,sy,now){
    bx2+=bw2+3;
   }
   ctx.fillStyle='rgba(255,170,100,0.20)';ctx.fillRect(-90,-96,180,10);
+ }else if(k==='sakura'){ /* cherry tree in bloom (exterior ref) */
+  var ssway=Math.sin(now*1.4+sx*0.05)*1.6;
+  ctx.strokeStyle='#5e4630';ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();
+  ctx.moveTo(0,2);ctx.quadraticCurveTo(-2,-20,1,-36);
+  ctx.moveTo(0,-24);ctx.quadraticCurveTo(-14,-34,-20,-44);
+  ctx.moveTo(1,-30);ctx.quadraticCurveTo(14,-38,19,-48);ctx.stroke();
+  [[0,-56,20],[-17,-46,15],[17,-48,15],[-8,-64,14],[9,-65,13],[0,-44,16]].forEach(function(bl,bi){
+   circle(bl[0]+ssway*(bi%2?1:0.5),bl[1],bl[2],['#f2a8c0','#f7bdd0','#efa0ba','#fad3de'][bi%4]);});
+  circle(-7+ssway,-60,6,'rgba(255,240,246,0.75)');
+  ctx.fillStyle='rgba(247,189,208,0.85)';
+  for(var pt2=0;pt2<7;pt2++){var pa=now*0.7+pt2*1.7;
+   ctx.fillRect(Math.sin(pa+pt2)*22-2,-34+((now*14+pt2*11)%36),4,3);}
+ }else if(k==='bike'){ /* parked bicycle, side view */
+  ctx.strokeStyle='#3a3f4a';ctx.lineWidth=2.6;ctx.beginPath();
+  ctx.arc(-13,-7,7,0,Math.PI*2);ctx.arc(13,-7,7,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='#8a3a4a';ctx.lineWidth=3;ctx.beginPath();
+  ctx.moveTo(-13,-7);ctx.lineTo(-3,-19);ctx.lineTo(10,-19);ctx.lineTo(13,-7);
+  ctx.moveTo(-3,-19);ctx.lineTo(1,-7);ctx.lineTo(10,-19);ctx.stroke();
+  ctx.strokeStyle='#3a3f4a';ctx.lineWidth=2.6;ctx.beginPath();
+  ctx.moveTo(-6,-22);ctx.lineTo(0,-22);ctx.moveTo(10,-19);ctx.lineTo(12,-24);
+  ctx.moveTo(8,-25);ctx.lineTo(15,-24);ctx.stroke();
+  ctx.fillStyle='#6e5a44';ctx.fillRect(14,-20,8,7); /* front basket */
+ }else if(k==='bikeshed'){ /* bicycle-parking roof on posts */
+  ctx.fillStyle='#4a4e5e';ctx.fillRect(-52,-8,5,12);ctx.fillRect(47,-8,5,12);
+  ctx.fillStyle='#7d8896';ctx.beginPath();
+  ctx.moveTo(-60,-34);ctx.lineTo(60,-34);ctx.lineTo(52,-20);ctx.lineTo(-52,-20);
+  ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(255,205,150,0.45)';ctx.beginPath();
+  ctx.moveTo(-60,-34);ctx.lineTo(60,-34);ctx.lineTo(56,-27);ctx.lineTo(-56,-27);
+  ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(60,66,82,0.6)';ctx.lineWidth=1.6;ctx.beginPath();
+  for(var bs2=-4;bs2<5;bs2++){ctx.moveTo(bs2*13,-34);ctx.lineTo(bs2*11,-20);}
+  ctx.stroke();
+  ctx.fillStyle='#3a5a8a';rr(-30,-48,60,14,3);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 10px sans-serif';ctx.textAlign='center';
+  ctx.fillText('自転車置き場',0,-37);
+ }else if(k==='goal'){ /* soccer goal on the dirt yard */
+  ctx.strokeStyle='#f2f2f2';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();
+  ctx.moveTo(-30,2);ctx.lineTo(-30,-40);ctx.lineTo(30,-40);ctx.lineTo(30,2);ctx.stroke();
+  ctx.strokeStyle='rgba(240,246,255,0.55)';ctx.lineWidth=1.2;ctx.beginPath();
+  for(var gn=-3;gn<4;gn++){ctx.moveTo(gn*8,-40);ctx.lineTo(gn*8,0);}
+  for(var gn2=0;gn2<4;gn2++){ctx.moveTo(-30,-32+gn2*10);ctx.lineTo(30,-32+gn2*10);}
+  ctx.stroke();
+ }else if(k==='hedge'){ /* trimmed hedge block */
+  ctx.fillStyle='#2f6b3a';rr(-24,-24,48,26,9);ctx.fill();
+  [[-14,-24,11],[2,-28,13],[16,-23,10]].forEach(function(hb){
+   circle(hb[0],hb[1],hb[2],'#3d8549');});
+  circle(-8,-30,5,'rgba(255,230,180,0.4)');circle(10,-27,4,'rgba(255,230,180,0.3)');
+ }else if(k==='vending'){ /* drink vending machine */
+  ctx.fillStyle='#c03a3a';rr(-15,-56,30,58,3);ctx.fill();
+  ctx.fillStyle='#e85a4a';rr(-15,-56,11,58,3);ctx.fill();
+  ctx.fillStyle='#dff2ff';rr(-11,-50,16,30,2);ctx.fill();
+  ['#3a9ee8','#f2b83a','#57b863','#e85a8a'].forEach(function(dc2,di){
+   ctx.fillStyle=dc2;ctx.fillRect(-9+(di%2)*8,-47+Math.floor(di/2)*13,6,10);});
+  ctx.fillStyle='#2c2c38';rr(-11,-16,16,9,2);ctx.fill();
+  circle(10,-44,3,'#ffd75e');ctx.fillStyle='#fff';ctx.fillRect(7,-36,7,12);
+ }else if(k==='chalkboard'){ /* wide classroom blackboard (cutaway) */
+  ctx.fillStyle='#6e4a2a';rr(-62,-64,124,52,3);ctx.fill();
+  ctx.fillStyle='#2e5a4a';rr(-58,-60,116,44,2);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.8)';ctx.lineWidth=1.8;ctx.beginPath();
+  ctx.moveTo(-48,-48);ctx.lineTo(-6,-48);ctx.moveTo(-48,-38);ctx.lineTo(-16,-38);
+  ctx.moveTo(-48,-28);ctx.lineTo(-2,-28);ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,0.9)';ctx.font='bold 12px sans-serif';
+  ctx.textAlign='center';ctx.fillText(dc.label||'',30,-34);
+  ctx.strokeStyle='rgba(255,240,200,0.85)';ctx.beginPath();
+  ctx.arc(30,-50,7,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='#e8dcc8';ctx.fillRect(-58,-14,116,4);
+  ctx.fillStyle='#fff';ctx.fillRect(-20,-17,10,3);ctx.fillRect(14,-17,8,3);
+  ctx.fillStyle='#d84a6a';ctx.fillRect(38,-17,8,3);
+ }else if(k==='shoebox'){ /* entrance shoe lockers (cutaway 1F) */
+  ctx.fillStyle='#8a6238';rr(-16,-54,32,56,2);ctx.fill();
+  ctx.fillStyle='#a87a4a';rr(-16,-54,32,8,2);ctx.fill();
+  ctx.strokeStyle='rgba(70,48,26,0.75)';ctx.lineWidth=1.6;ctx.beginPath();
+  for(var sb2=1;sb2<5;sb2++){ctx.moveTo(-16,-54+sb2*11);ctx.lineTo(16,-54+sb2*11);}
+  ctx.moveTo(0,-54);ctx.lineTo(0,2);ctx.stroke();
+  ctx.fillStyle='#fff6e0';
+  for(var sb3=0;sb3<4;sb3++){ctx.fillRect(-12,-50+sb3*11,7,4);ctx.fillRect(4,-50+sb3*11,7,4);}
+ }else if(k==='sink'){ /* corridor washstand */
+  ctx.fillStyle='#c9d4dc';rr(-18,-26,36,28,3);ctx.fill();
+  ctx.fillStyle='#eef4f8';ctx.beginPath();ctx.ellipse(0,-26,17,6,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#7d8896';ctx.lineWidth=3;ctx.beginPath();
+  ctx.moveTo(0,-26);ctx.lineTo(0,-40);ctx.quadraticCurveTo(0,-46,7,-45);ctx.stroke();
+  circle(0,-42,3,'#3a9ee8');
+  ctx.fillStyle='#9fc6dc';ctx.beginPath();ctx.ellipse(0,-25,11,3.6,0,0,Math.PI*2);ctx.fill();
+ }else if(k==='shelf'){ /* bookshelf / storage shelf */
+  ctx.fillStyle='#6e4a2a';rr(-16,-56,32,58,2);ctx.fill();
+  var bookCols=['#b84a3a','#3a6ea8','#2f8f6a','#c8a03a','#7a4fc0','#e8dcc8'];
+  for(var sh2=0;sh2<3;sh2++){
+   ctx.fillStyle='#8a6238';ctx.fillRect(-14,-38+sh2*18,28,3);
+   for(var bk=0;bk<5;bk++){ctx.fillStyle=bookCols[(sh2*5+bk)%6];
+    ctx.fillRect(-13+bk*5.4,-52+sh2*18,4.2,13);}}
+ }else if(k==='plaque'){ /* dojo name plaque */
+  ctx.fillStyle='#4a3826';rr(-52,-58,104,30,3);ctx.fill();
+  ctx.strokeStyle='#e8c84a';ctx.lineWidth=2;rr(-52,-58,104,30,3);ctx.stroke();
+  ctx.fillStyle='#fff3d8';ctx.font='bold 17px sans-serif';ctx.textAlign='center';
+  ctx.fillText(dc.label||'空手武道場',0,-37);
+ }else if(k==='rail'){ /* stair handrail post + rail */
+  ctx.strokeStyle='#7a6a52';ctx.lineWidth=3.4;ctx.lineCap='round';ctx.beginPath();
+  ctx.moveTo(-16,-34);ctx.lineTo(16,-52);ctx.stroke();
+  ctx.lineWidth=2.6;ctx.beginPath();
+  ctx.moveTo(-10,-38);ctx.lineTo(-10,-2);ctx.moveTo(2,-45);ctx.lineTo(2,-2);
+  ctx.moveTo(13,-50);ctx.lineTo(13,-2);ctx.stroke();
+  circle(-10,-38,3,'#9a8870');circle(13,-50,3,'#9a8870');
+ }else if(k==='lantern'){ /* stone lantern by the dojo */
+  ctx.fillStyle='#8a8f98';ctx.fillRect(-4,-16,8,18);
+  ctx.fillStyle='#a8adb6';rr(-11,-30,22,15,3);ctx.fill();
+  ctx.fillStyle='rgba(255,215,120,'+(0.65+0.3*Math.sin(now*5+sx))+')';
+  ctx.fillRect(-6,-27,12,9);
+  ctx.fillStyle='#6e747e';ctx.beginPath();
+  ctx.moveTo(-15,-30);ctx.lineTo(0,-42);ctx.lineTo(15,-30);ctx.closePath();ctx.fill();
+  circle(0,-45,3.4,'#8a8f98');
  }else if(k==='lamp'){
   ctx.fillStyle='#3a3a4a';ctx.fillRect(-2,-40,4,42);
   ctx.fillStyle='#2c2c38';rr(-7,-52,14,14,3);ctx.fill();
@@ -6989,7 +7336,7 @@ function hdLongShadows(m,camx,camy,cfg){
   if(dc.kind==='tree'||dc.kind==='pillar'||dc.kind==='lamp'||
      dc.kind==='sandbag'||dc.kind==='statue'||dc.kind==='desk'||
      dc.kind==='locker'||dc.kind==='tank'||dc.kind==='ac'||
-     dc.kind==='pole'||dc.kind==='gatepost'||dc.kind==='bench')
+     dc.kind==='pole'||dc.kind==='gatepost'||dc.kind==='bench'||dc.kind==='sakura')
    list.push([dc.x-camx,dc.y-camy-(dc.z||0)*ELEV_PX,len*0.85,34,a*0.8]);
  });
  m.npcs.forEach(function(n){list.push([n.x-camx,n.y-camy-zVisOf(n)*ELEV_PX,
