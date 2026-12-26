@@ -80,7 +80,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v38-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v39-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -107,7 +107,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v38-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v39-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -3481,12 +3481,14 @@ function dayPhase(){ /* 0=night 1=day, smooth */
 /* ---------------- Game state ---------------- */
 var G=null;
 var SAVE_KEY='kensei-koukousei-save-v3',SAVE_KEY_OLD=['lumen-saga-save-v2','lumen-saga-save-v1'];
+/* v39: slot 0 = autosave (SAVE_KEY, as before), slots 1-3 = manual saves */
+var SAVE_SLOT_KEYS=[SAVE_KEY,SAVE_KEY+'-slot1',SAVE_KEY+'-slot2',SAVE_KEY+'-slot3'];
 function freshState(){
  return {mode:'title',titleReady:false,titleSel:0,party:[],leader:0,
   gold:120,items:{potion:3,ether:2,revive:1,elixir:0},mapId:'town',stage:0,
   flags:{},chests:{},herbs:{},quest:{wolf:0,wolfDone:false,herbDone:false},
   classes:[],spirits:{},tactics:0,weekday:0,sotaSword:false,sotaEquipped:false,travelSel:0,cutin:null,classStage:1,time:9.2,playTime:0,cam:{x:0,y:0},enemies:[],projs:[],parts:[],
-  floats:[],tele:[],dialogue:null,ringSel:0,shopSel:0,pauseSel:0,classSel:0,
+  floats:[],tele:[],dialogue:null,ringSel:0,shopSel:0,pauseSel:0,saveUi:null,classSel:0,
   shake:0,hitstop:0,toast:'',toastT:0,transCd:0,saveFlash:0,boss:null,bossIntro:false,
   debugOn:false,fade:null,portalLog:[],portalGuard:null,portalLatch:null,portalInside:null,
   finalIntro:false,menuCd:0,weather:[],clearTime:0,endingT:0,gameoverSel:0,
@@ -5816,38 +5818,92 @@ function buyItem(it){
  saveGame(false);
 }
 /* ---------------- Save / Load ---------------- */
-function saveGame(manual){
- if(!G.party.length)return;
- try{
-  var data={v:5,leader:0,sotaSword:!!G.sotaSword,sotaEquipped:!!G.sotaEquipped,gold:G.gold,items:G.items,mapId:G.mapId,stage:G.stage,
-   flags:G.flags,chests:G.chests,herbs:G.herbs,quest:G.quest,classes:G.classes,
-   spirits:G.spirits,tactics:G.tactics,weekday:G.weekday,
-   time:G.time,playTime:G.playTime,clearTime:G.clearTime,
-   party:G.party.map(function(h){return{idx:h.idx,lv:h.lv,exp:h.exp,hp:h.hp,mp:h.mp,
-    equipW:h.equipW,equipA:h.equipA,x:h.x,y:h.y,gauge:h.gauge}})};
-  localStorage.setItem(SAVE_KEY,JSON.stringify(data));
-  G.saveFlash=1.6;
-  if(manual){toast('セーブしました');sfx('save')}
- }catch(e){if(manual)toast('セーブできませんでした')}
+function buildSaveData(){
+ return {v:5,leader:0,sotaSword:!!G.sotaSword,sotaEquipped:!!G.sotaEquipped,gold:G.gold,items:G.items,mapId:G.mapId,stage:G.stage,
+  flags:G.flags,chests:G.chests,herbs:G.herbs,quest:G.quest,classes:G.classes,
+  spirits:G.spirits,tactics:G.tactics,weekday:G.weekday,
+  time:G.time,playTime:G.playTime,clearTime:G.clearTime,
+  savedAt:Date.now(),mapName:M()?M().name:G.mapId,
+  party:G.party.map(function(h){return{idx:h.idx,lv:h.lv,exp:h.exp,hp:h.hp,mp:h.mp,
+   equipW:h.equipW,equipA:h.equipA,x:h.x,y:h.y,gauge:h.gauge}})};
 }
-function readSaveRaw(){
+function writeSaveData(key){
+ try{localStorage.setItem(key,JSON.stringify(buildSaveData()));G.saveFlash=1.6;return true}
+ catch(e){return false}
+}
+function saveGame(manual){ /* autosave: unchanged key and timing */
+ if(!G.party.length)return;
+ if(writeSaveData(SAVE_KEY)){if(manual){toast('オートセーブしました');sfx('save')}}
+ else if(manual)toast('セーブできませんでした');
+}
+function saveToSlot(n){ /* manual save into slot 1-3 */
+ if(!G.party.length||n<1||n>3)return false;
+ if(writeSaveData(SAVE_SLOT_KEYS[n])){toast('枠'+n+'にセーブしました');sfx('save');return true}
+ toast('セーブできませんでした');sfx('cancel');return false;
+}
+function readSaveKey(key){
  try{
-  var raw=localStorage.getItem(SAVE_KEY);
+  var raw=localStorage.getItem(key);
   if(!raw)return null;
   var data=JSON.parse(raw);
   if(data&&(data.v===3||data.v===4||data.v===5)&&data.party&&data.party.length===3&&
      data.party[0].idx===0&&data.party[1].idx===1&&data.party[2].idx===2)return data;
- }catch(e){/* broken v3 save: treated as no save, old saves are not loaded */}
+ }catch(e){/* broken save: treated as no save, old saves are not loaded */}
  return null;
+}
+function readSaveRaw(){return readSaveKey(SAVE_KEY)}
+function readSlot(n){return readSaveKey(SAVE_SLOT_KEYS[n||0])}
+function saveSlotLabel(n){return n===0?'オートセーブ':'枠'+n}
+function fmtSavedAt(ts){
+ if(!ts)return '保存日時 ―';
+ var d=new Date(ts);
+ return '保存日時 '+(d.getMonth()+1)+'/'+d.getDate()+' '+
+  ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
+}
+function saveSlotInfo(n){
+ var d=readSlot(n);if(!d)return null;
+ return {slot:n,label:saveSlotLabel(n),mapId:d.mapId,
+  mapName:(MAPS[d.mapId]&&MAPS[d.mapId].name)||d.mapName||d.mapId,
+  lv:d.party[0].lv,playTime:d.playTime||0,savedAt:d.savedAt||0};
+}
+function openSaveSlots(kind,from){
+ var rows=kind==='load'?[0,1,2,3]:[1,2,3],sel=0,i;
+ if(kind==='load')for(i=0;i<rows.length;i++)if(readSlot(rows[i])){sel=i;break}
+ G.saveUi={kind:kind,from:from,rows:rows,sel:sel,confirm:-1,confirmSel:1};
+ G.mode='saveslots';sfx('decide');
+}
+function closeSaveSlots(){
+ var from=G.saveUi?G.saveUi.from:'play';
+ G.saveUi=null;G.mode=from;sfx('cancel');
+}
+function saveSlotAction(){
+ var ui=G.saveUi;if(!ui)return;
+ if(ui.confirm>=0){ /* overwrite confirmation: はい=0 / いいえ=1 (default) */
+  if(ui.confirmSel===0){
+   var cn=ui.confirm;ui.confirm=-1;
+   if(saveToSlot(cn)){G.saveUi=null;G.mode=ui.from}
+  }else{ui.confirm=-1;sfx('cancel')}
+  return;
+ }
+ if(ui.sel>=ui.rows.length){closeSaveSlots();return} /* もどる */
+ var slot=ui.rows[ui.sel];
+ if(ui.kind==='save'){
+  if(readSlot(slot)){ui.confirm=slot;ui.confirmSel=1;sfx('decide')}
+  else if(saveToSlot(slot)){G.saveUi=null;G.mode=ui.from}
+ }else{
+  if(!readSlot(slot)){toast('空の枠です');sfx('cancel');return}
+  if(!loadGame(slot))toast('ロードできませんでした');
+ }
 }
 function hasOldSave(){
  try{return SAVE_KEY_OLD.some(function(k){return !!localStorage.getItem(k)})}
  catch(e){return false}
 }
 function hasSave(){return !!readSaveRaw()}
-function loadGame(){
+function hasAnySave(){return SAVE_SLOT_KEYS.some(function(k){return !!readSaveKey(k)})}
+function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
  try{
-  var data=readSaveRaw();
+  var data=readSlot(slot||0);
   if(!data)return false;
   G=freshState();G.titleReady=true;
   G.leader=0;G.gold=data.gold||0;G.items=data.items;
@@ -5908,7 +5964,7 @@ function loadGame(){
   markRoomVisited();spawnEnemies();G.mode='play';G.transCd=1.5;setPortalGuard('LOAD');setTrack(m.bgm);updateCamera(1);
   if(!G.flags.meiName)G.flags.meiName=MEI_NAME;
   if(!G.flags.summoned)prologueOnEnter(G.mapId,true);
-  toast('つづきから再開：'+m.name);sfx('save');
+  toast(saveSlotLabel(slot||0)+'から再開：'+m.name);sfx('save');
   return true;
  }catch(e){return false}
 }
@@ -7383,6 +7439,13 @@ function render(now){
  ctx.imageSmoothingEnabled=(G.mode==='title'||G.mode==='opening'||
   G.mode==='cine'||G.mode==='ending');
  if(G.mode==='title'){drawTitle(now);return}
+ if(G.mode==='saveslots'){
+  if(G.saveUi&&G.saveUi.from==='title')drawTitle(now);
+  else{drawWorld(now);drawHUD(now);
+   if(G.saveUi&&G.saveUi.from==='pause')drawPause(now)}
+  G.clickRects=[];drawSaveSlots(now);
+  if(G.toastT>0)drawToast();
+  return}
  if(G.mode==='ending'){drawEnding(now);return}
  if(G.mode==='opening'){drawOpening(now);return}
  if(G.mode==='cine'){drawCine(now);return}
@@ -7429,14 +7492,15 @@ function render(now){
    :1-clamp(G.fade.t/0.35,0,1);
   ctx.fillStyle='rgba(4,6,18,'+fa.toFixed(3)+')';ctx.fillRect(0,0,W,H);
  }
- if(G.toastT>0&&G.mode!=='dialogue'&&G.mode!=='dmap'&&G.mode!=='wmap'){
-  ctx.globalAlpha=clamp(G.toastT,0,1);
-  ctx.font='bold 19px sans-serif';var tw=ctx.measureText(G.toast).width+44;
-  ctx.fillStyle='rgba(12,18,44,0.88)';rr(W/2-tw/2,H-64,tw,40,20);ctx.fill();
-  ctx.strokeStyle='rgba(255,215,94,0.8)';ctx.lineWidth=1.6;rr(W/2-tw/2,H-64,tw,40,20);ctx.stroke();
-  ctx.fillStyle='#fff3d8';ctx.textAlign='center';ctx.fillText(G.toast,W/2,H-37);
-  ctx.globalAlpha=1;
- }
+ if(G.toastT>0&&G.mode!=='dialogue'&&G.mode!=='dmap'&&G.mode!=='wmap')drawToast();
+}
+function drawToast(){
+ ctx.globalAlpha=clamp(G.toastT,0,1);
+ ctx.font='bold 19px sans-serif';var tw=ctx.measureText(G.toast).width+44;
+ ctx.fillStyle='rgba(12,18,44,0.88)';rr(W/2-tw/2,H-64,tw,40,20);ctx.fill();
+ ctx.strokeStyle='rgba(255,215,94,0.8)';ctx.lineWidth=1.6;rr(W/2-tw/2,H-64,tw,40,20);ctx.stroke();
+ ctx.fillStyle='#fff3d8';ctx.textAlign='center';ctx.fillText(G.toast,W/2,H-37);
+ ctx.globalAlpha=1;
 }
 /* ---------------- Rendering: 2.5D terrain pieces ---------------- */
 function cliffCols(theme){
@@ -10274,13 +10338,13 @@ function drawTitle(now){
   ctx.globalAlpha=1;
  }else{
   var items=['はじめから','つづきから'];
-  if(hasOldSave()&&!hasSave()){
+  if(hasOldSave()&&!hasAnySave()){
    ctx.fillStyle='rgba(12,18,44,0.85)';rr(W/2-395,380,790,32,16);ctx.fill();
    ctx.font='bold 15px sans-serif';ctx.fillStyle='#ffe9b8';
    ctx.fillText('旧版『ルーメンサーガ』のセーブは物語変更のため引き継げません。はじめからどうぞ',W/2,401);
   }
   items.forEach(function(label,i){
-   var y=424+i*52,sel=G.titleSel===i,disabled=i===1&&!hasSave();
+   var y=424+i*52,sel=G.titleSel===i,disabled=i===1&&!hasAnySave();
    ctx.fillStyle=disabled?'rgba(40,44,70,0.78)':sel?'rgba(255,215,94,0.95)':'rgba(12,18,44,0.88)';
    rr(W/2-150,y,300,44,22);ctx.fill();
    ctx.strokeStyle=sel?'#ffffff':'rgba(180,200,255,0.6)';ctx.lineWidth=2;
@@ -10576,7 +10640,7 @@ function drawPause(now){
  var items=['冒険に戻る','ワールドマップ','ダンジョン全体図'+(M().dungeon?'':'（ダンジョン内のみ）'),
   soloAct1()?'仲間AI作戦：―（単独行動中）':'仲間AI作戦：'+TACTICS[G.tactics||0],
   'ソータの武器：'+(G.sotaSword?(G.sotaEquipped?'剣（装備中）':'素手（空手）'):'剣は未所持（道具屋 380G）'),
-  'セーブする','タイトルへ戻る'];
+  'セーブする（枠1〜3）','タイトルへ戻る'];
  items.forEach(function(label,i){
   var iy=y+198+i*36,sel=G.pauseSel===i;
   ctx.fillStyle=sel?'rgba(255,215,94,0.95)':'rgba(255,255,255,0.08)';
@@ -10585,6 +10649,74 @@ function drawPause(now){
   ctx.fillText((sel?'▶ ':'')+label,W/2,iy+23);
   G.clickRects.push({x:x+40,y:iy,w:w-80,h:33,action:'pause',index:i});
  });
+}
+function drawSaveSlots(now){
+ var ui=G.saveUi;if(!ui)return;
+ ctx.fillStyle='rgba(6,10,32,0.72)';ctx.fillRect(0,0,W,H);
+ var x=110,y=44,w=740,h=452;
+ ctx.fillStyle='rgba(16,24,64,0.97)';rr(x,y,w,h,20);ctx.fill();
+ ctx.strokeStyle='rgba(150,180,255,0.7)';ctx.lineWidth=2.2;rr(x,y,w,h,20);ctx.stroke();
+ ctx.textAlign='center';ctx.fillStyle='#ffe9b8';ctx.font='bold 30px sans-serif';
+ ctx.fillText(ui.kind==='save'?'セーブ':'ロード',W/2,y+46);
+ ctx.font='16px sans-serif';ctx.fillStyle='#c8d4f5';
+ ctx.fillText(ui.kind==='save'
+  ?'保存する枠を選んでください（オートセーブは別に自動で保存されます）'
+  :'つづきから ― ロードするデータを選んでください',W/2,y+76);
+ var total=ui.rows.length+1,i;
+ for(i=0;i<total;i++){
+  var iy=y+92+i*64,sel=ui.sel===i&&ui.confirm<0;
+  if(i>=ui.rows.length){ /* もどる */
+   ctx.fillStyle=sel?'rgba(255,215,94,0.95)':'rgba(255,255,255,0.08)';
+   rr(x+40,iy,w-80,56,16);ctx.fill();
+   ctx.fillStyle=sel?'#4a3410':'#fff3d8';ctx.font='bold 20px sans-serif';
+   ctx.fillText((sel?'▶ ':'')+'もどる',W/2,iy+36);
+  }else{
+   var slot=ui.rows[i],info=saveSlotInfo(slot);
+   var disabled=ui.kind==='load'&&!info;
+   ctx.fillStyle=disabled?'rgba(40,44,70,0.78)':sel?'rgba(255,215,94,0.95)':'rgba(255,255,255,0.08)';
+   rr(x+40,iy,w-80,56,16);ctx.fill();
+   ctx.strokeStyle=sel?'#ffffff':'rgba(180,200,255,0.45)';ctx.lineWidth=1.8;
+   rr(x+40,iy,w-80,56,16);ctx.stroke();
+   ctx.textAlign='left';
+   ctx.fillStyle=disabled?'#8a90a8':sel?'#4a3410':'#fff3d8';
+   ctx.font='bold 21px sans-serif';
+   ctx.fillText((sel?'▶ ':'　 ')+saveSlotLabel(slot)+'　'+
+    (info?info.mapName+'　Lv'+info.lv:'（空き）'),x+64,iy+26);
+   ctx.font='16px sans-serif';
+   ctx.fillStyle=disabled?'#767e98':sel?'#6e5418':'#b8c4e8';
+   ctx.fillText(info
+    ?'プレイ時間 '+fmtTime(info.playTime)+'　'+fmtSavedAt(info.savedAt)
+    :(ui.kind==='save'?'ここにセーブできます':'データがありません'),x+88,iy+48);
+   ctx.textAlign='center';
+  }
+  if(ui.confirm<0)G.clickRects.push({x:x+40,y:iy,w:w-80,h:56,action:'saveslot',index:i});
+ }
+ ctx.fillStyle='#c8d4f5';ctx.font='bold 16px sans-serif';
+ ctx.fillText('A：決定　B：もどる　スティック上下：選択',W/2,y+h-20);
+ if(ui.confirm>=0){ /* overwrite confirmation */
+  var ci=saveSlotInfo(ui.confirm);
+  ctx.fillStyle='rgba(4,6,20,0.66)';ctx.fillRect(0,0,W,H);
+  var bx=W/2-270,by=176,bw=540,bh=196;
+  ctx.fillStyle='rgba(20,28,72,0.98)';rr(bx,by,bw,bh,20);ctx.fill();
+  ctx.strokeStyle='#ffd75e';ctx.lineWidth=2.2;rr(bx,by,bw,bh,20);ctx.stroke();
+  ctx.fillStyle='#ffe9b8';ctx.font='bold 23px sans-serif';
+  ctx.fillText('枠'+ui.confirm+'にはすでにデータがあります',W/2,by+44);
+  ctx.font='17px sans-serif';ctx.fillStyle='#c8d4f5';
+  if(ci)ctx.fillText(ci.mapName+'　Lv'+ci.lv+'　プレイ時間 '+fmtTime(ci.playTime)+
+   '　'+fmtSavedAt(ci.savedAt),W/2,by+76);
+  ctx.fillStyle='#ffffff';ctx.font='bold 21px sans-serif';
+  ctx.fillText('上書きしますか？',W/2,by+110);
+  ['はい','いいえ'].forEach(function(label,j){
+   var cx=W/2-196+j*212,cy=by+128,csel=ui.confirmSel===j;
+   ctx.fillStyle=csel?'rgba(255,215,94,0.95)':'rgba(255,255,255,0.1)';
+   rr(cx,cy,180,48,24);ctx.fill();
+   ctx.strokeStyle=csel?'#ffffff':'rgba(180,200,255,0.5)';ctx.lineWidth=2;
+   rr(cx,cy,180,48,24);ctx.stroke();
+   ctx.fillStyle=csel?'#4a3410':'#fff3d8';ctx.font='bold 21px sans-serif';
+   ctx.fillText((csel?'▶ ':'')+label,cx+90,cy+32);
+   G.clickRects.push({x:cx,y:cy,w:180,h:48,action:'saveconfirm',index:j});
+  });
+ }
 }
 function drawClass(now){
  ctx.fillStyle='rgba(6,10,32,0.72)';ctx.fillRect(0,0,W,H);
@@ -10744,11 +10876,12 @@ function pressA(){
  if(G.mode==='title'){
   if(!G.titleReady){G.titleReady=true;setTrack('title');sfx('decide');return}
   if(G.titleSel===0){sfx('decide');newGame()}
-  else if(hasSave()){if(loadGame())sfx('decide')}
+  else if(hasAnySave()){openSaveSlots('load','title')}
   else if(hasOldSave()){toast('旧版セーブは引き継げません。はじめからどうぞ');sfx('cancel')}
   else{toast('セーブデータがありません');sfx('cancel')}
   return;
  }
+ if(G.mode==='saveslots'){saveSlotAction();return}
  if(G.mode==='opening'){advanceOpening();return}
  if(G.mode==='dialogue'){advanceDialogue();return}
  if(G.mode==='cine'){advanceCine();return}
@@ -10784,6 +10917,10 @@ function pressB(){
  if(G.mode==='play'){G.mode='ring';G.ringSel=0;sfx('magic');return}
  if(G.mode==='ring'||G.mode==='shop'||G.mode==='travel'){G.mode='play';sfx('cancel');return}
  if(G.mode==='pause'){G.mode='play';sfx('cancel');return}
+ if(G.mode==='saveslots'){
+  if(G.saveUi&&G.saveUi.confirm>=0){G.saveUi.confirm=-1;sfx('cancel')}
+  else closeSaveSlots();
+  return}
  if(G.mode==='dmap'||G.mode==='wmap'){G.mode='play';sfx('cancel');return}
  if(G.mode==='opening'){advanceOpening();return}
  if(G.mode==='dialogue'){
@@ -10831,7 +10968,7 @@ function pauseAction(i){
   else{G.tactics=((G.tactics||0)+1)%3;sfx('decide');
    toast('仲間AI作戦：'+TACTICS[G.tactics]);saveGame(false)}}
  else if(i===4){toggleSotaSword()}
- else if(i===5){saveGame(true)}
+ else if(i===5){openSaveSlots('save','pause')}
  else toTitle();
 }
 function gameoverAction(i){
@@ -10854,7 +10991,7 @@ function gameoverAction(i){
 function toTitle(){
  var ready=G.titleReady;
  G=freshState();G.titleReady=ready;G.mode='title';
- G.titleSel=hasSave()?1:0;setTrack('title');sfx('cancel');
+ G.titleSel=hasAnySave()?1:0;setTrack('title');sfx('cancel');
 }
 function dirPress(dx,dy){
  if(G.menuCd>0)return;G.menuCd=0.16;
@@ -10869,6 +11006,10 @@ function dirPress(dx,dy){
   G.titleSel=clamp(G.titleSel+dy,0,1);sfx('decide');
  }else if(G.mode==='shop'){
   G.shopSel=clamp(G.shopSel+dy,0,shopItems().length-1);sfx('decide');
+ }else if(G.mode==='saveslots'&&G.saveUi){
+  if(G.saveUi.confirm>=0){
+   if(dx||dy){G.saveUi.confirmSel=(G.saveUi.confirmSel+(dx||dy)+2)%2;sfx('decide')}
+  }else{G.saveUi.sel=clamp(G.saveUi.sel+dy,0,G.saveUi.rows.length);sfx('decide')}
  }else if(G.mode==='pause'){
   G.pauseSel=clamp(G.pauseSel+dy,0,6);sfx('decide');
  }else if(G.mode==='class'){
@@ -10916,6 +11057,7 @@ function togglePause(){
  audioInit();
  if(G.mode==='play'){G.mode='pause';G.pauseSel=0;sfx('decide')}
  else if(G.mode==='pause'){G.mode='play';sfx('cancel')}
+ else if(G.mode==='saveslots')closeSaveSlots();
 }
 /* touch buttons */
 function bindButton(id,onDown,onUp){
@@ -10989,6 +11131,8 @@ cv.addEventListener('pointerdown',function(ev){
    else if(c.action==='ring'){G.ringSel=c.index;pressA()}
    else if(c.action==='shop'){G.shopSel=c.index;pressA()}
    else if(c.action==='pause'){G.pauseSel=c.index;pressA()}
+   else if(c.action==='saveslot'){if(G.saveUi)G.saveUi.sel=c.index;pressA()}
+   else if(c.action==='saveconfirm'){if(G.saveUi)G.saveUi.confirmSel=c.index;pressA()}
    else if(c.action==='class'){G.classSel=c.index;pressA()}
    else if(c.action==='travel'){G.travelSel=c.index;pressA()}
    else if(c.action==='gameover'){G.gameoverSel=c.index;pressA()}
@@ -11031,7 +11175,7 @@ document.getElementById('sysPause').addEventListener('click',togglePause);
 document.getElementById('sysMap').addEventListener('click',toggleDungeonMap);
 document.getElementById('sysSave').addEventListener('click',function(){
  audioInit();
- if(G.party.length&&(G.mode==='play'||G.mode==='pause'))saveGame(true);
+ if(G.party.length&&(G.mode==='play'||G.mode==='pause'))openSaveSlots('save',G.mode);
  else toast('冒険中のみセーブできます');
 });
 document.getElementById('sysSound').addEventListener('click',function(){
@@ -11075,7 +11219,7 @@ function loop(nowMs){
  render(nowMs/1000);
  hdPerf(frameMs,performance.now()-workT0);
 }
-G.titleSel=hasSave()?1:0;
+G.titleSel=hasAnySave()?1:0;
 setTrack('title');
 fitCanvas();setTimeout(fitCanvas,60);
 requestAnimationFrame(loop);
@@ -11084,7 +11228,9 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  warp:function(map,tx,ty){enterMap(map,tx,ty);G.mode='play'},
  pressA:pressA,pressB:pressB,releaseA:releaseA,dirPress:dirPress,
  newGame:newGame,chooseClass:chooseClass,ringOptions:ringOptions,castRing:castRing,
- saveGame:saveGame,loadGame:loadGame,hasSave:hasSave,objective:objective,
+ saveGame:saveGame,loadGame:loadGame,hasSave:hasSave,hasAnySave:hasAnySave,
+ saveToSlot:saveToSlot,readSlot:readSlot,saveSlotInfo:saveSlotInfo,openSaveSlots:openSaveSlots,
+ objective:objective,
  damageEnemy:damageEnemy,heroAttack:heroAttack,heroCharged:heroCharged,advanceDialogue:advanceDialogue,talkNpc:talkNpc,summonEvent:summonEvent,
  heroSpecial:heroSpecial,interactTarget:interactTarget,doInteract:doInteract,
  travelDestinations:travelDestinations,doTravel:doTravel,shopItems:shopItems,
