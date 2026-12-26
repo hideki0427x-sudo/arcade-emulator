@@ -12,7 +12,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="俺の青春を返せ。">
-
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -81,7 +80,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v34-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v35-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -108,7 +107,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v34-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v35-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -1033,11 +1032,11 @@ function buildMaps(){
    '蒼太「気のせいだ。廊下に出て階段を下りて、校庭の向こうの別棟へ行くぞ」']);
  daisuke.roamS=true;daisuke.dir='left';daisuke.look='daisuke';
  var mate1=addNpc(m,24,20,'クラスメイト','villager','#4a3220','#26355e',
-  ['クラスメイト「神谷くんの正拳、文化祭の演武で見てからファンなんだ」',
-   'クラスメイト「マネージャーの白石さん、今日も記録ノートびっしりだったよ」']);
+  ['クラスメイト「6時間目の古典、眠気との戦いだったよ。神谷くん、ノート見せてくれない？」',
+   'クラスメイト「今日は金曜日だね。週末の宿題、数学だけは今日のうちに終わらせたいな」']);
  mate1.roamS=true;mate1.look='student_f';
  var mateWin=addNpc(m,29,9,'男子生徒','villager','#1c1c22','#26355e',
-  ['男子生徒「夕日が窓いっぱいだな。屋上から見たら、もっとすごいんだろうな」']);
+  ['男子生徒「夕日が窓いっぱいだな。明日は晴れるらしいから、朝からランニングでもしようかな」']);
  mateWin.roamS=true;mateWin.look='student_m';
  m.signs.push({x:30*T+16,y:16*T+16,text:'【教室】東の扉から廊下へ。廊下→階段（屋上は寄り道できる）→昇降口・中庭→校庭の向こう、別棟の武道場で空手部の稽古'});
  m.lamps=[[12,8],[24,8],[18,24]];
@@ -1060,15 +1059,15 @@ function buildMaps(){
  addDecor(m,'sink',36,8);addDecor(m,'shelf',4,8);addDecor(m,'notice',33,9,1,'大会');
  addDecor(m,'door',2,12,1,'教室');addDecor(m,'door',41,12,1,'階段');
  var mate2=addNpc(m,20,15,'クラスメイト','villager','#1c1c22','#26355e',
-  ['クラスメイト「夕焼け、今日は一段と赤いな。明日も晴れるかな」',
-   'クラスメイト「空手部は校庭の向こうの別棟だよな。階段から昇降口へ下りていくんだっけ」']);
+  ['クラスメイト「帰りに駅前のパン屋寄らない？ 新作のカレーパン、夕飯前に一個だけ……が止まらないんだよな」',
+   'クラスメイト「空手部は今日も遅いんだろ？ 帰り道、暗くなる前に気をつけなよ」']);
  mate2.roamS=true;mate2.look='student_m';
  var corrGirl=addNpc(m,12,16,'女子生徒','villager','#4a3220','#26355e',
-  ['女子生徒「神谷くん、部活？ 武道場は別棟だから、昇降口から校庭を横切ってね」']);
+  ['女子生徒「図書室で進路の本を借りてきたの。神谷くんは卒業後も空手を続けるの？」']);
  corrGirl.roamS=true;corrGirl.look='student_f';
  var corrTeacher=addNpc(m,29,14,'先生','villager','#3a2a1c','#4a4460',
-  ['先生「神谷、大会前だな。廊下は走らず、階段は手すりを持って下りなさい」',
-   '蒼太「はい。別棟の武道場で、基本を確かめてきます」']);
+  ['先生「神谷、大会前だな。稽古も大事だが、睡眠と食事も立派な準備だぞ」',
+   '蒼太「はい。今日は基本を確かめて、早めに帰ります」']);
  corrTeacher.roamS=true;corrTeacher.look='teacher';
  m.signs.push({x:22*T+16,y:10*T+16,text:'【廊下】東の階段室へ。階段を上がれば屋上（寄り道）、下りれば昇降口・中庭。武道場は校舎の外、校庭の向こうの別棟'});
  m.lamps=[[10,10],[22,10],[34,10]];
@@ -1090,11 +1089,10 @@ function buildMaps(){
  addDecor(m,'sink',29,23);addDecor(m,'shelf',4,23);
  addDecor(m,'notice',10,24,1,'掲示板');addDecor(m,'door',16,29,1,'昇降口');
  var stairBoy=addNpc(m,10,6,'男子生徒','villager','#1c1c22','#26355e',
-  ['男子生徒「屋上の夕日、今日は格別だって。階段を上がって寄り道するのもありだよ」',
-   '男子生徒「下りれば昇降口と中庭。武道場は校庭の向こうの別棟だね」']);
+  ['男子生徒「屋上から撮る夕焼け、スマホの壁紙にしてるんだ。今日の空もいい色だよ」']);
  stairBoy.roamS=true;stairBoy.look='student_m';
  var stairGirl=addNpc(m,24,25,'女子生徒','villager','#4a3220','#26355e',
-  ['女子生徒「靴、履き替えた？ 中庭に出たら、向こうの別棟が武道場だよ」']);
+  ['女子生徒「あ、傘立てに忘れ傘。持ち主、週末に気づくかな……」']);
  stairGirl.roamS=true;stairGirl.look='student_f';
  m.signs.push({x:16*T+16,y:8*T+16,text:'【階段室】西：廊下（2階）　北東の階段を上がると屋上（寄り道）　中央の階段を下りて南の扉から昇降口・中庭へ'});
  m.lamps=[[8,7],[24,7],[16,24]];
@@ -1137,11 +1135,10 @@ function buildMaps(){
  for(var px2=3;px2<=36;px2++)
   addDecor(m,(px2===7||px2===23)?'handrail':'parapet',px2,28,1.25);
  var roofGirl=addNpc(m,29,23,'女子生徒','villager','#4a3220','#26355e',
-  ['女子生徒「フェンス越しに住宅と電柱が見えて、夕日で全部橙色だね」',
-   '女子生徒「神谷くんは稽古だよね。階段室の扉から戻って下りれば、昇降口から中庭だよ」']);
+  ['女子生徒「フェンス越しの住宅街、夕日で全部橙色だね。明日は友達と商店街へ行く約束なんだ」']);
  roofGirl.roamS=true;roofGirl.look='student_f';
  var roofBoy=addNpc(m,24,10,'男子生徒','villager','#1c1c22','#26355e',
-  ['男子生徒「給水塔とフェンスの影がこんなに長くなる時間、好きなんだよな」']);
+  ['男子生徒「給水塔の影が長くなる時間、好きなんだよな。吹奏楽部の音も、ここだとよく聞こえる」']);
  roofBoy.roamS=true;roofBoy.look='student_m';
  m.signs.push({x:17*T+16,y:12*T+16,text:'【屋上】夕空とフェンス越しの街並みを望む寄り道。左の階段室の扉から階段室へ戻り、下りれば昇降口・中庭。稽古は校庭の向こうの別棟・武道場'});
  m.lamps=[];
@@ -1177,16 +1174,16 @@ function buildMaps(){
  addDecor(m,'gatepost',20,31,1.2);addDecor(m,'gatepost',24,31,1.2);
  rectT(m,2,31,18,1,'T');rectT(m,25,31,19,1,'T'); /* hedge along the gate */
  var entBoy=addNpc(m,16,17,'男子生徒','villager','#1c1c22','#26355e',
-  ['男子生徒「靴、履き替えた？ 校庭の向こうの別棟が武道場だよ」']);
+  ['男子生徒「自転車の鍵、どこに入れたっけ……。今日の夕飯は唐揚げらしいから、早く帰りたいのに」']);
  entBoy.roamS=true;entBoy.look='student_m';
  var entGirl=addNpc(m,24,17,'女子生徒','villager','#4a3220','#26355e',
-  ['女子生徒「夕日の中庭、きれいだね。空手部、大会がんばって」']);
+  ['女子生徒「中庭の桜、夕日でピンクが濃く見えるね。私は帰ったら英語の単語テストの勉強だよ」']);
  entGirl.roamS=true;entGirl.look='student_f';
  var yardGirl=addNpc(m,14,22,'女子生徒','villager','#4a3220','#26355e',
-  ['女子生徒「校庭の向こうの別棟、夕日で屋根が赤く見えるね」']);
+  ['女子生徒「陸上部、もうラスト一周だって。夕日の校庭って、みんな少し速く見えるね」']);
  yardGirl.roamS=true;yardGirl.look='student_f';
  var yardBoy=addNpc(m,32,21,'男子生徒','villager','#1c1c22','#26355e',
-  ['男子生徒「武道場は校舎と別棟だから、雨の日は校庭を走るんだよな」',
+  ['男子生徒「武道場は校舎と別棟だから、雨の日は校庭を走るんだよな。今日は晴れてて助かるよ」',
    '蒼太「ああ。その分、稽古前の足慣らしになる」']);
  yardBoy.roamS=true;yardBoy.look='student_m';
  m.signs.push({x:22*T+16,y:17*T+16,text:'【校内・中庭】左：3階建て校舎と昇降口　中央：レンガの中庭と桜、自転車置き場　右：瓦屋根の別棟・武道場と校庭　南：正門'});
@@ -1220,11 +1217,11 @@ function buildMaps(){
    '芽衣「左のガードが下がる癖、記録に付けたから。……私、ずっと見てるからね」']);
  meiDojo.roamS=true;meiDojo.dir='left';meiDojo.look='mei';
  var junior=addNpc(m,12,19,'空手部の後輩','villager','#5a4028','#f2ede2',
-  ['空手部の後輩「神谷先輩の正拳突き、今日も速かったです！」',
+  ['空手部の後輩「神谷先輩の正拳突き、今日も速かったです！ 呼吸の合わせ方、教えてください」',
    '蒼太「速さだけじゃない。呼吸と踏み込みだよ」']);
  junior.roamS=true;junior.look='karate_m';
  var juniorF=addNpc(m,15,17,'空手部の女子部員','villager','#2a1c14','#f2ede2',
-  ['空手部の女子部員「神谷先輩、受けの形、見本にさせてください！」',
+  ['空手部の女子部員「神谷先輩、受けの形、見本にさせてください！ 左のガード、私も下がりがちで……」',
    '蒼太「ああ。左のガードを下げないのがコツだよ」']);
  juniorF.roamS=true;juniorF.look='karate_f';
  m.signs.push({x:6*T+16,y:13*T+16,text:'【武道場（別棟）】サンドバッグと高坂先輩との組手で、空手の基本を確かめよう。稽古の後は西の出口から中庭へ'});
@@ -1259,11 +1256,11 @@ function buildMaps(){
  m.lamps=[[12,14],[22,14],[32,14],[38,18]];
  var roadMate=addNpc(m,12,20,'同級生','villager','#3a2a1c','#26355e',
   ['同級生「蒼太、部活お疲れ！ 明日は大会前の最後の稽古だろ？」',
-   '蒼太「ああ。今日も別棟の武道場で型を仕上げてくる」']);
+   '蒼太「ああ。今日の反省を、明日の型にぶつけてくる」']);
  roadMate.roamS=true;roadMate.look='student_m';
  var roadJunior=addNpc(m,25,20,'空手部の後輩','villager','#5a4028','#f2ede2',
-  ['空手部の後輩「神谷先輩の正拳突き、今日も速かったです！」',
-   '蒼太「速さだけじゃない。呼吸と踏み込みだよ」']);
+  ['空手部の後輩「先輩、お疲れさまでした！ 帰ったら道着を洗って、明日に備えます」',
+   '蒼太「えらいな。俺も夕飯をしっかり食べて、早く寝るよ」']);
  roadJunior.roamS=true;roadJunior.look='karate_m';
  var meiRoad=addNpc(m,18,14,'白石芽衣','mei','#23202a','#26355e',
   ['芽衣「蒼太くん、お疲れさま。……あのね、帰る前に少しだけ、話したいことがあって」']);
@@ -5464,6 +5461,13 @@ function talkNpc(n){
     {name:'',text:'放課後の光から始まった物語は、翌朝の教室で新しい日常へ続いていく。'}
    ],function(){G.mode='ending';G.endingT=0;setTrack('ending');saveGame(false)});
   }else startDialogue([{name:'？？？',text:'銀髪の転校生が、どこか懐かしそうに微笑んでいる。'}]);
+  return;
+ }
+ /* v35: modern NPCs speak only their own lines. The shared
+    weekday line below is for the other world only, so the
+    prologue never has everyone saying the same thing. */
+ if(M().theme==='modern'){
+  startDialogue(n.lines.map(function(s){return{name:n.name,text:s}}));
   return;
  }
  var dayLines=['今日は'+WEEKDAYS[G.weekday]+'曜日だね。','曜日で店の品揃えが変わるって知ってた？',
