@@ -80,7 +80,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v28-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v29-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -108,7 +108,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v28-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v29-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -1248,7 +1248,9 @@ function buildMaps(){
  addHouse(m,27,24,10,6,'#f2e2c4','#4a7a8a','');m.houses[m.houses.length-1].style='house2';
  [10,20,30,38].forEach(function(px){addDecor(m,'pole',px,13)});
  addDecor(m,'gatepost',3,13,1.2);addDecor(m,'gatepost',3,19,1.2);
- addDecor(m,'sakura',25,11,1.2);addDecor(m,'tree',40,11);addDecor(m,'tree',22,21);
+ /* v29: no sakura on the confession street — a green tree stands
+    here instead; the campus cherry trees keep their blossom */
+ addDecor(m,'tree',25,11,1.2);addDecor(m,'tree',40,11);addDecor(m,'tree',22,21);
  addDecor(m,'bikeshed',13,11,1.3);
  [9,12,15].forEach(function(bx){addDecor(m,'bike',bx,13)});
  addDecor(m,'hedge',19,13);addDecor(m,'hedge',33,13);addDecor(m,'hedge',37,13);
@@ -3384,7 +3386,7 @@ function startConfession(){
  var meiC=npcByRole('mei');if(meiC){meiC.moving=false;meiC.tx=meiC.x;meiC.ty=meiC.y}
  G.flags.mei=true;G.flags.meiName=MEI_NAME;
  G.mode='cine';
- G.cine={i:0,t:0,totalT:0,chars:0,parts:[],shake:0,imgShown:-1,imgFrom:-1,imgFadeT:1,beats:[
+ G.cine={i:0,t:0,totalT:0,chars:0,parts:[],shake:0,rayStr:0,imgShown:-1,imgFrom:-1,imgFadeT:1,beats:[
   {cut:'wide',img:0,name:'',text:'部活の後。夕日の校門前で、蒼太は芽衣と二人きりになった。'},
   {cut:'mei',img:0,name:'芽衣',text:'芽衣「蒼太くん、今日の稽古……左のガード、最後まで下がらなかったね」'},
   {cut:'mei',img:0,name:'芽衣',text:'芽衣「私、記録ノートに全部書いてきたの。試合の日も、練習のあとの一人稽古も」'},
@@ -3426,17 +3428,20 @@ function updateCine(dt){
  if(!G.cine)return;
  var b=cineBeat();if(!b)return;
  G.cine.t+=dt;G.cine.totalT=(G.cine.totalT||0)+dt;
+ /* sunset-ray strength eases between beats: full while they talk,
+    a touch stronger at the confession, dim once the sound dies,
+    yielding to the magic circle's own light after that */
+ var rayTarget=b.cut==='silence'?0.22:b.cut==='circle'?0.38:
+  b.cut==='white'||b.cut==='logo'?0:b.cut==='meiClose'?1.12:1;
+ G.cine.rayStr=lerp(G.cine.rayStr||0,rayTarget,Math.min(1,dt*2.2));
  if(G.cine.imgFadeT<1)G.cine.imgFadeT=Math.min(1,G.cine.imgFadeT+dt/0.7);
  if(G.cine.chars<b.text.length)
   G.cine.chars=Math.min(b.text.length,G.cine.chars+dt*38);
  G.cine.shake=Math.max(0,(G.cine.shake||0)-dt*7);
  G.shake=Math.max(0,G.shake-dt*10);
- /* wind-blown leaves / petals, gone once the silence falls */
- var windy=b.cut!=='silence'&&b.cut!=='white'&&b.cut!=='logo';
- if(windy&&Math.random()<0.55)
-  G.cine.parts.push({x:W+20,y:rnd(40,H-140),vx:rnd(-190,-90),vy:rnd(-16,30),
-   t:0,life:rnd(2.4,4),size:rnd(2.4,5),rot:rnd(0,6),
-   col:Math.random()<0.5?'rgba(255,190,130,0.9)':'rgba(255,220,235,0.9)'});
+ /* v29: no cherry-blossom / leaf particles in the confession —
+    the only effect is the sunset light slanting in (drawSunsetRays).
+    The magic circle keeps its own rising sparkles. */
  if(b.cut==='circle'&&Math.random()<0.9)
   G.cine.parts.push({x:W/2+rnd(-190,190),y:H-96+rnd(-26,26),
    vx:rnd(-30,30),vy:rnd(-230,-90),t:0,life:rnd(0.7,1.4),size:rnd(2.4,5),
@@ -3548,6 +3553,10 @@ function enterMap(id,tx,ty,quiet){
   }
  });
  G.projs=[];G.tele=[];G.boss=null;G.transCd=1.5;G.cutin=null;G.slide={x:0,y:0};
+ /* v29: petals blown in from another scene never reach the
+    confession street */
+ if(id==='Mod_Outside')
+  G.parts=G.parts.filter(function(p){return !p.petal});
  setPortalGuard('ENTER');
  applyDungeonState(m);markRoomVisited();
  G.flags.visited=G.flags.visited||{};G.flags.visited[id]=true;
@@ -4574,18 +4583,24 @@ function updateParts(dt){
   var kind=key==='magma'?'spark':key==='sunset'?'leaf':
    m.theme==='snow'?'snow':key==='moon'||key==='torch'?'mote':
    m.theme==='forest'?'mote':'pollen';
+  /* v29: on the confession street (Mod_Outside) no petals/leaves —
+     only warm motes drifting in the sunset light */
+  if(G.mapId==='Mod_Outside'&&kind==='leaf')kind='sunmote';
   var cols={spark:['#ffb84a','#ff8a3c','#ffd75e','#ff6a2e'],
    leaf:['#ff9a4a','#e86a3a','#ffb84a','#c85a3a'],
    snow:['#ffffff','#eef4fa','#d8ecfa'],
    mote:key==='torch'?['#ffd9a0','#ffb84a','#fff3d8']:
     ['#bfe0ff','#8fe3ff','#e8f6ff'],
+   sunmote:['#ffd9a0','#ffb84a','#fff3d8','#ffcf8a'],
    pollen:['#fff3b0','#ffe9ec','#d8ffd8']}[kind];
-  var rising=kind==='spark'||kind==='mote';
+  var rising=kind==='spark'||kind==='mote'||kind==='sunmote';
   G.parts.push({x:G.cam.x+rnd(0,W),
    y:G.cam.y+(rising?rnd(H*0.35,H+10):rnd(-12,H*0.55)),
    z:G.party.length?leader().z:0,
-   vx:kind==='leaf'?rnd(-42,-14):kind==='spark'?rnd(-10,10):rnd(-16,8),
+   vx:kind==='leaf'?rnd(-42,-14):kind==='spark'?rnd(-10,10):
+    kind==='sunmote'?rnd(-9,5):rnd(-16,8),
    vy:kind==='spark'?rnd(-78,-38):kind==='mote'?rnd(-20,-6):
+    kind==='sunmote'?rnd(-15,-5):
     kind==='leaf'?rnd(18,42):rnd(16,40),
    t:0,life:rnd(1.8,3.8),col:cols[irnd(0,cols.length-1)],
    size:[2,2,3,3,4][irnd(0,4)],grav:0,pix:true,
@@ -8233,6 +8248,10 @@ function drawWorld(now){
  hdLights(m,camx,camy,cfg,now,1);
  ctx.restore();
  hdGrade(cfg,now,camx,camy);
+ /* v29: on the confession street the sunset light slants in,
+    gentler than in the cut-in; no blossom effect here */
+ if(G.mapId==='Mod_Outside'&&!G.flags.summoned)
+  drawSunsetRays(now,0.5);
 }
 function bar(x,y,w,h,frac,col,bg){
  ctx.fillStyle=bg||'rgba(0,0,0,0.55)';rr(x,y,w,h,h/2);ctx.fill();
@@ -8596,6 +8615,58 @@ function drawConfessStill(idx,alpha,zoom){
  ctx.drawImage(img,(W-dw)*fx,(H-dh)*fy,dw,dh);
  ctx.restore();return true;
 }
+/* Sunset light slanting in (v29, replaces the cherry-blossom
+   effect in the confession): diagonal god-ray shafts from the
+   upper right, a warm pool where the light lands, and a faint
+   lens-flare glint near the source. Additive and low-alpha, with
+   a slow sway/breathing, so faces and dialogue stay clear. Used
+   over the confession stills and, gentler, on the Mod_Outside
+   street leading up to it. */
+function drawSunsetRays(now,strength){
+ if(!(strength>0.01))return;
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ /* warm pool of light low in the frame */
+ var pool=ctx.createRadialGradient(W*0.52,H*0.74,20,W*0.52,H*0.74,430);
+ pool.addColorStop(0,'rgba(255,178,94,'+(0.19*strength).toFixed(3)+')');
+ pool.addColorStop(0.55,'rgba(255,142,72,'+(0.085*strength).toFixed(3)+')');
+ pool.addColorStop(1,'rgba(255,120,60,0)');
+ ctx.fillStyle=pool;ctx.fillRect(0,0,W,H);
+ /* diagonal shafts, each with a brighter core */
+ var beams=[[548,64,0.16],[668,104,0.095],[806,52,0.19],[918,132,0.09]];
+ beams.forEach(function(bm,i){
+  var sway=Math.sin(now*0.32+i*1.7)*13;
+  var breathe=0.78+0.22*Math.sin(now*0.45+i*2.1);
+  var a=bm[2]*strength*breathe,x=bm[0]+sway,w=bm[1],slant=250;
+  var gr=ctx.createLinearGradient(0,-30,0,H+30);
+  gr.addColorStop(0,'rgba(255,216,152,'+a.toFixed(3)+')');
+  gr.addColorStop(0.45,'rgba(255,180,104,'+(a*0.62).toFixed(3)+')');
+  gr.addColorStop(1,'rgba(255,150,80,0)');
+  ctx.fillStyle=gr;ctx.beginPath();
+  ctx.moveTo(x,-30);ctx.lineTo(x+w,-30);
+  ctx.lineTo(x+w-slant,H+30);ctx.lineTo(x-slant,H+30);
+  ctx.closePath();ctx.fill();
+  var cw=w*0.34,cx=x+(w-cw)/2;
+  var cg=ctx.createLinearGradient(0,-30,0,H+30);
+  cg.addColorStop(0,'rgba(255,238,196,'+(a*0.75).toFixed(3)+')');
+  cg.addColorStop(0.5,'rgba(255,206,140,'+(a*0.42).toFixed(3)+')');
+  cg.addColorStop(1,'rgba(255,170,96,0)');
+  ctx.fillStyle=cg;ctx.beginPath();
+  ctx.moveTo(cx,-30);ctx.lineTo(cx+cw,-30);
+  ctx.lineTo(cx+cw-slant,H+30);ctx.lineTo(cx-slant,H+30);
+  ctx.closePath();ctx.fill();
+ });
+ /* lens-flare glint near the light source, kept to the top right */
+ var fx=W*0.875+Math.sin(now*0.4)*6,fy=H*0.10;
+ hdGlowAt(fx,fy,195,[255,198,122],0.24*strength,true);
+ [[fx-118,fy+54,24,0.075],[fx-198,fy+94,14,0.055]].forEach(function(fl){
+  ctx.strokeStyle='rgba(255,208,152,'+(fl[3]*strength).toFixed(3)+')';
+  ctx.lineWidth=2;ctx.beginPath();
+  ctx.arc(fl[0],fl[1],fl[2],0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='rgba(255,190,120,'+(fl[3]*0.4*strength).toFixed(3)+')';
+  ctx.beginPath();ctx.arc(fl[0],fl[1],fl[2],0,Math.PI*2);ctx.fill();
+ });
+ ctx.restore();
+}
 function drawCine(now){
  var cine=G.cine,b=cineBeat();if(!b)return;
  var cineZoom=1.015+0.035*Math.min((cine.totalT||0)/14,1);
@@ -8653,7 +8724,9 @@ function drawCine(now){
    vg.addColorStop(1,'rgba(120,40,60,'+hb+')');
    ctx.fillStyle=vg;ctx.fillRect(-30,-30,W+60,H+60);
   }
-  /* wind / transfer particles over the still */
+  /* sunset light slanting over the still (no blossom particles) */
+  drawSunsetRays(now,cine.rayStr||0);
+  /* magic-circle sparkles over the still */
   cine.parts.forEach(function(pt){
    ctx.save();ctx.translate(pt.x,pt.y);ctx.rotate(pt.rot);
    ctx.fillStyle=pt.col;ctx.beginPath();
@@ -8713,7 +8786,9 @@ function drawCine(now){
     ctx.fillText('！',470,groundY-428+Math.sin(now*6)*3);
    }
   }
-  /* wind particles */
+  /* sunset light slanting in (no blossom particles) */
+  drawSunsetRays(now,cine.rayStr||0);
+  /* magic-circle sparkles */
   cine.parts.forEach(function(pt){
    ctx.save();ctx.translate(pt.x,pt.y);ctx.rotate(pt.rot);
    ctx.fillStyle=pt.col;ctx.beginPath();
