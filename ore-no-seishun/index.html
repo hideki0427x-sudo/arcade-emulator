@@ -80,7 +80,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v37-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v38-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -107,7 +107,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v37-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v38-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -9246,6 +9246,15 @@ function drawWorld(now){
    drawBridgeDeck(m,tx,ty,sx0,sy0,deck0,now);
   }
  }
+ /* v38: flat floor decor (rugs/mats, rooftop hatch) is part of the floor, drawn
+    right after the ground tiles so it can never cover the hero,
+    party or NPCs, wherever they stand on or around it. Tall
+    furniture stays in the Y-sorted pass below. */
+ (m.decor||[]).forEach(function(dc){
+  if(dc.kind!=='irug'&&dc.kind!=='hatch')return;
+  drawGroundTile(dc.g,dc.tx,dc.ty,dc.tx*T-camx,
+   dc.ty*T-camy-(dc.z||0)*ELEV_PX,m.theme,now);
+  drawDecor(dc,dc.x-camx,dc.y-camy-(dc.z||0)*ELEV_PX,now);});
  if(m.whirl)drawWhirlpool(m.whirl.x-camx,m.whirl.y-camy,now);
  /* drifting cloud shadows */
  if(dayPhase()>0.4&&!m.interior&&m.theme!=='tower'&&m.theme!=='cave'&&m.theme!=='magma'&&m.theme!=='ruins'){
@@ -9399,6 +9408,7 @@ function drawWorld(now){
   else if(c==='P')drawables.push({y:(oy+1)*T-oe*ELEV_PX,kind:'pillar',tx:ox,ty:oy});
  }
  (m.decor||[]).forEach(function(dc){
+  if(dc.kind==='irug'||dc.kind==='hatch')return; /* v38: flat decor drawn with the floor above */
   drawables.push({y:dc.y+14-(dc.z||0)*ELEV_PX,kind:'decor',obj:dc})});
  (m.lamps||[]).forEach(function(lp){
   drawables.push({y:(lp[1]+1)*T-tileHeightCenter(m,lp[0],lp[1],0)*ELEV_PX,
