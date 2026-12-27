@@ -83,7 +83,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v66-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v67-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -111,7 +111,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v66-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v67-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -389,8 +389,8 @@ function drawHeroSprite(h,x,y,height){
   sheet=h.id==='sota'?(h.atkKind==='front'?'sota_maegeri':
    h.atkKind==='round'?'sota_mawashigeri':sword?'sota_sword':'sota_atk'):h.id+'_atk';
   col=atkFrame(1-h.atkAnim/(h.atkDur||0.22));
- }else if(h.castT>0&&h.id==='lilith'){
-  sheet='lilith_atk';col=atkFrame(1-h.castT/0.4);
+ }else if(h.castT>0&&h.id==='celes'){
+  sheet='celes_atk';col=atkFrame(1-h.castT/0.4);
  }else if(h.charging){sheet=sword?'sota_sword':h.id+'_atk';col=1}
  else if(h.moving){col=Math.floor(h.walk*1.02+4)%8}
  else if(sword){sheet='sota_sword';col=0}
@@ -430,7 +430,6 @@ function npcSprite(n){
  if(n.role==='inn')return 'npc_innkeeper';
  if(n.role==='priest'||n.role==='priest2')return 'npc_priest';
  if(n.role==='transfer'||n.name==='セレス')return 'celes_walk';
- if(n.name==='リリス')return 'lilith_walk';
  if(n.name.indexOf('門番')>=0)return 'npc_guard';
  if(n.name.indexOf('少女')>=0||n.name.indexOf('少年')>=0||n.name.indexOf('後輩')>=0)return 'npc_child';
  if(n.name.indexOf('おばあさん')>=0||n.name.indexOf('おばさん')>=0||n.name.indexOf('老婆')>=0||n.name.indexOf('占い師')>=0||
@@ -449,14 +448,13 @@ function loaNpcVisible(n){
  if(n._depart)return true;
  if(!G||!G.flags)return false;
  var f=G.flags;
- if(f.companionsJoined)
-  return n.loaShow==='lilithBarracks'&&!f.act3Started;
+ if(f.companionsJoined)return false; /* v67: Sota + Celes only;
+    no other story character stands in the fortress */
  switch(n.loaShow){
   case 'celesGate':return !!(f.act1Solo&&f.act1Cleared&&!f.act2GateOpen);
   case 'celesCourtyard':return !!(f.act2GateOpen&&!f.act2SwordRefused);
   case 'celesArmory':return !!(f.act2GateOpen&&!f.act2SwordRefused);
   case 'celesWar':return !!f.act2SwordRefused;
-  case 'lilithBarracks':return !!f.act2GateOpen;
  }
  return true;
 }
@@ -486,7 +484,6 @@ function npcDialogueLines(n,src){
   var m=/^([^「（]{1,16})「/.exec(t),sp=m?m[1]:n.name,port;
   if(sp==='蒼太'||sp==='ソータ')port='sota';
   else if(sp==='セレス')port='celes';
-  else if(sp==='リリス')port='lilith';
   else if(sp==='芽衣'||sp==='白石芽衣')port='npc_mei';
   else port=npcPortraitId(n);
   return {name:sp,text:t,port:port};
@@ -804,7 +801,7 @@ var JOBS={
   DL:{name:'反撃の相棒拳士',special:'渾身の正拳突き・反撃',cloth:'#26355e',cloth2:'#1a2440',accent:'#a8ffc8',hp:40,atk:9,def:7},
   DD:{name:'一撃必殺の攻め拳士',special:'渾身の正拳突き・一撃',cloth:'#26355e',cloth2:'#1a2440',accent:'#ff8a7a',hp:26,atk:15,def:4}},
  celes:{base:'王国女性剣士',L:'守りの剣士',D:'攻めの剣士',
-  LL:{name:'王女と拳聖の盾',special:'守護剣・イージスブレード',cloth:'#e8eefc',cloth2:'#3a5a9e',accent:'#ffd75e',hp:40,atk:7,def:8},
+  LL:{name:'相棒と拳聖の盾',special:'守護剣・イージスブレード',cloth:'#e8eefc',cloth2:'#3a5a9e',accent:'#ffd75e',hp:40,atk:7,def:8},
   LD:{name:'反撃の騎士剣士',special:'反撃剣・カウンターブレード',cloth:'#4a6ea8',cloth2:'#24365e',accent:'#8fe3ff',hp:32,atk:12,def:5},
   DL:{name:'相棒の守護剣士',special:'相棒剣・パートナーズエッジ',cloth:'#3a5a8a',cloth2:'#1d2f4e',accent:'#a8ffc8',hp:36,atk:10,def:6},
   DD:{name:'疾風の攻め剣士',special:'疾風剣・ゲイルブレード',cloth:'#33262e',cloth2:'#1c2438',accent:'#ffb84a',hp:24,atk:16,def:3}},
@@ -825,12 +822,12 @@ function jobBonus(h,field){var j=JOBS[h.id],k=classKey(),v=0;
  if(k.length===2)v+=j[k][field]||0;
  return v}
 var SPIRITS={
- fire:{name:'炎の精霊イグニス',kanji:'炎',col:'#e85a2e',spell:'フレイム',line:'イグニス「リリス、俺の炎を貸そう。拳の少年は魔法なしで戦うらしいな」'},
- ice:{name:'氷の精霊グレイシア',kanji:'氷',col:'#3a9ad8',spell:'フロスト',line:'グレイシア「リリス、氷の加護を授けましょう。ソータの心の静けさにも敬意を」'},
- thunder:{name:'雷の精霊ボルテア',kanji:'雷',col:'#d8b83a',spell:'サンダー',line:'ボルテア「リリス、雷の力を持っていきな！ ソータの踏み込みにも負けない速さだよ」'},
- wind:{name:'風の精霊シルフィ',kanji:'風',col:'#3fae8a',spell:'ゲイル',line:'シルフィ「リリス、風は自由。あなたたちの旅に追い風を送るね！」'},
- water:{name:'水の精霊アクエリア',kanji:'水',col:'#2e7ad8',spell:'アクアヒール',line:'アクエリア「リリス、水は命を育む。癒しの流れを分け合いましょう」'},
- light:{name:'光の精霊ルクス',kanji:'光',col:'#e8c84a',spell:'セイントレイ',line:'ルクス「リリス、アステルの光はまだ消えていない。共に歩もう」'}
+ fire:{name:'炎の精霊イグニス',kanji:'炎',col:'#e85a2e',spell:'フレイム',line:'イグニス「セレス、俺の炎を貸そう。拳の少年は魔法なしで戦うらしいな」'},
+ ice:{name:'氷の精霊グレイシア',kanji:'氷',col:'#3a9ad8',spell:'フロスト',line:'グレイシア「セレス、氷の加護を授けましょう。ソータの心の静けさにも敬意を」'},
+ thunder:{name:'雷の精霊ボルテア',kanji:'雷',col:'#d8b83a',spell:'サンダー',line:'ボルテア「セレス、雷の力を持っていきな！ ソータの踏み込みにも負けない速さだよ」'},
+ wind:{name:'風の精霊シルフィ',kanji:'風',col:'#3fae8a',spell:'ゲイル',line:'シルフィ「セレス、風は自由。あなたたちの旅に追い風を送るね！」'},
+ water:{name:'水の精霊アクエリア',kanji:'水',col:'#2e7ad8',spell:'アクアヒール',line:'アクエリア「セレス、水は命を育む。癒しの流れを分け合いましょう」'},
+ light:{name:'光の精霊ルクス',kanji:'光',col:'#e8c84a',spell:'セイントレイ',line:'ルクス「セレス、アステルの光はまだ消えていない。共に歩もう」'}
 };
 var WEEKDAYS=['月','火','水','木','金','土','日'];
 var TACTICS=['積極的に攻める','回復優先','離れて戦う'];
@@ -848,7 +845,7 @@ function heroMaxMp(h){var d=HERO_DEFS[h.idx];return Math.round(d.mp+(h.lv-1)*6+(
 function heroAtk(h){var d=HERO_DEFS[h.idx];return d.atk+(h.lv-1)*3+h.equipW*5+jobBonus(h,'atk')+
  (h.id==='sota'&&typeof sotaSwordOn==='function'&&sotaSwordOn()?9:0)}
 function heroDef(h){var d=HERO_DEFS[h.idx];return d.def+(h.lv-1)*1.6+h.equipA*3.4+jobBonus(h,'def')}
-function heroMag(h){return heroAtk(h)*(h.id==='lilith'?1.55:1.05)}
+function heroMag(h){return heroAtk(h)*(h.id==='celes'?1.35:1.05)}
 function expNext(lv){return 36+lv*34}
 
 /* ---------------- Enemies ---------------- */
@@ -1419,7 +1416,7 @@ function buildMaps(){
  m.heals=[{x:28*T+16,y:21*T+16}];
  m.spawns=[['wolf',35,42],['skeleton',54,26],['bat',32,27],['wolf',8,22],
   ['cultist',13,6],['bat',50,6],['skeleton',50,42],['wolf',28,8]];
- m.signs.push({x:12*T+16,y:42*T+16,text:'【深緑の迷宮樹海】「地図」ボタンで全体図が見られる。川は橋を渡り、大樹の間から西の高台へ。最深部に四天王・獣将ガルド。リリスの炎魔法がよく効く。'});
+ m.signs.push({x:12*T+16,y:42*T+16,text:'【深緑の迷宮樹海】「地図」ボタンで全体図が見られる。川は橋を渡り、大樹の間から西の高台へ。最深部に四天王・獣将ガルド。セレスの炎の加護がよく効く。'});
  addExit(m,9,46,2,2,'field1',50,17);
  addExit(m,31,0,2,2,'shrine',17,22,'midboss','蔦が道をふさいでいる。四天王・獣将ガルドを倒さなければ進めない。');
  m.spirits=[{id:'ice',x:10*T+16,y:24*T+16}];
@@ -1458,7 +1455,7 @@ function buildMaps(){
  m.heals=[{x:37*T+16,y:27*T+16}];
  m.spawns=[['skeleton',10,6],['archer',32,12],['golem',35,21],['cultist',54,27],
   ['archer',10,43],['skeleton',32,43],['cultist',50,6],['golem',54,20]];
- m.signs.push({x:6*T+16,y:26*T+16,text:'【灼熱火山・溶岩洞窟】溶岩の上は歩けない。橋と足場を渡って進もう。「地図」で全体図。最深部に四天王・炎将イグナス。リリスの氷魔法が弱点。'});
+ m.signs.push({x:6*T+16,y:26*T+16,text:'【灼熱火山・溶岩洞窟】溶岩の上は歩けない。橋と足場を渡って進もう。「地図」で全体図。最深部に四天王・炎将イグナス。セレスの氷の加護が弱点。'});
  addExit(m,0,23,2,2,'shrine',34,14);
  addExit(m,64,39,2,2,'port',3,15,'boss2','炎の結界が道を阻む。四天王・炎将イグナスを倒そう。');
  m.spirits=[{id:'thunder',x:54*T+16,y:8*T+16}];
@@ -1480,7 +1477,7 @@ function buildMaps(){
  m.chests=[{id:'c5',x:7*T+16,y:20*T+16,loot:{item:'elixir',n:2}},{id:'c6',x:38*T+16,y:20*T+16,loot:{gold:800}}];
  m.spawns=[['skeleton',14,28],['cultist',31,28],['archer',15,20],['golem',30,20],
   ['cultist',18,33],['skeleton',27,33],['archer',36,30],['golem',10,32]];
- m.signs.push({x:19*T+16,y:35*T+16,text:'【魔王城ゼノス】最上階に魔王ゼノス。リリスの犠牲も、記憶の代償も、ここで断ち切る。'});
+ m.signs.push({x:19*T+16,y:35*T+16,text:'【魔王城ゼノス】最上階に魔王ゼノス。代償の核も、記憶の代償も、ここで断ち切る。'});
  addExit(m,21,40,2,2,'ruins',56,10);
  MAPS.tower=m;
  /* ---- Port town: 港町カマル ---- */
@@ -1502,7 +1499,7 @@ function buildMaps(){
   ['漁師の爺さん「飛空艇アステル号があれば、雪の町までひとっ飛びじゃ。船長に頼んでみな、拳聖さま。」',
    '漁師の爺さん「道具屋は日によって安売りしたり、特別な品が並んだりするそうじゃ。のぞいてみな。」']);
  addNpc(m,14,18,'港の少年','villager','#e08a3a','#3fae6a',
-  ['港の少年「桟橋の東に水の精霊がいるんだ。リリス王女さまなら契約できるよ！」']);
+  ['港の少年「桟橋の東に水の精霊がいるんだ。セレス様なら精霊の加護を剣に宿せるよ！」']);
  addNpc(m,36,18,'占い師','villager','#7a4fc0','#46203f',
   ['占い師「拳聖さまの型は守りか攻めか。どちらに転んでも、絆は見守っています。」',
    '占い師「星の巡りが穏やかな夜は、魔物の力が少し弱まるという占いが出ています。」']);
@@ -1532,7 +1529,7 @@ function buildMaps(){
  addNpc(m,28,19,'雪だるま職人','villager','#e86a4a','#3fae6a',
   ['雪だるま職人「東の雪原の先に天空古代遺跡があるよ。四天王・嵐将ヴァルグが最深部で待ち構えてるんだ。」']);
  addNpc(m,17,25,'老婆','villager','#e8e2d2','#6e5aa8',
-  ['老婆「風の精霊は雪原の丘におる。リリス王女さまのゲイルは敵を吹き飛ばす便利な魔法じゃ。」']);
+  ['老婆「風の精霊は雪原の丘におる。セレス様のゲイルは敵を吹き飛ばす便利な加護じゃ。」']);
  m.signs.push({x:24*T+16,y:14*T+16,text:'【ユキアカリ】北：月鏡の祭壇　東：白銀の雪原　南：飛空艇の発着場'});
  m.docks=[{x:22*T+16,y:29*T+16}];
  addExit(m,44,16,2,2,'snowfield',3,17);
@@ -2801,7 +2798,7 @@ function geoPass(){
  dropExit(m,0,40,'T');
  addExit(m,64,39,2,2,'port',3,15,'midboss','蔦が道をふさいでいる。四天王・獣将ガルドを倒さなければ港町へ進めない。');
  carve(m,60,39,6,2,'p');
- sign(m,'【深緑の迷宮樹海】「地図」ボタンで全体図が見られる。北：緑風の大草原　南：秘境・拳聖の里　東：港町カマル（どちらも獣将ガルド撃破後）　最深部に四天王・獣将ガルド。リリスの炎魔法がよく効く。');
+ sign(m,'【深緑の迷宮樹海】「地図」ボタンで全体図が見られる。北：緑風の大草原　南：秘境・拳聖の里　東：港町カマル（どちらも獣将ガルド撃破後）　最深部に四天王・獣将ガルド。セレスの炎の加護がよく効く。');
 
  /* ---- 秘境・拳聖の里 (village field): north forest/shrine, south snow town ---- */
  m=MAPS.f_forestvillage;
@@ -2913,7 +2910,7 @@ function geoPass(){
  m=MAPS.field2;
  rewire(m,0,23,'f_darkfort',32,30);
  rewire(m,64,39,'f_darkfort',32,30,'boss2','炎の結界が道を阻む。四天王・炎将イグナスを倒そう。');
- sign(m,'【終焉の灼熱火山・溶岩洞窟】溶岩の上は歩けない。橋と足場を渡って進もう。「地図」で全体図。最深部に四天王・炎将イグナス。リリスの氷魔法が弱点。出口は北の黒鉄砦へ戻る。');
+ sign(m,'【終焉の灼熱火山・溶岩洞窟】溶岩の上は歩けない。橋と足場を渡って進もう。「地図」で全体図。最深部に四天王・炎将イグナス。セレスの氷の加護が弱点。出口は北の黒鉄砦へ戻る。');
 
  /* ---- 魔王城ゼノス: south back to the black fort ---- */
  m=MAPS.tower;
@@ -2932,7 +2929,7 @@ function geoPass(){
  addExit(m,21,0,4,2,'f_forestvillage',30,30);
  sign(m,'【氷壁の北領ユキアカリ】北：月鏡の祭壇／秘境・拳聖の里　東：船着き場（星輝の内海、要・飛空艇）　南：飛空艇の発着場');
  npcLines(m,'雪だるま職人',['雪だるま職人「天空古代遺跡は南の砂漠の地上遺跡だよ。四天王・嵐将ヴァルグが最深部で待ち構えてるんだ。」']);
- npcLines(m,'老婆',['老婆「風の精霊は極北の白銀の雪原の丘におる。リリス王女さまのゲイルは敵を吹き飛ばす便利な魔法じゃ。」']);
+ npcLines(m,'老婆',['老婆「風の精霊は極北の白銀の雪原の丘におる。セレス様のゲイルは敵を吹き飛ばす便利な加護じゃ。」']);
  npcLines(m,'鍛冶師ガンツ',['鍛冶師ガンツ「稽古と装備の強化は+8までだ。ソータの道着も、セレスの剣も、ここで鍛えられる。」',
   '鍛冶師ガンツ「極北の雪の洞窟の四天王・氷将フリージアを倒せば、月鏡の祭壇で二度目の型が開く。」']);
 
@@ -4004,7 +4001,7 @@ function act2Pass(){
  m.chests=[{id:'act2_loa1',x:10*T+16,y:8*T+16,loot:{gold:260}}];
  m.spawns=[['wolf',12,12],['skeleton',18,30]];
  n=addNpc(m,33,20,'砦の門番','villager','#2a2a3a','#4a5a7a',
-  ['門番「聖騎士の砦・ロアだ。セレス様と王女さまが、妙な現象の調査で来られている。東門の先は砦の奥地だ」']);
+  ['門番「聖騎士の砦・ロアだ。セレス様が、妙な現象の調査で来られている。東門の先は砦の奥地だ」']);
  n.roamS=true;
  addNpc(m,36,20,'補給係のミラ','shop','#c05a2e','#7a4fc0',[]);
  m.lamps=[[26,11],[26,17],[33,13]];
@@ -4227,7 +4224,7 @@ function routePassV56(){
  pathV(m,9,16,31);pathH(m,16,9,27);pathH(m,25,9,20);pathV(m,19,16,25);
  setSign(m,0,8,16,'【聖騎士の砦・ロア】東の切れ目から門前の広場へ。北西の崖上に宝箱、南の野営跡は行き止まり。東門は砦の奥地へ続く');
  sign(m,13,28,'【石標】北へ進んで東の門前広場へ。東の野営跡は行き止まり');
- npcLines(m,'砦の門番',['門番「聖騎士の砦・ロアだ。セレス様と王女さまが、妙な現象の調査で来られている。東門の先は砦の奥地だ」']);
+ npcLines(m,'砦の門番',['門番「聖騎士の砦・ロアだ。セレス様が、妙な現象の調査で来られている。東門の先は砦の奥地だ」']);
  finish(m);
 }
 routePassV56();
@@ -4634,17 +4631,14 @@ function loaPass(){
  furn(m,'iwardrobe',23,3,1.4);furn(m,'sconce',12,2,1.1);furn(m,'sconce',18,2,1.1);
  furn(m,'barrels',4,15,0.95);furn(m,'crates',7,15,0.95);
  furn(m,'irug',15,12,2,true);
- npc(m,7,6,'リリス','villager','#e8d88a','#7a4fc0',[
-  'リリス「負傷した兵の方々を癒しています。セレスと作戦室でお話しください」'],
-  'lilithBarracks',true);
  npc(m,6,4,'負傷兵','villager','#5a4632','#7a8a9c',[
-  '負傷兵「王女さまの回復魔法で、だいぶ楽になった。門前を守ってくれて、ありがとう」'],null,true);
+  '負傷兵「世話係の手当てで、だいぶ楽になった。門前を守ってくれて、ありがとう」'],null,true);
  npc(m,6,8,'負傷兵','villager','#3a2e22','#7a8a9c',[
   '負傷兵「素手の若いの、か。あんたが割り込まなかったら、門は破られていたよ」'],null,true);
  npc(m,16,11,'兵舎の世話係','loaRest','#7a4a2e','#b84a6e',[]);
  npc(m,19,13,'食堂の兵士','villager','#c05a2e','#5a7a3a',[
   '食堂の兵士「二段ベッドと食堂と暖炉、ここが兵の休む場所だ。腹が減ったら声をかけてくれ」']);
- sign(m,15,16,'【兵舎】西の回廊：作戦室　南の階段：武具庫・鍛冶場／中庭・訓練場。負傷兵は王女リリスが癒している');
+ sign(m,15,16,'【兵舎】西の回廊：作戦室　南の階段：武具庫・鍛冶場／中庭・訓練場。負傷兵は世話係が看ている');
  /* ---- 武具庫・鍛冶場 (armoury + forge) ---- */
  m=baseMap('Loa_Armory','聖騎士の砦・ロア 武具庫・鍛冶場',30,20,'o',true);
  m.entrance=[4,10];
@@ -4790,7 +4784,7 @@ function act3Pass(){
  m.chests=[{id:'act3_west1',x:35*T+16,y:6*T+16,loot:{gold:260}}];
  m.spawns=[['wolf',28,12],['archer',33,24],['skeleton',17,29]];
  n=addNpc(m,8,15,'砦の斥候兵','villager','#2a2a3a','#4a5a7a',
-  ['斥候兵「リリス様は単独で樹海の観測に出たまま戻らねぇ。中央の巨木広場への石橋は崩落して、鉄格子も閉まってる」',
+  ['斥候兵「樹海の東は魔物の関所だ。中央の巨木広場への石橋は崩落して、鉄格子も閉まってる」',
    '斥候兵「北の渓谷か南の湿原を迂回するしかねぇ。北の古祠には橋と格子を動かす仕掛けがあるって話だ」']);
  n.roamS=true;
  m.lamps=[[6,16],[20,16],[36,16]];
@@ -4840,7 +4834,7 @@ function act3Pass(){
  m.lamps=[[23,15],[12,16],[36,16],[23,26]];
  sign(m,22,20,'【巨木の迷い広場】北：霧の古祠　南：浅瀬の湿原　西：崩落橋（封鎖）　東：関所への近道（鉄格子）');
  sign(m,23,9,'【石標】北の道は渓谷の吊り橋を渡り、霧の古祠へ。古祠の仕掛けが橋と格子を動かす');
- sign(m,23,25,'【石標】南の道は浅瀬と倒木の湿原へ。南東の野営跡に、リリス様の観測の跡があるはずだ');
+ sign(m,23,25,'【石標】南の道は浅瀬と倒木の湿原へ。南東の野営跡に、砦の斥候隊の巡回記録が残っているはずだ');
  sign(m,38,15,'【鉄格子】東の関所への近道だが、格子は固く閉ざされている。北の古祠の仕掛けが鍵だ');
  gate(m,0,17,'Area_Forest_West',43,18,'forestGateUnlocked',
   '崩落した石橋と閉じた鉄格子が西への直通を阻んでいる。北の霧の古祠の仕掛けを動かそう。',
@@ -4926,7 +4920,7 @@ function act3Pass(){
  addDecor(m,'crates',46,28);addDecor(m,'barrels',51,28);
  addDecor(m,'cart',44,32,1.15);addDecor(m,'bench',48,33);
  m.pickups=[{id:'lirisMemo',kind:'memo',x:47*T+16,y:31*T+16,z:0,
-  label:'リリスの観測メモを調べる'}];
+  label:'巡回記録を調べる'}];
  m.heals=[{x:13*T+16,y:27*T+16}];
  m.chests=[{id:'act3_south1',x:6*T+16,y:34*T+16,loot:{item:'potion',n:2}},
   {id:'act3_south2',x:50*T+16,y:5*T+16,loot:{gold:320}}];
@@ -4934,13 +4928,13 @@ function act3Pass(){
  m.lamps=[[7,5],[25,9],[43,24],[47,29]];
  sign(m,8,5,'【浅瀬の湿原】北西：西・砦ロア側　北：中央の巨木広場　丸太橋を渡って東へ、南東に野営跡');
  sign(m,24,13,'【石標】東の丸太橋を渡り南へ下ると野営跡。東の関所裏手への迂回路は野営跡の先だ');
- sign(m,45,30,'【野営跡】焚き火跡と観測道具。リリス様がここで樹海と関所を観測していたようだ');
+ sign(m,45,30,'【野営跡】焚き火跡と見張りの道具。砦の斥候隊がここで関所の巡回路を調べていたようだ');
  gate(m,6,0,'Area_Forest_West',13,31,null,'','西・砦ロア側',
   {pillars:[[5,2],[9,2]]});
  gate(m,26,0,'Area_Forest_Center',24,31,null,'','中央・巨木の広場',
   {pillars:[[25,2],[29,2]]});
  gate(m,53,25,'Area_Forest_East',5,30,'foundLirisMemo',
-  '関所裏手へ抜ける獣道だが、見張りの巡回路が分からない。リリスの観測メモに裏道の記録があるはずだ。',
+  '関所裏手へ抜ける獣道だが、見張りの巡回路が分からない。巡回記録に裏道の道筋が記されているはずだ。',
   '東・関所裏手への迂回路',{kind:'road',pillars:[[52,24],[52,27]]});
  finish(m);
  /* ---- Area_Forest_East: gorge road and the checkpoint fort ---- */
@@ -4983,7 +4977,7 @@ function act3Pass(){
  m.spawns=[['wolf',18,28],['archer',24,13],['skeleton',28,15]];
  m.lamps=[[5,16],[20,16],[31,16],[44,17],[55,17]];
  sign(m,16,15,'【関所外】西：中央への近道　南西：湿原への裏道　崖の道を北へ回ると関所の鉄格子');
- sign(m,30,21,'【関所の鉄格子】古祠の仕掛けと、観測メモの巡回記録。両方がそろえば開けられる');
+ sign(m,30,21,'【関所の鉄格子】古祠の仕掛けと、巡回記録。両方がそろえば開けられる');
  sign(m,44,19,'【前線関所】魔王軍の斥候隊が樹海の東を押さえている。東の門の先は古代遺跡への道');
  sign(m,54,17,'【古代遺跡への門】斥候隊長を退け、門は開いた。この先が第4幕・古代遺跡への道だ');
  gate(m,0,17,'Area_Forest_Center',42,18,null,'','中央・巨木の広場への近道',
@@ -4991,7 +4985,7 @@ function act3Pass(){
  gate(m,0,29,'Area_Forest_South',50,27,null,'','南・湿原への裏道',
   {kind:'road',pillars:[[3,28],[3,31]]});
  gate(m,34,17,'Area_Forest_East',38,18,'act3EastOpen',
-  '関所の鉄格子は固く閉ざされている。北の古祠のレバーと、南の観測メモの巡回記録、両方が必要だ。',
+  '関所の鉄格子は固く閉ざされている。北の古祠のレバーと、南の巡回記録、両方が必要だ。',
   '関所の鉄格子',{w:2,h:2,tile:'X',action:'関所の鉄格子を開ける',pillars:[[33,16],[33,19]]});
  gate(m,36,20,'Area_Forest_East',32,21,null,'','関所の外へ',
   {w:2,h:2,tile:'X',action:'鉄格子を出て関所の外へ',pillars:[[38,20]]});
@@ -5263,9 +5257,9 @@ function objective(){
   return '南門を出て、緑風の大草原を抜け、聖騎士の砦・ロアへ向かえ';}
  if((G.flags.act3Started||act3Forest())&&!G.flags.act3Cleared){
   if(!G.flags.forestGateUnlocked&&!G.flags.foundLirisMemo)
-   return '深緑の迷宮樹海：北の古祠のレバーと、南の野営跡のリリスの観測メモを探そう';
+   return '深緑の迷宮樹海：北の古祠のレバーと、南の野営跡の巡回記録を探そう';
   if(!G.flags.forestGateUnlocked)return '北の霧の古祠でレバーを引き、崩落橋と鉄格子を開けよう';
-  if(!G.flags.foundLirisMemo)return '南の湿原・南東の野営跡で、リリスの観測メモを回収しよう';
+  if(!G.flags.foundLirisMemo)return '南の湿原・南東の野営跡で、巡回記録を回収しよう';
   return '東の前線関所で魔王軍の斥候隊長を退け、古代遺跡への門を開けよう';}
  if(!G.flags.elder)return G.mapId==='town'?'北の王宮別館でオルフェに会おう':'砦の東門から王都アステルへ戻り、オルフェに会おう';
  if(!G.flags.midboss)return '四天王・獣将ガルドを倒そう（深緑の迷宮樹海）';
@@ -5386,7 +5380,7 @@ function switchToCharacter(idx){
  if(!heroAvailable(idx)){
   var h=G.party[idx];
   toast(h&&h.down?h.name+'は戦闘不能で切り替えられない':
-   idx>=2?'リリスは今は仲間ではない。切り替えられない':
+   idx>=2?'今は切り替えられない':
    '今は単独行動中。切り替えられない');sfx('cancel');return false;}
  var old=leader();
  if(old){old.guarding=false;old.charging=false;old.charge=0;old.kickQueued=false}
@@ -5603,8 +5597,8 @@ function act3Triggers(){
   if(!G.sotaSword)G.sotaSword=true; /* Celes's spare sword, equip is free */
   startDialogue([
    {name:'',text:'第3幕「深緑の迷宮樹海」。砦の裏門を抜けると、見張り塔の向こうに鬱蒼とした樹海が広がっていた。'},
-   {name:'セレス',port:'celes',text:'セレス「リリス様は樹海と関所の観測に単独で出たまま、戻っていません。私たち二人で追います」'},
-   {name:'ソータ',port:'sota',text:'ソータ「王女さま一人で魔物の関所の近くかよ……急ごう。中央の巨木広場への石橋は、崩れてるって話だな」'},
+   {name:'セレス',port:'celes',text:'セレス「魔物の関所は樹海の東だ。私たち二人で踏み込む」'},
+   {name:'ソータ',port:'sota',text:'ソータ「魔物の関所かよ……急ごう。中央の巨木広場への石橋は、崩れてるって話だな」'},
    {name:'セレス',port:'celes',text:'セレス「予備の剣を持たせます。使うかどうかは自由だ。素手の型が本筋なら、それでいい」'},
    {name:'',text:'パーティはソータ（素手／剣装備可）＋セレス。ポーズ画面で剣と素手を切り替えられる。北の渓谷か南の湿原を迂回しよう。'}
   ],function(){saveGame(false);
@@ -5615,8 +5609,8 @@ function act3Triggers(){
   f.act3CenterSeen=true;
   startDialogue([
    {name:'',text:'巨木の迷い広場。北・南・西・東、四方へ道が分かれている。西の崩落橋と東の鉄格子は、まだ閉ざされたままだ。'},
-   {name:'セレス',port:'celes',text:'セレス「まず北の古祠か南の野営跡だ。仕掛けとリリス様の記録、両方が関所への鍵になる」'}
-  ],function(){saveGame(false);toast('北：古祠のレバー／南：観測メモ。両方を探そう')});
+   {name:'セレス',port:'celes',text:'セレス「まず北の古祠か南の野営跡だ。仕掛けと巡回記録、両方が関所への鍵になる」'}
+  ],function(){saveGame(false);toast('北：古祠のレバー／南：巡回記録。両方を探そう')});
   return;
  }
  if(G.mapId==='Area_Forest_North'&&!f.act3NorthSeen){
@@ -5630,14 +5624,14 @@ function act3Triggers(){
   f.act3SouthSeen=true;
   startDialogue([
    {name:'',text:'浅瀬と倒木の湿原。丸太橋の向こう、南東の野営跡に人の気配の名残がある。'}
-  ],function(){saveGame(false);toast('南東の野営跡でリリスの観測メモを探そう')});
+  ],function(){saveGame(false);toast('南東の野営跡で巡回記録を探そう')});
   return;
  }
  if(G.mapId==='Area_Forest_East'&&!f.act3EastSeen){
   f.act3EastSeen=true;
   startDialogue([
    {name:'',text:'魔物の前線関所。渓谷の向こうに石壁と見張り塔、鉄格子の奥に斥候隊の旗が見える。'},
-   {name:'セレス',port:'celes',text:'セレス「鉄格子は古祠の仕掛けと観測メモの巡回記録で開く。両方そろえてから踏み込もう」'}
+   {name:'セレス',port:'celes',text:'セレス「鉄格子は古祠の仕掛けと巡回記録で開く。両方そろえてから踏み込もう」'}
   ],function(){saveGame(false);toast('関所の鉄格子を開け、斥候隊長を退けよう')});
   return;
  }
@@ -5647,9 +5641,9 @@ function act3Triggers(){
   if(b&&dist(L.x,L.y,b.x,b.y)<330){
    G.act3BossIntro=true;sfx('boss');setTrack('boss');
    startDialogue([
-    {name:'斥候隊長',text:'斥候隊長「樹海の観測をしていた王女の仲間か。関所は魔王軍が押さえた。古代遺跡への門は渡さん」'},
+    {name:'斥候隊長',text:'斥候隊長「関所を探っていた斥候の仲間か。関所は魔王軍が押さえた。古代遺跡への門は渡さん」'},
     {name:'セレス',port:'celes',text:'セレス「ソータ、正面は私の盾が受ける。弓の間合いを潰して踏み込め」'},
-    {name:'ソータ',port:'sota',text:'ソータ「リリスの記録と古祠の仕掛け、両方でここまで来た。門は開けてもらうぞ」'},
+    {name:'ソータ',port:'sota',text:'ソータ「巡回記録と古祠の仕掛け、両方でここまで来た。門は開けてもらうぞ」'},
     {name:'',text:'【中ボス】魔王軍の斥候隊長　弓の引き絞りを見て、弦を離す前にステップで間合いを詰めよう。'}
    ],function(){if(b)b.aggro=true;
     G.enemies.forEach(function(e){if(e.act3BossMinion)e.aggro=true})});
@@ -5716,16 +5710,12 @@ function joinCompanionsAct2(){
  startDialogue([
   {name:'',text:'作戦室。戦況地図を囲んで、魔物と略奪兵の包囲網と、次元の揺らぎの印を確認した。'},
   {name:'セレス',port:'celes',text:'セレス「包囲網は国境の峠に集結している。だが、結界の軋みは神殿跡の揺らぎと時を同じくしている。お前の言う『通学路』からの転移と、無関係ではないはずだ」'},
-  {name:'',text:'兵舎で負傷兵を癒していた金髪の少女が、作戦室へ入ってきた。'},
-  {name:'リリス',port:'lilith',text:'リリス「セレス、無事でしたか！ ……来てくださったのですね、古の拳聖さま！ 私は王女リリス。どうか魔王ゼノスを討ってください」'},
   {name:'蒼太',port:'sota',text:'蒼太「拳聖？ 俺は神谷蒼太、日本の高校2年生で空手部だ。部活の帰りに、芽衣が告白してくれて、返事をしようとした瞬間に魔法陣が――」'},
-  {name:'リリス',port:'lilith',text:'リリス「『こうこうせい』？ 『からて』？ 『こくはく』……？ アステルには、その言葉も概念もありません」'},
+  {name:'セレス',port:'celes',text:'セレス「『こうこうせい』？ 『からて』？ 『こくはく』……？ アステルには、その言葉も概念もない。だが神殿跡の揺らぎと時を同じくして現れたのなら、古の拳聖の伝承と無関係とは思えない」'},
   {name:'蒼太',port:'sota',text:'蒼太「元の世界へ帰る方法を知ってるのか？」'},
-  {name:'リリス',port:'lilith',text:'リリス「帰還の条件は一つだけ。魔王ゼノスを討つことです。それ以外に道はありません。異世界では『ソータ』とお呼びしますね、拳聖さま」'},
+  {name:'セレス',port:'celes',text:'セレス「伝承では、帰還の条件は一つだけ。魔王ゼノスを討つことだ。それ以外に道はない。異世界では『ソータ』と呼ぼう」'},
   {name:'ソータ',port:'sota',text:'ソータ「魔王とかどうでもいい、あの返事の続きをしに帰る！ 芽衣を、あの夕日の校門前に置いてきたままにはしない」'},
-  {name:'セレス',port:'celes',text:'セレス「素手で魔物の包囲に割り込むなど無謀だ。だが、その理由は……分かった。俺が背中を守る」'},
-  {name:'リリス',port:'lilith',text:'リリス「王都の宮廷魔導師オルフェが召喚の記録を持っています。私は樹海と魔物の関所の観測へ、単独で向かいます。セレス、ソータさんをお願いしますね」'},
-  {name:'セレス',port:'celes',text:'セレス「任せてください、リリス様。ソータ、まずは砦の東門から王都へ戻り、オルフェに会おう」'},
+  {name:'セレス',port:'celes',text:'セレス「素手で魔物の包囲に割り込むなど無謀だ。だが、その理由は……分かった。俺が背中を守る。王都の宮廷魔導師オルフェが召喚の記録を持っている。まずは砦の東門から王都へ戻り、オルフェに会おう」'},
   {name:'',text:'セレスが仲間になった！ 切替ボタン（Vキー／1・2）でソータとセレスの操作を変えられ、そのキャラの特技がそのまま使える。操作していない一人はAIで追従・戦闘する。'}
  ],function(){
   G._joiningAct2=false;
@@ -5778,7 +5768,7 @@ function returnHome(){
  enterMap('Mod_Outside',17,16,true);G.mode='dialogue';setTrack('ending');
  startDialogue([
   {name:'',text:'目が覚めると、そこは召喚される1秒前の、夕日の校門前だった。'},
-  {name:'蒼太',text:'蒼太「……戻ってきた。セレス、リリス。約束通り、また会おう」'},
+  {name:'蒼太',text:'蒼太「……戻ってきた。セレス、約束通り、また会おう」'},
   {name:'蒼太',text:'蒼太「芽衣……！ 待っててくれたのか。あの返事の続きを、しに帰ってきた」'},
   {name:'',text:'芽衣に話しかけて、あの返事の続きをしよう。その後は東へ進み、翌朝の校庭・教室へ。'}
  ],function(){saveGame(false);toast('芽衣に、あの返事の続きをしよう')});
@@ -6420,8 +6410,8 @@ function onBossDown(e){
   startDialogue([
    {name:'',text:'斥候隊長は崩れ落ち、関所の旗が倒れた。東の門の封印が解けていく。'},
    {name:'セレス',port:'celes',text:'セレス「関所は落ちた。古代遺跡への門が開いたぞ、ソータ」'},
-   {name:'ソータ',port:'sota',text:'ソータ「リリスのメモがなきゃ、ここまで来られなかった。……あいつ、無事でいてくれよ」'},
-   {name:'',text:'第3幕クリア。東の門の先が第4幕・古代遺跡への道だ。リリスの行方はまだ分からない。'}
+   {name:'ソータ',port:'sota',text:'ソータ「巡回記録がなきゃ、ここまで来られなかった。斥候隊の記録、助かったぜ」'},
+   {name:'',text:'第3幕クリア。東の門の先が第4幕・古代遺跡への道だ。'}
   ],function(){saveGame(false);toast('古代遺跡への門が開いた！ 東の門をくぐろう')});
   return;
  }
@@ -6431,7 +6421,7 @@ function onBossDown(e){
    {name:'',text:'四天王・獣将ガルドは崩れ落ち、北への蔦がほどけていく。'},
    {name:'セレス',text:'セレス「素手で四天王を……。ソータ、あなたの体さばきは本物でした」'},
    {name:'ソータ',text:'ソータ「セレスが横で斬ってくれたからだ。俺一人じゃ無理だった」'},
-   {name:'リリス',text:'リリス「この先が秘境・拳聖の里です。祭壇でソータさんの型を選べます」'}
+   {name:'セレス',text:'セレス「この先が秘境・拳聖の里です。祭壇でソータの型を選べます」'}
   ],function(){saveGame(false);toast('秘境・拳聖の里へ進もう')});
  }else if(e.type==='bossFlame'){
   G.flags.flameboss=true;G.gold+=e.gold;gainExp(e.exp);
@@ -6445,20 +6435,20 @@ function onBossDown(e){
   G.flags.iceboss=true;G.gold+=e.gold;gainExp(e.exp);
   startDialogue([
    {name:'',text:'四天王・氷将フリージアは砕け、月鏡の祭壇へ続く光の道が開いた。'},
-   {name:'リリス',text:'リリス「ソータさん、教えてください。『高校生』とは、本当はどんな存在なのですか？」'},
+   {name:'セレス',text:'セレス「ソータ、教えてください。『高校生』とは、本当はどんな存在なのですか？」'},
    {name:'ソータ',text:'ソータ「授業を受けて、部活して、友達と帰る。大会を目指す、ただの普通の若者だよ。……帰ったら、芽衣に返事の続きをしなきゃいけない」'},
    {name:'セレス',text:'セレス「私たちと同世代で、平和な日常を生きるべき人だったのですね……」'},
-   {name:'リリス',text:'リリス「そんなあなたを戦場に駆り出してしまった。ごめんなさい。必ず、無事に帰します」'},
+   {name:'セレス',text:'セレス「そんなあなたを戦場に駆り出してしまった。ごめんなさい。必ず、無事に帰します」'},
    {name:'セレス',text:'セレス「誓います。ソータを元の日常へ帰すまで、私の剣は折れません」'}
   ],function(){saveGame(false);toast('月鏡の祭壇へ戻ろう')});
  }else if(e.type==='bossStorm'){
   G.flags.stormboss=true;G.gold+=e.gold;gainExp(e.exp);
   startDialogue([
    {name:'',text:'四天王・嵐将ヴァルグは倒れた。だが、倒れる直前に残酷な真実を告げた。'},
-   {name:'ヴァルグ',text:'ヴァルグ「帰還すれば、拳聖の記憶はすべて消える。触媒は……王女リリスの命だ」'},
-   {name:'ソータ',text:'ソータ「記憶が消えて、リリスの命が代償……？ そんな帰り方、認めない」'},
-   {name:'リリス',text:'リリス「それでも、あなたを帰すためなら私は……」'},
-   {name:'ソータ',text:'ソータ「止める。記憶も絆も、リリスの命も失わない第三の道を掴む。芽衣への返事も、ここでの約束も、全部持って帰る。魔王城へ行こう」'},
+   {name:'ヴァルグ',text:'ヴァルグ「帰還すれば、拳聖の記憶はすべて消える。触媒は……魔王城の代償の核だ」'},
+   {name:'ソータ',text:'ソータ「記憶が代償……？ そんな帰り方、認めない」'},
+   {name:'セレス',text:'セレス「代償の核を砕けば、記憶を守れるかもしれません」'},
+   {name:'ソータ',text:'ソータ「ああ。記憶も絆も失わない第三の道を掴む。芽衣への返事も、ここでの約束も、全部持って帰る。魔王城へ行こう」'},
    {name:'セレス',text:'セレス「ええ。第三の道は、相棒の私たちが切り開きます」'}
   ],function(){saveGame(false);toast('魔王城ゼノスへ進もう！')});
  }else if(e.type==='bossDragon'){
@@ -6467,12 +6457,12 @@ function onBossDown(e){
   burst(e.x,e.y-20,'#ffd75e',80,320,1.2,5,40);sfx('charged');
   gainExp(600);
   startDialogue([
-   {name:'',text:'剣と魔法が交錯する極限の戦いの末、ソータは呼吸を整え、渾身の正拳突きを放った。'},
+   {name:'',text:'剣と拳が交錯する極限の戦いの末、ソータは呼吸を整え、渾身の正拳突きを放った。'},
    {name:'ゼノス',text:'ゼノス「素手の……高校生に、我が核が砕かれるだと……！」'},
-   {name:'ソータ',text:'ソータ「代償の核は砕いた。リリスの命も、俺たちの記憶も、誰にも渡さない。芽衣、あの返事の続きをしに帰るぞ」'},
-   {name:'リリス',text:'リリス「第三の道を、本当に掴んだのですね……！」'},
+   {name:'ソータ',text:'ソータ「代償の核は砕いた。俺たちの記憶も、誰にも渡さない。芽衣、あの返事の続きをしに帰るぞ」'},
+   {name:'セレス',text:'セレス「第三の道を、本当に掴んだのですね……！」'},
    {name:'セレス',text:'セレス「ソータ、帰還の光が来ます。……また会いましょう、相棒」'},
-   {name:'ソータ',text:'ソータ「ああ、再会の約束だ。セレス、リリス――また会おう！」'},
+   {name:'ソータ',text:'ソータ「ああ、再会の約束だ。セレス――また会おう！」'},
    {name:'',text:'ソータは光に包まれた。'}
   ],function(){returnHome()});
  }
@@ -6482,7 +6472,7 @@ function dragonTransform(e){
  e.hp=Math.round(e.maxHp*0.55);G.shake=18;sfx('boss');setTrack('finalboss');
  burst(e.x,e.y,'#ff5ea8',80,300,1.1,5,40);
  startDialogue([
-  {name:'ゼノス',text:'ゼノス「帰還の代償を恐れるか、拳聖。記憶も王女の命も、運命は変えられぬ！」'},
+  {name:'ゼノス',text:'ゼノス「帰還の代償を恐れるか、拳聖。記憶も日常も、運命は変えられぬ！」'},
   {name:'ソータ',text:'ソータ「運命じゃない。第三の道は、踏み込んで掴むものだ！」'}
  ]);
 }
@@ -6666,7 +6656,7 @@ function heroLilithQuick(h,isAI){
    burst(p2.x,p2.y-14,'#7fe8a8',18,110,0.8,3.6,-80);}});
   return true;
  }
- if(h.mp<6){if(h===leader()){toast('リリスのMPが足りない！');sfx('cancel')}return false}
+ if(h.mp<6){if(h===leader()){toast('MPが足りない！');sfx('cancel')}return false}
  h.skillCd=0.85;h.mp-=6;h.castT=0.4;
  
  if(G.spirits.fire){
@@ -6814,17 +6804,13 @@ function ringOptions(){
    {id:'galeblade',caster:'celes',name:'疾風剣',kanji:'疾',mp:7,col:'#3fae8a',desc:'セレスの技：斬撃波を前方へ放つ'},
    {id:'spinslash',caster:'celes',name:'回転斬り',kanji:'回',mp:8,col:'#d8a83a',desc:'セレスの技：周囲の敵をなぎ払う'}
   ];
- }else if(L&&L.id==='lilith'){
-  if(G.spirits.fire)opts.push({id:'fire',caster:'lilith',name:'リリスのフレイム',kanji:'炎',mp:6,col:'#e85a2e',desc:'リリスの精霊魔法：炎の爆発'});
-  if(G.spirits.ice)opts.push({id:'ice',caster:'lilith',name:'リリスのフロスト',kanji:'氷',mp:6,col:'#3a9ad8',desc:'リリスの精霊魔法：周囲を凍らせる'});
-  if(G.spirits.thunder)opts.push({id:'thunder',caster:'lilith',name:'リリスのサンダー',kanji:'雷',mp:9,col:'#d8b83a',desc:'リリスの精霊魔法：稲妻が連鎖'});
-  if(G.spirits.wind)opts.push({id:'wind',caster:'lilith',name:'リリスのゲイル',kanji:'風',mp:7,col:'#3fae8a',desc:'リリスの精霊魔法：竜巻で吹き飛ばす'});
-  if(G.spirits.water)opts.push({id:'water',caster:'lilith',name:'リリスのアクアヒール',kanji:'水',mp:10,col:'#2e7ad8',desc:'リリスの精霊魔法：全員を大きく回復'});
-  if(G.spirits.light||G.classes.indexOf('light')>=0)
-   opts.push({id:'holy',caster:'lilith',name:'リリスのセイントレイ',kanji:'光',mp:12,col:'#e8c84a',desc:'リリスの魔法：聖なる光＋小回復'});
-  if(G.classes.indexOf('dark')>=0)
-   opts.push({id:'dark',caster:'lilith',name:'リリスのシャドウドレイン',kanji:'闇',mp:12,col:'#7a4fc0',desc:'リリスの魔法：闇で吸収'});
-  opts.push({id:'heal',caster:'lilith',name:'リリスのヒール',kanji:'回',mp:8,col:'#3fae6a',desc:'リリスの魔法：味方全員のHPを回復'});
+  /* v67: contracted spirits bless Celes's sword */
+  if(G.spirits.fire)opts.push({id:'fire',caster:'celes',name:'炎の加護・フレイム',kanji:'炎',mp:6,col:'#e85a2e',desc:'セレスの剣に宿る炎の精霊の加護：炎の爆発'});
+  if(G.spirits.ice)opts.push({id:'ice',caster:'celes',name:'氷の加護・フロスト',kanji:'氷',mp:6,col:'#3a9ad8',desc:'セレスの剣に宿る氷の精霊の加護：周囲を凍らせる'});
+  if(G.spirits.thunder)opts.push({id:'thunder',caster:'celes',name:'雷の加護・サンダー',kanji:'雷',mp:9,col:'#d8b83a',desc:'セレスの剣に宿る雷の精霊の加護：稲妻が連鎖'});
+  if(G.spirits.wind)opts.push({id:'wind',caster:'celes',name:'風の加護・ゲイル',kanji:'風',mp:7,col:'#3fae8a',desc:'セレスの剣に宿る風の精霊の加護：竜巻で吹き飛ばす'});
+  if(G.spirits.water)opts.push({id:'water',caster:'celes',name:'水の加護・アクアヒール',kanji:'水',mp:10,col:'#2e7ad8',desc:'セレスの剣に宿る水の精霊の加護：全員を大きく回復'});
+  if(G.spirits.light)opts.push({id:'holy',caster:'celes',name:'光の加護・セイントレイ',kanji:'光',mp:12,col:'#e8c84a',desc:'セレスの剣に宿る光の精霊の加護：聖なる光＋小回復'});
  }else{
   opts=[
    {id:'counter',caster:'sota',name:'受け流し',kanji:'受',mp:4,col:'#3a7ad8',desc:'ソータの技：次の攻撃を受け流して反撃'},
@@ -7132,8 +7118,8 @@ function updateCompanions(dt){
   var healThresh=tactic===1?0.58:0.32;
   var low=G.party.filter(function(p){return !p.down&&p.hp<heroMaxHp(p)*healThresh})
    .sort(function(a,b){return a.hp/heroMaxHp(a)-b.hp/heroMaxHp(b)})[0];
-  if(low&&h.id==='lilith'&&h.mp>=8&&h.aiT<=0){
-   h.mp-=8;h.castT=0.4;h.aiT=tactic===1?1.1:2.2;sfx('heal');
+  if(low&&h.id==='celes'&&G.spirits.water&&h.mp>=10&&h.aiT<=0){
+   h.mp-=10;h.castT=0.4;h.aiT=tactic===1?1.1:2.2;sfx('heal');
    
    var amt=tactic===1?74:58;
    low.hp=Math.min(heroMaxHp(low),low.hp+amt);
@@ -7180,21 +7166,21 @@ function updateCompanions(dt){
       moveEntity(h,Math.cos(h.face)*54,Math.sin(h.face)*54,13);heroAttack(h,true);
      }else{h.atkAnim=0.22;h.atkDur=0.22;sfx('swing');
       G.projs.push({x:h.x,y:h.y-16,z:h.z,vx:Math.cos(h.face)*470,vy:Math.sin(h.face)*470,
-       from:'hero',dmg:heroAtk(h)*0.95,elem:h.id==='lilith'&&G.spirits.wind?'wind':null,
-       col:h.id==='lilith'?'#c9a8ff':'#bfe0ff',r:8,life:0.8,src:h});}}
+       from:'hero',dmg:heroAtk(h)*0.95,elem:h.id==='celes'&&G.spirits.wind?'wind':null,
+       col:'#bfe0ff',r:8,life:0.8,src:h});}}
    }else{
-    var wantRange=h.id==='lilith'?185:tactic===1?86:50;
+    var wantRange=tactic===1?86:50;
     if(tactic===1&&dist(h.x,h.y,L.x,L.y)>190){tx=L.x;ty=L.y}
-    else if(d>wantRange||(h.id!=='lilith'&&!sameHeight(h,foe))){tx=foe.x;ty=foe.y}
+    else if(d>wantRange||!sameHeight(h,foe)){tx=foe.x;ty=foe.y}
     else{tx=h.x;ty=h.y;
      h.face=angTo(h.x,h.y,foe.x,foe.y);h.dir=dirName(h.face);
      if(h.aiT<=0){
       /* aggressive companions sometimes cast spirit magic */
-       if(h.id==='lilith'&&h.mp>=9&&Math.random()<0.20&&
+       if(h.id==='celes'&&h.mp>=9&&Math.random()<0.20&&
           (G.spirits.thunder||G.spirits.ice||G.spirits.wind)){
         var spId=G.spirits.thunder?'thunder':G.spirits.ice?'ice':'wind';
-        h.aiT=1.8;castRing({id:spId,caster:'lilith',mp:spId==='thunder'?9:7});
-       }else if(tactic===0&&h.id==='lilith'&&G.spirits.fire&&h.mp>=6&&Math.random()<0.3){
+        h.aiT=1.8;castRing({id:spId,caster:'celes',mp:spId==='thunder'?9:7});
+       }else if(tactic===0&&h.id==='celes'&&G.spirits.fire&&h.mp>=6&&Math.random()<0.3){
         h.mp-=6;h.castT=0.4;h.aiT=1.6;sfx('fire');
         
        burst(foe.x,foe.y,'#ff9a3c',30,230,0.6,4.6,-30);
@@ -7929,8 +7915,8 @@ function checkBossTriggers(){
   startDialogue([
    {name:'ガルド',text:'ガルド「四天王・獣将ガルド。素手の小僧が古の拳聖だと？ 笑わせるな」'},
    {name:'セレス',text:'セレス「ソータ、下がって。素手で四天王は無謀です」'},
-   {name:'ソータ',text:'ソータ「下がらない。セレスは横から、リリスは炎魔法で援護を。間合いは俺が作る」'},
-   {name:'',text:'【四天王1】獣将ガルド　リリスの炎魔法が弱点。赤い円は範囲攻撃の予兆だ。'}
+   {name:'ソータ',text:'ソータ「下がらない。セレス、横から炎の加護で援護を。間合いは俺が作る」'},
+   {name:'',text:'【四天王1】獣将ガルド　セレスの炎の加護が弱点。赤い円は範囲攻撃の予兆だ。'}
   ],function(){if(b)b.aggro=true});
  }
  if(G.mapId==='field2'&&!G.flags.flameboss&&!G.flameIntro&&near('bossFlame',300)){
@@ -7939,8 +7925,8 @@ function checkBossTriggers(){
   startDialogue([
    {name:'イグナス',text:'イグナス「四天王・炎将イグナス。拳聖の噂、炎で焼き尽くしてやろう」'},
    {name:'ソータ',text:'ソータ「熱いな。でも、踏み込むタイミングは見えた。セレス、背中を頼む」'},
-   {name:'セレス',text:'セレス「任せなさい、相棒。リリス王女さまは氷魔法をお願いします」'},
-   {name:'',text:'【四天王2】炎将イグナス　リリスの氷魔法が弱点だ。'}
+   {name:'セレス',text:'セレス「任せなさい、相棒。氷の加護で援護します」'},
+   {name:'',text:'【四天王2】炎将イグナス　セレスの氷の加護が弱点だ。'}
   ],function(){if(fb)fb.aggro=true});
  }
  if(G.mapId==='icecave'&&!G.flags.iceboss&&!G.iceIntro&&near('bossIce',340)){
@@ -7948,9 +7934,9 @@ function checkBossTriggers(){
   sfx('boss');setTrack('boss');
   startDialogue([
    {name:'フリージア',text:'フリージア「四天王・氷将フリージア。月鏡の試練、氷に閉ざしてあげる」'},
-   {name:'リリス',text:'リリス「ソータさんを帰すため、ここは越えます。炎の精霊よ、私に力を」'},
+   {name:'セレス',text:'セレス「ソータを帰すため、ここは越えます。炎の精霊よ、私の剣に力を」'},
    {name:'ソータ',text:'ソータ「足場が滑る。重心を低く、呼吸を止めるな……行くぞ」'},
-   {name:'',text:'【四天王3】氷将フリージア　リリスの炎魔法が弱点。倒せば二度目の型が開く。'}
+   {name:'',text:'【四天王3】氷将フリージア　セレスの炎の加護が弱点。倒せば二度目の型が開く。'}
   ],function(){if(ib)ib.aggro=true});
  }
  if(G.mapId==='ruins'&&!G.flags.stormboss&&!G.stormIntro&&near('bossStorm',340)){
@@ -7959,19 +7945,18 @@ function checkBossTriggers(){
   startDialogue([
    {name:'ヴァルグ',text:'ヴァルグ「四天王・嵐将ヴァルグ。魔王城への道は、我が嵐が閉ざす」'},
    {name:'セレス',text:'セレス「ソータを日常へ帰すと誓いました。嵐ごと切り開きます」'},
-   {name:'ソータ',text:'ソータ「二人とも、無理はするな。守りながら、確実に踏み込む」'},
-   {name:'',text:'【四天王4】嵐将ヴァルグ　リリスの雷魔法が弱点だ。'}
+   {name:'ソータ',text:'ソータ「セレス、無理はするな。守りながら、確実に踏み込む」'},
+   {name:'',text:'【四天王4】嵐将ヴァルグ　セレスの雷の加護が弱点だ。'}
   ],function(){if(sb)sb.aggro=true});
  }
  if(G.mapId==='tower'&&!G.flags.finalboss&&!G.finalIntro&&L.y<15*T){
   G.finalIntro=true;var d=G.enemies.find(function(e){return e.type==='bossDragon'});
   sfx('boss');setTrack('finalboss');
   startDialogue([
-   {name:'ゼノス',text:'ゼノス「魔王ゼノス。帰還すれば記憶は消え、王女の命が触媒になる。それでも挑むか」'},
-   {name:'リリス',text:'リリス「私の命でソータさんが帰れるなら……」'},
-   {name:'ソータ',text:'ソータ「リリス、止める。犠牲も記憶の代償も要らない。第三の道を掴むために来た」'},
-   {name:'セレス',text:'セレス「剣と魔法は私たちが。最後の一撃は、相棒の正拳に託します」'},
-   {name:'',text:'【最終決戦】魔王ゼノス　リリスの光魔法が弱点。決着は渾身の正拳突きだ。'}
+   {name:'ゼノス',text:'ゼノス「魔王ゼノス。帰還すれば記憶は消え、代償の核が触媒になる。それでも挑むか」'},
+   {name:'ソータ',text:'ソータ「犠牲も記憶の代償も要らない。第三の道を掴むために来た」'},
+   {name:'セレス',text:'セレス「剣と精霊の加護は私が。最後の一撃は、相棒の正拳に託します」'},
+   {name:'',text:'【最終決戦】魔王ゼノス　セレスの光の加護が弱点。決着は渾身の正拳突きだ。'}
   ],function(){if(d)d.aggro=true});
  }
 }
@@ -7991,7 +7976,7 @@ function interactTarget(){
   if(d<bd){bd=d;best={kind:'sign',obj:s,label:'看板を読む'}}});
  m.spirits.forEach(function(sp){if(!sameZ(sp))return;var d=dist(L.x,L.y,sp.x,sp.y);
   if(d<76){bd=Math.min(bd,d);best={kind:'spirit',obj:sp,
-   label:SPIRITS[sp.id].name+(G.spirits[sp.id]?'':'（リリスが契約）')}}});
+   label:SPIRITS[sp.id].name+(G.spirits[sp.id]?'':'（セレスが契約）')}}});
  m.docks.forEach(function(dk){if(!sameZ(dk))return;var d=dist(L.x,L.y,dk.x,dk.y);
   if(d<82)best={kind:'dock',obj:dk,label:'飛空艇アステル号に乗る'}});
  (m.heals||[]).forEach(function(hp){if(!sameZ(hp))return;var d=dist(L.x,L.y,hp.x,hp.y);
@@ -8065,10 +8050,10 @@ function doInteract(t){
   startDialogue([
    {name:'',text:'ゴゴゴ……。樹海のどこかで、石橋の桁がせり上がり、鉄格子が巻き上がる音が響いた！'},
    {name:'セレス',port:'celes',text:'セレス「西と中央の崩落橋、それに中央から東への近道の格子が開いたはずだ」'},
-   {name:'ソータ',port:'sota',text:'ソータ「よし。あとはリリスの観測メモがあれば、関所の鉄格子も開けられるな」'}
+   {name:'ソータ',port:'sota',text:'ソータ「よし。あとは巡回記録があれば、関所の鉄格子も開けられるな」'}
   ],function(){saveGame(false);
    toast(G.flags.act3EastOpen?'関所の鉄格子も開けられる！ 東の前線関所へ'
-    :'崩落橋と近道の格子が開いた。南の野営跡で観測メモを探そう')});
+    :'崩落橋と近道の格子が開いた。南の野営跡で巡回記録を探そう')});
   return;
  }
  if(t.kind==='memo'){
@@ -8077,9 +8062,9 @@ function doInteract(t){
   sfx('chest');
   burst(t.obj.x,t.obj.y-10,'#ffd75e',34,180,0.9,4.2,-60);
   startDialogue([
-   {name:'',text:'リリスの観測メモを回収した。樹海の地形、関所の巡回路、裏道の見張りの交代時刻まで細かく記されている。'},
+   {name:'',text:'巡回記録を回収した。砦の斥候隊が残した記録らしく、樹海の地形、関所の巡回路、裏道の見張りの交代時刻まで細かく記されている。'},
    {name:'セレス',port:'celes',text:'セレス「南東の獣道から関所裏手へ抜けられる。鉄格子は古祠の仕掛けとこの記録で開く」'},
-   {name:'ソータ',port:'sota',text:'ソータ「一人でここまで調べたのか……。リリス、無事でいてくれよ」'}
+   {name:'ソータ',port:'sota',text:'ソータ「ここまで調べた斥候隊、無事に砦へ戻れたのかな」'}
   ],function(){saveGame(false);
    toast(G.flags.act3EastOpen?'関所の鉄格子も開けられる！ 東の前線関所へ'
     :'関所裏手への迂回路が使える。北の古祠でレバーを引こう')});
@@ -8117,14 +8102,17 @@ function doInteract(t){
   var sp=SPIRITS[t.obj.id];
   if(G.spirits[t.obj.id]){
    startDialogue([{name:sp.name,text:sp.line}]);
+  }else if(!G.flags.companionsJoined){
+   startDialogue([{name:sp.name,text:sp.line},
+    {name:'ソータ',text:'ソータ「精霊の加護か……。セレスと一緒に来て、剣に宿してもらおう」'}]);
   }else{
    G.spirits[t.obj.id]=true;sfx('spirit');
    burst(t.obj.x,t.obj.y-20,sp.col,46,220,1,4.6,-50);
    startDialogue([
     {name:sp.name,text:sp.line},
-    {name:'リリス',text:'リリス「契約しました。私の精霊魔法として使えます」'},
-    {name:'ソータ',text:'ソータ「俺は魔法を使えないけど、リリスの援護があれば踏み込める」'},
-    {name:'',text:'リングメニューで「リリスの'+sp.spell+'」が使えるようになった。'}
+    {name:'セレス',text:'セレス「契約しました。精霊の加護を私の剣に宿して使えます」'},
+    {name:'ソータ',text:'ソータ「俺は魔法を使えないけど、セレスの援護があれば踏み込める」'},
+    {name:'',text:'セレスのリングメニューで「'+sp.spell+'」が使えるようになった。'}
    ],function(){saveGame(false)});
   }
   return;
@@ -8192,11 +8180,6 @@ function talkNpc(n){
     sword-refusal scene and her walk to the war room follow. */
  if(n.loaShow==='celesArmory'&&soloAct1()&&G.flags.act2GateOpen&&
     !G.flags.act2SwordRefused){celesArmoryTalk(n);return}
- if(n.loaShow==='lilithBarracks'&&G.flags.companionsJoined){
-  startDialogue([
-   {name:'リリス',port:'lilith',text:'リリス「負傷した方々は落ち着きました。私は樹海と魔物の関所の観測へ向かいます。セレス、ソータさんをお願いしますね」'}
-  ]);return;
- }
  if(n.role==='mei'){
   if(G.flags.cleared&&!G.flags.meiReply){
    G.flags.meiReply=true;
@@ -8283,7 +8266,7 @@ function talkNpc(n){
    startDialogue([
     {name:'オルフェ',text:'オルフェ「古の拳聖さま、ようこそ。……いえ、ソータさん。帰還条件は魔王ゼノス討伐のみです」'},
     {name:'オルフェ',text:'オルフェ「魔王城へは四天王が道を阻みます。まず深緑の迷宮樹海の獣将ガルドを倒してください」'},
-    {name:'セレス',text:'セレス「素手で四天王など無謀です。ですが王女さまの命です、私が同行します」'},
+    {name:'セレス',text:'セレス「素手で四天王など無謀です。ですが、ソータを帰すと決めました。私が同行します」'},
     {name:'ソータ',text:'ソータ「無謀かどうかは、やってみてから決めよう。芽衣への返事の続きをしに帰るためだ。旅の支度をありがとう」'},
     {name:'',text:'250ゴールドと薬草×2を受け取った！'}
    ],function(){saveGame(false);toast('南の緑風の大草原から深緑の迷宮樹海へ進もう')});
@@ -8300,7 +8283,7 @@ function talkNpc(n){
   }else if(!G.flags.ship){
    G.flags.ship=true;sfx('ship');
    startDialogue([
-    {name:'船長マーロ',text:'船長マーロ「古の拳聖さまと王女さまか。飛空艇アステル号、貸してやる。桟橋から好きな町へ飛べるぜ」'},
+    {name:'船長マーロ',text:'船長マーロ「古の拳聖さまとセレス様か。飛空艇アステル号、貸してやる。桟橋から好きな町へ飛べるぜ」'},
     {name:'船長マーロ',text:'船長マーロ「まずは極北の氷晶連峰だ。雪の洞窟に四天王・氷将フリージアが待ってる。月鏡の祭壇は南端の氷壁の北領ユキアカリにある」'},
     {name:'',text:'飛空艇アステル号を手に入れた！ 各町の発着場から高速移動できる。'}
    ],function(){saveGame(false);toast('桟橋の飛空艇に乗ろう')});
@@ -12479,7 +12462,7 @@ function drawWorld(now){
      ctx.stroke()}
     ctx.fillStyle='#c0392b';circle(lx+8,ly-2-lg*4,4,'#c0392b');
     ctx.fillStyle='#fff3d8';ctx.font='bold 12px sans-serif';ctx.textAlign='center';
-    ctx.fillText('リリスの観測メモ',lx,ly+16);
+    ctx.fillText('巡回記録',lx,ly+16);
    }
    return;
   }
@@ -12952,7 +12935,7 @@ function drawDialogue(now){
   ctx.fillStyle='#4a3410';ctx.font='bold 18px sans-serif';ctx.textAlign='left';
   ctx.fillText(line.name,x+40,y+6);
  }
- var portId={'ソータ':'sota','蒼太':'sota','セレス':'celes','リリス':'lilith',
+ var portId={'ソータ':'sota','蒼太':'sota','セレス':'celes',
   '芽衣':'npc_mei','白石芽衣':'npc_mei',
   '高坂先輩':spriteReady('npc_kosaka')?'npc_kosaka':'npc_townsman',
   '大輔':spriteReady('npc_daisuke')?'npc_daisuke':'npc_townsman',
@@ -13669,10 +13652,10 @@ function toggleWorldZoom(){
 }
 function drawRing(now){
  ctx.fillStyle='rgba(6,10,32,0.62)';ctx.fillRect(0,0,W,H);
- var opts=ringOptions(),cx=W/2,cy=H/2-8,R=168;
+ var opts=ringOptions(),cx=W/2,cy=H/2-8,R=opts.length>10?184:168;
  ctx.textAlign='center';ctx.fillStyle='#ffe9b8';ctx.font='bold 27px sans-serif';
   var RL=leader();
-  ctx.fillText('リングメニュー ― '+displayName(RL)+'の'+(RL.id==='celes'?'剣技と盾':'技と道具'),cx,52);
+  ctx.fillText('リングメニュー ― '+displayName(RL)+'の'+(RL.id==='celes'?'剣技・盾・精霊の加護':'技と道具'),cx,52);
  ctx.strokeStyle='rgba(255,215,94,0.55)';ctx.lineWidth=3;
  ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.stroke();
  ctx.strokeStyle='rgba(150,180,255,0.35)';ctx.lineWidth=1.6;
@@ -13688,16 +13671,17 @@ function drawRing(now){
   var a=-Math.PI/2+i/opts.length*Math.PI*2;
   var x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R,sel=G.ringSel===i;
   var afford=o.mp<=L.mp;
-  if(sel){circle(x,y,52,'rgba(255,215,94,0.35)')}
-  circle(x,y,sel?46:40,afford?o.col:'#4a4a5e');
+  var cr=opts.length>12?34:opts.length>10?37:40;
+  if(sel){circle(x,y,cr+12,'rgba(255,215,94,0.35)')}
+  circle(x,y,sel?cr+6:cr,afford?o.col:'#4a4a5e');
   ctx.strokeStyle=sel?'#ffffff':'rgba(255,255,255,0.55)';
-  ctx.lineWidth=sel?3.4:1.8;ctx.beginPath();ctx.arc(x,y,sel?46:40,0,Math.PI*2);ctx.stroke();
-  ctx.fillStyle='#ffffff';ctx.font='bold '+(sel?38:33)+'px "Hiragino Mincho ProN",serif';
+  ctx.lineWidth=sel?3.4:1.8;ctx.beginPath();ctx.arc(x,y,sel?cr+6:cr,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='#ffffff';ctx.font='bold '+(sel?Math.min(38,cr+4):Math.min(33,cr))+'px "Hiragino Mincho ProN",serif';
   ctx.fillText(o.kanji,x,y+13);
   ctx.font='bold 14px sans-serif';
   ctx.fillStyle=afford?'#fff3d8':'#9aa0b8';
-  ctx.fillText(o.mp>0?'MP'+o.mp:'',x,y+62);
-  G.clickRects.push({x:x-46,y:y-46,w:92,h:92,action:'ring',index:i});
+  ctx.fillText(o.mp>0?'MP'+o.mp:'',x,y+cr+22);
+  G.clickRects.push({x:x-cr-6,y:y-cr-6,w:(cr+6)*2,h:(cr+6)*2,action:'ring',index:i});
  });
  var cur=opts[G.ringSel];
  ctx.fillStyle='rgba(12,18,44,0.94)';rr(cx-260,H-78,520,58,16);ctx.fill();
