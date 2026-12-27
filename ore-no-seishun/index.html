@@ -83,7 +83,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v71-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v72-20261228</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -111,7 +111,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v71-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v72-20261228',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -4506,6 +4506,315 @@ function interiorPass(){
   });
  });
 }
+/* ============================================================
+   v72 Act 4 「王都アステルと、失われた皇女」. Six free-roam
+   districts read from the supplied capital layout (aqueduct and
+   main gate west, fountain market, temple garden north, canal
+   harbour south, canal district and archive centre-east, moated
+   castle east) -- layout only, never pasted in. Every link is an
+   explicit interact portal with fade; useGate enforces the 1.5s
+   cooldown and the 4-tile arrival guard. No edge warps, no
+   healing springs (the inn restores, as elsewhere). Signs carry
+   place names only. Liris is present only in rumours and her
+   memo; she never appears or joins.
+   ============================================================ */
+function act4Pass(){
+ function base(id,name,bgm,w,h,theme){
+  var m=MapDef(id,name,bgm,w,h,'.',theme||'town');fillMap(m);
+  borderT(m,'T');ensureElev(m);m.fallSet={};m.pickups=[];
+  m.tier=0;m.safe=true;m.heals=[];MAPS[id]=m;return m;
+ }
+ function gate(m,x,y,to,tx,ty,label,opt){
+  opt=opt||{};
+  var ex={x:x,y:y,w:opt.w||3,h:opt.h||2,to:to,tx:tx,ty:ty,req:null,msg:'',
+   kind:opt.kind||'gate',label:label,interact:true};
+  if(opt.action)ex.actionLabel=opt.action;
+  m.exits.push(ex);rectT(m,x,y,ex.w,ex.h,opt.tile||'S');
+  (opt.pillars||[]).forEach(function(pp){
+   addDecor(m,'pillar',pp[0],pp[1],1.15)});
+  return ex;
+ }
+ function house(m,x,y,w,h,wall,roof,label,style){
+  addHouse(m,x,y,w,h,wall,roof,label);
+  if(style)m.houses[m.houses.length-1].style=style;
+  return m.houses[m.houses.length-1];
+ }
+ function sign(m,tx,ty,text){
+  rectT(m,tx,ty,1,1,'S');m.signs.push({x:tx*T+16,y:ty*T+16,text:text});
+  addDecor(m,'signpost',tx+1,ty,1.1);
+ }
+ function wallV(m,x,y1,y2,c,gaps){
+  for(var y=y1;y<=y2;y++){var gap=false;
+   (gaps||[]).forEach(function(g){if(y>=g[0]&&y<=g[1])gap=true});
+   setT(m,x,y,gap?'S':c);setT(m,x+1,y,gap?'S':c)}}
+ function canalH(m,y,x1,x2){rectT(m,x1,y,x2-x1+1,3,'W');
+  rectT(m,x1,y-1,x2-x1+1,1,'s');rectT(m,x1,y+3,x2-x1+1,1,'s');}
+ function canalV(m,x,y1,y2){rectT(m,x,y1,3,y2-y1+1,'W');
+  rectT(m,x-1,y1,1,y2-y1+1,'s');rectT(m,x+3,y1,1,y2-y1+1,'s');}
+ function finish(m){
+  var pts=[];
+  m.npcs.forEach(function(n){pts.push([Math.floor(n.x/T),Math.floor(n.y/T)])});
+  m.chests.concat(m.signs).forEach(function(o){
+   pts.push([Math.floor(o.x/T),Math.floor(o.y/T)])});
+  pts.forEach(function(pp){var t=m.tiles[pp[1]]&&m.tiles[pp[1]][pp[0]];
+   if(t==='T'||t==='C'||t==='X'||t==='r'||t==='W')m.tiles[pp[1]][pp[0]]='S';});
+  m.npcs.concat(m.chests,m.signs).forEach(function(o){
+   o.z=tileHeightCenter(m,Math.floor(o.x/T),Math.floor(o.y/T),0);
+   o.zVis=o.z;o.homeZ=o.z;});
+  (m.decor||[]).forEach(function(dc){
+   dc.z=tileHeightCenter(m,dc.tx,dc.ty,0);dc.zVis=dc.z;});
+ }
+ var m,n;
+ /* ---- Area_Capital_Gate: outskirts, aqueduct, main gate ---- */
+ m=base('Area_Capital_Gate','王都アステル・正門','town',48,34);
+ scatter(m,'F',40,401,['.']);scatter(m,'g',120,402,['.']);
+ scatter(m,'T',20,403,['.']);
+ rectT(m,2,22,16,10,'a');scatter(m,'r',10,404,['a']);
+ pathH(m,16,0,47);pathV(m,14,8,26);pathH(m,25,2,20);
+ /* aqueduct across the north */
+ rectT(m,6,4,38,2,'W');rectT(m,6,3,38,1,'X');rectT(m,6,6,38,1,'X');
+ [8,14,20,26,32,38].forEach(function(x){
+  addDecor(m,'arch',x,7,1.3);addDecor(m,'pillar',x+3,7,1.1);});
+ /* outer wall and main gate east */
+ wallV(m,34,2,31,'X',[[16,17]]);
+ house(m,32,10,5,5,'#9a9484','#4a5a7a','見張り塔','castlewall');
+ house(m,32,21,5,5,'#9a9484','#4a5a7a','見張り塔','castlewall');
+ addDecor(m,'castlegate',33,14,1.35);addDecor(m,'castlegate',33,19,1.35);
+ addDecor(m,'banner',31,13,1.25);addDecor(m,'banner',31,20,1.25);
+ house(m,38,8,6,5,'#f2e2c4','#8a4a34','民家');
+ house(m,38,22,6,5,'#fdf3e0','#3a6ea8','民家');
+ house(m,20,9,6,4,'#ead9bd','#b84a3a','民家');
+ addDecor(m,'tent',6,23,1.25);addDecor(m,'tent',11,27,1.15);
+ addDecor(m,'crates',16,23);addDecor(m,'barrels',17,23);
+ addDecor(m,'wagon',8,13,1.15);addDecor(m,'cart',24,20,1.1);
+ addDecor(m,'mountains',5,29,1.4);addDecor(m,'pine',26,10,1.25);
+ addDecor(m,'tree',44,14,1.25);addDecor(m,'hedge',40,19,1.1);
+ addDecor(m,'hedge',42,19,1.1);addDecor(m,'bench',28,15);
+ m.chests=[{id:'act4_gate1',x:5*T+16,y:29*T+16,loot:{gold:240}}];
+ m.lamps=[[10,15],[22,15],[30,18],[40,15]];
+ sign(m,12,15,'【王都アステル・正門】');
+ sign(m,38,15,'【王都アステル】');
+ n=addNpc(m,31,16,'王都の門番','villager','#2a2a3a','#4a5a7a',[
+  '門番「王都アステル正門だ。聖騎士セレス様の紋章があれば、検問は要らねぇ」',
+  '門番「第2皇女様が行方知れずで、城下は物騒だ。夜の裏通りには気をつけな」']);
+ n=addNpc(m,18,18,'行商人','villager','#5a4028','#7a4fc0',[
+  '行商人「関所が落ちたって噂は本当かい？ 街道が開けば、商売も息を吹き返すよ」',
+  '行商人「皇女様が攫われたって話で、王宮は大騒ぎだそうだ」']);
+ n.roamS=true;
+ gate(m,0,16,'Area_Forest_East',55,18,'魔物の前線関所',
+  {pillars:[[3,15],[3,18]],action:'関所方面へ戻る'});
+ gate(m,45,16,'Area_Capital_Market',6,17,'市場広場',
+  {pillars:[[44,15],[44,18]],action:'市場広場へ進む'});
+ finish(m);
+ /* ---- Area_Capital_Market: fountain plaza, forge, inn ---- */
+ m=base('Area_Capital_Market','王都アステル・市場広場','town',48,34);
+ scatter(m,'F',30,411,['.']);scatter(m,'g',80,412,['.']);
+ scatter(m,'T',14,413,['.']);
+ rectT(m,14,10,20,14,'o');rectT(m,2,15,44,4,'S');rectT(m,22,2,4,30,'S');
+ pathH(m,27,4,43);pathV(m,8,8,27);pathV(m,38,8,27);
+ addDecor(m,'fountain',24,16,1.7);
+ addDecor(m,'statue',20,12,1.2);addDecor(m,'statue',28,12,1.2);
+ [[18,13],[30,13],[18,20],[30,20],[15,16],[33,16]].forEach(function(pp){
+  addDecor(m,'stall',pp[0],pp[1],1.15);});
+ addDecor(m,'crates',16,22);addDecor(m,'barrels',32,22);
+ addDecor(m,'wagon',36,24,1.15);addDecor(m,'cart',11,24,1.1);
+ house(m,5,4,7,5,'#8a7a68','#5e3a2e','鍛冶屋');
+ house(m,36,4,7,5,'#f2e2c4','#b84a3a','宿屋');
+ house(m,15,3,6,6,'#9a9484','#3a4a6e','時計塔','castlewall');
+ house(m,5,22,6,5,'#fdf3e0','#2e7ad8','民家');
+ house(m,37,22,6,5,'#ead9bd','#8a4a34','民家');
+ house(m,30,4,5,4,'#f2e8d8','#3a6ea8','民家');
+ addDecor(m,'hedge',17,10,1.1);addDecor(m,'hedge',31,10,1.1);
+ addDecor(m,'bench',21,21);addDecor(m,'bench',27,21);
+ addDecor(m,'tree',12,13,1.25);addDecor(m,'tree',35,13,1.25);
+ addDecor(m,'banner',22,9,1.2);addDecor(m,'banner',26,9,1.2);
+ m.chests=[{id:'act4_market1',x:43*T+16,y:29*T+16,loot:{item:'potion',n:2}}];
+ m.lamps=[[16,14],[32,14],[16,19],[32,19],[24,25]];
+ sign(m,24,23,'【市場広場】');
+ n=addNpc(m,8,10,'鍛冶師ドラン','shop','#5a4028','#8a4a2e',[]);
+ n=addNpc(m,39,10,'宿屋のロゼ','inn','#7a4a2e','#b84a6e',[]);
+ n=addNpc(m,21,18,'市場の少女','villager','#c07a3a','#7ab86e',[
+  '市場の少女「リリス皇女様、よく市場に来てたんだよ。変な機械の部品を買ってた」',
+  '市場の少女「攫われたって本当かな……。無事だといいな」']);
+ n.roamS=true;
+ n=addNpc(m,28,18,'市場の商人','villager','#3a2e22','#4a6e9a',[
+  '市場の商人「皇女様の捜索で兵士が増えて、検問が厳しくなったよ」',
+  '市場の商人「次元の研究だか何だか、王宮の学者連中は顔色が悪いね」']);
+ n.roamS=true;
+ n=addNpc(m,24,27,'王都の兵士','villager','#2a2a3a','#4a5a7a',[
+  '兵士「第2皇女リリス様の捜索中だ。不審な魔物の影を見たら知らせてくれ」',
+  '兵士「謁見は城の中庭の先だ。市場から東の住宅街を抜けていけ」']);
+ gate(m,0,16,'Area_Capital_Gate',40,17,'正門',
+  {pillars:[[3,15],[3,18]],action:'正門へ戻る'});
+ gate(m,23,0,'Area_Capital_NorthGarden',10,29,'神殿庭園',
+  {pillars:[[21,2],[26,2]],action:'神殿庭園へ進む'});
+ gate(m,23,32,'Area_Capital_SouthHarbor',10,5,'港湾',
+  {pillars:[[21,31],[26,31]],action:'港湾へ進む'});
+ gate(m,45,16,'Area_Capital_District',6,17,'住宅街・文書館',
+  {pillars:[[44,15],[44,18]],action:'住宅街へ進む'});
+ finish(m);
+ /* ---- Area_Capital_NorthGarden: temple garden terrace ---- */
+ m=base('Area_Capital_NorthGarden','王都アステル・神殿庭園','town',48,34);
+ scatter(m,'F',120,421,['.']);scatter(m,'g',160,422,['.']);
+ scatter(m,'T',30,423,['.']);
+ rectT(m,6,24,36,3,'S');pathV(m,9,10,30);pathV(m,38,10,30);
+ pathH(m,17,9,38);rectT(m,20,13,8,8,'o');
+ elevRect(m,14,2,20,9,1);
+ addStairRun(m,22,11,4,3,'N',0,'stair','S');
+ house(m,19,2,10,6,'#e8e2d2','#4a5a7a','神殿','castlewall');
+ addDecor(m,'pillar',17,8,1.3);addDecor(m,'pillar',31,8,1.3);
+ addDecor(m,'statue',24,9,1.3);
+ addDecor(m,'fountain',24,16,1.5);
+ [[12,13],[14,13],[34,13],[36,13],[12,20],[14,20],[34,20],[36,20],
+  [18,24],[30,24]].forEach(function(pp){addDecor(m,'hedge',pp[0],pp[1],1.15);});
+ addDecor(m,'bigtree',8,8,1.35);addDecor(m,'bigtree',40,8,1.35);
+ addDecor(m,'pine',16,15,1.2);addDecor(m,'pine',32,15,1.2);
+ addDecor(m,'bench',21,22);addDecor(m,'bench',27,22);
+ addDecor(m,'arch',24,27,1.3);
+ m.chests=[{id:'act4_garden1',x:42*T+16,y:6*T+16,loot:{item:'ether',n:2}}];
+ m.lamps=[[12,16],[36,16],[24,24]];
+ sign(m,24,29,'【神殿庭園】');
+ n=addNpc(m,24,12,'神殿の神官','priest','#e8dcc8','#7a9ac8',[
+  '神官「リリス皇女様は、次元の理を解き明かそうと神殿の古文書を読みに来られていました」',
+  '神官「攫われたと聞き、神殿でも無事を祈っております」']);
+ n=addNpc(m,16,19,'庭師のおばさん','villager','#8a6a4a','#5a8a4a',[
+  '庭師のおばさん「皇女様は庭の花が好きでね。変わり者なんて言う奴がいるけど、優しい子だよ」',
+  '庭師のおばさん「北の庭は静かで、市場の喧騒を忘れられるよ」']);
+ n.roamS=true;
+ n=addNpc(m,33,19,'王都の兵士','villager','#2a2a3a','#4a5a7a',[
+  '兵士「神殿庭園は迂回路だ。南西は市場、南東は住宅街へ抜けられる」',
+  '兵士「皇女様の手がかりは、まだ掴めていない……」']);
+ gate(m,2,30,'Area_Capital_Market',24,5,'市場広場',
+  {pillars:[[2,28],[5,28]],action:'市場広場へ戻る'});
+ gate(m,43,30,'Area_Capital_District',24,5,'住宅街・文書館',
+  {pillars:[[42,28],[45,28]],action:'住宅街へ進む'});
+ finish(m);
+ /* ---- Area_Capital_SouthHarbor: canal and docks ---- */
+ m=base('Area_Capital_SouthHarbor','王都アステル・港湾','port',48,34);
+ scatter(m,'F',24,431,['.']);scatter(m,'g',70,432,['.']);
+ scatter(m,'T',12,433,['.']);
+ rectT(m,2,8,44,3,'S');rectT(m,2,24,44,3,'S');
+ pathV(m,9,2,24);pathV(m,38,2,24);pathH(m,14,4,43);
+ canalH(m,18,2,45);
+ rectT(m,11,17,4,6,'B');rectT(m,33,17,4,6,'B');
+ rectT(m,2,29,44,5,'W');
+ rectT(m,14,27,3,5,'B');rectT(m,30,27,3,5,'B');
+ house(m,5,4,7,5,'#8a7a68','#5e4a3a','倉庫');
+ house(m,36,4,7,5,'#ead9bd','#3a6ea8','民家');
+ house(m,20,4,6,4,'#f2e2c4','#b84a3a','民家');
+ house(m,6,11,5,4,'#fdf3e0','#7a4a2e','民家');
+ house(m,37,11,5,4,'#f0e2c8','#2e7ad8','民家');
+ addDecor(m,'crates',16,12);addDecor(m,'barrels',17,12);
+ addDecor(m,'crates',30,12);addDecor(m,'barrels',31,12);
+ addDecor(m,'wagon',24,25,1.2);addDecor(m,'cart',20,25,1.1);
+ addDecor(m,'stall',26,13,1.15);addDecor(m,'stall',13,25,1.1);
+ addDecor(m,'banner',12,16,1.2);addDecor(m,'banner',34,16,1.2);
+ addDecor(m,'tree',44,13,1.2);addDecor(m,'pine',4,25,1.2);
+ m.chests=[{id:'act4_harbor1',x:44*T+16,y:25*T+16,loot:{gold:300}}];
+ m.lamps=[[12,13],[34,13],[12,24],[34,24],[24,9]];
+ sign(m,24,11,'【港湾】');
+ n=addNpc(m,16,25,'船乗りの青年','villager','#3a2e22','#2e7ad8',[
+  '船乗りの青年「運河の船は止まってる。皇女様の捜索で、出港が制限されてるんだ」',
+  '船乗りの青年「魔物が皇女様を攫ったって話、港でも持ちきりだよ」']);
+ n.roamS=true;
+ n=addNpc(m,32,14,'釣り人','villager','#5a4632','#5a6e4a',[
+  '釣り人「運河の魚は逃げちまった。何か大きな影が通った夜からだ」',
+  '釣り人「北西は市場、北東は住宅街だ。橋は二つあるから、好きに渡りな」']);
+ n=addNpc(m,24,15,'港の商人','villager','#c05a2e','#7a4fc0',[
+  '港の商人「補給物資は王宮の許可が要るようになった。謁見を済ませた者は優先だそうだ」']);
+ n.roamS=true;
+ gate(m,2,2,'Area_Capital_Market',24,27,'市場広場',
+  {pillars:[[2,5],[5,5]],action:'市場広場へ戻る'});
+ gate(m,43,2,'Area_Capital_District',24,27,'住宅街・文書館',
+  {pillars:[[42,5],[45,5]],action:'住宅街へ進む'});
+ finish(m);
+ /* ---- Area_Capital_District: canal, houses, archive ---- */
+ m=base('Area_Capital_District','王都アステル・住宅街','town',48,34);
+ scatter(m,'F',40,441,['.']);scatter(m,'g',90,442,['.']);
+ scatter(m,'T',16,443,['.']);
+ rectT(m,2,15,44,4,'S');rectT(m,22,2,4,30,'S');
+ pathH(m,8,4,43);pathH(m,25,4,43);pathV(m,10,8,25);pathV(m,37,8,25);
+ canalV(m,28,4,29);
+ rectT(m,27,9,6,3,'B');rectT(m,27,22,6,3,'B');rectT(m,27,15,6,4,'B');
+ house(m,16,3,6,6,'#d8dce8','#4a5a7a','文書館','castlewall');
+ addDecor(m,'pillar',15,9,1.25);addDecor(m,'pillar',27,9,1.25);
+ house(m,5,4,6,5,'#f2e2c4','#b84a3a','民家');
+ house(m,36,4,6,5,'#fdf3e0','#3a6ea8','民家');
+ house(m,5,20,6,5,'#ead9bd','#8a4a34','民家');
+ house(m,36,20,6,5,'#f0e2c8','#2f8f6a','民家');
+ house(m,13,20,5,4,'#f2e8d8','#7a4a2e','民家');
+ house(m,33,11,5,4,'#f2e2c4','#a83a5e','民家');
+ addDecor(m,'fountain',16,16,1.3);
+ addDecor(m,'hedge',14,13,1.1);addDecor(m,'hedge',18,13,1.1);
+ addDecor(m,'bench',20,19);addDecor(m,'stall',40,16,1.1);
+ addDecor(m,'crates',8,13);addDecor(m,'barrels',39,25);
+ addDecor(m,'tree',44,10,1.25);addDecor(m,'pine',4,28,1.2);
+ addDecor(m,'banner',21,10,1.2);addDecor(m,'banner',24,10,1.2);
+ m.chests=[{id:'act4_district1',x:44*T+16,y:29*T+16,loot:{item:'revive',n:1}}];
+ m.lamps=[[12,14],[20,14],[35,14],[24,24]];
+ sign(m,16,19,'【住宅街・文書館】');
+ n=addNpc(m,22,11,'文書館の司書','villager','#3a2e4a','#5a4a8a',[
+  '司書「リリス皇女様は次元観測の記録を文書館に預けていました。原本は皇女様ご自身が持っておられます」',
+  '司書「攫われた夜、文書館の窓に魔物の羽根が落ちていたそうです」']);
+ n=addNpc(m,14,17,'住宅街のおばさん','villager','#8a6a4a','#a85a6e',[
+  'おばさん「皇女様は変わり者だなんて、とんでもない。あの子は国を案じてたんだよ」',
+  'おばさん「東の橋を渡ればアステル城だよ。中庭の先が謁見の間さ」']);
+ n.roamS=true;
+ n=addNpc(m,38,17,'王都の兵士','villager','#2a2a3a','#4a5a7a',[
+  '兵士「城への橋は開いている。謁見の用なら、中庭を北へ進め」',
+  '兵士「皇女様捜索の部隊は、古代遺跡方面へも出ている」']);
+ gate(m,0,16,'Area_Capital_Market',40,17,'市場広場',
+  {pillars:[[3,15],[3,18]],action:'市場広場へ戻る'});
+ gate(m,23,0,'Area_Capital_NorthGarden',40,29,'神殿庭園',
+  {pillars:[[21,2],[26,2]],action:'神殿庭園へ進む'});
+ gate(m,23,32,'Area_Capital_SouthHarbor',40,5,'港湾',
+  {pillars:[[21,31],[26,31]],action:'港湾へ進む'});
+ gate(m,45,16,'Area_Capital_Castle',6,17,'アステル城',
+  {pillars:[[44,15],[44,18]],action:'アステル城へ進む'});
+ finish(m);
+ /* ---- Area_Capital_Castle: moat, courtyard, audience ---- */
+ m=base('Area_Capital_Castle','アステル城','town',44,34);
+ scatter(m,'F',50,451,['.']);scatter(m,'g',90,452,['.']);
+ scatter(m,'T',18,453,['.']);
+ rectT(m,2,15,40,4,'S');rectT(m,20,8,4,24,'S');
+ canalV(m,8,2,31);
+ rectT(m,7,15,6,4,'B');
+ wallV(m,13,2,31,'X',[[16,17]]);
+ addDecor(m,'castlegate',12,14,1.35);addDecor(m,'castlegate',12,19,1.35);
+ addDecor(m,'banner',16,13,1.3);addDecor(m,'banner',16,20,1.3);
+ elevRect(m,15,2,20,8,1);
+ addStairRun(m,20,10,4,3,'N',0,'stair','S');
+ house(m,16,2,18,5,'#e8ecf4','#3a4a7a','アステル城','castlewall');
+ addDecor(m,'pillar',17,8,1.35);addDecor(m,'pillar',33,8,1.35);
+ addDecor(m,'statue',19,8,1.3);addDecor(m,'statue',31,8,1.3);
+ addDecor(m,'banner',21,7,1.3);addDecor(m,'banner',29,7,1.3);
+ addDecor(m,'fountain',18,16,1.4);addDecor(m,'fountain',30,16,1.4);
+ [[16,22],[18,22],[30,22],[32,22],[16,26],[32,26]].forEach(function(pp){
+  addDecor(m,'hedge',pp[0],pp[1],1.15);});
+ addDecor(m,'bigtree',38,8,1.3);addDecor(m,'bigtree',38,26,1.3);
+ addDecor(m,'pine',17,29,1.2);addDecor(m,'pine',31,29,1.2);
+ addDecor(m,'bench',21,24);addDecor(m,'bench',27,24);
+ m.chests=[{id:'act4_castle1',x:40*T+16,y:29*T+16,loot:{item:'elixir',n:1}}];
+ m.lamps=[[16,15],[32,15],[22,21],[26,21]];
+ sign(m,22,14,'【アステル城】');
+ n=addNpc(m,25,8,'国王','elder','#d8dce8','#7a2a3a',[
+  '国王「面を上げよ。皇女リリスの救出、頼んだぞ」']);
+ n.dir='down';
+ n=addNpc(m,20,9,'王宮の門番','villager','#2a2a3a','#4a5a7a',[
+  '門番「謁見の間だ。陛下の前では礼儀を忘れるな」',
+  '門番「皇女様が攫われてから、城は眠れぬ夜が続いている」']);
+ n=addNpc(m,30,9,'王宮の門番','villager','#2a2a3a','#4a5a7a',[
+  '門番「セレス様、関所突破の報は届いております」']);
+ n=addNpc(m,24,20,'宮廷の侍女','villager','#e8dcc8','#7a4fc0',[
+  '侍女「リリス皇女様のお部屋は、次元の観測機材でいっぱいでした」',
+  '侍女「どうか、皇女様を連れ戻してください」']);
+ n.roamS=true;
+ gate(m,0,16,'Area_Capital_District',40,17,'住宅街・文書館',
+  {pillars:[[3,15],[3,18]],action:'住宅街へ戻る'});
+ finish(m);
+}
+act4Pass();
+
 interiorPass();
 /* ============================================================
    v57: Fortress Loa interior, laid out from the supplied plan
@@ -4990,9 +5299,9 @@ function act3Pass(){
   '関所の鉄格子',{w:2,h:2,tile:'X',action:'関所の鉄格子を開ける',pillars:[[33,16],[33,19]]});
  gate(m,36,20,'Area_Forest_East',32,21,null,'','関所の外へ',
   {w:2,h:2,tile:'X',action:'鉄格子を出て関所の外へ',pillars:[[38,20]]});
- gate(m,51,17,'Area_Forest_East',55,18,'act3Cleared',
-  '古代遺跡への門は、斥候隊長の持つ封印で閉ざされている。関所前で隊長を退けよう。',
-  '第4幕・古代遺跡への門',{w:2,h:2,tile:'X',action:'古代遺跡への門をくぐる',
+ gate(m,51,17,'Area_Capital_Gate',6,17,'act3Cleared',
+  '王都アステルへの門は、斥候隊長ガルムの封印で閉ざされている。関所前でガルムを退けよう。',
+  '王都アステルへの門',{w:2,h:2,tile:'X',action:'王都アステルへ進む',
    pillars:[[50,16],[50,19]]});
  gate(m,53,20,'Area_Forest_East',49,21,null,'','前線関所へ戻る',
   {w:2,h:2,tile:'X',action:'門を戻って関所へ',pillars:[[55,21]]});
@@ -5019,6 +5328,310 @@ function applyAct3State(){
 }
 
 var SOLID={'#':1,'T':1,'H':1,'W':1,'P':1,'L':1,'r':1,'C':1,'X':1,'Q':1,'y':1,'u':1,'U':1,'w':1};
+/* ============================================================
+   v72: field quality pass for the road out of Loa's east gate --
+   砦の奥地 (f_fortress), 緑風の大草原 (f_grassland) and 王都アステル
+   (town). These three were the sparsest maps in the game (8 / 6 / 0
+   decor parts against 24-44 in the Act 1/2 areas), so they now get
+   the same treatment: illustrated atlas parts (pine / big tree /
+   hedge / rubble / broken pillar / banner / fountain / stall /
+   wagon / castlegate ...), flat ground detail (tufts, flowers,
+   pebbles, reeds, lily pads, moss, wheat), denser flowers and
+   grass, rock/cliff variety, raised forest and crag rims for
+   height, and more lamps along the roads (long shadows and light
+   pools follow automatically).
+   Collision, portals, progression and saves are preserved by
+   construction:
+   - flat detail restores the tile it sits on (never collides);
+   - scenery on already-solid tiles stays solid;
+   - scenery on walkable tiles is accepted only if a tile BFS
+     still reaches every originally reachable exit, doorstep,
+     NPC, chest, sign, spawn and dock from the arrival tile;
+   - exits, arrivals, NPCs, chests, signs, spawns, houses,
+     stairs and bridge decks are protected from every change;
+   - no new signs (existing place-name signs only) and no
+     healing spots are added (m.heals stays empty, v70).
+   ============================================================ */
+function v72Pass(){
+ var SOLID0={'#':1,'T':1,'H':1,'W':1,'P':1,'L':1,'r':1,'C':1,'X':1,'Q':1};
+ function key(x,y){return x+','+y}
+ function build(m,seed,extra){
+  var prot={},placed=[];
+  function protect(x,y,r){
+   for(var j=y-r;j<=y+r;j++)for(var i=x-r;i<=x+r;i++)
+    if(i>=0&&j>=0&&i<m.w&&j<m.h)prot[key(i,j)]=1;
+  }
+  function protectRect(x,y,w,h,r){
+   for(var j=y-r;j<y+h+r;j++)for(var i=x-r;i<x+w+r;i++)
+    if(i>=0&&j>=0&&i<m.w&&j<m.h)prot[key(i,j)]=1;
+  }
+  m.exits.forEach(function(ex){
+   protectRect(ex.x,ex.y,ex.w,ex.h,1);
+   if(ex.building)protect(ex.x,ex.y+1,1);
+  });
+  Object.keys(MAPS).forEach(function(id){
+   MAPS[id].exits.forEach(function(ex){
+    if(ex.to===m.id)protect(ex.tx,ex.ty,1);});
+  });
+  m.npcs.forEach(function(n){
+   protect(Math.floor(n.x/T),Math.floor(n.y/T),1);});
+  m.chests.concat(m.signs,m.docks||[],m.herbs||[],m.spirits||[],
+   m.pickups||[]).forEach(function(o){
+    protect(Math.floor(o.x/T),Math.floor(o.y/T),1);});
+  (m.spawns||[]).forEach(function(sp){protect(sp[1],sp[2],1);});
+  m.houses.forEach(function(hs){protectRect(hs.x,hs.y,hs.w,hs.h,1);});
+  Object.keys(m.stairs||{}).forEach(function(k){prot[k]=1;});
+  Object.keys(m.bridges||{}).forEach(function(k){prot[k]=1;});
+  (m.decor||[]).forEach(function(dc){
+   placed.push([dc.tx,dc.ty]);prot[key(dc.tx,dc.ty)]=1;});
+  (m.lamps||[]).forEach(function(lp){prot[key(lp[0],lp[1])]=1;});
+  (extra||[]).forEach(function(p){protect(p[0],p[1],1);});
+  protect(seed[0],seed[1],1);
+  function reachable(){
+   var seen={},q=[[seed[0],seed[1],0]];
+   seen[key(seed[0],seed[1])]=1;
+   while(q.length){
+    var cur=q.pop(),cx=cur[0],cy=cur[1],cl=cur[2];
+    var ch=tileHeightCenter(m,cx,cy,cl);
+    var dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+    for(var d=0;d<4;d++){
+     var nx=cx+dirs[d][0],ny=cy+dirs[d][1];
+     if(nx<0||ny<0||nx>=m.w||ny>=m.h)continue;
+     for(var l=0;l<2;l++){
+      if(l===1&&(!m.bridges||m.bridges[key(nx,ny)]===undefined))continue;
+      if(l===0&&SOLID0[m.tiles[ny][nx]])continue;
+      if(seen[key(nx,ny)]&&(l===0||seen[key(nx,ny)]>1))continue;
+      var nh=tileHeightCenter(m,nx,ny,l);
+      if(Math.abs(nh-ch)>0.56)continue;
+      seen[key(nx,ny)]=l+1;q.push([nx,ny,l]);
+     }
+    }
+   }
+   return seen;
+  }
+  var targets=[];
+  m.exits.forEach(function(ex){
+   targets.push(ex.building?[ex.x,ex.y+1]:
+    [ex.x+Math.floor(ex.w/2),ex.y+Math.floor(ex.h/2)]);});
+  m.npcs.forEach(function(n){
+   targets.push([Math.floor(n.x/T),Math.floor(n.y/T)]);});
+  m.chests.concat(m.signs,m.docks||[]).forEach(function(o){
+   targets.push([Math.floor(o.x/T),Math.floor(o.y/T)]);});
+  (m.spawns||[]).forEach(function(sp){targets.push([sp[1],sp[2]]);});
+  var base=reachable();
+  var must=targets.filter(function(t){return base[key(t[0],t[1])];});
+  function stillOk(){
+   var r=reachable();
+   for(var i=0;i<must.length;i++)
+    if(!r[key(must[i][0],must[i][1])])return false;
+   return true;
+  }
+  function spacingOk(x,y,minD){
+   for(var i=0;i<placed.length;i++)
+    if(Math.max(Math.abs(placed[i][0]-x),Math.abs(placed[i][1]-y))<minD)
+     return false;
+   return true;
+  }
+  /* mode: 'flat' (tile restored), 'solid' (on T/r/C/X, stays solid),
+     'walk' (on walkable ground, BFS-checked) */
+  function add(kind,x,y,s,mode,minD){
+   if(x<0||y<0||x>=m.w||y>=m.h||prot[key(x,y)])return false;
+   if(!spacingOk(x,y,minD||2))return false;
+   var c=m.tiles[y][x];
+   if(mode==='solid'&&c!=='T'&&c!=='r'&&c!=='C'&&c!=='X')return false;
+   if(mode==='flat'&&(c==='H'||c==='Q'||c==='P'))return false;
+   if(mode==='walk'&&(SOLID0[c]||m.stairs[key(x,y)]||
+      (m.bridges&&m.bridges[key(x,y)]!==undefined)))return false;
+   addDecor(m,kind,x,y,s||1);
+   var dc=m.decor[m.decor.length-1];
+   dc.z=tileHeightCenter(m,x,y,0);dc.zVis=dc.z;
+   if(mode==='flat')m.tiles[y][x]=c;
+   if(mode==='walk'&&!stillOk()){
+    m.decor.pop();m.tiles[y][x]=c;return false;
+   }
+   placed.push([x,y]);return true;
+  }
+  function lamp(x,y){
+   if(x<0||y<0||x>=m.w||y>=m.h||prot[key(x,y)])return false;
+   var c=m.tiles[y][x];
+   if(c==='W'||c==='H'||c==='Q')return false;
+   for(var i=0;i<m.lamps.length;i++)
+    if(Math.max(Math.abs(m.lamps[i][0]-x),Math.abs(m.lamps[i][1]-y))<4)
+     return false;
+   m.lamps.push([x,y]);prot[key(x,y)]=1;return true;
+  }
+  return {prot:prot,add:add,lamp:lamp,protect:protect};
+ }
+ function raise(m,ctx,x1,y1,x2,y2){
+  ensureElev(m);
+  for(var y=y1;y<=y2;y++)for(var x=x1;x<=x2;x++){
+   if(x<0||y<0||x>=m.w||y>=m.h||ctx.prot[key(x,y)])continue;
+   var c=m.tiles[y][x];
+   if(c==='T'||c==='r'||c==='C'||c==='X')m.elev[y][x]=1;
+  }
+  (m.decor||[]).forEach(function(dc){
+   dc.z=tileHeightCenter(m,dc.tx,dc.ty,0);dc.zVis=dc.z;});
+ }
+ function recolor(m,ctx,flowerP,rockP,cliffFn){
+  for(var y=0;y<m.h;y++)for(var x=0;x<m.w;x++){
+   if(ctx.prot[key(x,y)])continue;
+   var c=m.tiles[y][x],h=hash2(x*3+m.w,y*5+7);
+   if(c==='.'){
+    if(h<flowerP)m.tiles[y][x]='F';
+    else if(h<flowerP+0.30)m.tiles[y][x]='g';
+   }else if(c==='g'&&h<0.09)m.tiles[y][x]='F';
+   else if(c==='T'){
+    if(cliffFn&&cliffFn(x,y,h))m.tiles[y][x]='C';
+    else if(h<rockP)m.tiles[y][x]='r';
+   }
+  }
+ }
+ function curated(m,ctx,list){
+  list.forEach(function(p){
+   ctx.add(p[2],p[0],p[1],p[3]||1.15,'walk',p[4]||2);});
+ }
+ function fenceRun(m,ctx,pts){
+  pts.forEach(function(p){ctx.add('woodfence',p[0],p[1],1.05,'walk',1);});
+ }
+ function solidScatter(m,ctx,opt){
+  for(var y0=0;y0<m.h;y0++)for(var x0=0;x0<m.w;x0++){
+   var c0=m.tiles[y0][x0],h0=hash2(x0*17+m.h,y0*19+3);
+   if(opt.mountains&&(y0<=2||x0<=1||x0>=m.w-2)&&h0<0.11&&
+      (c0==='T'||c0==='r'||c0==='C'||c0==='X'))
+    ctx.add('mountains',x0,y0,1.45+h0*0.35,'solid',7);
+   else if(c0==='T'&&h0<0.09)
+    ctx.add('bigtree',x0,y0,1.0+h0*0.25,'solid',5);
+  }
+  for(var y=0;y<m.h;y++)for(var x=0;x<m.w;x++){
+   var c=m.tiles[y][x];
+   if(c!=='T'&&c!=='r'&&c!=='C'&&c!=='X')continue;
+   var h=hash2(x*17+m.h,y*19+3),s=0.95+h*0.4;
+   if(c==='T'){
+    if(h<0.09)continue; /* bigtree pass above */
+    else if(h<0.09+opt.pine)ctx.add('pine',x,y,1.15+h*0.3,'solid',3);
+    else if(h<0.09+opt.pine+opt.hedge)ctx.add('hedge',x,y,s,'solid',3);
+    else if(opt.dead&&h<0.09+opt.pine+opt.hedge+0.035)
+     ctx.add('deadtree',x,y,1.1+h*0.25,'solid',4);
+   }else if(c==='r'||c==='C'){
+    if(h<0.26)ctx.add('rubble',x,y,s,'solid',3);
+    else if(h<0.34)ctx.add('brokenpillar',x,y,1.05+h*0.25,'solid',4);
+    else if(h<0.43)ctx.add('ivy',x,y,s,'solid',3);
+   }else if(c==='X'){
+    if(h<0.20)ctx.add('ivy',x,y,s,'solid',3);
+    else if(opt.banner&&h<0.27)ctx.add('banner',x,y,1.2,'solid',4);
+    else if(h<0.33)ctx.add('brokenpillar',x,y,1.05+h*0.25,'solid',4);
+   }
+  }
+ }
+ function flatScatter(m,ctx){
+  function tile(x,y){
+   return (x<0||y<0||x>=m.w||y>=m.h)?'#':m.tiles[y][x];}
+  for(var y=0;y<m.h;y++)for(var x=0;x<m.w;x++){
+   var c=m.tiles[y][x],h=hash2(x*23+m.w,y*29+11),s=0.85+h*0.4;
+   var adjW=tile(x-1,y)==='W'||tile(x+1,y)==='W'||
+            tile(x,y-1)==='W'||tile(x,y+1)==='W';
+   var adjLand=tile(x-1,y)!=='W'||tile(x+1,y)!=='W'||
+               tile(x,y-1)!=='W'||tile(x,y+1)!=='W';
+   if(c==='W'){
+    if(adjLand&&h<0.30)ctx.add('reeds',x,y,s,'flat',2);
+    else if(h>0.93)ctx.add('lily',x,y,s,'flat',3);
+   }else if(adjW&&(c==='.'||c==='g'||c==='F'||c===',')&&h<0.55){
+    ctx.add('reeds',x,y,s,'flat',2);
+   }else if(c==='F'){
+    if(h<0.48)ctx.add('flowers',x,y,s,'flat',2);
+   }else if(c==='.'||c==='g'){
+    if(h<0.14)ctx.add('tuft',x,y,s,'flat',2);
+    else if(h>0.945)ctx.add('flowers',x,y,s,'flat',2);
+   }else if(c===','){
+    if(h<0.17)ctx.add('pebbles',x,y,s,'flat',2);
+   }else if(c==='S'||c==='o'){
+    if(h<0.15)ctx.add('moss',x,y,s,'flat',2);
+    else if(h>0.90)ctx.add('pebbles',x,y,s,'flat',2);
+   }else if(c==='a'||c==='s'){
+    if(h<0.34)ctx.add('crop',x,y,s,'flat',2);
+    else if(h>0.90)ctx.add('pebbles',x,y,s,'flat',2);
+   }else if(c==='X'){
+    if(h<0.16)ctx.add('moss',x,y,s,'flat',2);
+   }
+  }
+ }
+ var m,ctx;
+ /* ---- 砦の奥地 f_fortress: crag fortress, river bridges, camps ---- */
+ m=MAPS.f_fortress;ctx=build(m,[34,20],[[34,20],[31,29],[58,15]]);
+ raise(m,ctx,50,0,63,12);raise(m,ctx,0,0,21,2);
+ raise(m,ctx,0,33,18,35);raise(m,ctx,44,33,63,35);
+ recolor(m,ctx,0.10,0.05,function(x,y,h){
+  return (x>=50&&y<=13&&h<0.30)||(y<=2&&x<22&&h<0.16);});
+ curated(m,ctx,[
+  [32,10,'fountain',1.15],[43,10,'statue',1.25],
+  [31,11,'bench',1.1],[40,11,'bench',1.1],
+  [28,31,'castlegate',1.25],[36,31,'castlegate',1.25],
+  [22,23,'pillar',1.2],[29,19,'pillar',1.2],
+  [48,21,'pillar',1.2],[48,25,'pillar',1.2],
+  [33,25,'crates',1.1],[33,27,'barrels',1.1],[27,28,'bench',1.1],
+  [13,25,'crates',1.05],[54,16,'bench',1.1],[57,17,'crates',1.05],
+  [60,15,'rubble',1.15],[58,13,'brokenpillar',1.15],
+  [32,18,'arch',1.2],[19,19,'pine',1.3],[44,18,'tree',1.25],
+  [46,27,'pine',1.3],[18,31,'tree',1.25],[40,31,'pine',1.3],
+  [16,22,'hedge',1.15],[38,22,'hedge',1.15],[24,30,'hedge',1.15],
+  [9,19,'tent',1.15],[14,14,'cart',1.15]
+ ]);
+ fenceRun(m,ctx,[[6,23],[9,23],[12,23],[6,28],[12,28]]);
+ [[32,18],[44,15],[56,15],[20,24],[28,30],[38,24],[14,18],[50,28],
+  [24,16],[58,21]].forEach(function(p){ctx.lamp(p[0],p[1]);});
+ solidScatter(m,ctx,{mountains:true,pine:0.13,hedge:0.07,dead:true,banner:true});
+ flatScatter(m,ctx);
+ /* ---- 緑風の大草原 f_grassland: castle town, river, village ---- */
+ m=MAPS.f_grassland;ctx=build(m,[12,24],[[12,24],[5,23],[57,12],[9,29]]);
+ raise(m,ctx,0,0,63,2);raise(m,ctx,61,15,63,28);
+ recolor(m,ctx,0.11,0.04,function(x,y,h){
+  return y<=2&&h<0.14;});
+ curated(m,ctx,[
+  [15,19,'fountain',1.1],[19,19,'statue',1.2],
+  [18,23,'stall',1.2],[14,23,'crates',1.05],[15,25,'bench',1.1],
+  [43,20,'stall',1.2],[45,25,'wagon',1.2],[36,28,'crates',1.05],
+  [43,27,'bench',1.1],[46,29,'barrels',1.05],
+  [32,15,'pillar',1.2],[31,19,'pillar',1.2],
+  [23,22,'pillar',1.15],[23,26,'pillar',1.15],
+  [21,5,'brokenpillar',1.15],[27,5,'statue',1.2],
+  [22,8,'banner',1.2],[26,8,'banner',1.2],
+  [30,13,'tree',1.3],[54,19,'tree',1.25],[47,19,'pine',1.3],
+  [34,32,'pine',1.25],[57,28,'hedge',1.15],
+  [38,13,'hedge',1.15],[24,20,'bench',1.1],[10,26,'crates',1.05]
+ ]);
+ fenceRun(m,ctx,[[46,28],[50,28],[54,28],[38,27],[52,32],[56,32]]);
+ [[20,14],[32,20],[46,14],[56,24],[24,28],[40,24],[16,25],[52,16]
+  ].forEach(function(p){ctx.lamp(p[0],p[1]);});
+ solidScatter(m,ctx,{mountains:true,pine:0.09,hedge:0.09,dead:false,banner:true});
+ flatScatter(m,ctx);
+ /* ---- 王都アステル town: plaza, market, pond, south gate ---- */
+ m=MAPS.town;ctx=build(m,[22,27],[[22,27],[22,20],[3,16]]);
+ raise(m,ctx,0,0,45,1);raise(m,ctx,0,2,1,29);raise(m,ctx,44,2,45,29);
+ recolor(m,ctx,0.07,0.02,null);
+ curated(m,ctx,[
+  [22,16,'fountain',1.2],[27,17,'statue',1.25],
+  [19,14,'bench',1.1],[18,16,'bench',1.1],
+  [18,13,'hedge',1.15],[27,13,'hedge',1.15],
+  [18,19,'hedge',1.15],[27,19,'hedge',1.15],
+  [14,15,'stall',1.2],[32,15,'stall',1.2],
+  [13,17,'crates',1.05],[32,17,'barrels',1.05],
+  [35,14,'wagon',1.2],[12,20,'cart',1.15],
+  [13,19,'bench',1.1],[15,21,'tree',1.25],
+  [18,29,'castlegate',1.25],[27,29,'castlegate',1.25],
+  [18,27,'banner',1.2],[26,27,'banner',1.2],
+  [19,26,'pillar',1.15],[24,26,'pillar',1.15],
+  [24,10,'statue',1.2],[13,10,'hedge',1.15],[34,10,'hedge',1.15],
+  [16,10,'bench',1.1],[35,11,'crates',1.05],
+  [3,17,'tree',1.25],[42,18,'pine',1.3],[30,24,'tree',1.25],
+  [16,28,'pine',1.25],[38,28,'hedge',1.15],[7,28,'hedge',1.15]
+ ]);
+ fenceRun(m,ctx,[[14,24],[17,24],[28,22],[31,22]]);
+ [[14,16],[31,16],[22,21],[8,21],[38,20],[17,13],[28,25]
+  ].forEach(function(p){ctx.lamp(p[0],p[1]);});
+ solidScatter(m,ctx,{mountains:false,pine:0.07,hedge:0.13,dead:false,banner:true});
+ flatScatter(m,ctx);
+}
+v72Pass();
 /* v51: on the confession street (Mod_Outside, before the summoning)
    there is no wall east of Mei any more: the leader can walk the
    whole street to its far east end. Only the east exit itself is
@@ -5263,7 +5876,10 @@ function objective(){
    return '深緑の迷宮樹海：北の古祠のレバーと、南の野営跡の巡回記録を探そう';
   if(!G.flags.forestGateUnlocked)return '北の霧の古祠でレバーを引き、崩落橋と鉄格子を開けよう';
   if(!G.flags.foundLirisMemo)return '南の湿原・南東の野営跡で、巡回記録を回収しよう';
-  return '東の前線関所で魔王軍の斥候隊長を退け、古代遺跡への門を開けよう';}
+  return '東の前線関所で斥候隊長ガルムを退け、古代遺跡への門を開けよう';}
+ if(G.flags.act3Cleared&&!G.flags.talkedToKing)
+  return capitalMap()?'アステル城の謁見の間で、国王に謁見しよう（街は自由に探索できる）'
+   :'関所の東の門から王都アステルへ進み、国王に謁見しよう';
  if(!G.flags.elder)return G.mapId==='town'?'北の王宮別館でオルフェに会おう':'砦の東門から王都アステルへ戻り、オルフェに会おう';
  if(!G.flags.midboss)return '四天王・獣将ガルドを倒そう（深緑の迷宮樹海）';
  if(G.classes.length<1)return '秘境・拳聖の里の祭壇でソータの型を選ぼう';
@@ -5603,6 +6219,300 @@ function act1Triggers(){
 }
 /* v61 Act 3 scripted triggers: first entry, hub / shrine /
    camp / checkpoint first entries, and the scout captain. */
+
+/* v72 Act 3 mid-boss event: Garum at the checkpoint, before the
+   suspension bridge / ruins gate. Intro camera pan (iron gate ->
+   Sota & Celes from behind -> Garum's halberd), two battle phases
+   (sweep / charge, then ground-slam shockwave), and a finisher
+   (Celes shield-deflect -> 0.4s slow motion -> Sota's linked
+   technique; sword only when training is done and it is equipped,
+   otherwise the karate step-in thrust). Defeat sets act3Cleared,
+   drops the bridge chains and enables the ruins portal with the
+   usual 1.5s cooldown. No new save fields: losing just respawns
+   him on re-entry, so a retry is always possible. */
+function heroById(id){
+ return G.party.find(function(h){return h.id===id})||null;
+}
+function act3CamTo(x,y,snap){
+ G.camFocus={x:x,y:y};if(snap)updateCamera(1);
+}
+function startAct3Intro(b){
+ G.act3BossIntro=true;G.boss=null;sfx('boss');setTrack('boss');
+ var L=leader(),celes=heroById('celes');
+ if(celes&&!celes.down&&dist(celes.x,celes.y,L.x,L.y)>130){
+  celes.x=L.x-8;celes.y=L.y+36;celes.z=L.z;celes.zVis=L.z;}
+ G.party.forEach(function(h){
+  if(h.down)return;
+  h.face=angTo(h.x,h.y,b.x,b.y);h.dir=dirName(h.face);h.moving=false;});
+ b.face=Math.PI;b.dir='left';b.aggro=false;
+ G.mode='dialogue';
+ G.act3Cine={kind:'intro',t:0,boss:b,step:0,slow:false,sil:0,
+  keys:[{t:0,x:34.5*T,y:17.5*T},
+        {t:1.15,x:L.x+30,y:L.y},
+        {t:1.55,x:L.x+30,y:L.y},
+        {t:2.7,x:b.x-40,y:b.y-16},
+        {t:3.1,x:b.x-40,y:b.y-16}]};
+ act3CamTo(34.5*T,17.5*T,true);
+}
+function startAct3Finisher(e){
+ e.act3Down=true;e.aggro=false;e.atkState=null;e.act3Charge=null;
+ e.vx=0;e.vy=0;
+ var sota=heroById('sota')||leader(),celes=heroById('celes');
+ [sota,celes].forEach(function(h){
+  if(h&&h.down){h.down=false;h.hp=Math.max(1,h.hp);}});
+ G.mode='dialogue';setTrack('boss');
+ G.act3Cine={kind:'finisher',t:0,boss:e,step:0,slow:false,sil:0,
+  sota:sota,celes:celes,
+  sotaFrom:{x:sota.x,y:sota.y},celesFrom:celes?{x:celes.x,y:celes.y}:null,
+  bossX:e.x};
+ act3CamTo(e.x-50,e.y-10,false);
+}
+function updateAct3Cine(dt){
+ var c=G.act3Cine;if(!c)return;
+ c.t+=dt;var b=c.boss;b.flash=Math.max(0,(b.flash||0)-dt);
+ if(G.shake>0)G.shake=Math.max(0,G.shake-dt*30);
+ if(c.kind==='intro'){
+  var ks=c.keys,i=0;
+  while(i<ks.length-2&&c.t>ks[i+1].t)i++;
+  var a=ks[i],bb=ks[i+1];
+  var k=clamp((c.t-a.t)/Math.max(0.01,bb.t-a.t),0,1);
+  k=k*k*(3-2*k);
+  act3CamTo(lerp(a.x,bb.x,k),lerp(a.y,bb.y,k),false);
+  updateCamera(false);
+  if(c.t>=3.1){
+   G.act3Cine=null;
+   var L=leader();
+   act3CamTo((L.x+b.x)/2,(L.y+b.y)/2,false);
+   startDialogue([
+    {name:'ガルム',text:'ガルム「……ほう。北の祠の封印を解き、南の湿原の臭いまで嗅ぎつけたか。王都の犬と、黒衣の迷い人め」'},
+    {name:'セレス',port:'celes',text:'セレス「この先の遺跡に殿下をお連れしたな。道を空けろ、さもなくばここで斬り伏せる」'},
+    {name:'ガルム',text:'ガルム「笑わせる。皇女はすでに『次元の器』として献上済みだ。貴様らが吠えたところで、もう遅い！」'},
+    {name:'蒼太',port:'sota',text:'蒼太「……おせぇだなんだか知らねぇけど、目の前に塞いでる奴がいるなら、どかすだけだ」'}
+   ],function(){
+    G.camFocus=null;if(b&&!b.dead)b.aggro=true;
+    toast('【中ボス】ガルム・ド・ヴァール　セレスが正面で盾受け・挑発。側面・背後から連携しよう');});
+  }
+  return;
+ }
+ /* ---- finisher / resolution ---- */
+ var sota=c.sota,celes=c.celes;
+ function stage(h,from,tx,ty,k){
+  if(!h||!from)return;
+  h.x=lerp(from.x,tx,k);h.y=lerp(from.y,ty,k);
+  h.face=angTo(h.x,h.y,b.x,b.y);h.dir=dirName(h.face);h.moving=k<1;
+  h.walk+=dt*11;}
+ if(c.t<0.3){ /* pair dash into position */
+  var k0=c.t/0.3;
+  stage(celes,c.celesFrom,b.x-62,b.y+8,k0);
+  stage(sota,c.sotaFrom,b.x-126,b.y+40,k0);
+  b.face=Math.PI;b.dir='left';
+ }else if(c.step===0){ /* Garum's heavy blow */
+  c.step=1;sfx('boss');
+  b.atkState={style:'slash',t:0,windup:0.32,recover:0.45,dur:0.87,
+   struck:false,target:celes,range:120,mul:1.4,action:null,
+   face:Math.PI,dir:'left'};
+  if(celes){celes.guarding=true;celes.guardT=0.8;
+   celes.face=angTo(celes.x,celes.y,b.x,b.y);celes.dir=dirName(celes.face);}
+ }
+ if(b.atkState)b.atkState.t+=dt;
+ if(c.step===1&&c.t>=0.62){ /* Celes deflects with her shield */
+  c.step=2;sfx('guard');G.shake=Math.max(G.shake,6);
+  var sx2=celes?celes.x+24:b.x-40,sy2=(celes?celes.y:b.y)-34;
+  burst(sx2,sy2,'#8fe3ff',30,240,0.5,4,60);
+  burst(sx2,sy2,'#ffffff',16,180,0.35,3,40);
+  floatText(celes?celes.x:b.x-60,celes?celes.y:b.y,'盾弾き！','#8fe3ff',true);
+  b.flash=0.14;
+ }
+ if(c.step===2){ /* staggered back, then 0.4s slow motion */
+  b.x=Math.min(c.bossX+30,b.x+dt*90);
+  if(c.t>=0.75&&c.t<1.15){
+   c.slow=true;
+   if(sota){sota.x+=dt*46;sota.y-=dt*20;sota.moving=true;sota.walk+=dt*4;
+    sota.face=angTo(sota.x,sota.y,b.x,b.y);sota.dir=dirName(sota.face);}
+   if(Math.random()<0.8)
+    G.parts.push({x:b.x+rnd(-150,60),y:b.y+rnd(-90,30),z:b.z,
+     vx:rnd(160,320),vy:0,t:0,life:0.32,col:'rgba(220,235,255,0.85)',
+     size:2.4,grav:0});
+  }else c.slow=false;
+ }
+ if(c.step===2&&c.t>=1.15){ /* linked technique */
+  c.step=3;c.slow=false;
+  var sword=sotaSwordOn();
+  if(sota){sota.x=b.x-38;sota.y=b.y-4;sota.moving=false;
+   sota.face=0;sota.dir='right';sota.atkAnim=0.42;sota.atkDur=0.42;}
+  slashFx(b.x-6,b.y-30,sword?-0.7:0,'#ffffff',sword?168:120);
+  slashFx(b.x-6,b.y-30,sword?-0.7:0,sword?'#bfe0ff':'#ffd75e',sword?150:104);
+  burst(b.x,b.y-36,sword?'#bfe0ff':'#ffd75e',42,300,0.7,4.4,60);
+  floatText(b.x,b.y,sword?'連携奥義・抜刀逆袈裟！':'連携奥義・踏み込み正拳！',
+   '#ffd75e',true);
+  sfx('swing');sfx('charged');G.shake=Math.max(G.shake,9);
+  G.hitstop=Math.max(G.hitstop,0.08);
+  b.flash=0.2;b.atkState=null;
+ }
+ if(sota&&sota.atkAnim>0)sota.atkAnim=Math.max(0,sota.atkAnim-dt);
+ if(c.step===3&&c.t>=1.42){ /* kneeling down */
+  c.step=4;b.kneel=true;G.boss=null;
+  sfx('die');G.shake=Math.max(G.shake,6);
+  burst(b.x,b.y-10,'#cfe0ff',46,220,0.8,4.4,80);
+  floatText(b.x,b.y,'ガルム・ド・ヴァール、膝折れダウン','#ffd8ec',true);
+ }
+ if(c.step>=4&&c.t>=1.85){ /* chains drop, ruins silhouette */
+  var k4=clamp((c.t-1.85)/1.0,0,1);k4=k4*k4*(3-2*k4);
+  act3CamTo(lerp(b.x-50,54.5*T,k4),lerp(b.y-10,15*T,k4),false);
+  c.sil=clamp((c.t-2.0)/0.8,0,1);
+  if(c.step===4&&c.t>=2.05){
+   c.step=5;
+   G.flags.act3Cleared=true;G.transCd=Math.max(G.transCd,1.5);
+   sfx('boss');G.shake=Math.max(G.shake,5);
+   burst(51.5*T,17.5*T,'#ffd75e',36,200,0.7,4,140);
+   floatText(51.5*T,17*T,'吊り橋の鎖が外れた！','#ffd75e',true);
+  }
+ }
+ updateCamera(false);
+ if(c.step===5&&c.t>=3.05){
+  c.step=6;
+  startDialogue([
+   {name:'蒼太',port:'sota',text:'蒼太「……思ったより、ちゃんと『届く』な。あんたの教え、伊達じゃねぇよ」'},
+   {name:'セレス',port:'celes',text:'セレス「ああ。だが、まだ半分だ。殿下はあの遺跡の奥にいる」'},
+   {name:'蒼太',port:'sota',text:'蒼太「よし。行くぞ、セレス。……俺の青春を返してもらうためにもな」'}
+  ],function(){
+   G.act3Cine=null;G.camFocus=null;
+   G.flags.act3Cleared=true;G.transCd=Math.max(G.transCd,1.5);
+   if(b&&!b.dead){b.dead=true;G.gold+=b.gold;gainExp(b.exp);}
+   setTrack(M().bgm);saveGame(false);
+   toast('第3幕クリア。吊り橋／古代遺跡への門が開いた！ 東へ進もう');});
+ }
+}
+function act3BossAI(e,target,d,dt,chase,melee){
+ var ratio=e.hp/e.maxHp;
+ if(e.phase===1&&ratio<=0.5){ /* phase 2 */
+  e.phase=2;sfx('boss');G.shake=Math.max(G.shake,7);
+  burst(e.x,e.y-20,'#ff9a3c',40,240,0.7,4.4,60);
+  floatText(e.x,e.y,'ガルムの怒り！','#ff9a3c',true);
+  toast('地面叩きつけの衝撃波が来る！ 円の外へステップで逃げろ');
+ }
+ e.skillCd=Math.max(0,(e.skillCd||0)-dt);
+ e.tauntFxT=Math.max(0,(e.tauntFxT||0)-dt);
+ var celes=heroById('celes');
+ if(celes&&target===celes&&e.tauntFxT<=0&&d<260){
+  e.tauntFxT=5.5;
+  floatText(celes.x,celes.y,'セレスの挑発！','#8fe3ff');
+  G.parts.push({ring:true,x:celes.x,y:celes.y,z:celes.z,r:54,
+   col:'#8fe3ff',t:0,life:0.4,vx:0,vy:0,size:1});
+ }
+ if(e.act3Charge){
+  var ch=e.act3Charge;ch.t-=dt;
+  if(ch.mode==='wind'){
+   e.face=ch.face;e.dir=dirName(ch.face);
+   if(Math.random()<0.7)burst(e.x+rnd(-16,16),e.y,'#d8c8a8',1,40,0.3,3,60);
+   if(ch.t<=0){ch.mode='dash';ch.t=0.42;sfx('dash');}
+  }else{
+   moveEntity(e,Math.cos(ch.face)*545*dt,Math.sin(ch.face)*545*dt,e.r*0.7);
+   e.face=ch.face;e.dir=dirName(ch.face);
+   if(Math.random()<0.85)
+    G.parts.push({x:e.x+rnd(-14,14),y:e.y+rnd(-6,8),z:e.z,vx:0,vy:0,
+     t:0,life:0.3,col:'rgba(216,200,168,0.8)',size:5,grav:0});
+   G.party.forEach(function(h){
+    if(h.down||ch.hit[h.id])return;
+    if(dist(e.x,e.y,h.x,h.y)<e.r+30&&sameHeight(e,h)){
+     ch.hit[h.id]=true;damageHero(h,e.atk*1.2,e.x,e.y);}});
+   if(ch.t<=0){e.act3Charge=null;e.atkCd=Math.max(e.atkCd,1.0);}
+  }
+  return;
+ }
+ if(d>205&&e.skillCd<=0&&sameHeight(e,target)){ /* charge */
+  e.skillCd=e.phase===2?3.1:3.8;
+  e.act3Charge={mode:'wind',t:0.55,face:angTo(e.x,e.y,target.x,target.y),hit:{}};
+  floatText(e.x,e.y,'突進！','#ffb08a',true);sfx('boss');
+  return;
+ }
+ if(e.phase===2&&d<195&&e.skillCd<=0&&sameHeight(e,target)){
+  /* ground-slam shockwave */
+  e.skillCd=4.2;e.atkCd=Math.max(e.atkCd,2.1);
+  startEnemyAttack(e,'slam',{target:target,windup:0.5,recover:0.5,
+   action:function(){
+    G.hitstop=Math.max(G.hitstop,0.08);
+    G.shake=Math.max(G.shake,8);sfx('boss');
+    G.tele.push({x:e.x,y:e.y,z:e.z,r:178,t:0,delay:0.52,
+     dmg:e.atk*1.25,col:'#ff9a3c'});
+    G.parts.push({ring:true,x:e.x,y:e.y,z:e.z,r:178,col:'#ff9a3c',
+     t:0,life:0.52,vx:0,vy:0,size:1});
+    burst(e.x,e.y,'#c8a878',42,280,0.7,5,220);
+    floatText(e.x,e.y,'衝撃波！','#ff9a3c',true);
+   }});
+  return;
+ }
+ if(d<136&&e.atkCd<=0&&sameHeight(e,target)){ /* halberd sweep */
+  e.atkCd=1.9;
+  startEnemyAttack(e,'slash',{target:target,windup:0.42,recover:0.4,
+   action:function(){
+    sfx('swing');
+    slashFx(e.x,e.y-24,e.face,'#e8f2ff',158);
+    G.party.forEach(function(h){
+     if(h.down||!sameHeight(e,h))return;
+     if(dist(e.x,e.y,h.x,h.y)<162&&
+        Math.abs(angDiff(angTo(e.x,e.y,h.x,h.y),e.face))<1.55)
+      damageHero(h,e.atk*1.15,e.x,e.y);});
+   }});
+  return;
+ }
+ chase(e.r+56);
+ melee(e.r+60,1.15,1.05);
+}
+
+/* v72 Act 4 triggers: main-gate inspection and the royal audience */
+function capitalMap(){
+ return !!(G&&G.mapId&&G.mapId.indexOf('Area_Capital_')===0);
+}
+function startAudience(){
+ var f=G.flags;
+ if(f.talkedToKing||!f.act3Cleared||!f.foundLirisMemo)return;
+ f.talkedToKing=true;
+ var celes=heroById('celes'),L=leader();
+ if(celes&&!celes.down){
+  celes.face=angTo(celes.x,celes.y,25*T,8*T);celes.dir=dirName(celes.face);
+  celes.guarding=true;celes.guardT=2.5;
+  floatText(celes.x,celes.y,'セレスは膝をついた','#cfe6ff',true);}
+ sfx('decide');setTrack('town');
+ startDialogue([
+  {name:'',text:'謁見の間。セレスは膝をつき、回収した「リリスの次元観測メモ」と関所突破の報告を国王へ提出した。'},
+  {name:'国王',text:'国王「……セレスよ、面を上げよ。その者が、関所の魔将を討ち取ったという異邦の剣士か」'},
+  {name:'蒼太',port:'sota',text:'蒼太「神谷蒼太です。剣士ってほど大層なもんじゃないっすけど……まあ、セレスに教わって振れるようにはなりました」'},
+  {name:'国王',text:'国王「……礼儀は知らぬようだが、目は澄んでいるな。……頼みがある。我が第2皇女・リリスが、魔物の手に落ちた」'},
+  {name:'国王',text:'国王「王宮の者たちは『次元の研究に傾倒した変わり者』と疎んじる者も多いが、あれは誰よりもこの国を、そして世界の理（ことわり）を案じていた。……どうか、あの子を連れ戻してはくれぬか」'},
+  {name:'セレス',port:'celes',text:'セレス「陛下、必ずや殿下をお救いいたします」'},
+  {name:'蒼太',port:'sota',text:'蒼太「……俺も、元の場所へ帰るためにあの人の知恵が要る。利害は一致してますよ。……絶対、生きて連れて帰ります」'}
+ ],function(){
+  f.royalMandate=true;
+  G.items.potion+=3;G.items.ether+=2;G.items.revive+=1;
+  sfx('chest');saveGame(false);
+  toast('王室公認の救出任務を受けた！ 関所通行許可証と補給物資を入手');});
+}
+function act4Triggers(){
+ if(!G.party.length||G.mode!=='play'||!capitalMap())return;
+ var L=leader(),f=G.flags;
+ if(G.mapId==='Area_Capital_Gate'&&f.act3Cleared&&!f.capitalGateSeen){
+  var gk=null;
+  M().npcs.forEach(function(n){if(n.name==='王都の門番')gk=n});
+  if(gk&&dist(L.x,L.y,gk.x,gk.y)<320){
+   f.capitalGateSeen=true;sfx('decide');
+   startDialogue([
+    {name:'門番',text:'門番「止まれ。その黒い服は何だ。学ラン……？ 王都の者ではないな。何者だ」'},
+    {name:'セレス',port:'celes',text:'セレス「聖騎士セレスだ。紋章を見よ。この者は関所の魔将を討ち取った、我が相棒だ」'},
+    {name:'門番',text:'門番「セレス様……！ 失礼しました。どうぞお通りください。王都は皇女様の件で警戒中ですが、セレス様の同行者なら問題ありません」'},
+    {name:'蒼太',port:'sota',text:'蒼太「学ランで止められるとはな……。まあ、通れるならいいか」'}
+   ],function(){saveGame(false);
+    toast('王都アステルに到着。市場・神殿庭園・港湾・住宅街を自由に探索しよう')});
+   return;
+  }
+ }
+ if(G.mapId==='Area_Capital_Castle'&&f.act3Cleared&&f.foundLirisMemo&&
+    !f.talkedToKing){
+  var king=null;
+  M().npcs.forEach(function(n){if(n.name==='国王')king=n});
+  if(king&&dist(L.x,L.y,king.x,king.y)<205)startAudience();
+ }
+}
 function act3Triggers(){
  if(!G.party.length||G.mode!=='play'||!act3Forest())return;
  var L=leader(),f=G.flags;
@@ -5649,19 +6559,10 @@ function act3Triggers(){
   ],function(){saveGame(false);toast('関所の鉄格子を開け、斥候隊長を退けよう')});
   return;
  }
- if(G.mapId==='Area_Forest_East'&&!f.act3Cleared&&!G.act3BossIntro){
+ if(G.mapId==='Area_Forest_East'&&!f.act3Cleared&&!G.act3BossIntro&&act3EastReady()){
   var b=null;
   G.enemies.forEach(function(e){if(e.act3Boss&&!e.dead)b=e});
-  if(b&&dist(L.x,L.y,b.x,b.y)<330){
-   G.act3BossIntro=true;sfx('boss');setTrack('boss');
-   startDialogue([
-    {name:'斥候隊長',text:'斥候隊長「関所を探っていた斥候の仲間か。関所は魔王軍が押さえた。古代遺跡への門は渡さん」'},
-    {name:'セレス',port:'celes',text:'セレス「ソータ、正面は私の盾が受ける。弓の間合いを潰して踏み込め」'},
-    {name:'ソータ',port:'sota',text:'ソータ「巡回記録と古祠の仕掛け、両方でここまで来た。門は開けてもらうぞ」'},
-    {name:'',text:'【中ボス】魔王軍の斥候隊長　弓の引き絞りを見て、弦を離す前にステップで間合いを詰めよう。'}
-   ],function(){if(b)b.aggro=true;
-    G.enemies.forEach(function(e){if(e.act3BossMinion)e.aggro=true})});
-  }
+  if(b&&dist(L.x,L.y,b.x,b.y)<330)startAct3Intro(b);
  }
 }
 /* v66: scripted walk-out. The NPC walks the given pixel waypoints
@@ -6258,6 +7159,12 @@ var WORLD_PINS={
  Area_Forest_North:{x:0.275,y:0.525,label:'霧の古祠'},
  Area_Forest_South:{x:0.285,y:0.630,label:'浅瀬の湿原'},
  Area_Forest_East:{x:0.320,y:0.575,label:'魔物の前線関所'},
+ Area_Capital_Gate:{x:0.300,y:0.390,label:'王都アステル・正門'},
+ Area_Capital_Market:{x:0.312,y:0.385,label:'王都アステル・市場広場'},
+ Area_Capital_NorthGarden:{x:0.318,y:0.368,label:'王都アステル・神殿庭園'},
+ Area_Capital_SouthHarbor:{x:0.318,y:0.405,label:'王都アステル・港湾'},
+ Area_Capital_District:{x:0.326,y:0.385,label:'王都アステル・住宅街'},
+ Area_Capital_Castle:{x:0.336,y:0.380,label:'アステル城'},
  f_grassland:{x:0.300,y:0.505,label:'緑風の大草原'},
  f_fortress:{x:0.225,y:0.455,label:'聖騎士の砦・ロア'},
  f_forestvillage:{x:0.270,y:0.765,label:'秘境・拳聖の里'},
@@ -6282,6 +7189,7 @@ function destinationMapId(){
   if(!G.flags.forestGateUnlocked)return 'Area_Forest_North';
   if(!G.flags.foundLirisMemo)return 'Area_Forest_South';
   return 'Area_Forest_East';}
+ if(G.flags.act3Cleared&&!G.flags.talkedToKing)return 'Area_Capital_Castle';
  if(!G.flags.elder)return 'town';
  if(!G.flags.midboss)return 'forest';
  if(G.classes.length<1)return 'shrine';
@@ -6337,6 +7245,7 @@ function enterMap(id,tx,ty,quiet){
   if(!placed){h.x=spawnX;h.y=spawnY+18;h.z=spawnZ;h.zVis=h.z}
  });
  G.projs=[];G.tele=[];G.boss=null;G.transCd=1.5;G.cutin=null;G.slide={x:0,y:0};
+ G.act3Cine=null;G.camFocus=null;
  /* v44: falling leaves are outdoor-only — leaves blown in from
     outside never appear indoors (classroom / hallway / stairs /
     dojo and other-world building interiors, all m.indoor) */
@@ -6380,13 +7289,16 @@ function spawnEnemies(){
   [[30,13],[38,12],[34,21]].forEach(function(p){
    var w=makeEnemy('wolf',p[0],p[1],0);w.escort=true;w.aggro=true;G.enemies.push(w)}); }
  if(G.mapId==='Area_Forest_East'&&!G.flags.act3Cleared&&act3EastReady()){
-  var sb=makeEnemy('archer',44,14,2);
-  sb.name='魔王軍の斥候隊長';sb.boss=true;sb.act3Boss=true;
-  sb.hp=sb.maxHp=680;sb.atk=27;sb.def=7;sb.exp=320;sb.gold=520;sb.r=22;
-  G.enemies.push(sb);
-  [['skeleton',41,22],['archer',47,22]].forEach(function(p){
-   var mn=makeEnemy(p[0],p[1],p[2],2);mn.act3BossMinion=true;
-   G.enemies.push(mn)}); }
+  /* v72 mid-boss: Garum, halberd captain posted before the east
+     gate (suspension-bridge side). Skeleton base gives him the
+     frontal shield-guard, so flank/back attacks are the answer
+     while Celes taunts and holds the front. */
+  var sb=makeEnemy('skeleton',46,17,2);
+  sb.name='魔王軍の斥候隊長 ガルム・ド・ヴァール';
+  sb.boss=true;sb.act3Boss=true;sb.ai='act3boss';
+  sb.hp=sb.maxHp=680;sb.atk=27;sb.def=7;sb.exp=320;sb.gold=520;
+  sb.r=24;sb.spd=94;sb.face=Math.PI;sb.dir='left';sb.phase=1;
+  G.enemies.push(sb); }
  if(G.mapId==='forest'&&!G.flags.midboss){
   var b=makeEnemy('bossGolem',34,7,1);G.enemies.push(b);
  }
@@ -6405,11 +7317,14 @@ function spawnEnemies(){
 }
 function updateCamera(snap){
  var L=leader();if(!L)return;var m=M();
- var tx=clamp(L.x-W/2,0,Math.max(0,m.w*T-W)),
-     ty=clamp(L.y-zVisOf(L)*ELEV_PX-H/2,0,Math.max(0,m.h*T-H));
+ var fx=G.camFocus?G.camFocus.x:L.x,
+     fy=G.camFocus?G.camFocus.y:L.y-zVisOf(L)*ELEV_PX;
+ var tx=clamp(fx-W/2,0,Math.max(0,m.w*T-W)),
+     ty=clamp(fy-H/2,0,Math.max(0,m.h*T-H));
  if(m.w*T<W)tx=(m.w*T-W)/2;if(m.h*T<H)ty=(m.h*T-H)/2;
  if(snap){G.cam.x=tx;G.cam.y=ty}
- else{G.cam.x=lerp(G.cam.x,tx,0.12);G.cam.y=lerp(G.cam.y,ty,0.12)}
+ else{var ck=G.camFocus?0.09:0.12;
+  G.cam.x=lerp(G.cam.x,tx,ck);G.cam.y=lerp(G.cam.y,ty,ck)}
 }
 /* ---------------- Dialogue ---------------- */
 function startDialogue(lines,cb){
@@ -6474,7 +7389,7 @@ var WEAK={slime:'ice',wolf:'fire',bee:'thunder',bat:'thunder',ghost:'light',skel
  archer:'fire',cultist:'light',golem:'ice',bossGolem:'fire',bossFlame:'ice',bossDragon:'light',bossStorm:'thunder',
  crab:'thunder',pirate:'wind',snowwolf:'fire',icebat:'fire',yeti:'fire',bossIce:'fire'};
 function damageEnemy(e,dmg,elem,srcX,srcY,knock){
- if(e.dead||e.yielded)return;
+ if(e.dead||e.yielded||e.act3Down)return;
  var mul=1;
  if(elem&&WEAK[e.type]===elem)mul=1.6;
  if(elem==='dark')mul=1.25;
@@ -6484,6 +7399,13 @@ function damageEnemy(e,dmg,elem,srcX,srcY,knock){
   var toSrc=Math.abs(angDiff(angTo(e.x,e.y,srcX,srcY),e.face));
   if(toSrc<0.9&&Math.random()<(e.celesDuel?0.30:0.45)){guarded=true;mul*=0.25;crit=false;sfx('guard');
    floatText(e.x,e.y,e.celesDuel?'盾ガード':'ガード','#c8d4f5');burst(e.x,e.y-18,'#c8d4f5',8,130,0.3,3,60);}
+ }
+ if(e.act3Boss&&srcX!==undefined){
+  /* Celes holds the front; side/back hits are the linked play */
+  var flankA=Math.abs(angDiff(angTo(e.x,e.y,srcX,srcY),e.face));
+  if(flankA>1.85){mul*=1.35;
+   if((e.flankFxT||0)<=0){e.flankFxT=2.2;
+    floatText(e.x,e.y,'側面・背後連携！','#a8ffc8',true);}}
  }
  var final=Math.max(1,Math.round((dmg-e.def*0.7)*mul*rnd(0.88,1.14)*(crit?1.7:1)));
  e.hp-=final;e.flash=0.14;e.aggro=true;e.hitT=0.22;
@@ -6502,6 +7424,7 @@ function damageEnemy(e,dmg,elem,srcX,srcY,knock){
  G.party.forEach(function(p){p.gauge=clamp(p.gauge+(p===leader()?4:2),0,100)});
  if(e.boss&&e.type==='bossDragon'&&e.form===1&&e.hp<=e.maxHp*0.45&&e.hp>0)dragonTransform(e);
  if(e.hp<=0){
+  if(e.act3Boss&&!e.act3Down){e.hp=0;startAct3Finisher(e);return}
   if(e.celesDuel){ /* she kneels and yields; she is never killed */
    e.hp=0;e.yielded=true;e.aggro=false;e.atkState=null;e.vx=0;e.vy=0;
    floatText(e.x,e.y,'セレス「参った！」','#ffd75e',true);
@@ -6564,11 +7487,12 @@ function onBossDown(e){
  if(e.act3Boss){
   G.flags.act3Cleared=true;G.gold+=e.gold;gainExp(e.exp);
   startDialogue([
-   {name:'',text:'斥候隊長は崩れ落ち、関所の旗が倒れた。東の門の封印が解けていく。'},
-   {name:'セレス',port:'celes',text:'セレス「関所は落ちた。古代遺跡への門が開いたぞ、ソータ」'},
-   {name:'ソータ',port:'sota',text:'ソータ「巡回記録がなきゃ、ここまで来られなかった。斥候隊の記録、助かったぜ」'},
-   {name:'',text:'第3幕クリア。東の門の先が第4幕・古代遺跡への道だ。'}
-  ],function(){saveGame(false);toast('古代遺跡への門が開いた！ 東の門をくぐろう')});
+   {name:'',text:'吊り橋の鎖が外れ、古代遺跡のシルエットが夕空に浮かんだ。'},
+   {name:'蒼太',port:'sota',text:'蒼太「……思ったより、ちゃんと『届く』な。あんたの教え、伊達じゃねぇよ」'},
+   {name:'セレス',port:'celes',text:'セレス「ああ。だが、まだ半分だ。殿下はあの遺跡の奥にいる」'},
+   {name:'蒼太',port:'sota',text:'蒼太「よし。行くぞ、セレス。……俺の青春を返してもらうためにもな」'}
+  ],function(){G.transCd=Math.max(G.transCd,1.5);saveGame(false);
+   toast('第3幕クリア。吊り橋／古代遺跡への門が開いた！ 東へ進もう')});
   return;
  }
  if(e.type==='bossGolem'){
@@ -7134,6 +8058,8 @@ function update(dt){
  if(G.dialogue){var line=G.dialogue.lines[G.dialogue.i];
   if(line&&G.dialogue.chars<line.text.length)G.dialogue.chars=Math.min(line.text.length,G.dialogue.chars+dt*46);}
  if(G.cutin){G.cutin.t+=dt;if(G.cutin.t>0.95)G.cutin=null}
+ if(G.act3Cine){updateAct3Cine(dt);
+  updateParts(dt*(G.act3Cine&&G.act3Cine.slow?0.25:1));return}
  if(G.mode==='opening'){updateOpening(dt);updateParts(dt);return}
  if(G.mode==='cine'){updateCine(dt);updateParts(dt);return}
  if(G.mode==='ending'){G.endingT+=dt;updateParts(dt);return}
@@ -7252,7 +8178,7 @@ function update(dt){
  updateCamera(false);
  updatePrologue(dt);
  meiExitCheck();
- act1Triggers();act3Triggers();
+ act1Triggers();act3Triggers();act4Triggers();
  if(G.mode==='play'){checkExits();checkBossTriggers()}
  /* autosave every 45s */
  G.autoT=(G.autoT||0)+dt;
@@ -7300,8 +8226,9 @@ function updateCompanions(dt){
    }else if(h.id==='celes'&&foeD<128&&sameHeight(h,foe)&&(h.aiSkillCd||0)<=0){
     h.aiSkillCd=rnd(3,5);heroShieldBash(h,false,true);
    }
-   if(h.id==='celes'&&foe.atkState&&foe.atkState.t<foe.atkState.windup&&foeD<155){
-    h.guardT=Math.max(h.guardT||0,0.4);h.guarding=true;
+   if(h.id==='celes'&&foe.atkState&&foe.atkState.t<foe.atkState.windup&&
+      foeD<(foe.act3Boss?205:155)){
+    h.guardT=Math.max(h.guardT||0,foe.act3Boss?0.6:0.4);h.guarding=true;
     h.face=angTo(h.x,h.y,foe.x,foe.y);h.dir=dirName(h.face);
    }
    /* step-evade an incoming telegraphed attack aimed at this hero */
@@ -7330,7 +8257,7 @@ function updateCompanions(dt){
        from:'hero',dmg:heroAtk(h)*0.95,elem:h.id==='celes'&&G.spirits.wind?'wind':null,
        col:'#bfe0ff',r:8,life:0.8,src:h});}}
    }else{
-    var wantRange=tactic===1?86:50;
+    var wantRange=tactic===1?86:(h.id==='celes'&&foe.act3Boss?64:50);
     if(tactic===1&&dist(h.x,h.y,L.x,L.y)>190){tx=L.x;ty=L.y}
     else if(d>wantRange||!sameHeight(h,foe)){tx=foe.x;ty=foe.y}
     else{tx=h.x;ty=h.y;
@@ -7431,10 +8358,10 @@ function enemyAtkStyle(e){
 function startEnemyAttack(e,style,opts){
  opts=opts||{};
  var heavy=enemyMotion(e).plan==='heavy';
- var windup=style==='cast'?0.45:style==='shoot'?0.74
-  :style==='slam'?0.44:heavy?0.36:0.30;
- var recover=style==='cast'?0.30:style==='shoot'?0.36
-  :heavy?0.34:0.24;
+  var windup=opts.windup||(style==='cast'?0.45:style==='shoot'?0.74
+  :style==='slam'?0.44:heavy?0.36:0.30);
+ var recover=opts.recover||(style==='cast'?0.30:style==='shoot'?0.36
+  :heavy?0.34:0.24);
  if(opts.target){
   e.face=angTo(e.x,e.y,opts.target.x,opts.target.y);
   e.dir=dirName(e.face);
@@ -7541,6 +8468,7 @@ function updateEnemies(dt){
    e.hitT=Math.max(0,(e.hitT||0)-dt);e.atkState=null;return}
   updateFall(e,dt);
   e.flash=Math.max(0,e.flash-dt);e.slowT=Math.max(0,e.slowT-dt);
+  e.flankFxT=Math.max(0,(e.flankFxT||0)-dt);
   e.hitT=Math.max(0,(e.hitT||0)-dt);e.stunT=Math.max(0,(e.stunT||0)-dt);
   /* v58: stride phase follows distance actually travelled since the
      last frame (clamped so teleports/knockback cannot spin it),
@@ -7552,7 +8480,7 @@ function updateEnemies(dt){
    e._spdVis+=(moved/dt-e._spdVis)*kSm;
    e._mvx+=(mvx/dt-e._mvx)*kSm;
    updateEnemyFacing(e,mvx,mvy,dt);}
-  if(e.stunT>0){e.atkState=null;
+  if(e.stunT>0){e.atkState=null;if(e.act3Boss)e.act3Charge=null;
    if(e.type==='slime')e.walk+=dt*0.3;
    if(Math.abs(e.vx)>4||Math.abs(e.vy)>4){
     moveEntity(e,e.vx*dt,e.vy*dt,e.r*0.7);e.vx*=0.82;e.vy*=0.82;}return}
@@ -7579,6 +8507,15 @@ function updateEnemies(dt){
   if(e.act2Heavy){
    var ca=celesAllyNpc();
    if(ca)target={x:ca.x-46,y:ca.y,z:ca.z||0,down:false,isCelesAlly:true,npc:ca};
+  }
+  if(e.act3Boss&&e.aggro){
+   /* Celes taunts and holds the front; Garum only turns on the
+      leader for a short window every cycle */
+   var cel3=heroById('celes');
+   e.cycleT=(e.cycleT===undefined?7:e.cycleT)-dt;
+   if(e.cycleT<=0){e.onLeader=!e.onLeader;e.cycleT=e.onLeader?2.5:7;}
+   if(cel3&&!cel3.down&&!e.onLeader)target=cel3;
+   else if(leader()&&!leader().down)target=leader();
   }
   if(!target)return;
   var d=dist(e.x,e.y,target.x,target.y);
@@ -7625,6 +8562,7 @@ function updateEnemies(dt){
   e.lunge=Math.max(0,(e.lunge||0)-dt);
   if(e.atkState){updateEnemyAttack(e,dt);return;}
   if(!e.aggro){
+   if(e.act3Boss){e.face=Math.PI;e.dir='left';return}
    if(e.t<=0){e.t=rnd(1.2,2.6);e.wa=rnd(0,Math.PI*2)}
    if(dist(e.x,e.y,e.sx,e.sy)>90){
     var homeZ=tileHeightCenter(M(),Math.floor(e.sx/T),Math.floor(e.sy/T),0);
@@ -7732,6 +8670,7 @@ function updateEnemies(dt){
      }});
     }else{chase(e.r+34);melee(e.r+38,0.95,1.0);}
     break}
+   case 'act3boss':act3BossAI(e,target,d,dt,chase,melee);break;
    case 'boss1':bossAI1(e,target,d,dt,chase,melee);break;
    case 'boss2':bossAI2(e,target,d,dt,chase,melee);break;
   }
@@ -7859,8 +8798,9 @@ function updateParts(dt){
     sunset = drifting leaves/dust, magma = rising sparks, moon/torch =
     slow light motes, snow = snow, forest = firefly motes. All drawn as
     snapped squares so the grain matches the sprites. */
+ var v72amb=(G.mapId==='f_fortress'||G.mapId==='f_grassland'||G.mapId==='town');
  if(G.mode==='play'&&G.parts.length<240&&
-    Math.random()<(HD2D.tier===0?0.18:0.42)){
+    Math.random()<(HD2D.tier===0?(v72amb?0.30:0.18):(v72amb?0.64:0.42))){
   var m=M(),key=HD2D.sceneKey||'day';
   var kind=key==='magma'?'spark':key==='sunset'?'leaf':
    m.theme==='snow'?'snow':key==='moon'||key==='torch'?'mote':
@@ -8466,6 +9406,28 @@ function talkNpc(n){
    {name:'神官ユキノ',text:'神官ユキノ「ただし試練として、雪の洞窟の四天王・氷将フリージアを倒す必要があります」'}]);
   return;
  }
+ if(n.name==='鍛冶師ドラン'&&!G.flags.canEquipSword){
+  startDialogue([
+   {name:'鍛冶師ドラン',text:'鍛冶師ドラン「剣の強化か。だが、振り方も知らん奴の剣を鍛えても、身を滅ぼすだけだ」'},
+   {name:'セレス',port:'celes',text:'セレス「砦の中庭で私の修行を終えてからだ、ソータ。剣の強化はその後でいい」'},
+   {name:'鍛冶師ドラン',text:'鍛冶師ドラン「修行を終えたら来な。騎士剣の購入も、装備の強化も引き受ける」'}]);
+  return;
+ }
+ if(n.name==='宿屋のロゼ'&&!G.flags.capitalInnSeen){
+  G.flags.capitalInnSeen=true;
+  startDialogue([
+   {name:'宿屋のロゼ',text:'宿屋のロゼ「あら、セレス様と……黒い服の坊や。関所を抜けてきたって噂の二人ね」'},
+   {name:'宿屋のロゼ',text:'宿屋のロゼ「リリス皇女様が攫われてから、宿も静かでね。あの子、よく市場で機械の部品を買ってたのに」'},
+   {name:'蒼太',port:'sota',text:'蒼太「……必ず連れ戻すよ。その前に、しっかり休ませてもらう」'},
+   {name:'宿屋のロゼ',text:'宿屋のロゼ「ええ、一泊30ゴールドよ。もう一度声をかけてちょうだい」'}],
+   function(){saveGame(false)});
+  return;
+ }
+ if(n.name==='国王'){
+  if(G.flags.act3Cleared&&G.flags.foundLirisMemo&&!G.flags.talkedToKing){
+   startAudience();return;}
+  startDialogue(npcDialogueLines(n));return;
+ }
  if(n.role==='shop'){
   if((M().parentId||G.mapId)==='Area_AstelCity'&&!G.flags.act1Cleared){
    startDialogue([
@@ -8764,7 +9726,7 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
     var fb={Mod_Classroom:[12,14],Mod_Hallway:[10,15],Mod_Stairs:[16,24],Mod_Rooftop:[6,15],Mod_Campus:[22,20],Mod_Dojo:[16,15],Mod_Outside:[6,16],school:[18,16],town:[22,17],field1:[4,17],forest:[10,42],shrine:[19,20],field2:[6,24],
      port:[23,20],snowtown:[22,20],snowfield:[4,18],icecave:[32,42],ruins:[32,42],tower:[22,36],
      f_grassland:[14,27],f_fortress:[34,20],f_forestvillage:[24,26],f_portisles:[12,20],f_sea:[12,27],
-     Area_SummonRuins:[20,18],Area_AncientForest:[8,7],Area_AstelOutskirts:[10,17],Area_GreatPlain:[6,4],Area_AstelGate:[5,28],Area_AstelCity:[20,16],Area_SouthGateFields:[6,6],Area_GrasslandRoad:[6,4],Area_FrontierWaste:[5,32],Area_FortressLoa:[10,29],Area_Forest_West:[5,18],Area_Forest_Center:[24,18],Area_Forest_North:[27,34],Area_Forest_South:[27,4],Area_Forest_East:[5,18],Loa_Courtyard:[29,20],f_gate:[32,18],f_skyruins:[24,16],f_desertcity:[16,20],f_reddesert:[18,24],f_darkfort:[22,26],
+     Area_SummonRuins:[20,18],Area_AncientForest:[8,7],Area_AstelOutskirts:[10,17],Area_GreatPlain:[6,4],Area_AstelGate:[5,28],Area_AstelCity:[20,16],Area_SouthGateFields:[6,6],Area_GrasslandRoad:[6,4],Area_FrontierWaste:[5,32],Area_FortressLoa:[10,29],Area_Forest_West:[5,18],Area_Forest_Center:[24,18],Area_Forest_North:[27,34],Area_Forest_South:[27,4],Area_Forest_East:[5,18],Area_Capital_Gate:[6,17],Area_Capital_Market:[6,17],Area_Capital_NorthGarden:[10,29],Area_Capital_SouthHarbor:[10,5],Area_Capital_District:[6,17],Area_Capital_Castle:[6,17],Loa_Courtyard:[29,20],f_gate:[32,18],f_skyruins:[24,16],f_desertcity:[16,20],f_reddesert:[18,24],f_darkfort:[22,26],
      f_snowpeaks:[24,24],f_temple:[32,16],f_isles:[32,18]}[G.mapId]||[10,10];
     if(act2Remap)fb=act2Remap;
     else if(m.entrance)fb=m.entrance;
@@ -9110,6 +10072,112 @@ function drawGroundTile(c,tx,ty,sx,sy,theme,now){
   ctx.beginPath();ctx.ellipse(sx+16,sy+16,11+fl*4,6+fl*2.4,h*3,0,Math.PI*2);ctx.fill();
   circle(sx+8+h*16,sy+10+h*12,2.2,'#fff3b0');
  }
+ /* v72: high-detail ground for the Loa east-gate fields
+    (f_fortress / f_grassland / town) -- worn road edges with
+    kerb stones, foaming waterlines, planked bridges, stratified
+    cliffs, mossy castle stone and denser grass. Draw-only. */
+ if(G&&v72Map(G.mapId)){
+  var vm=MAPS[G.mapId];
+  function vt(dx,dy){var nx=tx+dx,ny=ty+dy;
+   return (nx<0||ny<0||nx>=vm.w||ny>=vm.h)?'#':vm.tiles[ny][nx];}
+  var vh=hash2(tx*7+3,ty*11+5);
+  if(c==='.'||c==='g'||c==='F'||c==='T'){
+   if(vh>0.55){ctx.fillStyle='rgba(28,92,36,0.16)';
+    ctx.beginPath();ctx.ellipse(sx+8+vh*16,sy+20,11,4.6,0,0,Math.PI*2);ctx.fill();}
+   ctx.strokeStyle='rgba(26,96,40,0.55)';ctx.lineWidth=1.5;ctx.beginPath();
+   for(var vi=0;vi<6;vi++){
+    var vx=sx+3+hash2(tx*13+vi,ty)*26,vy=sy+10+hash2(tx,ty*13+vi)*19;
+    ctx.moveTo(vx,vy);ctx.lineTo(vx+Math.sin(now*2+vx)*1.8,vy-6.5);}
+   ctx.stroke();
+   if(vh>0.72)circle(sx+6+vh*20,sy+8+vh*14,1.6,'rgba(255,250,220,0.85)');
+   if(vh<0.18)circle(sx+24-vh*40,sy+24,1.8,'rgba(255,190,215,0.9)');
+  }
+  if(c===','){ /* dirt highway: worn centre, ruts, kerb stones */
+   ctx.fillStyle='rgba(255,240,205,0.20)';
+   ctx.fillRect(sx+5,sy+5,T-10,T-10);
+   ctx.strokeStyle='rgba(140,108,64,0.40)';ctx.lineWidth=2.4;ctx.beginPath();
+   if(vt(-1,0)===','||vt(1,0)===','){
+    ctx.moveTo(sx,sy+10);ctx.lineTo(sx+T,sy+10);
+    ctx.moveTo(sx,sy+23);ctx.lineTo(sx+T,sy+23);}
+   if(vt(0,-1)===','||vt(0,1)===','){
+    ctx.moveTo(sx+10,sy);ctx.lineTo(sx+10,sy+T);
+    ctx.moveTo(sx+23,sy);ctx.lineTo(sx+23,sy+T);}
+   ctx.stroke();
+   ctx.fillStyle='#9a8e7a';
+   if(vt(0,-1)!==','&&vt(0,-1)!=='B')
+    for(var vk=0;vk<4;vk++)circle(sx+4+vk*8+vh*3,sy+2.6,2.3,'#9a8e7a');
+   if(vt(0,1)!==','&&vt(0,1)!=='B')
+    for(var vk2=0;vk2<4;vk2++)circle(sx+6+vk2*8,sy+T-2.6,2.3,'#8a7e6a');
+   if(vt(-1,0)!==','&&vt(-1,0)!=='B')
+    for(var vk3=0;vk3<4;vk3++)circle(sx+2.6,sy+5+vk3*8,2.2,'#9a8e7a');
+   if(vt(1,0)!==','&&vt(1,0)!=='B')
+    for(var vk4=0;vk4<4;vk4++)circle(sx+T-2.6,sy+7+vk4*8,2.2,'#8a7e6a');
+   for(var vp=0;vp<3;vp++)
+    circle(sx+6+hash2(tx+vp*7,ty)*20,sy+6+hash2(tx,ty+vp*7)*20,1.7,
+     'rgba(120,96,62,0.55)');
+  }
+  if(c==='W'){ /* depth shading, sparkle, foaming banks */
+   var wg2=ctx.createLinearGradient(sx,sy,sx,sy+T);
+   wg2.addColorStop(0,'rgba(190,235,255,0.20)');
+   wg2.addColorStop(1,'rgba(16,70,140,0.26)');
+   ctx.fillStyle=wg2;ctx.fillRect(sx,sy,T+1,T+1);
+   var wsp=Math.sin(now*3.1+tx*2.3+ty*1.7);
+   if(wsp>0.55){ctx.fillStyle='rgba(255,255,255,'+(0.35+wsp*0.4)+')';
+    ctx.fillRect(sx+6+vh*16,sy+9+vh*12,5,2);}
+   ctx.fillStyle='rgba(240,252,255,0.75)';
+   if(vt(0,-1)!=='W'&&vt(0,-1)!=='B')ctx.fillRect(sx,sy,T+1,2.6);
+   if(vt(0,1)!=='W'&&vt(0,1)!=='B')ctx.fillRect(sx,sy+T-2.6,T+1,2.6);
+   if(vt(-1,0)!=='W'&&vt(-1,0)!=='B')ctx.fillRect(sx,sy,2.6,T+1);
+   if(vt(1,0)!=='W'&&vt(1,0)!=='B')ctx.fillRect(sx+T-2.6,sy,2.6,T+1);
+  }
+  if(c==='B'){ /* planked deck: seams, grain, iron nails */
+   ctx.strokeStyle='rgba(84,54,28,0.55)';ctx.lineWidth=1.6;ctx.beginPath();
+   for(var vb=1;vb<4;vb++){
+    ctx.moveTo(sx+vb*8,sy+3);ctx.lineTo(sx+vb*8,sy+T-3);}
+   ctx.stroke();
+   ctx.strokeStyle='rgba(255,226,180,0.28)';ctx.lineWidth=1.2;ctx.beginPath();
+   ctx.moveTo(sx+3,sy+9+vh*6);ctx.lineTo(sx+T-3,sy+9+vh*6);
+   ctx.moveTo(sx+3,sy+22-vh*5);ctx.lineTo(sx+T-3,sy+22-vh*5);ctx.stroke();
+   ctx.fillStyle='rgba(46,36,28,0.8)';
+   [[5,6],[27,6],[5,26],[27,26]].forEach(function(vn){
+    circle(sx+vn[0],sy+vn[1],1.5,'rgba(46,36,28,0.8)');});
+  }
+  if(c==='S'||c==='o'){ /* castle paving: bevel + mossy cracks */
+   ctx.fillStyle='rgba(255,252,238,0.20)';ctx.fillRect(sx,sy,T+1,2.4);
+   ctx.fillStyle='rgba(30,28,22,0.22)';ctx.fillRect(sx,sy+T-2.4,T+1,2.4);
+   ctx.strokeStyle='rgba(70,66,56,0.45)';ctx.lineWidth=1.3;ctx.beginPath();
+   ctx.moveTo(sx,sy+16);ctx.lineTo(sx+T,sy+16);
+   ctx.moveTo(sx+((ty%2)?10:22),sy);ctx.lineTo(sx+((ty%2)?10:22),sy+16);
+   ctx.moveTo(sx+((ty%2)?22:10),sy+16);ctx.lineTo(sx+((ty%2)?22:10),sy+T);
+   ctx.stroke();
+   if(vh>0.6)circle(sx+6+vh*18,sy+24,3,'rgba(82,140,66,0.55)');
+   if(vh<0.22)circle(sx+24,sy+8,2.4,'rgba(82,140,66,0.5)');
+  }
+  if(c==='C'){ /* stratified cliff rock with moss and facets */
+   ctx.strokeStyle='rgba(58,44,32,0.55)';ctx.lineWidth=1.7;ctx.beginPath();
+   ctx.moveTo(sx,sy+10+vh*4);ctx.lineTo(sx+T,sy+8+vh*4);
+   ctx.moveTo(sx,sy+21-vh*3);ctx.lineTo(sx+T,sy+23-vh*3);ctx.stroke();
+   ctx.fillStyle='rgba(255,246,224,0.30)';
+   ctx.beginPath();ctx.moveTo(sx+4,sy+26);ctx.lineTo(sx+13,sy+6+vh*6);
+   ctx.lineTo(sx+20,sy+26);ctx.closePath();ctx.fill();
+   if(vh>0.5)circle(sx+8+vh*14,sy+6,3.6,'rgba(82,140,66,0.6)');
+   if(vh<0.3)circle(sx+25,sy+27,3,'rgba(82,140,66,0.55)');
+  }
+  if(c==='X'){ /* castle wall stone: courses, ivy, worn top */
+   ctx.strokeStyle='rgba(24,20,16,0.5)';ctx.lineWidth=1.4;ctx.beginPath();
+   ctx.moveTo(sx,sy+11);ctx.lineTo(sx+T,sy+11);
+   ctx.moveTo(sx,sy+22);ctx.lineTo(sx+T,sy+22);ctx.stroke();
+   ctx.fillStyle='rgba(255,250,235,0.26)';ctx.fillRect(sx,sy,T+1,3);
+   if(vh>0.45){circle(sx+7+vh*16,sy+9,3.8,'rgba(74,138,66,0.65)');
+    circle(sx+11+vh*12,sy+16,3,'rgba(62,120,58,0.6)');}
+  }
+  if(c==='a'||c==='s'){ /* sand / field soil ripples and stones */
+   ctx.strokeStyle='rgba(170,128,72,0.45)';ctx.lineWidth=1.5;ctx.beginPath();
+   ctx.arc(sx+16,sy+24,12,Math.PI*1.1,Math.PI*1.9);
+   ctx.arc(sx+16,sy+15,9,Math.PI*1.15,Math.PI*1.85);ctx.stroke();
+   if(vh>0.6)circle(sx+8+vh*14,sy+10,2,'rgba(140,112,76,0.6)');
+  }
+ }
 }
 function drawTree(sx,sy,tx,ty,theme,now){
  var h=hash2(tx,ty),cx=sx+16,base=sy+30;
@@ -9146,7 +10214,10 @@ function drawTree(sx,sy,tx,ty,theme,now){
  if(propReady()){ /* v52 illustrated tree, feet on the tile base */
   var tn=theme==='forest'?'tree_forest':theme==='waste'?'tree_waste':
    (theme==='snow'||theme==='cave')?'tree_snow':'tree';
-  drawProp(tn,cx+Math.sin(now*1.6+tx*1.7+ty)*1.2,base+3,72,80,h>0.5);
+  var tsc=(G&&v72Map(G.mapId))?0.94+h*0.30:1;
+  drawProp(tn,cx+Math.sin(now*1.6+tx*1.7+ty)*1.2,base+3,72*tsc,80*tsc,h>0.5);
+  if(tsc!==1&&h>0.62){circle(cx-14,base-44*tsc,2.8,'#ff8a9e');
+   circle(cx+11,base-56*tsc,2.8,'#ffb8c8');circle(cx+2,base-34*tsc,2.6,'#ffd75e');}
   ctx.globalAlpha=1;return;}
  ctx.fillStyle='#6e4a2a';ctx.fillRect(cx-3.4,base-16,6.8,17);
  ctx.fillStyle='#8a6238';ctx.fillRect(cx-3.4,base-16,2.6,17);
@@ -9171,7 +10242,10 @@ function drawRock(sx,sy,tx,ty,theme){
  var h=hash2(tx,ty),cx=sx+16,base=sy+28;
  ellipse(cx,base+2,15,4.6,'rgba(0,0,0,0.26)');
  if(propReady()&&theme!=='modern'){ /* v52 illustrated boulder */
-  drawProp(theme==='tower'?'rock_dark':'rock',cx,base+3,42,42,h>0.5);return;}
+  var rsc=(G&&v72Map(G.mapId))?0.88+h*0.42:1;
+  drawProp(theme==='tower'?'rock_dark':'rock',cx,base+3,42*rsc,42*rsc,h>0.5);
+  if(rsc!==1&&h>0.55)circle(cx-9,base-16*rsc,3.4,'rgba(82,140,66,0.65)');
+  return;}
  ctx.fillStyle=theme==='tower'?'#5e5878':'#8a8578';
  ctx.beginPath();ctx.moveTo(cx-14,base);ctx.lineTo(cx-9,base-15-h*5);
  ctx.lineTo(cx+2,base-20-h*6);ctx.lineTo(cx+13,base-11);ctx.lineTo(cx+14,base);ctx.closePath();ctx.fill();
@@ -10075,6 +11149,63 @@ function heroOpt(h){
   charging:h.charging,female:h.id!=='sota',scale:1.16,wlv:h.id==='sota'?0:h.equipW,
   gaugeCol:k.indexOf('D')>=0&&k.indexOf('L')<0?'#ffb84a':'#ffd75e'};
 }
+
+/* Garum's halberd: long pole, axe blade, spear tip and hook,
+   raised on the windup and swept through on the strike; planted
+   in the ground once he kneels. */
+function drawHalberd(e,sprDir,flip,pose,flash){
+ var side=sprDir==='side',sgn=side?(flip?-1:1):1;
+ var hx=side?sgn*17:19,hy=-54;
+ var ang;
+ if(e.kneel)ang=-Math.PI/2+0.10;
+ else if(pose&&pose.phase==='windup')
+  ang=-Math.PI/2-sgn*(0.25+0.85*pose.k);
+ else if(pose&&pose.phase==='strike')
+  ang=-Math.PI/2-sgn*1.10+sgn*2.0*pose.k;
+ else if(pose)
+  ang=-Math.PI/2+sgn*0.9*(1-pose.k);
+ else ang=-Math.PI/2+sgn*0.22+Math.sin(performance.now()/700)*0.03;
+ var len=122,tx=hx+Math.cos(ang)*len,ty=hy+Math.sin(ang)*len;
+ var bx=hx-Math.cos(ang)*26,by=hy-Math.sin(ang)*26;
+ ctx.save();ctx.lineCap='round';
+ ctx.strokeStyle=flash?'#ffffff':'#4a3220';ctx.lineWidth=5;
+ ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(tx,ty);ctx.stroke();
+ ctx.strokeStyle=flash?'#ffffff':'#7a5636';ctx.lineWidth=2.2;
+ ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(tx,ty);ctx.stroke();
+ /* spear tip */
+ var px=Math.cos(ang+Math.PI/2),py=Math.sin(ang+Math.PI/2);
+ ctx.fillStyle=flash?'#ffffff':'#dfe8f2';
+ ctx.beginPath();
+ ctx.moveTo(tx+Math.cos(ang)*22,ty+Math.sin(ang)*22);
+ ctx.lineTo(tx+px*5,ty+py*5);ctx.lineTo(tx-px*5,ty-py*5);
+ ctx.closePath();ctx.fill();
+ /* axe blade on the outer side */
+ var ax=hx+Math.cos(ang)*(len-16),ay=hy+Math.sin(ang)*(len-16);
+ ctx.fillStyle=flash?'#ffffff':'#c8d4e2';
+ ctx.strokeStyle=flash?'#ffffff':'#5a6a7e';ctx.lineWidth=1.6;
+ ctx.beginPath();
+ ctx.moveTo(ax,ay);
+ ctx.quadraticCurveTo(ax+px*sgn*30+Math.cos(ang)*10,
+  ay+py*sgn*30+Math.sin(ang)*10,
+  ax+px*sgn*26-Math.cos(ang)*16,ay+py*sgn*26-Math.sin(ang)*16);
+ ctx.quadraticCurveTo(ax+px*sgn*8-Math.cos(ang)*8,
+  ay+py*sgn*8-Math.sin(ang)*8,ax-Math.cos(ang)*14,ay-Math.sin(ang)*14);
+ ctx.closePath();ctx.fill();ctx.stroke();
+ /* hook opposite the blade */
+ ctx.strokeStyle=flash?'#ffffff':'#aebccb';ctx.lineWidth=3.4;
+ ctx.beginPath();ctx.moveTo(ax,ay);
+ ctx.quadraticCurveTo(ax-px*sgn*16,ay-py*sgn*16,
+  ax-px*sgn*18-Math.cos(ang)*12,ay-py*sgn*18-Math.sin(ang)*12);
+ ctx.stroke();
+ /* gold collar + red tassel */
+ ctx.fillStyle=flash?'#ffffff':'#d8a83a';
+ circle(hx+Math.cos(ang)*(len-30),hy+Math.sin(ang)*(len-30),4.6,ctx.fillStyle);
+ ctx.strokeStyle=flash?'#ffffff':'#b03040';ctx.lineWidth=3;
+ ctx.beginPath();
+ var gx=hx+Math.cos(ang)*(len-34),gy=hy+Math.sin(ang)*(len-34);
+ ctx.moveTo(gx,gy);ctx.quadraticCurveTo(gx+4,gy+14,gx+1,gy+26);ctx.stroke();
+ ctx.restore();
+}
 function drawEnemy(e,sx,sy,now){
  if(e.celesDuel){
   /* v71: the training opponent is Celes herself -- her own hero
@@ -10129,6 +11260,8 @@ function drawEnemy(e,sx,sy,now){
   circle(Math.cos(sta)*18,-e.r-26+Math.sin(sta)*5,3.4,'#ffd75e');}}
  hdSoftShadow(0,4,e.r*1.25,e.r*0.45,0.44);
  ctx.translate(0,-bob);
+ if(e.act3Boss){ctx.scale(1.16,1.16);
+  if(e.kneel){ctx.translate(0,10);ctx.scale(1,0.74);ctx.rotate(0.14);}}
  var flash=e.flash>0;
  function C(col){return flash?'#ffffff':col}
  var kind=d.kind||e.type;
@@ -10264,6 +11397,7 @@ function drawEnemy(e,sx,sy,now){
    ctx.restore();
   }
   drawImg(img,1);
+  if(e.act3Boss)drawHalberd(e,sprDir,flip,pose,flash);
   if(anim.plan==='ghost'&&anim.t>0.003)
    drawImg(enemyFrame(sprKey,sprDir,anim.next,flash),anim.t);
   if(pose&&atkStyle==='shoot'&&pose.bow)
@@ -10551,6 +11685,43 @@ function render(now){
  if(G.mode==='opening'){drawOpening(now);return}
  if(G.mode==='cine'){drawCine(now);return}
  drawWorld(now);
+ if(G.act3Cine&&G.act3Cine.sil>0){
+  /* Act 4 sky-ruins silhouette beyond the dropped chains */
+  var silA=G.act3Cine.sil;
+  ctx.save();ctx.globalAlpha=0.55*silA;
+  var sg=ctx.createLinearGradient(0,0,0,H*0.62);
+  sg.addColorStop(0,'rgba(24,20,52,0.85)');
+  sg.addColorStop(1,'rgba(24,20,52,0)');
+  ctx.fillStyle=sg;ctx.fillRect(0,0,W,H*0.62);
+  ctx.globalAlpha=0.62*silA;ctx.fillStyle='#241d4e';
+  ctx.beginPath();
+  ctx.moveTo(W*0.46,H*0.50);ctx.lineTo(W*0.49,H*0.30);
+  ctx.lineTo(W*0.52,H*0.34);ctx.lineTo(W*0.55,H*0.18);
+  ctx.lineTo(W*0.58,H*0.30);ctx.lineTo(W*0.62,H*0.26);
+  ctx.lineTo(W*0.66,H*0.38);ctx.lineTo(W*0.70,H*0.14);
+  ctx.lineTo(W*0.74,H*0.32);ctx.lineTo(W*0.78,H*0.24);
+  ctx.lineTo(W*0.82,H*0.40);ctx.lineTo(W*0.87,H*0.28);
+  ctx.lineTo(W*0.91,H*0.44);ctx.lineTo(W,H*0.44);
+  ctx.lineTo(W,H*0.54);ctx.lineTo(W*0.46,H*0.54);
+  ctx.closePath();ctx.fill();
+  ctx.globalAlpha=0.85*silA;ctx.fillStyle='#171233';
+  ctx.fillRect(W*0.688,H*0.14,W*0.024,H*0.40);
+  ctx.beginPath();ctx.moveTo(W*0.682,H*0.14);ctx.lineTo(W*0.700,H*0.055);
+  ctx.lineTo(W*0.718,H*0.14);ctx.closePath();ctx.fill();
+  ctx.fillRect(W*0.540,H*0.20,W*0.020,H*0.34);
+  ctx.beginPath();ctx.moveTo(W*0.535,H*0.20);ctx.lineTo(W*0.550,H*0.125);
+  ctx.lineTo(W*0.565,H*0.20);ctx.closePath();ctx.fill();
+  ctx.fillRect(W*0.565,H*0.30,W*0.123,7);
+  ctx.fillRect(W*0.612,H*0.30,9,H*0.24);
+  ctx.fillRect(W*0.648,H*0.30,9,H*0.24);
+  ctx.globalAlpha=0.5*silA;ctx.fillStyle='#cfd8ff';
+  [[0.700,0.20],[0.700,0.28],[0.550,0.26],[0.855,0.36],[0.505,0.38]]
+   .forEach(function(wd){ctx.fillRect(W*wd[0]-2,H*wd[1],4,7);});
+  ctx.globalAlpha=0.35*silA;ctx.fillStyle='#e8ecff';
+  ctx.fillRect(W*0.44,H*0.485,W*0.56,10);
+  ctx.fillRect(W*0.50,H*0.525,W*0.50,12);
+  ctx.restore();
+ }
  drawHUD(now);
  if(G.mode==='dialogue')drawDialogue(now);
  if(G.mode==='ring')drawRing(now);
@@ -10812,10 +11983,15 @@ function drawWhirlpool(sx,sy,now){
   circle(Math.cos(ja)*34,Math.sin(ja)*20,2.6,'rgba(210,245,255,0.9)');}
  ctx.restore();
 }
+/* v72 flat ground detail (tufts, flowers, pebbles, reeds, lily pads,
+   moss, wheat): drawn with the floor, never collides, never covers
+   a character. Placed only on f_fortress / f_grassland / town. */
+var V72_FLAT={tuft:1,flowers:1,pebbles:1,reeds:1,lily:1,moss:1,crop:1};
+function v72Map(id){return id==='f_fortress'||id==='f_grassland'||id==='town'}
 function drawDecor(dc,sx,sy,now){
  var k=dc.kind,sc=dc.s||1;
  ctx.save();ctx.translate(sx,sy);ctx.scale(sc,sc);
- if(k!=='roofline'&&k!=='parapet'&&k!=='handrail'&&k!=='irug'&&k!=='iwindow'&&k!=='icurtain')
+ if(k!=='roofline'&&k!=='parapet'&&k!=='handrail'&&k!=='irug'&&k!=='iwindow'&&k!=='icurtain'&&!V72_FLAT[k])
   ellipse(0,3,17,5,'rgba(0,0,0,0.28)');
  if(M().theme==='modern'){ /* v53 illustrated modern part */
   var md=MPROP_DECOR[k];
@@ -10853,6 +12029,111 @@ function drawDecor(dc,sx,sy,now){
     ctx.fillRect(-24+lf2*44+Math.sin(now*2+lfi2*2)*5,-84+lf2*80,4.4,3);}
    ctx.restore();return;
   }
+ }
+ if(V72_FLAT[k]){ /* v72 illustrated ground detail, feet at tile centre */
+  var fh=hash2((dc.tx||0)*3+1,(dc.ty||0)*5+2),fi,fx,fy;
+  if(k==='tuft'){
+   ctx.strokeStyle='rgba(24,84,32,0.55)';ctx.lineWidth=2.2;ctx.beginPath();
+   ctx.ellipse(0,9,14,4.4,0,0,Math.PI*2);ctx.stroke();
+   var tg=['#2f7a3a','#3d9448','#57b863','#7ed488'];
+   for(fi=0;fi<11;fi++){
+    fx=-13+fi*2.6+hash2(dc.tx+fi,dc.ty)*2;
+    var th2=13+hash2(dc.tx,dc.ty+fi)*13,
+        sway2=Math.sin(now*2.1+fx*0.4+(dc.tx||0))*2.2;
+    ctx.strokeStyle=tg[fi%4];ctx.lineWidth=2;ctx.beginPath();
+    ctx.moveTo(fx,11);ctx.quadraticCurveTo(fx+sway2*0.4,11-th2*0.6,
+     fx+sway2+(fi%3-1)*3,11-th2);ctx.stroke();
+    if(fi%4===1)circle(fx+sway2+(fi%3-1)*3,10-th2,1.7,'#e8e2a8');
+   }
+  }else if(k==='flowers'){
+   ctx.fillStyle='rgba(24,84,32,0.35)';
+   ctx.beginPath();ctx.ellipse(0,9,15,5,0,0,Math.PI*2);ctx.fill();
+   var fc2=['#ff9ec4','#fff3b0','#c9a8ff','#ffffff','#ff8a7a','#8fd0ff'];
+   for(fi=0;fi<8;fi++){
+    fx=-13+hash2(dc.tx*7+fi,dc.ty)*26;
+    fy=-8+hash2(dc.tx,dc.ty*7+fi)*17;
+    ctx.strokeStyle='#2f7a3a';ctx.lineWidth=1.7;ctx.beginPath();
+    ctx.moveTo(fx,12);ctx.quadraticCurveTo(fx+2,fy+6,fx,fy+2);ctx.stroke();
+    ctx.fillStyle='#3d9448';
+    ctx.beginPath();ctx.ellipse(fx-3.4,fy+7,3.6,1.8,-0.6,0,Math.PI*2);ctx.fill();
+    var col=fc2[Math.floor(hash2(dc.tx+fi*3,dc.ty+fi)*6)%6];
+    for(var fp=0;fp<5;fp++){
+     var fa=fp*Math.PI*2/5+fh;
+     circle(fx+Math.cos(fa)*3.1,fy+Math.sin(fa)*2.6,2.5,col);}
+    circle(fx,fy,1.9,'#e8a83a');
+   }
+  }else if(k==='pebbles'){
+   for(fi=0;fi<9;fi++){
+    fx=-13+hash2(dc.tx*5+fi,dc.ty)*26;
+    fy=-9+hash2(dc.tx,dc.ty*5+fi)*20;
+    var pr=2.2+hash2(dc.tx+fi,dc.ty*3)*3.2;
+    ctx.fillStyle='rgba(40,34,26,0.30)';
+    ctx.beginPath();ctx.ellipse(fx+1,fy+pr*0.62,pr,pr*0.42,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=['#a89e8e','#948a7a','#bcb2a0','#8a8074'][fi%4];
+    ctx.beginPath();ctx.ellipse(fx,fy,pr,pr*0.72,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(255,252,240,0.55)';
+    ctx.beginPath();ctx.ellipse(fx-pr*0.3,fy-pr*0.3,pr*0.42,pr*0.24,-0.5,0,Math.PI*2);ctx.fill();
+   }
+  }else if(k==='reeds'){
+   if(dc.g==='W'){ctx.strokeStyle='rgba(220,245,255,0.55)';ctx.lineWidth=1.7;
+    ctx.beginPath();ctx.ellipse(0,10,15+Math.sin(now*2.4+(dc.tx||0))*2,4.6,0,0,Math.PI*2);ctx.stroke();}
+   for(fi=0;fi<7;fi++){
+    fx=-12+fi*4+hash2(dc.tx+fi,dc.ty)*2.4;
+    var rh=26+hash2(dc.tx,dc.ty+fi)*17,
+        rsw=Math.sin(now*1.9+fx*0.35+(dc.ty||0))*2.6;
+    ctx.strokeStyle=fi%2?'#2f7a4a':'#3d9458';ctx.lineWidth=2.1;ctx.beginPath();
+    ctx.moveTo(fx,13);ctx.quadraticCurveTo(fx+rsw*0.4,13-rh*0.6,fx+rsw,13-rh);ctx.stroke();
+    ctx.strokeStyle='rgba(87,184,99,0.85)';ctx.lineWidth=1.6;ctx.beginPath();
+    ctx.moveTo(fx,13);ctx.quadraticCurveTo(fx-7,4,fx-10,-4-hash2(dc.tx+fi,dc.ty)*7);ctx.stroke();
+    if(fi%2===0){ctx.fillStyle='#7a4a2a';
+     rr(fx+rsw-2.2,10-rh,4.4,11,2.2);ctx.fill();
+     ctx.fillStyle='rgba(255,220,170,0.5)';ctx.fillRect(fx+rsw-1.4,11-rh,1.5,8);}
+   }
+  }else if(k==='lily'){
+   ctx.strokeStyle='rgba(220,245,255,0.45)';ctx.lineWidth=1.6;
+   ctx.beginPath();ctx.ellipse(0,6,16+Math.sin(now*2+(dc.tx||0))*2,6,0,0,Math.PI*2);ctx.stroke();
+   [[-8,4,9],[7,8,11],[1,-4,7]].forEach(function(pd2,pi){
+    ctx.fillStyle=pi%2?'#2f8a4a':'#3da85e';
+    ctx.beginPath();ctx.ellipse(pd2[0],pd2[1],pd2[2],pd2[2]*0.52,0,0.35,Math.PI*2-0.35);
+    ctx.lineTo(pd2[0],pd2[1]);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(20,70,34,0.55)';ctx.lineWidth=1.3;ctx.beginPath();
+    ctx.moveTo(pd2[0],pd2[1]);ctx.lineTo(pd2[0]-pd2[2]*0.7,pd2[1]-pd2[2]*0.2);
+    ctx.moveTo(pd2[0],pd2[1]);ctx.lineTo(pd2[0]+pd2[2]*0.6,pd2[1]+pd2[2]*0.28);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,240,0.35)';
+    ctx.beginPath();ctx.ellipse(pd2[0]-pd2[2]*0.3,pd2[1]-pd2[2]*0.22,
+     pd2[2]*0.4,pd2[2]*0.16,-0.4,0,Math.PI*2);ctx.fill();});
+   if(fh>0.45){ /* lotus bloom */
+    ctx.fillStyle='#ff9ec4';
+    [[-5,0],[0,-4],[5,0]].forEach(function(pt){
+     ctx.beginPath();ctx.ellipse(6+pt[0]*0.7,2+pt[1],3.4,5.2,pt[0]*0.09,0,Math.PI*2);ctx.fill();});
+    circle(6,1,2.4,'#ffd75e');}
+  }else if(k==='moss'){
+   for(fi=0;fi<10;fi++){
+    fx=-13+hash2(dc.tx*9+fi,dc.ty)*26;
+    fy=-10+hash2(dc.tx,dc.ty*9+fi)*21;
+    ctx.fillStyle=['rgba(62,130,58,0.75)','rgba(87,168,74,0.7)',
+     'rgba(44,104,46,0.8)'][fi%3];
+    ctx.beginPath();ctx.ellipse(fx,fy,3.4+hash2(dc.tx+fi,dc.ty)*4.4,2.2,0,0,Math.PI*2);ctx.fill();
+    if(fi%3===0)circle(fx+2,fy-2,1.3,'rgba(190,240,170,0.8)');
+   }
+  }else if(k==='crop'){ /* ripe wheat */
+   for(fi=0;fi<9;fi++){
+    fx=-13+fi*3.2+hash2(dc.tx+fi,dc.ty)*2;
+    var ch2=22+hash2(dc.tx,dc.ty+fi)*10,
+        csw=Math.sin(now*2+fx*0.3+(dc.tx||0)*1.3)*2.4;
+    ctx.strokeStyle='#c8a03a';ctx.lineWidth=1.9;ctx.beginPath();
+    ctx.moveTo(fx,13);ctx.quadraticCurveTo(fx+csw*0.4,13-ch2*0.6,fx+csw,13-ch2);ctx.stroke();
+    ctx.fillStyle=fi%2?'#e8c85e':'#d8b84a';
+    for(var cg=0;cg<4;cg++){
+     ctx.beginPath();
+     ctx.ellipse(fx+csw+(cg%2?2.6:-2.6),12-ch2+cg*3.4,2.6,1.7,
+      cg%2?0.7:-0.7,0,Math.PI*2);ctx.fill();}
+    ctx.strokeStyle='rgba(232,200,94,0.8)';ctx.lineWidth=1.2;ctx.beginPath();
+    ctx.moveTo(fx+csw,12-ch2);ctx.lineTo(fx+csw-3,4-ch2);
+    ctx.moveTo(fx+csw,12-ch2);ctx.lineTo(fx+csw+3,4-ch2);ctx.stroke();
+   }
+  }
+  ctx.restore();return;
  }
  if(k==='palm'){
   ctx.strokeStyle='#8a6238';ctx.lineWidth=6;ctx.beginPath();
@@ -12074,7 +13355,7 @@ var HD2D_SCENE={
  school:{dof:0.70,tintAlpha:0.03,rimAlpha:0.30},
  field2:{dof:0.38,bloom:0.95},f_darkfort:{dof:0.42},
  tower:{dof:0.55},ruins:{dof:0.60},icecave:{dof:0.58},
- forest:{dof:0.65},town:{dof:0.62},f_grassland:{dof:0.68},
+ forest:{dof:0.65},town:{dof:0.78},f_grassland:{dof:0.85},f_fortress:{dof:0.82},
  /* v33 Act 1: cold moonlight interior / dusk highway / lamplit town */
  Area_SummonRuins:{dof:0.72,fg:'pillar',fgCol:[14,18,34],stars:0,
   tint:[22,38,102],tintAlpha:0.37,fog:[92,132,202],fogAlpha:0.20,
@@ -12268,7 +13549,10 @@ function hdLongShadows(m,camx,camy,cfg){
      dc.kind==='cbench'||dc.kind==='cabinet'||dc.kind==='vent'||
      dc.kind==='ventstack'||dc.kind==='pipebox'||dc.kind==='wagon'||
      dc.kind==='bigtree'||dc.kind==='stall'||dc.kind==='sarcophagus'||
-     dc.kind==='brokenpillar'||dc.kind==='signpost'||dc.kind==='arch')
+     dc.kind==='brokenpillar'||dc.kind==='signpost'||dc.kind==='arch'||
+     dc.kind==='pine'||dc.kind==='deadtree'||dc.kind==='hedge'||
+     dc.kind==='banner'||dc.kind==='fountain'||dc.kind==='tent'||
+     dc.kind==='cart'||dc.kind==='wagon'||dc.kind==='bigtree')
    list.push([dc.x-camx,dc.y-camy-(dc.z||0)*ELEV_PX,len*0.85,34,a*0.8]);
  });
  m.npcs.forEach(function(n){if(loaNpcVisible(n))list.push([n.x-camx,n.y-camy-zVisOf(n)*ELEV_PX,
@@ -12548,7 +13832,8 @@ function drawWorld(now){
     party or NPCs, wherever they stand on or around it. Tall
     furniture stays in the Y-sorted pass below. */
  (m.decor||[]).forEach(function(dc){
-  if(dc.kind!=='irug'&&dc.kind!=='hatch')return;
+  if(dc.kind!=='irug'&&dc.kind!=='hatch'&&!V72_FLAT[dc.kind])return;
+  if(dc.x-camx<-90||dc.x-camx>W+90||dc.y-camy<-110||dc.y-camy>H+90)return;
   drawGroundTile(dc.g,dc.tx,dc.ty,dc.tx*T-camx,
    dc.ty*T-camy-(dc.z||0)*ELEV_PX,m.theme,now);
   drawDecor(dc,dc.x-camx,dc.y-camy-(dc.z||0)*ELEV_PX,now);});
@@ -12733,7 +14018,7 @@ function drawWorld(now){
   else if(c==='P')drawables.push({y:(oy+1)*T-oe*ELEV_PX,kind:'pillar',tx:ox,ty:oy});
  }
  (m.decor||[]).forEach(function(dc){
-  if(dc.kind==='irug'||dc.kind==='hatch')return; /* v38: flat decor drawn with the floor above */
+  if(dc.kind==='irug'||dc.kind==='hatch'||V72_FLAT[dc.kind])return; /* v38/v72: flat decor drawn with the floor above */
   drawables.push({y:dc.y+14-(dc.z||0)*ELEV_PX,kind:'decor',obj:dc})});
  (m.lamps||[]).forEach(function(lp){
   drawables.push({y:(lp[1]+1)*T-tileHeightCenter(m,lp[0],lp[1],0)*ELEV_PX,
@@ -12762,6 +14047,16 @@ function drawWorld(now){
  }
  drawables.sort(function(a,b){return a.y-b.y});
  drawables.forEach(function(dr){
+  /* v72: skip scenery far off-screen (dense fields stay light) */
+  if(dr.kind==='decor'||dr.kind==='lamp'||dr.kind==='tree'||
+     dr.kind==='rock'||dr.kind==='pillar'||dr.kind==='house'||
+     dr.kind==='chest'||dr.kind==='rail'){
+   var cxx=dr.obj&&dr.obj.w!==undefined?(dr.obj.x+dr.obj.w/2)*T-camx:
+     dr.obj&&dr.obj.x!==undefined?dr.obj.x-camx:
+     (dr.tx!==undefined?dr.tx*T+16-camx:W/2);
+   var cyy=dr.y-camy;
+   if(cxx<-280||cxx>W+280||cyy<-320||cyy>H+220)return;
+  }
   if(dr.kind==='decor'){var dc=dr.obj;
    drawGroundTile(dc.g,dc.tx,dc.ty,dc.tx*T-camx,
     dc.ty*T-camy-(dc.z||0)*ELEV_PX,m.theme,now);
