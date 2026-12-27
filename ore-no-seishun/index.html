@@ -83,7 +83,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v70-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v71-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -111,7 +111,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v70-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v71-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -5257,7 +5257,7 @@ function objective(){
   if(G.mapId==='Area_GrasslandRoad')return '緑風の大草原を抜け、前線の荒野へ向かえ';
   return '南門を出て、緑風の大草原を抜け、聖騎士の砦・ロアへ向かえ';}
  if(G.flags.companionsJoined&&!G.flags.swordTrainingDone&&G.mapId.indexOf('Loa_')===0)
-  return G.flags.swordTrainingActive?'剣の修行：修行相手を全員倒そう':'中庭の訓練場でセレスの剣の修行を受けよう（木人か訓練教官）';
+  return (G.flags.swordTrainingActive&&G.mapId==='Loa_Courtyard')?'剣の修行：セレス＋修行相手3体に勝とう（ソータ単独）':'中庭の訓練場でセレスの剣の修行を受けよう（木人か訓練教官）';
  if((G.flags.act3Started||act3Forest())&&!G.flags.act3Cleared){
   if(!G.flags.forestGateUnlocked&&!G.flags.foundLirisMemo)
    return '深緑の迷宮樹海：北の古祠のレバーと、南の野営跡の巡回記録を探そう';
@@ -5341,12 +5341,20 @@ function startClassroom(){
    enemy targeting). Legacy saves without act1Solo keep their party
    exactly as it was (loadGame marks them joined). */
 function soloAct1(){return !!(G&&G.flags&&G.flags.act1Solo&&!G.flags.companionsJoined)}
+/* v71: sword training is a bout against Celes herself plus three
+   training skeletons, Sota alone. While the bout runs in the Loa
+   courtyard, party Celes is the opponent (drawn as the celesDuel
+   enemy at her own spot), so she is hidden as an ally, cannot be
+   switched to and does not AI-fight. Leaving the courtyard pauses
+   the bout (she rejoins as an ally; re-entering re-fields all four). */
+function trainingDuel(){return !!(G&&G.flags&&G.flags.swordTrainingActive&&
+ !G.flags.swordTrainingDone&&G.flags.companionsJoined&&G.mapId==='Loa_Courtyard')}
 /* v65: Lilith is not in the party until a later chapter (her Act 3
    observation memo and name mentions stay). The party array itself
    holds only Sota (0) and Celes (1); index 2+ is never a member,
    never controllable and never AI-follows. */
 function act3Forest(){return !!(G&&G.mapId&&G.mapId.indexOf('Area_Forest_')===0)}
-function heroHidden(i){return i>=2||(soloAct1()&&i>0)}
+function heroHidden(i){return i>=2||(soloAct1()&&i>0)||(trainingDuel()&&i>0)}
 /* v63 playable-character switching: the leader is whoever the player
    controls (stick / A attack+charge special / skill button / B ring
    of that character's own techniques / guard / step); everyone else
@@ -5360,6 +5368,7 @@ function heroAvailable(i){
  var h=G&&G.party?G.party[i]:null;if(!h||h.down||i>=2||h.id==='lilith')return false;
  if(MAPS[G.mapId]&&MAPS[G.mapId].theme==='modern')return i===0;
  if(soloAct1())return i===0;
+ if(trainingDuel())return i===0;
  if(!G.flags.companionsJoined)return i===0;
  return true;
 }
@@ -5383,6 +5392,7 @@ function switchToCharacter(idx){
  if(!heroAvailable(idx)){
   var h=G.party[idx];
   toast(h&&h.down?h.name+'は戦闘不能で切り替えられない':
+   trainingDuel()?'修行中はソータ単独。セレスは対戦相手だ':
    idx>=2?'今は切り替えられない':
    '今は単独行動中。切り替えられない');sfx('cancel');return false;}
  var old=leader();
@@ -5405,7 +5415,8 @@ function switchCharacter(dir){
  if(G.mode!=='play'&&G.mode!=='ring'&&G.mode!=='pause')return false;
  var avail=availableHeroes();
  if(avail.length<2){
-  toast('今は切り替えられない。相方は戦闘不能か単独行動中');
+  toast(trainingDuel()?'修行中はソータ単独。セレスは対戦相手だ':
+   '今は切り替えられない。相方は戦闘不能か単独行動中');
   sfx('cancel');refreshControlLabels(true);return false;}
  var pos=avail.indexOf(G.leader);
  var next=avail[(pos+(dir||1)+avail.length)%avail.length];
@@ -5744,27 +5755,69 @@ function joinCompanionsAct2(){
   burst(L.x,L.y-24,'#ffd75e',46,220,1.0,4.4,-60);sfx('spirit');
   saveGame(false);toast('中庭の訓練場でセレスの剣の修行を受けよう（剣装備は修行後）')});
 }
-/* v68: Celes's sword training. Sota cannot equip a sword
-   (flags.canEquipSword stays false) until he finishes this
-   training battle in the Loa courtyard training ground, which
-   opens once Celes has joined. Buying / being handed a sword
-   only gives ownership (G.sotaSword), never equip permission.
-   Started by talking to the 訓練教官 or examining a 木人 in
-   Loa_Courtyard; leaving mid-battle keeps swordTrainingActive
-   and spawnEnemies() re-fields the training opponents. */
+/* v68/v71: Celes's sword training. Sota cannot equip a sword
+   (flags.canEquipSword stays false) until he wins this bout in the
+   Loa courtyard training ground, which opens once Celes has joined.
+   The opponent is Celes herself (sword + shield, celesDuel enemy)
+   plus three training skeletons, and Sota fights alone: party
+   Celes is hidden / unswitchable / not AI during the bout
+   (trainingDuel), so she can no longer win it for him. Buying or
+   being handed a sword only gives ownership (G.sotaSword), never
+   equip permission. Started by talking to the 訓練教官 or examining
+   a 木人 in Loa_Courtyard; leaving mid-bout keeps
+   swordTrainingActive and spawnEnemies() re-fields all four.
+   Losing is not a game over: failSwordTraining() patches Sota up
+   and offers an immediate retry. */
+function trainingLeft(){
+ return G.enemies.filter(function(e){
+  return e.swordTraining&&!e.dead&&!e.yielded}).length;
+}
 function spawnSwordTrainingEnemies(){
  if(G.enemies.some(function(e){return e.swordTraining&&!e.dead}))return;
  [[5,6],[9,7],[6,10]].forEach(function(pt){
   var w=makeEnemy('skeleton',pt[0],pt[1],0);
-  w.name='修行相手・骨兵士';w.hp=w.maxHp=70;w.atk=7;w.def=2;
-  w.exp=0;w.gold=0;w.spd=72;w.swordTraining=true;w.aggro=true;
+  w.name='修行相手・骨兵士';w.hp=w.maxHp=48;w.atk=6;w.def=1;
+  w.exp=0;w.gold=0;w.spd=70;w.swordTraining=true;w.aggro=true;
+  w.atkCd=rnd(0.9,1.5);
   G.enemies.push(w);});
+ /* Celes herself steps in as the opponent, from the exact spot the
+    ally Celes is standing in -- she never warps or vanishes. */
+ var cel=G.party[1],sota=G.party[0];
+ var c=makeEnemy('skeleton',Math.floor(cel.x/T),Math.floor(cel.y/T),0);
+ c.x=cel.x;c.y=cel.y;c.sx=c.x;c.sy=c.y;c.z=cel.z;c.zVis=cel.zVis;
+ c.name='セレス（修行相手）';c.celesDuel=true;c.ai='celesDuel';
+ c.hp=c.maxHp=Math.round(heroMaxHp(cel)*1.1)+30;
+ c.atk=Math.max(10,heroAtk(cel)*0.58);c.def=4;c.r=16;c.spd=152;
+ c.exp=0;c.gold=0;c.swordTraining=true;c.aggro=true;
+ c.atkCd=1.1;c.skillCd=3.2;
+ c.face=angTo(c.x,c.y,sota.x,sota.y);c.dir=dirName(c.face);
+ G.enemies.push(c);
+}
+function endSwordTrainingBout(){
+ /* party Celes resumes from wherever the opponent Celes ended up */
+ var ce=G.enemies.find(function(e){return e.celesDuel}),cel=G.party[1];
+ if(ce&&cel){cel.x=ce.x;cel.y=ce.y;cel.z=ce.z;cel.zVis=ce.zVis;
+  cel.face=ce.face;cel.dir=ce.dir;cel.moving=false;cel.walk=0;
+  cel.path=null;cel.navT=0;}
+ G.enemies=G.enemies.filter(function(e){return !e.swordTraining});
+ G.flags.swordTrainingActive=false;
+ if(cel){cel.down=false;cel.guarding=false;cel.charging=false;
+  cel.hp=Math.max(cel.hp,Math.round(heroMaxHp(cel)*0.6));}
+ refreshControlLabels(true);
 }
 function beginSwordTrainingBattle(){
+ G.leader=0; /* Sota alone, whoever was controlled before */
+ var sota=G.party[0],cel=G.party[1];
+ sota.down=false;sota.hp=heroMaxHp(sota);sota.mp=heroMaxMp(sota);
+ sota.invuln=Math.max(sota.invuln,0.8);
+ sota.guarding=false;sota.charging=false;sota.charge=0;
+ if(cel){cel.down=false;cel.guarding=false;cel.charging=false;cel.charge=0}
+ G.aHeld=false;G.guardHeld=false;G.kickHeld=false;
  G.flags.swordTrainingActive=true;
  spawnSwordTrainingEnemies();
+ refreshControlLabels(true);
  sfx('boss');saveGame(false);
- toast('剣の修行開始！ 修行相手を3体とも倒そう');
+ toast('剣の修行開始！ セレス＋修行相手3体、ソータ単独で勝ち抜こう');
 }
 function startSwordTraining(){
  if(G.flags.swordTrainingDone){
@@ -5775,14 +5828,15 @@ function startSwordTraining(){
   startDialogue([
    {name:'',text:'セレスの剣の修行は、セレスが仲間になってから受けられる。'}]);
   return;}
- var left=G.enemies.filter(function(e){return e.swordTraining&&!e.dead}).length;
+ var left=trainingLeft();
  if(G.flags.swordTrainingActive&&left>0){
-  toast('修行中！ 修行相手は残り'+left+'体');sfx('cancel');return;}
+  toast('修行中！ 残り'+left+'体（セレス含む）。ソータ単独で勝ち抜こう');
+  sfx('cancel');return;}
  startDialogue([
   {name:'訓練教官',text:'訓練教官「セレス様、ソータの剣の修行ですね。訓練場の骨兵士3体、用意できてます」'},
-  {name:'セレス',port:'celes',text:'セレス「ソータ、よく聞け。剣は拳と違い、間合いを間違えれば自分を斬る。まずは木剣の型――踏み込み、斬り下ろし、残心。それを体で覚えるまで、真剣は装備させない」'},
-  {name:'ソータ',port:'sota',text:'ソータ「空手の踏み込みと呼吸はそのまま使えるはずだ。……やってやる。修行相手、かかってこい！」'},
-  {name:'セレス',port:'celes',text:'セレス「修行相手を3体とも倒せば合格だ。私も背中を守る。始めるか？',
+  {name:'セレス',port:'celes',text:'セレス「相手は骨兵士だけではない。私も剣と盾で相手をする。ソータ、お前は単独だ。私に背中を守ってもらう修行ではない」'},
+  {name:'ソータ',port:'sota',text:'ソータ「セレス本人に3体か……。空手の踏み込みと呼吸、全部使って勝ち抜く。かかってこい！」'},
+  {name:'セレス',port:'celes',text:'セレス「私を膝つかせ、3体すべて倒せば合格だ。倒れても命までは取らん。何度でも挑め。始めるか？',
    choice:['修行を始める','やめておく'],
    onChoice:function(sel){
     if(sel!==0){startDialogue([
@@ -5792,19 +5846,40 @@ function startSwordTraining(){
 }
 function completeSwordTraining(){
  if(G.flags.swordTrainingDone)return;
- G.flags.swordTrainingActive=false;
+ endSwordTrainingBout();
  G.flags.swordTrainingDone=true;G.flags.canEquipSword=true;
  G.sotaEquipped=false; /* stays bare-handed until toggled in pause */
  var L=leader();
  burst(L.x,L.y-24,'#ffd75e',52,230,1.0,4.4,-60);sfx('spirit');
  startDialogue([
-  {name:'セレス',port:'celes',text:'セレス「……見事だ。踏み込みに剣の間合いが乗っている。ソータ、修行は合格だ」'},
+  {name:'セレス',port:'celes',text:'セレス「……参った。私の盾を崩し、3体を相手に単独で勝ち抜くとは。踏み込みに剣の間合いが乗っている。ソータ、修行は合格だ」'},
   {name:'ソータ',port:'sota',text:'ソータ「空手の型に、剣の型が重なった感じだ。これなら真剣でも自分は斬らねぇ」'},
   {name:'セレス',port:'celes',text:'セレス「剣の装備を許可する。ポーズ画面で素手と剣を切り替えられる。だが本筋は拳だ、忘れるな」'},
   {name:'',text:'セレスの剣の修行を終えた！ ソータは剣を装備できるようになった（ポーズ画面で素手／剣を切替）。'}
  ],function(){saveGame(false);
   toast(G.sotaSword?'剣装備解禁！ ポーズで素手／剣を切り替えよう':'剣装備解禁！ 剣は道具屋で買える（380G）')});
  saveGame(false);
+}
+function failSwordTraining(){
+ if(G.flags.swordTrainingDone||!G.flags.swordTrainingActive)return;
+ endSwordTrainingBout();
+ var sota=G.party[0];
+ sota.down=false;
+ sota.hp=Math.round(heroMaxHp(sota)*0.5);
+ sota.mp=Math.max(sota.mp,Math.round(heroMaxMp(sota)*0.5));
+ sota.invuln=1.2;sota.guarding=false;sota.charging=false;sota.charge=0;
+ G.aHeld=false;G.guardHeld=false;G.kickHeld=false;
+ sfx('cancel');saveGame(false);
+ startDialogue([
+  {name:'セレス',port:'celes',text:'セレス「そこまでだ。無理に踏み込めば、真剣では自分を斬る。間合いと呼吸を思い出せ」'},
+  {name:'ソータ',port:'sota',text:'ソータ「くそ……セレス本人と3体、甘くなかった。でも、盾の崩し方は見えた」'},
+  {name:'訓練教官',text:'訓練教官「手当ては済んだ。何度でも挑める。もう一度やるか？」',
+   choice:['もう一度挑む','やめておく'],
+   onChoice:function(sel){
+    if(sel!==0){startDialogue([
+     {name:'セレス',port:'celes',text:'セレス「分かった。剣を装備したくなったら、また訓練場へ来い。それまでは素手だ」'}]);return}
+    beginSwordTrainingBattle();}}
+ ]);
 }
 /* v57: gate battle won -> the remnants retreat, the castle gate
    opens and Sota falls back into the courtyard (joining comes
@@ -6399,7 +6474,7 @@ var WEAK={slime:'ice',wolf:'fire',bee:'thunder',bat:'thunder',ghost:'light',skel
  archer:'fire',cultist:'light',golem:'ice',bossGolem:'fire',bossFlame:'ice',bossDragon:'light',bossStorm:'thunder',
  crab:'thunder',pirate:'wind',snowwolf:'fire',icebat:'fire',yeti:'fire',bossIce:'fire'};
 function damageEnemy(e,dmg,elem,srcX,srcY,knock){
- if(e.dead)return;
+ if(e.dead||e.yielded)return;
  var mul=1;
  if(elem&&WEAK[e.type]===elem)mul=1.6;
  if(elem==='dark')mul=1.25;
@@ -6407,8 +6482,8 @@ function damageEnemy(e,dmg,elem,srcX,srcY,knock){
  var guarded=false;
  if(e.type==='skeleton'&&!elem&&srcX!==undefined){
   var toSrc=Math.abs(angDiff(angTo(e.x,e.y,srcX,srcY),e.face));
-  if(toSrc<0.9&&Math.random()<0.45){guarded=true;mul*=0.25;crit=false;sfx('guard');
-   floatText(e.x,e.y,'ガード','#c8d4f5');burst(e.x,e.y-18,'#c8d4f5',8,130,0.3,3,60);}
+  if(toSrc<0.9&&Math.random()<(e.celesDuel?0.30:0.45)){guarded=true;mul*=0.25;crit=false;sfx('guard');
+   floatText(e.x,e.y,e.celesDuel?'盾ガード':'ガード','#c8d4f5');burst(e.x,e.y-18,'#c8d4f5',8,130,0.3,3,60);}
  }
  var final=Math.max(1,Math.round((dmg-e.def*0.7)*mul*rnd(0.88,1.14)*(crit?1.7:1)));
  e.hp-=final;e.flash=0.14;e.aggro=true;e.hitT=0.22;
@@ -6426,7 +6501,15 @@ function damageEnemy(e,dmg,elem,srcX,srcY,knock){
  if(knock&&!e.boss){var a=angTo(srcX,srcY,e.x,e.y);e.vx+=Math.cos(a)*knock;e.vy+=Math.sin(a)*knock}
  G.party.forEach(function(p){p.gauge=clamp(p.gauge+(p===leader()?4:2),0,100)});
  if(e.boss&&e.type==='bossDragon'&&e.form===1&&e.hp<=e.maxHp*0.45&&e.hp>0)dragonTransform(e);
- if(e.hp<=0)killEnemy(e);
+ if(e.hp<=0){
+  if(e.celesDuel){ /* she kneels and yields; she is never killed */
+   e.hp=0;e.yielded=true;e.aggro=false;e.atkState=null;e.vx=0;e.vy=0;
+   floatText(e.x,e.y,'セレス「参った！」','#ffd75e',true);
+   burst(e.x,e.y-16,'#ffd75e',30,190,0.7,4,-50);sfx('guard');
+   if(trainingLeft()<=0)completeSwordTraining();
+   else toast('セレスが参った！ 残りの修行相手を倒そう（残り'+trainingLeft()+'体）');
+  }else killEnemy(e);
+ }
 }
 function killEnemy(e){
  e.dead=true;burst(e.x,e.y,'#cfe0ff',e.boss?70:24,e.boss?260:170,0.9,4.5,60);
@@ -6472,8 +6555,7 @@ function killEnemy(e){
     !G.enemies.some(function(o){return o.act2Rescue&&!o.dead})){
   act2GateOpens();
  }
- if(e.swordTraining&&!G.flags.swordTrainingDone&&
-    !G.enemies.some(function(o){return o.swordTraining&&!o.dead})){
+ if(e.swordTraining&&!G.flags.swordTrainingDone&&trainingLeft()<=0){
   completeSwordTraining();
  }
 }
@@ -6552,6 +6634,8 @@ function dragonTransform(e){
 }
 function damageHero(h,dmg,srcX,srcY){
  if(h.down||h.invuln>0||G.mode!=='play')return;
+ var hi=G.party.indexOf(h);
+ if(hi>=0&&heroHidden(hi))return; /* e.g. ally Celes during her own bout */
  if(h.guarding&&srcX!==undefined&&
     Math.abs(angDiff(angTo(h.x,h.y,srcX,srcY),h.face))<1.9){
   var just=h.guardAge<0.25;
@@ -6583,6 +6667,9 @@ function damageHero(h,dmg,srcX,srcY){
  
  h.gauge=clamp(h.gauge+7,0,100);
  var a=angTo(srcX,srcY,h.x,h.y);moveEntity(h,Math.cos(a)*16,Math.sin(a)*16,13);
+ if(h.hp<=0&&trainingDuel()&&h.id==='sota'){
+  h.hp=0;floatText(h.x,h.y,'そこまで！','#ffd75e',true);sfx('die');
+  failSwordTraining();return;}
  if(h.hp<=0){h.hp=0;h.down=true;floatText(h.x,h.y,'戦闘不能','#ff5e5e',true);sfx('die');
   if(soloAct1()){if(h===leader())gameOver();}
   else{
@@ -6645,7 +6732,7 @@ function heroAttack(h,isAI){
  var mul=[1,1.12,1.5][h.combo]*(sword?1.12:1);
  var hitAny=false;
  G.enemies.forEach(function(e){
-  if(e.dead)return;
+  if(e.dead||e.yielded)return;
   var dd=dist(h.x,h.y,e.x,e.y);
   if(dd<range+e.r&&sameHeight(h,e)&&Math.abs(angDiff(angTo(h.x,h.y,e.x,e.y),h.face))<arc/2+0.35){
    damageEnemy(e,heroAtk(h)*mul,null,h.x,h.y,h.combo===2?380:h.combo===1?210:150);hitAny=true;
@@ -6852,7 +6939,7 @@ function heroSpecial(h){
 }
 function nearestEnemy(x,y,maxD,fromEnt){
  var best=null,bd=maxD||1e9,bestSame=null,bdSame=maxD||1e9;
- G.enemies.forEach(function(e){if(e.dead)return;var d=dist(x,y,e.x,e.y);
+ G.enemies.forEach(function(e){if(e.dead||e.yielded)return;var d=dist(x,y,e.x,e.y);
   if(d<bd){bd=d;best=e}
   if(fromEnt&&sameHeight(fromEnt,e)&&d<bdSame){bdSame=d;bestSame=e}});
  return bestSame||best;
@@ -7172,7 +7259,7 @@ function update(dt){
  if(G.autoT>45){G.autoT=0;saveGame(false)}
 }
 function updateCompanions(dt){
- if(M().theme==='modern'||soloAct1())return;
+ if(M().theme==='modern'||soloAct1()||trainingDuel())return;
  var L=leader(),tactic=G.tactics||0,followerOrder=0;
  G.party.forEach(function(h,i){
   if(h===L||h.down||heroHidden(i))return;
@@ -7450,6 +7537,8 @@ function updateEnemies(dt){
  updateCelesAlly(dt);
  G.enemies=G.enemies.filter(function(e){return !e.dead});
  G.enemies.forEach(function(e){
+  if(e.yielded){e.flash=Math.max(0,e.flash-dt);
+   e.hitT=Math.max(0,(e.hitT||0)-dt);e.atkState=null;return}
   updateFall(e,dt);
   e.flash=Math.max(0,e.flash-dt);e.slowT=Math.max(0,e.slowT-dt);
   e.hitT=Math.max(0,(e.hitT||0)-dt);e.stunT=Math.max(0,(e.stunT||0)-dt);
@@ -7630,6 +7719,19 @@ function updateEnemies(dt){
       G.tele.push({x:target.x,y:target.y,z:target.z,r:86,t:0,delay:0.75,dmg:e.atk*1.25,col:'#ff9a3c'});sfx('boss');
      }});}
     else melee(e.r+22,1.3,1.1);break;
+   case 'celesDuel':{
+    e.skillCd=(e.skillCd||3)-dt;
+    if(e.skillCd<=0&&d>130&&d<340&&sameHeight(e,target)){
+     e.skillCd=rnd(3.6,5.0);e.atkCd=Math.max(e.atkCd,0.9);
+     startEnemyAttack(e,'cast',{target:target,action:function(){
+      floatText(e.x,e.y,'疾風剣！','#8fe3ff',true);sfx('swing');
+      var pa=angTo(e.x,e.y,target.x,target.y-8);
+      G.projs.push({x:e.x+Math.cos(pa)*24,y:e.y-18+Math.sin(pa)*24,z:e.z,
+       vx:Math.cos(pa)*430,vy:Math.sin(pa)*430,from:'enemy',
+       dmg:e.atk*0.95,elem:null,col:'#bfe0ff',r:10,life:0.9,wave:true});
+     }});
+    }else{chase(e.r+34);melee(e.r+38,0.95,1.0);}
+    break}
    case 'boss1':bossAI1(e,target,d,dt,chase,melee);break;
    case 'boss2':bossAI2(e,target,d,dt,chase,melee);break;
   }
@@ -7725,8 +7827,8 @@ function updateProjectiles(dt){
    if(hit&&!p.pierce)return false;
   }else{
    var hitH=false;
-   G.party.forEach(function(h){
-    if(!h.down&&h.invuln<=0&&dist(p.x,p.y,h.x,h.y-12)<p.r+15){
+   G.party.forEach(function(h,hi2){
+    if(!h.down&&!heroHidden(hi2)&&h.invuln<=0&&dist(p.x,p.y,h.x,h.y-12)<p.r+15){
      damageHero(h,p.dmg,p.x-p.vx*0.05,p.y-p.vy*0.05);hitH=true;}});
    if(hitH)return false;
   }
@@ -9974,6 +10076,34 @@ function heroOpt(h){
   gaugeCol:k.indexOf('D')>=0&&k.indexOf('L')<0?'#ffb84a':'#ffd75e'};
 }
 function drawEnemy(e,sx,sy,now){
+ if(e.celesDuel){
+  /* v71: the training opponent is Celes herself -- her own hero
+     sprite (walk / sword attack / yield), name plate and HP bar */
+  var a=e.atkState;
+  var pseudo={idx:1,id:'celes',dir:e.dir,face:e.face,walk:e.walk*2.2,
+   moving:!e.yielded&&(e._spdVis||0)>18,
+   atkAnim:(!e.yielded&&a)?Math.max(0.01,a.dur-a.t):0,
+   atkDur:a?a.dur:0.34,atkKind:null,castT:0,
+   charging:!!(!e.yielded&&a&&a.t<a.windup),
+   down:!!e.yielded,hurtT:e.flash>0?0.2:0,equipW:0};
+  if(e.flash>0&&'filter' in ctx)ctx.filter='brightness(1.8) saturate(0.35)';
+  if(!drawHeroSprite(pseudo,sx,sy,110))drawPerson(sx,sy,heroOpt(pseudo));
+  if('filter' in ctx)ctx.filter='none';
+  var label=e.yielded?'セレス（参った）':'セレス（修行相手）';
+  ctx.font='bold 13px sans-serif';ctx.textAlign='center';
+  var nw=ctx.measureText(label).width+16;
+  ctx.fillStyle='rgba(64,16,28,0.72)';rr(sx-nw/2,sy-126,nw,20,10);ctx.fill();
+  ctx.strokeStyle='rgba(255,138,122,0.85)';ctx.lineWidth=1.4;
+  rr(sx-nw/2,sy-126,nw,20,10);ctx.stroke();
+  ctx.fillStyle='#ffe3d8';ctx.fillText(label,sx,sy-112);
+  if(!e.yielded){
+   var bw2=68;
+   ctx.fillStyle='rgba(0,0,0,0.55)';rr(sx-bw2/2,sy-102,bw2,7,3.5);ctx.fill();
+   ctx.fillStyle=e.hp/e.maxHp>0.35?'#ff8a7a':'#ff5e5e';
+   rr(sx-bw2/2+1,sy-101,(bw2-2)*clamp(e.hp/e.maxHp,0,1),5,2.5);ctx.fill();
+  }
+  return;
+ }
  var d=ENEMY_DEFS[e.type];
  ctx.save();ctx.translate(sx,sy);
  var lunge=e.lunge>0?Math.sin((0.22-e.lunge)/0.22*Math.PI)*10:0;
@@ -14415,7 +14545,7 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  sprites:SPR,spriteReady:spriteReady,drawHeroSprite:drawHeroSprite,npcSprite:npcSprite,drawNpcSprite:drawNpcSprite,drawPortrait:drawPortrait,
  npcPortraitId:npcPortraitId,npcDialogueLines:npcDialogueLines,
  toggleSotaSword:toggleSotaSword,pauseAction:pauseAction,sotaSwordOn:sotaSwordOn,
- startSwordTraining:startSwordTraining,
+ startSwordTraining:startSwordTraining,trainingDuel:trainingDuel,trainingLeft:trainingLeft,
  hd2d:function(){return{build:BUILD,scene:HD2D.sceneKey,tier:HD2D.tier,
   zoom:+HD2D.zoom.toFixed(3),rs:HD2D.rs,workMs:+HD2D.workEma.toFixed(2),
   frameMs:+HD2D.frameEma.toFixed(2),fps:HD2D.frameEma?Math.round(1000/HD2D.frameEma):0,
@@ -14445,6 +14575,8 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
   canEquipSword:!!G.flags.canEquipSword,
   swordTrainingDone:!!G.flags.swordTrainingDone,
   swordTrainingActive:!!G.flags.swordTrainingActive,
+   trainingDuel:trainingDuel(),trainingLeft:trainingLeft(),
+   celesDuel:G.enemies.some(function(e){return e.celesDuel&&!e.dead}),
   sotaSword:!!G.sotaSword,sotaEquipped:!!G.sotaEquipped,
   forestGateUnlocked:!!G.flags.forestGateUnlocked,
   foundLirisMemo:!!G.flags.foundLirisMemo,
