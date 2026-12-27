@@ -80,7 +80,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v49-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v50-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -107,7 +107,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v49-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v50-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -1012,8 +1012,9 @@ function buildMaps(){
    external stair tower, tiled-roof dojo annex right, autumn maple,
    brick courtyard, bicycle shed, main gate, dirt yard with soccer
    goals; interiors carry the cutaway furniture (chalkboard, desk
-   rows, bulletin boards, lockers, shoe boxes, sinks, sandbags,
-   dojo plaque). Pictures are layout references, not backgrounds.
+   rows, lockers, shoe boxes, sinks, sandbags).
+   v50: no signboards / notice boards / plaques anywhere in the
+   modern era. Pictures are layout references, not backgrounds.
    Characters (Sota / Mei / student NPCs) keep their existing
    sprites, stills and colours untouched; only the background
    space is rebuilt: 2.5D geometry (side faces, elevation,
@@ -1039,13 +1040,13 @@ function buildMaps(){
  addDecor(m,'chalkboard',15,5,1.7,'放課後'); /* wide board, cutaway front wall */
  addDecor(m,'desk',10,6,1.7); /* teacher's desk on the platform */
  addDecor(m,'shelf',4,7);addDecor(m,'shelf',26,5);
- addDecor(m,'notice',30,8,1,'時間割');addDecor(m,'clock',15,2);
+ addDecor(m,'clock',15,2);
  [7,11,15,19,23,27].forEach(function(dx){[10,14,18,22].forEach(function(dy){
   if(!(dx===15&&dy===14))addDecor(m,'desk',dx,dy,1.55);});});
  [6,8,20,22].forEach(function(ly){addDecor(m,'locker',34,ly)});
  [8,12,16,20,24,28].forEach(function(lx){addDecor(m,'locker',lx,26)});
- addDecor(m,'crates',4,26);addDecor(m,'notice',33,8,1,'部活連絡');
- addDecor(m,'door',35,14,1,'廊下');addDecor(m,'door',35,15,1,'');
+ addDecor(m,'crates',4,26);
+ addDecor(m,'door',35,14,1,'');addDecor(m,'door',35,15,1,'');
  var daisuke=addNpc(m,15,13,'大輔','friend','#2a2018','#26355e',
   ['大輔「蒼太、今日の稽古も気合い入ってんな。大会、絶対優勝しろよ」',
    '蒼太「ああ。芽衣の記録ノートに、勝ち星を増やしてやる」',
@@ -1059,26 +1060,24 @@ function buildMaps(){
  var mateWin=addNpc(m,29,9,'男子生徒','villager','#1c1c22','#26355e',
   ['男子生徒「夕日が窓いっぱいだな。明日は晴れるらしいから、朝からランニングでもしようかな」']);
  mateWin.roamS=true;mateWin.look='student_m';
- m.signs.push({x:30*T+16,y:16*T+16,text:'【教室】東の扉から廊下へ。廊下→階段（屋上は寄り道できる）→昇降口・中庭→校庭の向こう、別棟の武道場で空手部の稽古'});
  m.lamps=[[12,8],[24,8],[18,24]];
  addExit(m,33,14,2,2,'Mod_Hallway',6,15);portalStyle(m,'door','廊下');
  MAPS.Mod_Classroom=m;
-
  /* ---- Mod_Hallway: 校舎の廊下（2階） ---- */
  m=MapDef('Mod_Hallway','校舎・廊下（2階）','evening',44,30,'o','modern');m.safe=true;m.indoor=true;fillMap(m);
  borderT(m,'X');rectT(m,2,2,40,26,'o');rectT(m,2,12,40,7,'B');
  rectT(m,2,19,40,1,'S'); /* sunlit threshold strip along the windows */
- addDecor(m,'door',6,5,1,'2-A');addDecor(m,'notice',10,5,1,'掲示板');
- addDecor(m,'door',14,5,1,'2-B');addDecor(m,'window',18,4);
- addDecor(m,'door',22,5,1,'2-C');addDecor(m,'notice',26,5,1,'部活連絡');
- addDecor(m,'door',30,5,1,'職員室');addDecor(m,'window',34,4);
- addDecor(m,'clock',39,5);addDecor(m,'notice',38,9,1,'階段');
+ addDecor(m,'door',6,5,1,'');
+ addDecor(m,'door',14,5,1,'');addDecor(m,'window',18,4);
+ addDecor(m,'door',22,5,1,'');
+ addDecor(m,'door',30,5,1,'');addDecor(m,'window',34,4);
+ addDecor(m,'clock',39,5);
  [8,16,24,32].forEach(function(wx){addDecor(m,'window',wx,24)});
  [12,20,28,36].forEach(function(lx){addDecor(m,'locker',lx,24)});
  [10,18,26,34].forEach(function(px){addDecor(m,'pillar',px,11);addDecor(m,'pillar',px,20)});
  addDecor(m,'bench',15,22);addDecor(m,'bench',31,22);
- addDecor(m,'sink',36,8);addDecor(m,'shelf',4,8);addDecor(m,'notice',33,9,1,'大会');
- addDecor(m,'door',2,12,1,'教室');addDecor(m,'door',41,12,1,'階段');
+ addDecor(m,'sink',36,8);addDecor(m,'shelf',4,8);
+ addDecor(m,'door',2,12,1,'');addDecor(m,'door',41,12,1,'');
  var mate2=addNpc(m,20,15,'クラスメイト','villager','#1c1c22','#26355e',
   ['クラスメイト「帰りに駅前のパン屋寄らない？ 新作のカレーパン、夕飯前に一個だけ……が止まらないんだよな」',
    'クラスメイト「空手部は今日も遅いんだろ？ 帰り道、暗くなる前に気をつけなよ」']);
@@ -1090,38 +1089,34 @@ function buildMaps(){
   ['先生「神谷、大会前だな。稽古も大事だが、睡眠と食事も立派な準備だぞ」',
    '蒼太「はい。今日は基本を確かめて、早めに帰ります」']);
  corrTeacher.roamS=true;corrTeacher.look='teacher';
- m.signs.push({x:22*T+16,y:10*T+16,text:'【廊下】東の階段室へ。階段を上がれば屋上（寄り道）、下りれば昇降口・中庭。武道場は校舎の外、校庭の向こうの別棟'});
  m.lamps=[[10,10],[22,10],[34,10]];
  addExit(m,2,14,2,2,'Mod_Classroom',30,15);portalStyle(m,'door','教室');
  addExit(m,40,14,2,2,'Mod_Stairs',6,6);portalStyle(m,'stairs','階段室');
  MAPS.Mod_Hallway=m;
-
  /* ---- Mod_Stairs: 階段室（2階踊り場〜1階） ---- */
  m=MapDef('Mod_Stairs','階段室','evening',34,32,'S','modern');m.safe=true;m.indoor=true;fillMap(m);
  borderT(m,'X');rectT(m,2,2,30,28,'S');
  rectT(m,2,22,30,8,'o'); /* ground-floor hall */
  [4,8,12].forEach(function(wx){addDecor(m,'window',wx,3)});
- addDecor(m,'notice',18,3,1,'階段');addDecor(m,'clock',22,3);
- addDecor(m,'door',2,3,1,'廊下');addDecor(m,'notice',30,8,1,'屋上');
+ addDecor(m,'clock',22,3);
+ addDecor(m,'door',2,3,1,'');
  [12,16,20].forEach(function(py){addDecor(m,'rail',13,py);addDecor(m,'rail',20,py)});
  [14,18].forEach(function(wy){addDecor(m,'window',3,wy);addDecor(m,'window',30,wy)});
  addDecor(m,'bench',7,18);addDecor(m,'crates',26,19);addDecor(m,'crates',27,19);
  [4,6,8,10,24,26,28,30].forEach(function(lx){addDecor(m,'shoebox',lx,27)});
  addDecor(m,'sink',29,23);addDecor(m,'shelf',4,23);
- addDecor(m,'notice',10,24,1,'掲示板');addDecor(m,'door',16,29,1,'昇降口');
+ addDecor(m,'door',16,29,1,'');
  var stairBoy=addNpc(m,10,6,'男子生徒','villager','#1c1c22','#26355e',
   ['男子生徒「屋上から撮る夕焼け、スマホの壁紙にしてるんだ。今日の空もいい色だよ」']);
  stairBoy.roamS=true;stairBoy.look='student_m';
  var stairGirl=addNpc(m,24,25,'女子生徒','villager','#4a3220','#26355e',
   ['女子生徒「あ、傘立てに忘れ傘。持ち主、週末に気づくかな……」']);
  stairGirl.roamS=true;stairGirl.look='student_f';
- m.signs.push({x:16*T+16,y:8*T+16,text:'【階段室】西：廊下（2階）　北東の階段を上がると屋上（寄り道）　中央の階段を下りて南の扉から昇降口・中庭へ'});
  m.lamps=[[8,7],[24,7],[16,24]];
  addExit(m,2,5,2,2,'Mod_Hallway',37,15);portalStyle(m,'door','廊下（2階）');
  addExit(m,29,3,2,2,'Mod_Rooftop',6,15);portalStyle(m,'stairs','屋上');
  addExit(m,16,27,2,2,'Mod_Campus',12,15);portalStyle(m,'door','昇降口・中庭');
  MAPS.Mod_Stairs=m;
-
  /* ---- Mod_Rooftop: 屋上（寄り道） v27: rebuilt from the supplied
    rooftop illustration (layout reference, not a background):
    stair house on the left with door / steps / double-fan outdoor
@@ -1143,7 +1138,7 @@ function buildMaps(){
  rectT(m,3,3,34,26,'j'); /* concrete slab x3..36, y3..28 */
  /* v28: no drawn roofline / poles beyond the fence — the houses,
     utility poles and mountains are in the sky illustration */
- addHouse(m,4,4,12,7,'#ddd2bd','#8a97a4','屋上階段室');
+ addHouse(m,4,4,12,7,'#ddd2bd','#8a97a4','');
  m.houses[m.houses.length-1].style='roofhut';
  addDecor(m,'cbench',20,6,1.5);addDecor(m,'cbench',27,6,1.5);
  addDecor(m,'cbench',13,24,1.5);
@@ -1161,11 +1156,9 @@ function buildMaps(){
  var roofBoy=addNpc(m,24,10,'男子生徒','villager','#1c1c22','#26355e',
   ['男子生徒「給水塔の影が長くなる時間、好きなんだよな。吹奏楽部の音も、ここだとよく聞こえる」']);
  roofBoy.roamS=true;roofBoy.look='student_m';
- m.signs.push({x:17*T+16,y:12*T+16,text:'【屋上】夕空とフェンス越しの街並みを望む寄り道。左の階段室の扉から階段室へ戻り、下りれば昇降口・中庭。稽古は校庭の向こうの別棟・武道場'});
  m.lamps=[];
  addExit(m,5,12,2,2,'Mod_Stairs',28,6);portalStyle(m,'stairs','階段室');
  MAPS.Mod_Rooftop=m;
-
  /* ---- Mod_Campus: 校内（昇降口・中庭・校庭） ---- */
  m=MapDef('Mod_Campus','校内・中庭','evening',46,34,'.','modern');m.safe=true;fillMap(m);
  borderT(m,'T');rectT(m,2,2,42,30,'.');
@@ -1174,14 +1167,13 @@ function buildMaps(){
  rectT(m,28,12,16,5,'o'); /* gravel forecourt before the dojo */
  rectT(m,3,10,18,4,'S'); /* entrance porch */
  scatter(m,'F',26,221,['.']);scatter(m,'g',40,222,['.']);
- addHouse(m,2,2,19,8,'#f0e6d2','#5a6e8a','校舎・昇降口');
+ addHouse(m,2,2,19,8,'#f0e6d2','#5a6e8a','');
  m.houses[m.houses.length-1].style='school';m.houses[m.houses.length-1].stair=true;
- addHouse(m,30,3,13,8,'#e8dcc8','#3a3f4a','武道場（別棟）');
+ addHouse(m,30,3,13,8,'#e8dcc8','#3a3f4a','');
  m.houses[m.houses.length-1].style='dojo';
  [5,6,7,16,17,18].forEach(function(lx){addDecor(m,'shoebox',lx,11)}); /* shoe lockers */
  addDecor(m,'pillar',4,13);addDecor(m,'pillar',19,13);
  addDecor(m,'lantern',29,15);addDecor(m,'lantern',42,15);
- addDecor(m,'notice',20,11,1,'昇降口');addDecor(m,'banner',27,12);
  addDecor(m,'momiji',26,10,1.35);addDecor(m,'momiji',27,19,1.05);
  addDecor(m,'momiji',4,20);addDecor(m,'momiji',44,14);
  addDecor(m,'bikeshed',12,26,1.5);
@@ -1207,7 +1199,6 @@ function buildMaps(){
   ['男子生徒「武道場は校舎と別棟だから、雨の日は校庭を走るんだよな。今日は晴れてて助かるよ」',
    '蒼太「ああ。その分、稽古前の足慣らしになる」']);
  yardBoy.roamS=true;yardBoy.look='student_m';
- m.signs.push({x:22*T+16,y:17*T+16,text:'【校内・中庭】左：3階建て校舎と昇降口　中央：レンガの中庭と紅葉、自転車置き場　右：瓦屋根の別棟・武道場と校庭　南：正門'});
  m.lamps=[[12,14],[24,14],[35,14],[20,22]];
  addExit(m,11,11,3,2,'Mod_Stairs',16,24);portalStyle(m,'door','階段室');
  addExit(m,34,11,3,2,'Mod_Dojo',6,15);portalStyle(m,'door','武道場（別棟）');
@@ -1215,19 +1206,16 @@ function buildMaps(){
   'まだ稽古の途中だ。校庭の向こうの別棟・武道場で稽古を終えてから校門を出よう。');
  portalStyle(m,'gate','校門・通学路');
  MAPS.Mod_Campus=m;
-
  /* ---- Mod_Dojo: 武道場（空手部・別棟）tutorial ---- */
  m=MapDef('Mod_Dojo','武道場（空手部・別棟）','evening',38,30,'B','modern');m.safe=true;m.indoor=true;fillMap(m);
  borderT(m,'X');rectT(m,2,2,34,26,'B');rectT(m,9,8,20,14,'d');
  rectT(m,9,8,20,1,'B');rectT(m,9,21,20,1,'B');
  addDecor(m,'sandbag',13,7);addDecor(m,'sandbag',18,7);addDecor(m,'sandbag',23,7);
- addDecor(m,'banner',8,3);addDecor(m,'banner',27,3);
- addDecor(m,'plaque',18,3,1.4,'空手武道場');
  [5,9,13,17,21,25,29].forEach(function(wx){addDecor(m,'window',wx,2)});
  [8,14,20,26].forEach(function(wx){addDecor(m,'window',wx,26)});
  addDecor(m,'crates',33,24);addDecor(m,'locker',4,24);addDecor(m,'locker',5,24);
  addDecor(m,'locker',34,8);addDecor(m,'locker',34,20);
- addDecor(m,'notice',4,11,1,'出口');addDecor(m,'bench',12,24);
+ addDecor(m,'bench',12,24);
  addDecor(m,'shelf',33,24);addDecor(m,'shelf',4,17);
  var senpai=addNpc(m,24,15,'先輩・高坂','senpai','#14141c','#f2ede2',
   ['高坂先輩「蒼太、踏み込みは良くなった。あとは受けの癖だ。左のガードが下がる」',
@@ -1245,11 +1233,9 @@ function buildMaps(){
   ['空手部の女子部員「神谷先輩、受けの形、見本にさせてください！ 左のガード、私も下がりがちで……」',
    '蒼太「ああ。左のガードを下げないのがコツだよ」']);
  juniorF.roamS=true;juniorF.look='karate_f';
- m.signs.push({x:6*T+16,y:13*T+16,text:'【武道場（別棟）】サンドバッグと高坂先輩との組手で、空手の基本を確かめよう。稽古の後は西の出口から中庭へ'});
  m.lamps=[[6,8],[30,18],[18,24]];
  addExit(m,2,14,2,2,'Mod_Campus',35,15);portalStyle(m,'door','中庭');
  MAPS.Mod_Dojo=m;
-
  /* ---- Mod_Outside: 校門〜夕暮れの通学路 ---- */
  m=MapDef('Mod_Outside','夕暮れの通学路','evening',44,32,'.','modern');m.safe=true;fillMap(m);
  borderT(m,'T');rectT(m,2,2,40,28,'.');
@@ -1258,9 +1244,9 @@ function buildMaps(){
  scatter(m,'F',30,201,['.']);scatter(m,'g',50,202,['.']);
  rectT(m,2,10,26,4,'b'); /* brick forecourt inside the gate */
  rectT(m,29,10,13,4,'o'); /* gravel before the dojo */
- addHouse(m,2,2,19,8,'#f0e6d2','#5a6e8a','校舎');
+ addHouse(m,2,2,19,8,'#f0e6d2','#5a6e8a','');
  m.houses[m.houses.length-1].style='school';m.houses[m.houses.length-1].stair=true;
- addHouse(m,29,3,12,7,'#e8dcc8','#3a3f4a','武道場（別棟）');
+ addHouse(m,29,3,12,7,'#e8dcc8','#3a3f4a','');
  m.houses[m.houses.length-1].style='dojo';
  addHouse(m,7,23,9,6,'#e8dcc8','#7a6a9e','');m.houses[m.houses.length-1].style='house2';
  addHouse(m,27,24,10,6,'#f2e2c4','#4a7a8a','');m.houses[m.houses.length-1].style='house2';
@@ -1273,7 +1259,7 @@ function buildMaps(){
  [9,12,15].forEach(function(bx){addDecor(m,'bike',bx,13)});
  addDecor(m,'hedge',19,13);addDecor(m,'hedge',33,13);addDecor(m,'hedge',37,13);
  addDecor(m,'vending',5,20);addDecor(m,'vending',6,20);
- addDecor(m,'bench',14,19);addDecor(m,'banner',6,12);
+ addDecor(m,'bench',14,19);
  m.lamps=[[12,14],[22,14],[32,14],[38,18]];
  var roadMate=addNpc(m,12,20,'同級生','villager','#3a2a1c','#26355e',
   ['同級生「蒼太、部活お疲れ！ 明日は大会前の最後の稽古だろ？」',
@@ -1286,17 +1272,15 @@ function buildMaps(){
  var meiRoad=addNpc(m,18,14,'白石芽衣','mei','#23202a','#26355e',
   ['芽衣「蒼太くん、お疲れさま。……あのね、帰る前に少しだけ、話したいことがあって」']);
  meiRoad.roamS=true;meiRoad.dir='left';meiRoad.look='mei';
- m.signs.push({x:8*T+16,y:13*T+16,text:'【夕暮れの通学路】西：校門（校内・中庭。武道場は校舎とは別の建屋）　東：通学路。夕日が橙色に沈んでいく'});
  addExit(m,2,15,2,2,'Mod_Campus',22,28);portalStyle(m,'gate','校門・中庭');
  addExit(m,41,15,2,2,'school',3,14);portalStyle(m,'road','翌朝の校庭・教室');
  MAPS.Mod_Outside=m;
-
  /* ---- Epilogue: 翌朝の校庭・教室 (post-ending, unchanged) ---- */
  m=MapDef('school','翌朝の校庭・教室','town',38,28,'S','modern');m.safe=true;fillMap(m);
  borderT(m,'T');rectT(m,3,3,32,22,'S');pathH(m,14,0,37,',');pathV(m,18,4,24,',');
  scatter(m,'F',30,211,['S']);
- addHouse(m,4,3,10,6,'#e8dcc8','#8a4a2e','武道場（別棟）');
- addHouse(m,24,3,10,6,'#f2e8d8','#5a6e8a','教室棟');
+ addHouse(m,4,3,10,6,'#e8dcc8','#8a4a2e','');
+ addHouse(m,24,3,10,6,'#f2e8d8','#5a6e8a','');
  m.lamps=[[10,13],[18,13],[28,13]];
  addNpc(m,9,12,'師範','sensei','#d8d2c8','#26355e',
   ['師範「蒼太、大会が近い。勝ちたい気持ちより、まず呼吸を整えろ」',
@@ -1308,7 +1292,6 @@ function buildMaps(){
  var meiSchool=addNpc(m,22,17,'白石芽衣','mei','#23202a','#26355e',
   ['芽衣「おはよう、蒼太くん。今日の稽古も、タオルと記録は任せてね」']);
  meiSchool.roamS=true;meiSchool.look='mei';
- m.signs.push({x:18*T+16,y:12*T+16,text:'【翌朝】教室の窓辺に、異世界の制服を着た銀髪の転校生が立っている'});
  addExit(m,0,14,2,2,'Mod_Outside',36,16);portalStyle(m,'road','夕暮れの通学路');
  MAPS.school=m;
 }
@@ -4120,7 +4103,7 @@ function startConfession(){
  var meiC=npcByRole('mei');if(meiC){meiC.moving=false;meiC.tx=meiC.x;meiC.ty=meiC.y}
  G.flags.mei=true;G.flags.meiName=MEI_NAME;
  G.mode='cine';
- G.cine={i:0,t:0,totalT:0,chars:0,parts:[],shake:0,rayStr:0,imgShown:-1,imgFrom:-1,imgFadeT:1,beats:[
+ G.cine={i:0,t:0,totalT:0,chars:0,parts:[],shake:0,rayStr:0,imgShown:-1,imgFrom:-1,imgFadeT:1,fadeIn:1.8,beats:[
   {cut:'wide',img:0,name:'',text:'部活の後。夕日の校門前で、蒼太は芽衣と二人きりになった。'},
   {cut:'mei',img:0,name:'芽衣',text:'芽衣「蒼太くん、今日の稽古……左のガード、最後まで下がらなかったね」'},
   {cut:'mei',img:0,name:'芽衣',text:'芽衣「私、記録ノートに全部書いてきたの。試合の日も、練習のあとの一人稽古も」'},
@@ -6586,7 +6569,7 @@ function drawPillar(sx,sy,theme,now){
    school: 3-storey cream schoolhouse, warm window rows, flat roof
    with green chain-link fence + water tank, entrance canopy and
    glass doors, optional external stair tower on the east side.
-   dojo: dark tiled hip roof, timber walls, shoji, entrance plaque.
+   dojo: dark tiled hip roof, timber walls, shoji, plain noren.
    house2: street residence. roofhut: rooftop stair house with
    door / steps / outdoor unit / ladder / tank on a steel frame. */
 function drawModernBuilding(hs,camx,camy,now){
@@ -6709,8 +6692,6 @@ function drawModernBuilding(hs,camx,camy,now){
   var dex=x+w/2;
   ctx.fillStyle='#3a2c1c';ctx.fillRect(dex-30,dbase-66,60,66);
   ctx.fillStyle='#7a4a3a';ctx.fillRect(dex-30,dbase-66,60,20);
-  ctx.fillStyle='#fff3d8';ctx.font='bold 13px sans-serif';ctx.textAlign='center';
-  ctx.fillText('空手部',dex,dbase-51);
   ctx.strokeStyle='rgba(255,243,216,0.7)';ctx.lineWidth=2;ctx.beginPath();
   ctx.moveTo(dex-10,dbase-66);ctx.lineTo(dex-10,dbase-46);
   ctx.moveTo(dex+10,dbase-66);ctx.lineTo(dex+10,dbase-46);ctx.stroke();
@@ -8397,9 +8378,6 @@ function drawDecor(dc,sx,sy,now){
   ctx.fillStyle='#b8bec8';rr(-11,-62,8,64,3);ctx.fill();
   ctx.fillStyle='rgba(255,190,120,0.35)';rr(-11,-62,5,64,3);ctx.fill();
   ctx.fillStyle='#646a74';rr(-14,-70,28,9,3);ctx.fill();rr(-14,-8,28,9,3);ctx.fill();
-  ctx.fillStyle='#fff6e0';rr(-7,-52,14,30,2);ctx.fill();
-  ctx.fillStyle='#3a2c1c';ctx.font='bold 10px sans-serif';ctx.textAlign='center';
-  ctx.fillText('高',0,-40);ctx.fillText('校',0,-27);
  }else if(k==='skyline'){ /* distant city against the sunset */
   var seed2=Math.round(sx*0.37);
   ctx.fillStyle='rgba(74,52,84,0.88)';
@@ -8449,9 +8427,6 @@ function drawDecor(dc,sx,sy,now){
   ctx.strokeStyle='rgba(60,66,82,0.6)';ctx.lineWidth=1.6;ctx.beginPath();
   for(var bs2=-4;bs2<5;bs2++){ctx.moveTo(bs2*13,-34);ctx.lineTo(bs2*11,-20);}
   ctx.stroke();
-  ctx.fillStyle='#3a5a8a';rr(-30,-48,60,14,3);ctx.fill();
-  ctx.fillStyle='#fff';ctx.font='bold 10px sans-serif';ctx.textAlign='center';
-  ctx.fillText('自転車置き場',0,-37);
  }else if(k==='goal'){ /* soccer goal on the dirt yard */
   ctx.strokeStyle='#f2f2f2';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();
   ctx.moveTo(-30,2);ctx.lineTo(-30,-40);ctx.lineTo(30,-40);ctx.lineTo(30,2);ctx.stroke();
@@ -9634,16 +9609,21 @@ function drawWorld(now){
   ctx.lineWidth=3;ctx.strokeRect(sx+2,sy+2,sw-4,sh-4);
   ctx.strokeStyle='rgba(255,255,255,0.75)';ctx.lineWidth=1.2;
   ctx.strokeRect(sx+6,sy+6,sw-12,sh-12);
-  var icon={gate:'門',door:'扉',stairs:'段',road:'道',cave:'洞',port:'港',circle:'陣',bridge:'橋'}[ex.kind]||'道';
-  var label=icon+' '+(ex.label||ex.to);
-  ctx.font='bold 13px sans-serif';
-  var lw=ctx.measureText(label).width+18;
-  var lx=clamp(sx+sw/2,70,W-70);
-  ctx.fillStyle='rgba(10,16,40,0.78)';rr(lx-lw/2,sy-27,lw,21,10);ctx.fill();
-  ctx.strokeStyle=circleKind?'rgba(160,235,255,0.8)':'rgba(255,215,94,0.8)';
-  ctx.lineWidth=1.2;rr(lx-lw/2,sy-27,lw,21,10);ctx.stroke();
-  ctx.fillStyle='#fff3d8';ctx.textAlign='center';
-  ctx.fillText(label,lx,sy-12);
+  /* v50: no signboards in the modern era — the portal keeps its
+     gold frame and arrow, but the destination label pill is not
+     drawn on Mod_* scenes or the epilogue schoolyard. */
+  if(m.id.indexOf('Mod_')!==0&&m.id!=='school'){
+   var icon={gate:'門',door:'扉',stairs:'段',road:'道',cave:'洞',port:'港',circle:'陣',bridge:'橋'}[ex.kind]||'道';
+   var label=icon+' '+(ex.label||ex.to);
+   ctx.font='bold 13px sans-serif';
+   var lw=ctx.measureText(label).width+18;
+   var lx=clamp(sx+sw/2,70,W-70);
+   ctx.fillStyle='rgba(10,16,40,0.78)';rr(lx-lw/2,sy-27,lw,21,10);ctx.fill();
+   ctx.strokeStyle=circleKind?'rgba(160,235,255,0.8)':'rgba(255,215,94,0.8)';
+   ctx.lineWidth=1.2;rr(lx-lw/2,sy-27,lw,21,10);ctx.stroke();
+   ctx.fillStyle='#fff3d8';ctx.textAlign='center';
+   ctx.fillText(label,lx,sy-12);
+  }
   ctx.fillStyle='rgba(255,243,200,'+(0.6+pulse*0.4)+')';
   ctx.font='bold 15px sans-serif';
   ctx.fillText(ex.interact?'A':'▼',sx+sw/2,sy+sh/2+5-pulse*3);
@@ -10145,9 +10125,6 @@ function drawCineSunset(now,dim){
  ctx.fillStyle='rgba(44,30,58,0.95)';
  ctx.fillRect(96,286,26,166);ctx.fillRect(838,286,26,166);
  ctx.fillRect(84,268,792,20);
- ctx.font='bold 17px "Hiragino Mincho ProN","Yu Mincho",serif';
- ctx.textAlign='center';ctx.fillStyle='rgba(255,230,190,0.9)';
- ctx.fillText('県立  青 葉 高 校',480,283);
  /* trees + fence */
  ctx.fillStyle='rgba(40,34,54,0.95)';
  [60,180,300].forEach(function(tx2,i){
@@ -10448,6 +10425,14 @@ function drawCine(now){
    ctx.fillStyle='#ffd75e';ctx.font='bold 19px sans-serif';ctx.textAlign='right';
    ctx.fillText('A ▼',x+w-30,y+h-14+Math.sin(now*5)*3);
   }
+ }
+ /* v50: the confession opens on black and fades in slowly to the
+    first still (the two of them facing each other on the sunset
+    school road); beats, lines and the sunset rays are unchanged. */
+ if(cine.fadeIn&&(cine.totalT||0)<cine.fadeIn){
+  var fp=clamp((cine.totalT||0)/cine.fadeIn,0,1);
+  var fa=1-fp*fp*(3-2*fp); /* smoothstep ease */
+  if(fa>0){ctx.fillStyle='rgba(0,0,0,'+fa+')';ctx.fillRect(0,0,W,H)}
  }
 }
 
