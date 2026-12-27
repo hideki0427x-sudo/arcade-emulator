@@ -139,7 +139,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v93-20261228</span>
+  <span class="stamp">俺の青春を返せ。 v94-20261228</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -191,7 +191,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v93-20261228',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v94-20261228',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -7748,9 +7748,9 @@ function escortLilithAct5(){
  startDialogue([
   {name:'',text:'魔力檻は開き、リリスは自分の足で高台へ立った。'},
   {name:'リリス',port:'lilith',text:'リリス「ええ。元の世界へ繋がる次元門のことも、私に考えがあります。まずは王都へ戻り、父上――国王陛下に無事を伝えましょう」'},
-  {name:'セレス',port:'celes',text:'セレス「殿下は私たちが護衛して、王都へ送り届けます。正式に旅へ同行するかは、国王陛下と殿下の話し合い次第です」'},
-  {name:'ソータ',port:'sota',text:'ソータ「よし、王都へ帰ろう。リリス、俺たちの後ろにいてくれ。守るから」'},
-  {name:'',text:'リリスが同行を始めた（まだパーティ加入ではない）。次の目的：王都アステル城へリリスを送り届ける。'}
+  {name:'セレス',port:'celes',text:'セレス「殿下は私たちが護衛して、王都の国王陛下の元へ送り届けます」'},
+  {name:'ソータ',port:'sota',text:'ソータ「よし、リリスを王様の元へ送り届けよう。リリス、俺たちの後ろにいてくれ。守るから」'},
+  {name:'',text:'次の目的：リリスを王様の元へ送り届けよう。'}
  ],function(){saveGame(false);toast(act5AfterObjective())});
 }
 function act3Triggers(){
