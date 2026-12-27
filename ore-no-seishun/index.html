@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="俺の青春を返せ。">
+
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -97,7 +98,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v75-20261228</span>
+  <span class="stamp">俺の青春を返せ。 v76-20261228</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -135,7 +136,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v75-20261228',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v76-20261228',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -2080,6 +2081,17 @@ f_grassland:function(m){
  addHouse(m,38,22,6,4,'#f2e2c4','#c07a2e','農村');
  addHouse(m,47,23,5,4,'#e8dcc8','#a83a5e','');
  addHouse(m,40,28,5,3,'#ead9bd','#7a4fc0','');
+ /* v76: this inn (blue house front) had its doorstep pocket sealed
+    by the house to the north and tree tiles on the other three
+    sides, so it could never be entered from outside. Clear lanes
+    down both sides of the house from the village road, a path
+    apron in front of the door, and the tree tiles just south of
+    it. The lanes/apron sit inside the v72 protected rect around
+    the house, and the cleared grass takes no solid scenery, so
+    later passes cannot re-block the entrance. */
+ rectT(m,39,28,1,4,',');rectT(m,45,28,1,4,',');
+ rectT(m,39,31,7,1,',');
+ rectT(m,40,32,5,2,'.');
  elevRect(m,19,4,10,6,1);
  addStairRun(m,21,9,2,2,'N',0,'stair',',');
  addBridgeDeck(m,34,16,4,2,1);
