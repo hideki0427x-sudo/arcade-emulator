@@ -12,7 +12,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="俺の青春を返せ。">
-
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -98,7 +97,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v79-20261228</span>
+  <span class="stamp">俺の青春を返せ。 v80-20261228</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -136,8 +135,24 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v79-20261228',ELEV_PX=34;
-/* v79: chapter order is sealed -- later-chapter events, NPCs,
+var W=960,H=540,T=32,BUILD='v80-20261228',ELEV_PX=34;
+/* v80: the downtown (Area_AstelCity) connects to the capital
+   districts. Its north gate (in the north castle wall, reached
+   by the lane between the weapon shop and the tavern on the
+   raised terrace) is an explicit interact portal into the
+   market district, open whenever Celes is with the party
+   (companionsJoined) -- no checkpoint / memo / inspection
+   condition stops the walk to the king, and the audience event
+   itself starts on arrival with Celes, with dialogue that
+   matches the route actually taken. The market district has a
+   matching south-west gate back to the downtown. Route:
+   downtown north gate -> market district -> castle-town
+   district -> bridge -> the great Astel castle -> castle gate
+   -> courtyard -> audience hall. The objective names the next
+   place from the downtown onward. Chapter seal unchanged:
+   the Four Heavenly Kings and later chapters stay sealed
+   until after the audience.
+   v79: chapter order is sealed -- later-chapter events, NPCs,
    objectives and areas (the Four Heavenly Kings, Captain Marlo,
    the airship, ...) never appear before the royal audience, and
    after it each opens only in the existing chapter order:
@@ -3882,6 +3897,22 @@ function act1Pass(){
   '南門の門番「今は通せない。何か探してるなら、下町の奥の酒場で主人に聞いてみな」','緑風の大草原',
   {tile:'S',pillars:[[17,29],[21,29]],pillarScale:1.6});
  addDecor(m,'castlegate',19,30,2.1);
+ /* v80: north gate in the castle wall behind the terrace, at
+    the top of the lane between the weapon shop and the tavern.
+    With Celes in the party it always opens onto the market
+    district, so the king is reachable on foot from downtown:
+    market -> castle-town -> bridge -> castle -> courtyard ->
+    audience hall. Sign carries the place name only. */
+ n=addNpc(m,16,9,'北門の門番','villager','#2a2a3a','#4a5a7a',
+  ['北門の門番「下町の北の門だ。この先が市場地区、東へ城下地区、橋を渡ればアステル城だ」',
+   '北門の門番「聖騎士セレス様の同行なら検問は要らない。謁見の間は城の中庭の北、城門の先だ」']);
+ n.dir='down';
+ m.signs.push({x:15*T+16,y:10*T+16,text:'【市場地区】'});
+ gate(m,17,0,'Area_Capital_Market',6,17,'companionsJoined',
+  '北門の門番「止まれ。市場地区の先は王宮だ。聖騎士セレス様の同行でなければ通せない」','王都アステル・市場地区',
+  {tile:'S',pillars:[[16,1],[20,1]],pillarScale:1.6}
+  ).actionLabel='下町の北の門から市場地区へ進む';
+ addDecor(m,'castlegate',18,0,2.1);
 
  /* object heights (these maps are built after applyElevation) */
  ['Area_SummonRuins','Area_AncientForest','Area_AstelOutskirts',
@@ -4786,6 +4817,10 @@ function act4Pass(){
   {pillars:[[21,31],[26,31]],action:'港湾へ進む'});
  gate(m,45,16,'Area_Capital_District',6,17,'城下地区・文書館',
   {pillars:[[44,15],[44,18]],action:'城下地区へ進む'});
+ /* v80: south-west gate back to the downtown north gate */
+ gate(m,5,32,'Area_AstelCity',18,6,'王都アステル・下町',
+  {pillars:[[4,31],[8,31]],action:'下町へ戻る'});
+ sign(m,9,30,'【王都アステル・下町】');
  finish(m);
  /* ---- Area_Capital_NorthGarden: temple garden terrace ---- */
  m=base('Area_Capital_NorthGarden','王都アステル・神殿庭園','town',48,34);
@@ -4939,7 +4974,7 @@ function act4Pass(){
   '門番「アステル城だ。北の城門を入れば謁見の間、陛下がお待ちだ」',
   '門番「皇女様が攫われてから、城は眠れぬ夜が続いている」']);
  n=addNpc(m,32,16,'王宮の門番','villager','#2a2a3a','#4a5a7a',[
-  '門番「セレス様、関所突破の報は届いております。どうぞ謁見の間へ」']);
+  '門番「セレス様、どうぞ謁見の間へ。陛下がお待ちです」']);
  n=addNpc(m,28,20,'宮廷の侍女','villager','#e8dcc8','#7a4fc0',[
   '侍女「リリス皇女様のお部屋は、次元の観測機材でいっぱいでした」',
   '侍女「どうか、皇女様を連れ戻してください」']);
@@ -4970,7 +5005,7 @@ function act4Pass(){
  n=addNpc(m,14,6,'王宮の門番','villager','#2a2a3a','#4a5a7a',[
   '門番「謁見の間だ。陛下の前では礼儀を忘れるな」']);
  n=addNpc(m,22,6,'王宮の門番','villager','#2a2a3a','#4a5a7a',[
-  '門番「セレス様、関所突破の報は届いております」']);
+  '門番「セレス様、陛下がお待ちです」']);
  n=addNpc(m,10,18,'宮廷の侍女','villager','#e8dcc8','#7a4fc0',[
   '侍女「陛下は、リリス皇女様の無事を祈っておられます」',
   '侍女「どうか、皇女様を連れ戻してください」']);
@@ -6013,6 +6048,22 @@ function displayName(h){ /* modern world: 蒼太 / other world: ソータ */
  return h.id==='sota'&&MAPS[G.mapId]&&MAPS[G.mapId].theme==='modern'?'蒼太':h.name;
 }
 function toast(msg){G.toast=msg;G.toastT=2.6}
+/* v80: the one road to the king, named place by place from
+   wherever the player stands on it (downtown included).
+   Returns null off the route. */
+function capitalRouteObjective(){
+ if(G.mapId==='Area_AstelCity')
+  return '下町の北の門（武器屋と酒場の間の路地の先）から市場地区へ進み、国王に謁見しよう';
+ if(G.mapId==='Area_Forest_East')return '関所の東の門から、王都アステル・正門へ進もう';
+ if(G.mapId==='Area_Capital_Gate')return '正門の検問を通り、東の市場地区へ進もう';
+ if(G.mapId==='Area_Capital_Market')return '市場地区を東へ抜け、城下地区へ進もう';
+ if(G.mapId==='Area_Capital_NorthGarden'||G.mapId==='Area_Capital_SouthHarbor')
+  return '東の城下地区へ進み、アステル城を目指そう';
+ if(G.mapId==='Area_Capital_District')return '東の橋を渡り、大きなアステル城へ進もう';
+ if(G.mapId==='Area_Capital_Castle')return '橋と城門を抜け、中庭の北の城門から謁見の間へ入ろう';
+ if(G.mapId==='Area_Capital_Audience')return '謁見の間で、国王に謁見しよう';
+ return null;
+}
 function objective(){
  if(G.pro&&!G.flags.summoned){
   if(G.pro.scene===1)return '別棟の武道場へ向かおう';
@@ -6037,6 +6088,11 @@ function objective(){
  if(G.flags.companionsJoined&&!G.flags.swordTrainingDone&&G.mapId.indexOf('Loa_')===0)
   return (G.flags.swordTrainingActive&&G.mapId==='Loa_Courtyard')?'剣の修行：セレス＋修行相手3体に勝とう（ソータ単独）':'中庭の訓練場でセレスの剣の修行を受けよう（木人か訓練教官）';
  if(G.flags.companionsJoined&&!G.flags.act3Cleared&&!G.flags.talkedToKing){
+  /* v80: standing in the downtown or the capital districts,
+     the next place on the road to the king is the objective,
+     even if the forest chapter was started earlier */
+  var routeObj=capitalRouteObjective();
+  if(routeObj)return routeObj;
   if(G.flags.act3Started||act3Forest()){
    if(!G.flags.forestGateUnlocked&&!G.flags.foundLirisMemo)
     return '深緑の迷宮樹海：北の古祠のレバーと、南の野営跡の巡回記録を探そう';
@@ -6045,18 +6101,10 @@ function objective(){
    return '東の前線関所で斥候隊長ガルムを退け、王都アステルへの東の門を開けよう';}
   return '深緑の迷宮樹海の関所を抜け、王都アステルの城で国王に謁見しよう';}
  if(G.flags.act3Cleared&&!G.flags.talkedToKing){
-  /* v79: the one road to the king, named place by place */
-  if(G.mapId==='Area_Forest_East')return '関所の東の門から、王都アステル・正門へ進もう';
-  if(G.mapId==='Area_Capital_Gate')return '正門の検問を通り、東の市場地区へ進もう';
-  if(G.mapId==='Area_Capital_Market')return '市場地区を東へ抜け、城下地区へ進もう';
-  if(G.mapId==='Area_Capital_NorthGarden'||G.mapId==='Area_Capital_SouthHarbor')
-   return '東の城下地区へ進み、アステル城を目指そう';
-  if(G.mapId==='Area_Capital_District')return '東の橋を渡り、大きなアステル城へ進もう';
-  if(G.mapId==='Area_Capital_Castle')return '橋と城門を抜け、中庭の北の城門から謁見の間へ入ろう';
-  if(G.mapId==='Area_Capital_Audience')return '謁見の間で、国王に謁見しよう';
-  return '王都アステルの城へ行き、国王に謁見しよう';}
+  return capitalRouteObjective()||'王都アステルの城へ行き、国王に謁見しよう';}
  if(!G.flags.elder)return G.mapId==='town'?'北の王宮別館でオルフェに会おう'
-  :capitalMap()?'関所・樹海・砦ロアを戻り、王宮別館でオルフェに会おう'
+  :capitalMap()?'市場地区から下町へ戻り、南門・緑風の大草原・砦ロアを抜けて王宮別館でオルフェに会おう'
+  :G.mapId==='Area_AstelCity'?'南門から緑風の大草原・砦ロアを抜け、王宮別館でオルフェに会おう'
   :'緑風の大草原の城門から王都へ入り、王宮別館でオルフェに会おう';
  if(!G.flags.midboss)return '四天王・獣将ガルドを倒そう（深緑の迷宮樹海）';
  if(SELECTIONS_ENABLED&&G.classes.length<1)return '秘境・拳聖の里の祭壇でソータの型を選ぼう';
@@ -6643,7 +6691,11 @@ function capitalMap(){
 }
 function startAudience(){
  var f=G.flags;
- if(f.talkedToKing||!f.act3Cleared||!f.foundLirisMemo)return;
+ /* v80: arriving with Celes is enough -- the downtown north
+    gate route reaches the king without the checkpoint / memo
+    conditions; the dialogue below matches the route taken */
+ if(f.talkedToKing||(!f.companionsJoined&&!f.act3Cleared))return;
+ var viaCheckpoint=!!(f.act3Cleared&&f.foundLirisMemo);
  f.talkedToKing=true;
  var celes=heroById('celes'),L=leader(),king=null;
  M().npcs.forEach(function(n){if(n.name==='国王')king=n});
@@ -6653,9 +6705,15 @@ function startAudience(){
   floatText(celes.x,celes.y,'セレスは膝をついた','#cfe6ff',true);}
  sfx('decide');setTrack('town');
  startDialogue([
-  {name:'',text:'第4幕「王都アステル」。謁見の間。セレスは膝をつき、回収した「リリスの次元観測メモ」と関所突破の報告を国王へ提出した。'},
-  {name:'国王',text:'国王「……セレスよ、面を上げよ。その者が、関所の魔将を討ち取ったという異邦の剣士か」'},
-  {name:'蒼太',port:'sota',text:'蒼太「神谷蒼太です。剣士ってほど大層なもんじゃないっすけど……まあ、セレスに教わって振れるようにはなりました」'},
+  {name:'',text:viaCheckpoint
+   ?'第4幕「王都アステル」。謁見の間。セレスは膝をつき、回収した「リリスの次元観測メモ」と関所突破の報告を国王へ提出した。'
+   :'第4幕「王都アステル」。謁見の間。セレスは膝をつき、下町の北の門から市場地区・城下地区を抜けて参上した旨と、異邦から来たソータのことを国王へ報告した。'},
+  {name:'国王',text:viaCheckpoint
+   ?'国王「……セレスよ、面を上げよ。その者が、関所の魔将を討ち取ったという異邦の剣士か」'
+   :'国王「……セレスよ、面を上げよ。その者が、異邦から来たという若者か」'},
+  {name:'蒼太',port:'sota',text:f.swordTrainingDone
+   ?'蒼太「神谷蒼太です。剣士ってほど大層なもんじゃないっすけど……まあ、セレスに教わって振れるようにはなりました」'
+   :'蒼太「神谷蒼太です。剣士じゃなくて、空手やってた高校生です」'},
   {name:'国王',text:'国王「……礼儀は知らぬようだが、目は澄んでいるな。……頼みがある。我が第2皇女・リリスが、魔物の手に落ちた」'},
   {name:'国王',text:'国王「王宮の者たちは『次元の研究に傾倒した変わり者』と疎んじる者も多いが、あれは誰よりもこの国を、そして世界の理（ことわり）を案じていた。……どうか、あの子を連れ戻してはくれぬか」'},
   {name:'セレス',port:'celes',text:'セレス「陛下、必ずや殿下をお救いいたします」'},
@@ -6684,8 +6742,8 @@ function act4Triggers(){
    return;
   }
  }
- if(G.mapId==='Area_Capital_Audience'&&f.act3Cleared&&f.foundLirisMemo&&
-    !f.talkedToKing){
+ if(G.mapId==='Area_Capital_Audience'&&!f.talkedToKing&&
+    (f.companionsJoined||f.act3Cleared)){
   var king=null;
   M().npcs.forEach(function(n){if(n.name==='国王')king=n});
   if(king&&dist(L.x,L.y,king.x,king.y)<205)startAudience();
@@ -7565,6 +7623,8 @@ function destinationMapId(){
  if(!G.flags.helpedMerchant)return 'Area_AstelOutskirts';
  if(!G.flags.act1Cleared)return 'Area_AstelCity';
  if(soloAct1())return 'Area_FortressLoa';
+ if(G.flags.companionsJoined&&!G.flags.talkedToKing&&
+    (G.mapId==='Area_AstelCity'||capitalMap()))return 'Area_Capital_Castle';
  if(G.flags.companionsJoined&&!G.flags.act3Cleared&&!G.flags.talkedToKing){
   if(G.flags.act3Started||act3Forest()){
    if(!G.flags.forestGateUnlocked)return 'Area_Forest_North';
