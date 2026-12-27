@@ -12,7 +12,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="俺の青春を返せ。">
-
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -81,7 +80,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v59-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v60-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -108,7 +107,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v59-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v60-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -617,6 +616,8 @@ function musicTick(){
 function sfx(name){
  if(!AU.ctx||!AU.on)return;var t=AU.ctx.currentTime;
  if(name==='swing'){noiseHit(t,0.12,0.16,1900)}
+ else if(name==='bow'){noiseHit(t,0.07,0.10,3200);tone(340,t,0.16,'triangle',0.14,AU.sfxGain,120);
+  tone(920,t,0.05,'sine',0.05,AU.sfxGain,620)}
  else if(name==='hit'){noiseHit(t,0.09,0.22,700);tone(160,t,0.09,'square',0.10,AU.sfxGain,70)}
  else if(name==='crit'){noiseHit(t,0.14,0.26,1100);tone(880,t,0.14,'square',0.09,AU.sfxGain,440)}
  else if(name==='hurt'){tone(220,t,0.16,'sawtooth',0.13,AU.sfxGain,110)}
@@ -1016,6 +1017,159 @@ function enemyStandFrame(sprKey,dir,fi,flash){
   }
  }
  ENEMY_STAND_CACHE[key]=c;return c;
+}
+/* v60: archer bow motion. The painted bow hangs at the hip in
+   every walk pose, so during a shot it is erased from a derived
+   copy of the frame (polygon over the bow only; cloak and hand
+   stay) and a live bow is drawn over the body instead: nock the
+   arrow -> draw (string and draw arm pull back, limbs bend) ->
+   aim (held, slight tremble) -> release (string snaps forward,
+   the projectile spawns at that instant) -> recover (string
+   vibrates, bow lowers back to the hip). Geometry is per facing:
+   side is a true profile; down/up are canted toward the viewer /
+   away so bow, string and arrow all stay readable while the
+   arrow still points south / north. Left mirrors right. */
+var ENEMY_BOWLESS_CACHE={};
+var ARCHER_BOW_CLEAR={
+ down:[[0.845,0.15],[1,0.15],[1,0.60],[0.88,0.60],[0.815,0.47],[0.845,0.30]],
+ up:[[0,0.14],[0.155,0.14],[0.155,0.30],[0.185,0.47],[0.12,0.57],[0,0.57]],
+ side:[[0.80,0.16],[1,0.16],[1,0.58],[0.70,0.58],[0.78,0.44],[0.83,0.30]]};
+function enemyBowlessFrame(sprKey,dir,fi,flash){
+ var key=sprKey+'|'+dir+'|'+fi+(flash?'|w':'');
+ var c=ENEMY_BOWLESS_CACHE[key];if(c)return c;
+ var src=enemyFrame(sprKey,dir,fi,flash);if(!src)return null;
+ c=document.createElement('canvas');c.width=src.width;c.height=src.height;
+ var g=c.getContext('2d');g.drawImage(src,0,0);
+ var poly=ARCHER_BOW_CLEAR[dir];
+ if(poly){g.globalCompositeOperation='destination-out';
+  g.beginPath();
+  poly.forEach(function(pt,i){
+   var x=pt[0]*c.width,y=pt[1]*c.height;
+   if(i===0)g.moveTo(x,y);else g.lineTo(x,y);});
+  g.closePath();g.fill();}
+ ENEMY_BOWLESS_CACHE[key]=c;return c;
+}
+/* bow geometry in sprite display coords (origin at the feet,
+   sprite ~106px tall): rest/aim grip, aim axis A, bow axis B,
+   shoulders, elbows (rest/aim), draw-hand hip point, draw length */
+var ARCHER_BOW_GEO={
+ side:{rest:[13,-45],grip:[34,-66],A:[1,0],B:[0.12,-0.99],restA:[0.55,-0.2],
+  bsh:[7,-76],dsh:[-3,-76],belbR:[11,-57],belb:[20,-71],
+  delbR:[-9,-56],delb:[-15,-72],hip:[-4,-47],pullDist:21},
+ down:{rest:[21,-45],grip:[17,-55],A:[0.28,0.96],B:[0.34,-0.94],restA:[0.3,0.2],
+  bsh:[15,-74],dsh:[-15,-74],belbR:[24,-58],belb:[27,-63],
+  delbR:[-24,-58],delb:[-27,-64],hip:[-19,-47],pullDist:12},
+ up:{rest:[-20,-46],grip:[-18,-82],A:[-0.28,-0.96],B:[-0.34,-0.94],restA:[-0.3,-0.2],
+  bsh:[-15,-74],dsh:[15,-74],belbR:[-24,-58],belb:[-27,-73],
+  delbR:[24,-58],delb:[27,-70],hip:[19,-47],pullDist:12}};
+function drawArcherBow(sprDir,flip,bow,flash,now){
+ var g=ARCHER_BOW_GEO[sprDir];if(!g||!bow)return;
+ ctx.save();
+ if(flip)ctx.scale(-1,1);
+ ctx.lineCap='round';ctx.lineJoin='round';
+ var pal=flash?{out:'#ffffff',sleeve:'#f2f2f2',sleeveHi:'#ffffff',
+   band:'#e2e2e2',bowOut:'#ffffff',bow:'#f0f0f0',bowHi:'#ffffff',
+   grip:'#e6e6e6',skin:'#ffffff',skinOut:'#dcdcdc',string:'#ffffff',
+   shaft:'#ffffff',shaftHi:'#ffffff',head:'#ffffff',fletch:'#f4f4f4'}
+  :{out:'#2b1c12',sleeve:'#74522f',sleeveHi:'#9e7448',band:'#46301c',
+   bowOut:'#2e1e12',bow:'#8c5e34',bowHi:'#c8985c',grip:'#3e2616',
+   skin:'#dea97e',skinOut:'#46301c',string:'rgba(240,234,218,0.92)',
+   shaft:'#3c2816',shaftHi:'#cda869',head:'#cdc8be',fletch:'#c43c34'};
+ function lp(p,q,k){return [lerp(p[0],q[0],k),lerp(p[1],q[1],k)]}
+ var raise=bow.raise,pull=bow.pull;
+ var grip=lp(g.rest,g.grip,raise);
+ if(bow.aim){grip[0]+=Math.sin(now*27)*0.55;grip[1]+=Math.cos(now*23)*0.4}
+ var A=lp(g.restA,g.A,raise),al=Math.sqrt(A[0]*A[0]+A[1]*A[1])||1;
+ A=[A[0]/al,A[1]/al];
+ var bl=Math.sqrt(g.B[0]*g.B[0]+g.B[1]*g.B[1])||1;
+ var B=[g.B[0]/bl,g.B[1]/bl];
+ var L=lerp(48,66,raise),back=6+7*pull;
+ var t1=[grip[0]+B[0]*L/2-A[0]*back,grip[1]+B[1]*L/2-A[1]*back];
+ var t2=[grip[0]-B[0]*L/2-A[0]*back,grip[1]-B[1]*L/2-A[1]*back];
+ var mid=[(t1[0]+t2[0])/2,(t1[1]+t2[1])/2];
+ var pullP=[mid[0]-A[0]*g.pullDist*pull,mid[1]-A[1]*g.pullDist*pull];
+ var stringP=[pullP[0]+A[0]*(bow.vibe||0),pullP[1]+A[1]*(bow.vibe||0)];
+ /* draw hand: hip -> string while nocking, anchored at the
+    cheek through the release, back to the hip on recover */
+ var anchor=bow.arrow?pullP
+  :[mid[0]-A[0]*g.pullDist*0.9,mid[1]-A[1]*g.pullDist*0.9];
+ var hand=lp(g.hip,anchor,bow.handK);
+ function seg(p,q,w){
+  var dx=q[0]-p[0],dy=q[1]-p[1],ln=Math.sqrt(dx*dx+dy*dy)||1;
+  var nx=-dy/ln,ny=dx/ln;if(ny>0){nx=-nx;ny=-ny}
+  ctx.strokeStyle=pal.out;ctx.lineWidth=w+1.7;
+  ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();
+  ctx.strokeStyle=pal.sleeve;ctx.lineWidth=w;
+  ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();
+  ctx.strokeStyle=pal.sleeveHi;ctx.lineWidth=1.9;
+  ctx.beginPath();
+  ctx.moveTo(p[0]+nx*w*0.22,p[1]+ny*w*0.22);
+  ctx.lineTo(q[0]+nx*w*0.22,q[1]+ny*w*0.22);ctx.stroke();
+  ctx.strokeStyle=pal.band;ctx.lineWidth=1.1;
+  [0.7,0.9].forEach(function(k){
+   var cx=lerp(p[0],q[0],k),cy=lerp(p[1],q[1],k),ww=w*(1-k*0.25)/2;
+   ctx.beginPath();ctx.moveTo(cx+nx*ww,cy+ny*ww);
+   ctx.lineTo(cx-nx*ww,cy-ny*ww);ctx.stroke();});
+ }
+ var belb=lp(g.belbR,g.belb,raise);
+ seg(g.bsh,belb,7.6);seg(belb,grip,6.4);
+ var delb=lp(g.delbR,g.delb,Math.max(raise,pull));
+ seg(g.dsh,delb,7.6);seg(delb,hand,6.4);
+ /* nocked arrow: carried in by the draw hand, then seated on
+    the string and pulled with it */
+ if(bow.arrow&&bow.nock>0.04){
+  var tail=pull>0.02?pullP:hand;
+  var tip=pull>0.02?[grip[0]+A[0]*21,grip[1]+A[1]*21]
+   :[tail[0]+A[0]*34,tail[1]+A[1]*34];
+  ctx.save();ctx.globalAlpha*=Math.min(1,bow.nock*2.2);
+  ctx.strokeStyle=pal.shaft;ctx.lineWidth=1.8;
+  ctx.beginPath();ctx.moveTo(tail[0],tail[1]);ctx.lineTo(tip[0],tip[1]);ctx.stroke();
+  ctx.strokeStyle=pal.shaftHi;ctx.lineWidth=0.9;
+  ctx.beginPath();ctx.moveTo(tail[0],tail[1]);ctx.lineTo(tip[0],tip[1]);ctx.stroke();
+  var px=-A[1],py=A[0];
+  ctx.fillStyle=pal.head;ctx.beginPath();
+  ctx.moveTo(tip[0]+A[0]*5.5,tip[1]+A[1]*5.5);
+  ctx.lineTo(tip[0]+px*2.4,tip[1]+py*2.4);
+  ctx.lineTo(tip[0]-px*2.4,tip[1]-py*2.4);
+  ctx.closePath();ctx.fill();
+  ctx.fillStyle=pal.fletch;
+  [1,-1].forEach(function(sd){
+   ctx.beginPath();ctx.moveTo(tail[0],tail[1]);
+   ctx.lineTo(tail[0]-A[0]*7+px*4*sd,tail[1]-A[1]*7+py*4*sd);
+   ctx.lineTo(tail[0]-A[0]+px*1.5*sd,tail[1]-A[1]+py*1.5*sd);
+   ctx.closePath();ctx.fill();});
+  if(bow.aim){ /* glint on the arrowhead while aiming */
+   var pulse=0.55+0.45*Math.sin(now*26),gl=4+3*pulse;
+   ctx.globalAlpha*=0.55+0.45*pulse;
+   ctx.strokeStyle='#fff3b0';ctx.lineWidth=1.6;
+   ctx.beginPath();
+   ctx.moveTo(tip[0]-gl,tip[1]);ctx.lineTo(tip[0]+gl,tip[1]);
+   ctx.moveTo(tip[0],tip[1]-gl);ctx.lineTo(tip[0],tip[1]+gl);
+   ctx.stroke();}
+  ctx.restore();
+ }
+ /* string */
+ ctx.strokeStyle=pal.string;ctx.lineWidth=0.9;
+ ctx.beginPath();ctx.moveTo(t1[0],t1[1]);
+ ctx.lineTo(stringP[0],stringP[1]);ctx.lineTo(t2[0],t2[1]);ctx.stroke();
+ /* limbs, bending back as the draw deepens */
+ [t1,t2].forEach(function(tip,ti){
+  var sgn=ti===0?1:-1;
+  var cx=grip[0]+A[0]*9+B[0]*4*sgn,cy=grip[1]+A[1]*9+B[1]*4*sgn;
+  [[2.7,pal.bowOut],[1.8,pal.bow],[0.8,pal.bowHi]].forEach(function(st){
+   ctx.strokeStyle=st[1];ctx.lineWidth=st[0];
+   ctx.beginPath();ctx.moveTo(grip[0],grip[1]);
+   ctx.quadraticCurveTo(cx,cy,tip[0],tip[1]);ctx.stroke();});
+ });
+ ctx.strokeStyle=pal.grip;ctx.lineWidth=3.4;
+ ctx.beginPath();
+ ctx.moveTo(grip[0]-B[0]*4,grip[1]-B[1]*4);
+ ctx.lineTo(grip[0]+B[0]*4,grip[1]+B[1]*4);ctx.stroke();
+ [grip,hand].forEach(function(hp){
+  circle(hp[0],hp[1],2.8,pal.skin);
+  ctx.strokeStyle=pal.skinOut;ctx.lineWidth=1;
+  ctx.beginPath();ctx.arc(hp[0],hp[1],2.8,0,Math.PI*2);ctx.stroke();});
+ ctx.restore();
 }
 /* pose phase for one enemy. Slime: v58 exactly. Others: hard
    switches; fi = step pose, stand = passing frame, t = cross-fade
@@ -6328,9 +6482,9 @@ function enemyAtkStyle(e){
 function startEnemyAttack(e,style,opts){
  opts=opts||{};
  var heavy=enemyMotion(e).plan==='heavy';
- var windup=style==='cast'?0.45:style==='shoot'?0.38
+ var windup=style==='cast'?0.45:style==='shoot'?0.74
   :style==='slam'?0.44:heavy?0.36:0.30;
- var recover=style==='cast'?0.30:style==='shoot'?0.26
+ var recover=style==='cast'?0.30:style==='shoot'?0.36
   :heavy?0.34:0.24;
  if(opts.target){
   e.face=angTo(e.x,e.y,opts.target.x,opts.target.y);
@@ -6346,6 +6500,41 @@ function startEnemyAttack(e,style,opts){
 function enemyAtkPose(e){
  var a=e.atkState;if(!a)return null;
  var t=a.t;
+ if(a.style==='shoot'){
+  /* v60 bow shot: nock (0-0.20) -> draw (0.20-0.54) -> aim
+     (0.54-windup) -> release at the strike instant (the arrow
+     projectile spawns then) -> recover with string vibration.
+     Body motion stays small: settle, lean into the draw, a
+     slight forward snap on release. */
+  function ss(k){k=clamp(k,0,1);return k*k*(3-2*k)}
+  var bow={raise:0,pull:0,nock:0,arrow:true,handK:0,vibe:0,aim:false};
+  if(t<a.windup){
+   bow.raise=ss((t-0.04)/0.36);
+   bow.nock=ss((t-0.03)/0.17);
+   bow.handK=bow.nock;
+   if(t>0.20)bow.pull=ss((t-0.20)/0.34);
+   bow.aim=t>=0.54;
+   if(bow.aim)bow.pull=1+Math.sin(t*31)*0.012;
+   var lean=bow.raise*(0.4+0.6*Math.min(1,bow.pull));
+   return {phase:'windup',k:t/a.windup,shear:-0.38*lean,
+    lunge:-2.5*lean,crouch:1.6*bow.raise,bow:bow};
+  }
+  bow.raise=1;bow.nock=1;bow.handK=1;bow.arrow=false;
+  if(t<a.windup+0.10){
+   var rk=clamp((t-a.windup)/0.045,0,1);
+   bow.pull=1-rk*rk;
+   bow.vibe=Math.sin((t-a.windup)*90)*2.4*rk;
+   return {phase:'strike',k:clamp((t-a.windup)/0.07,0,1),
+    shear:-0.38+0.55*rk,lunge:-2.5+5*rk,crouch:1.6-2.2*rk,bow:bow};
+  }
+  var k3=clamp((t-a.windup-0.10)/a.recover,0,1),e3=ss(k3);
+  bow.pull=0;
+  bow.raise=1-ss((k3-0.25)/0.75);
+  bow.handK=1-ss((k3-0.15)/0.85);
+  bow.vibe=Math.sin(k3*44)*(1-k3)*2.2;
+  return {phase:'recover',k:k3,shear:0.17*(1-e3),
+   lunge:2.5*(1-e3),crouch:-0.6*(1-e3),bow:bow};
+ }
  if(t<a.windup){
   var k=t/a.windup,ease=1-(1-k)*(1-k);
   return {phase:'windup',k:k,shear:-ease,lunge:-3*ease,crouch:2.2*ease};
@@ -6541,11 +6730,20 @@ function updateEnemies(dt){
     e.dir=dirName(e.face);
     if(e.atkCd<=0&&d<360){e.atkCd=1.7;
      startEnemyAttack(e,'shoot',{target:target,action:function(){
-      sfx('swing');
-      var pa=angTo(e.x,e.y,target.x,target.y-10);
-      G.projs.push({x:e.x,y:e.y-16,z:e.z,vx:Math.cos(pa)*330,vy:Math.sin(pa)*330,from:'enemy',
-       dmg:e.atk,elem:null,col:'#e8d8a8',r:6,life:1.3,arrow:true});
-     }});}
+       /* v60: fired the instant the string is released, from the
+          bow's position for the locked facing; yOff is the
+          arrow's visual height above the ground plane (logical
+          position/collision unchanged in kind) */
+       sfx('bow');
+       var dir=(e.atkState&&e.atkState.dir)||e.dir;
+       var off=dir==='right'?[34,0,-66]:dir==='left'?[-34,0,-66]
+        :dir==='up'?[-18,-20,-64]:[17,0,-54];
+       var ax=e.x+off[0],ay=e.y+off[1];
+       if(isSolid(M(),ax,ay)){ax=e.x;ay=e.y}
+       var pa=angTo(ax,ay,target.x,target.y-6);
+       G.projs.push({x:ax,y:ay,z:e.z,vx:Math.cos(pa)*330,vy:Math.sin(pa)*330,from:'enemy',
+        dmg:e.atk,elem:null,col:'#e8d8a8',r:6,life:1.3,arrow:true,yOff:off[2]});
+      }});}
     break;
    case 'healer':{
     var hurt=G.enemies.filter(function(o){return o!==e&&!o.dead&&o.hp<o.maxHp*0.6})[0];
@@ -6647,7 +6845,7 @@ function bossAI2(e,target,d,dt,chase,melee){
 function updateProjectiles(dt){
  G.projs=G.projs.filter(function(p){
   p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
-  if(Math.random()<0.75)G.parts.push({x:p.x,y:p.y,z:p.z||0,vx:rnd(-16,16),vy:rnd(-16,16),
+  if(Math.random()<0.75)G.parts.push({x:p.x,y:p.y+(p.yOff||0),z:p.z||0,vx:rnd(-16,16),vy:rnd(-16,16),
    t:0,life:0.32,col:p.col,size:p.wave?6:3.6,grav:0});
   if(p.life<=0)return false;
   if(isSolid(M(),p.x,p.y)&&!p.wave&&(p.z||0)<=groundHeightAt(M(),p.x,p.y)+0.45&&
@@ -8970,6 +9168,8 @@ function drawEnemy(e,sx,sy,now){
   var fi=pose?0:anim.fi;
   var useStand=!pose&&anim.stand;
   var img=useStand?enemyStandFrame(sprKey,sprDir,fi,flash):null;
+  if(!img&&pose&&atkStyle==='shoot'&&sprKey==='archer')
+   img=enemyBowlessFrame(sprKey,sprDir,fi,flash);
   if(!img)img=enemyFrame(sprKey,sprDir,fi,flash);
   var scF=enemyFrameScale(sprKey,sprDir,fi);
   var w2=enemyFrameWidth(sprKey,sprDir,fi)*scF;
@@ -9027,6 +9227,8 @@ function drawEnemy(e,sx,sy,now){
   drawImg(img,1);
   if(anim.plan==='ghost'&&anim.t>0.003)
    drawImg(enemyFrame(sprKey,sprDir,anim.next,flash),anim.t);
+  if(pose&&atkStyle==='shoot'&&pose.bow)
+   drawArcherBow(sprDir,flip,pose.bow,flash,now);
   /* ---- attack effects: telegraph glint / cast orb, slash arc ---- */
   var fxCol=e.type==='bossFlame'?'#ff9a3c':e.type==='bossStorm'?'#7fe8ff'
    :e.type==='bossDragon'?'#ff5ea8':e.type==='bossIce'?'#8fe3ff'
@@ -9042,9 +9244,9 @@ function drawEnemy(e,sx,sy,now){
     circle(orbX,orbY,rOrb*1.9,fxCol);ctx.restore();
     circle(orbX,orbY,rOrb,fxCol);
     circle(orbX,orbY,rOrb*0.45,'#ffffff');
-   }else{
+   }else if(atkStyle!=='shoot'){
     var glX=sprDir==='side'?frontX:w2*0.42;
-    var glY=atkStyle==='shoot'?-sh2*0.62:-sh2*0.34;
+    var glY=-sh2*0.34;
     var gl=5+4*pulse;
     ctx.save();ctx.globalAlpha=0.5+0.5*pose.k;
     ctx.strokeStyle='#fff3b0';ctx.lineWidth=2;
@@ -11603,11 +11805,19 @@ function drawWorld(now){
  /* projectiles */
  G.projs.forEach(function(p){
   var sx=p.x-camx,sy=p.y-camy-(p.z||0)*ELEV_PX;
-  if(p.arrow){ctx.save();ctx.translate(sx,sy);ctx.rotate(Math.atan2(p.vy,p.vx));
-   ctx.strokeStyle='#8a6238';ctx.lineWidth=3;ctx.beginPath();
-   ctx.moveTo(-13,0);ctx.lineTo(9,0);ctx.stroke();
-   ctx.fillStyle='#d8d2c8';ctx.beginPath();
-   ctx.moveTo(9,-3.4);ctx.lineTo(16,0);ctx.lineTo(9,3.4);ctx.closePath();ctx.fill();
+  if(p.arrow){ctx.save();ctx.translate(sx,sy+(p.yOff||0));
+   ctx.rotate(Math.atan2(p.vy,p.vx));ctx.lineCap='round';
+   ctx.strokeStyle='#3c2816';ctx.lineWidth=2.6;ctx.beginPath();
+   ctx.moveTo(-15,0);ctx.lineTo(11,0);ctx.stroke();
+   ctx.strokeStyle='#cda869';ctx.lineWidth=1.3;ctx.beginPath();
+   ctx.moveTo(-15,0);ctx.lineTo(11,0);ctx.stroke();
+   ctx.fillStyle='#cdc8be';ctx.beginPath();
+   ctx.moveTo(11,-3);ctx.lineTo(18,0);ctx.lineTo(11,3);ctx.closePath();ctx.fill();
+   ctx.fillStyle='#c43c34';
+   ctx.beginPath();ctx.moveTo(-15,0);ctx.lineTo(-21,-4.4);
+   ctx.lineTo(-13.5,-1.4);ctx.closePath();ctx.fill();
+   ctx.beginPath();ctx.moveTo(-15,0);ctx.lineTo(-21,4.4);
+   ctx.lineTo(-13.5,1.4);ctx.closePath();ctx.fill();
    ctx.restore();return}
   hdGlowAt(sx,sy,p.r*2.7,hdHexRgb(p.col),0.55);
   circle(sx,sy,p.r*0.72,p.col);circle(sx-p.r*0.2,sy-p.r*0.2,p.r*0.34,'#ffffff');
