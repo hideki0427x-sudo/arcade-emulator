@@ -80,7 +80,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v61-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v62-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -107,7 +107,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v61-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v62-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -5228,7 +5228,7 @@ function objective(){
  if(!G.flags.helpedMerchant)return G.flags.merchantFight?'魔物を全部倒して行商人を助けよう':'森と街道を抜けて、人を探そう';
  if(!G.flags.act1Cleared)return G.mapId==='Area_AstelCity'?'下町の酒場で主人に、ここがどこか聞こう':'大平原を抜けて王都アステルへ向かおう';
  if(soloAct1()){
-  if(G.flags.act2SwordRefused)return '作戦室の戦況地図の前で、セレスと合流しよう';
+  if(G.flags.act2SwordRefused)return '作戦室でセレスに話しかけよう';
   if(G.flags.act2GateOpen)return G.mapId==='Loa_Armory'?'武具庫でセレスと話そう':'開いた城門から中庭へ入り、東の武具庫へ向かおう';
   if(G.mapId==='Area_FortressLoa')return G.flags.act2RescueFight?'セレスが正面を受け止める。側面から奇襲役を無力化しよう':'聖騎士の砦・ロアの門前へ向かおう';
   if(G.mapId==='Area_FrontierWaste')return '前線の荒野を抜け、聖騎士の砦・ロアへ向かえ';
@@ -5485,16 +5485,12 @@ function act1Triggers(){
    {name:'蒼太',port:'sota',text:'蒼太：……あんた、さっきから「次元」だの「国境」だの言ってたよな。俺は日本の高校生で、さっきまで通学路にいたんだ。訳がわかんねぇけど、元の場所へ帰る手がかりがあるなら、あんたの言うことでも聞く。'},
    {name:'セレス',port:'celes',text:'セレス：……荒唐無稽な寝言だ。だが、神殿跡の揺らぎと時を同じくして、この砦の結界も軋んでいる。……名乗っておこう。俺はセレス。'},
    {name:'蒼太',port:'sota',text:'蒼太：神谷蒼太。……ほら、行くぞ。作戦室とやらに、帰るヒントがあるんだろ。'}
-  ],function(){saveGame(false);toast('中庭北の階段から作戦室へ。戦況地図の前でセレスと合流しよう')});
+  ],function(){saveGame(false);toast('中庭北の階段から作戦室へ。セレスに話しかけよう')});
   return;
  }
- /* Act 2 joining (v57): war-room briefing over the campaign map;
-    Lilith comes from healing the wounded in the barracks. */
- if(G.mapId==='Loa_WarRoom'&&soloAct1()&&G.flags.act2SwordRefused&&
-    !G.flags.companionsJoined&&dist(L.x,L.y,15*T,9*T)<150){
-  joinCompanionsAct2();
-  return;
- }
+ /* Act 2 joining (v62): no proximity trigger. Celes waits in the
+    war room; the briefing / joining scene starts only when the
+    player talks to her (talkNpc, loaShow 'celesWar'). */
 }
 /* v61 Act 3 scripted triggers: first entry, hub / shrine /
    camp / checkpoint first entries, and the scout captain. */
@@ -5559,19 +5555,12 @@ function act3Triggers(){
   }
  }
 }
+/* v62: started by talking to Celes in the war room. The existing
+   briefing dialogue plays first; Celes and Lilith actually join
+   (flags, party placement, fanfare) only after it finishes. */
 function joinCompanionsAct2(){
- var L=leader();
- G.flags.companionsJoined=true;G.flags.hasCeress=true;G.flags.hasCeles=true;
- G.flags.act2RescueFight=false;G.flags.act2GateOpen=true;
- G.flags.act2SwordRefused=true;
- G.party.forEach(function(h,i){
-  if(i===0)return;
-  h.lv=Math.max(h.lv,L.lv);h.down=false;
-  h.hp=heroMaxHp(h);h.mp=heroMaxMp(h);
-  h.x=L.x+(i===1?-52:52);h.y=L.y+14;h.z=L.z;h.zVis=h.z;h.fallT=0;
-  h.dir='down';h.face=Math.PI/2;h.path=null;h.navT=0;
- });
- burst(L.x,L.y-24,'#ffd75e',46,220,1.0,4.4,-60);sfx('spirit');
+ if(G.flags.companionsJoined||G._joiningAct2)return;
+ G._joiningAct2=true;
  startDialogue([
   {name:'',text:'作戦室。戦況地図を囲んで、魔物と略奪兵の包囲網と、次元の揺らぎの印を確認した。'},
   {name:'セレス',port:'celes',text:'セレス「包囲網は国境の峠に集結している。だが、結界の軋みは神殿跡の揺らぎと時を同じくしている。お前の言う『通学路』からの転移と、無関係ではないはずだ」'},
@@ -5585,7 +5574,21 @@ function joinCompanionsAct2(){
   {name:'セレス',port:'celes',text:'セレス「素手で魔物の包囲に割り込むなど無謀だ。だが、その理由は……分かった。俺が背中を守る」'},
   {name:'リリス',port:'lilith',text:'リリス「王都の宮廷魔導師オルフェが召喚の記録を持っています。砦の東門から王都へ戻り、会いに行きましょう」'},
   {name:'',text:'セレスとリリスが仲間になった！ 操作はソータ固定。セレスは剣士AI、リリスは精霊魔法と回復のAIとして戦う。'}
- ],function(){saveGame(false);toast('砦の東門から王都アステルへ戻り、オルフェに会おう')});
+ ],function(){
+  G._joiningAct2=false;
+  var L=leader();
+  G.flags.companionsJoined=true;G.flags.hasCeress=true;G.flags.hasCeles=true;
+  G.flags.act2RescueFight=false;G.flags.act2GateOpen=true;
+  G.flags.act2SwordRefused=true;
+  G.party.forEach(function(h,i){
+   if(i===0)return;
+   h.lv=Math.max(h.lv,L.lv);h.down=false;
+   h.hp=heroMaxHp(h);h.mp=heroMaxMp(h);
+   h.x=L.x+(i===1?-52:52);h.y=L.y+14;h.z=L.z;h.zVis=h.z;h.fallT=0;
+   h.dir='down';h.face=Math.PI/2;h.path=null;h.navT=0;
+  });
+  burst(L.x,L.y-24,'#ffd75e',46,220,1.0,4.4,-60);sfx('spirit');
+  saveGame(false);toast('砦の東門から王都アステルへ戻り、オルフェに会おう')});
 }
 /* v57: gate battle won -> the remnants retreat, the castle gate
    opens and Sota falls back into the courtyard (joining comes
@@ -7820,6 +7823,12 @@ function doInteract(t){
 function talkNpc(n){
  var L=leader();
  n.dir=dirName(angTo(n.x,n.y,L.x,L.y));n.tx=n.x;n.ty=n.y;n.moving=false;n.t=Math.max(n.t,2.5);
+ /* v62: talking to Celes in the war room is the one way into the
+    joining scene; approaching her does nothing. Already-joined
+    saves never see this NPC (loaNpcVisible) and the flag guards
+    against any replay. */
+ if(n.loaShow==='celesWar'&&soloAct1()&&G.flags.act2SwordRefused&&
+    !G.flags.companionsJoined){joinCompanionsAct2();return}
  if(n.role==='mei'){
   if(G.flags.cleared&&!G.flags.meiReply){
    G.flags.meiReply=true;
