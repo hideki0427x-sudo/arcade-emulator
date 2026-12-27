@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="俺の青春を返せ。">
+
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -81,7 +82,8 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 #confessVideoWrap,#trainVideoWrap,#aoharuVideoWrap{position:fixed;inset:0;z-index:60;background:#000;
  display:flex;align-items:center;justify-content:center}
 #confessVideoWrap[hidden],#trainVideoWrap[hidden],#aoharuVideoWrap[hidden]{display:none}
-#confessVideo,#trainVideo,#aoharuVideo{width:100%;height:100%;object-fit:contain;background:#000}
+#confessVideo,#trainVideo,#aoharuVideo{width:100%;height:100%;object-fit:contain;background:#000;
+ opacity:0;visibility:hidden;transition:opacity .22s linear}
 #confessVideoMsg,#trainVideoMsg,#aoharuVideoMsg{position:absolute;left:50%;bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
  transform:translateX(-50%);color:#ffe9d8;font-size:15px;font-weight:700;
  background:rgba(12,18,44,.78);border:1px solid rgba(255,200,150,.55);
@@ -137,7 +139,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v92-20261228</span>
+  <span class="stamp">俺の青春を返せ。 v93-20261228</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -189,7 +191,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v92-20261228',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v93-20261228',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -8010,13 +8012,87 @@ function swordTrainingVictoryDialogue(){
  ],function(){saveGame(false);
   toast(G.sotaSword?'剣装備解禁！ ポーズで素手／剣を切り替えよう':'剣装備解禁！ 剣は道具屋で買える（380G）')});
 }
+/* v93: end-of-movie guard shared by all three movies (confession /
+   training / aoharu). On iPhone the browser can repaint the first
+   frame at the natural end of playback before the 'ended' handler
+   hides the player, so the opening image flashes again after the
+   last scene. To prevent that, the picture fades to the black wrap
+   over the final ~0.45s and playback is finished (paused + hidden)
+   just before the natural end; 'ended' remains only as a fallback
+   and also hides synchronously first. No movie ever loops. */
+function hideMovieNow(vid){
+ if(vid.el){vid.el.style.opacity='0';vid.el.style.visibility='hidden';}
+ if(vid.wrap){vid.wrap.style.background='#000';vid.wrap.hidden=true;}
+}
+function revealMovieEl(vid){
+ if(vid.el&&!vid.ending){vid.el.style.visibility='visible';vid.el.style.opacity='1';}
+}
+function clearMovieEndGuard(vid){
+ if(vid.endGuard){cancelAnimationFrame(vid.endGuard);vid.endGuard=0;}
+ vid.ending=false;
+}
+function armMovieEndGuard(vid,finish){
+ if(vid.endGuard||!vid.active)return;
+ var tick=function(){
+  vid.endGuard=0;
+  if(!vid.active)return;
+  var el=vid.el;
+  if(el&&isFinite(el.duration)&&el.duration>0){
+   var remain=el.duration-el.currentTime;
+   var advancing=el.currentTime>(vid._lastT===undefined?-1:vid._lastT)+0.001;
+   vid._lastT=el.currentTime;
+   if(advancing&&remain>1)vid.sawMid=true;
+   if(advancing&&el.currentTime>0.05&&remain>0.45&&!vid.ending){
+    /* reveal only once frames are actually advancing, so a stale
+       first frame is never shown while the movie is loading */
+    revealMovieEl(vid);
+    if(vid.msg)vid.msg.style.display='none';
+   }
+   if(vid.started&&vid.sawMid&&remain<=0.45&&el.currentTime>0){
+    vid.ending=true;
+    el.style.opacity='0'; /* fade out to the black wrap */
+    if(vid.skip)vid.skip.style.visibility='hidden';
+   }
+   if(vid.started&&vid.sawMid&&remain<=0.06&&el.currentTime>0){
+    finish(false);return; /* finish before the natural end */
+   }
+  }
+  if(vid.active)vid.endGuard=requestAnimationFrame(tick);
+ };
+ vid.endGuard=requestAnimationFrame(tick);
+}
+function prepareMovieEl(vid,el,finish){
+ el.loop=false;el.removeAttribute('loop');
+ vid.ending=false;vid.sawMid=false;vid._lastT=-1;
+ el.style.opacity='0';el.style.visibility='hidden';
+ if(vid.skip)vid.skip.style.visibility='visible';
+ armMovieEndGuard(vid,finish);
+}
+function stopMovieEl(vid){
+ /* hide first, synchronously, before pausing or resetting the
+    element: resetting src/load() can repaint the first frame,
+    and that must only ever happen while fully invisible */
+ hideMovieNow(vid);
+ clearMovieEndGuard(vid);
+ vid.active=false;vid.started=false;
+ if(vid.timer){clearTimeout(vid.timer);vid.timer=0}
+ if(vid.el){
+  try{vid.el.pause()}catch(e){}
+  var el=vid.el;
+  setTimeout(function(){
+   if(vid.active)return; /* a new playback already owns it */
+   el.removeAttribute('src');
+   try{el.load()}catch(e){}
+  },80);
+ }
+}
 /* v74: sword-training movie player, mirroring the confession movie
    (playConfessVideo): fullscreen, own voice, skippable, 8s watchdog,
    and any failure falls back to the victory dialogue. Gameplay is
    frozen in mode 'movie' (update/pressA/pressB/pause all ignore
    it) until the movie ends or is skipped. */
 var trainVid={el:null,wrap:null,skip:null,msg:null,bound:false,
- active:false,started:false,timer:0};
+ active:false,started:false,timer:0,ending:false,endGuard:0,sawMid:false};
 function trainVideoEls(){
  if(!trainVid.el){
   trainVid.el=document.getElementById('trainVideo');
@@ -8028,12 +8104,12 @@ function trainVideoEls(){
   trainVid.bound=true;
   trainVid.el.addEventListener('playing',function(){
    if(!trainVid.active)return;
-   trainVid.started=true;
+   trainVid.started=true;revealMovieEl(trainVid);
    if(trainVid.msg)trainVid.msg.style.display='none';
    if(trainVid.timer){clearTimeout(trainVid.timer);trainVid.timer=0}
   });
   trainVid.el.addEventListener('ended',function(){
-   finishTrainVideo(false);});
+   hideMovieNow(trainVid);finishTrainVideo(false);});
   trainVid.el.addEventListener('error',function(){
    if(trainVid.active)fallbackTrainVideo();});
   if(trainVid.skip)trainVid.skip.addEventListener('click',function(){
@@ -8054,6 +8130,7 @@ function playTrainVideo(){
  try{
   silenceAll(0.25);stopAmbient(0.25); /* the movie carries its own voice */
   trainVid.active=true;trainVid.started=false;
+  prepareMovieEl(trainVid,el,function(s){finishTrainVideo(s)});
   if(trainVid.msg)trainVid.msg.style.display='block';
   if(trainVid.wrap)trainVid.wrap.hidden=false;
   G.mode='movie';
@@ -8076,16 +8153,7 @@ function playTrainVideo(){
   return false;
  }
 }
-function stopTrainVideo(){
- trainVid.active=false;trainVid.started=false;
- if(trainVid.timer){clearTimeout(trainVid.timer);trainVid.timer=0}
- if(trainVid.wrap)trainVid.wrap.hidden=true;
- if(trainVid.el){
-  try{trainVid.el.pause()}catch(e){}
-  trainVid.el.removeAttribute('src');
-  try{trainVid.el.load()}catch(e){}
- }
-}
+function stopTrainVideo(){stopMovieEl(trainVid);}
 function finishTrainVideo(skipped){
  if(!trainVid.active)return;
  stopTrainVideo();
@@ -8106,7 +8174,7 @@ function fallbackTrainVideo(){
    skipped, then normal play resumes in the audience hall with the
    dimension-gate clue hunt as the objective. */
 var aoharuVid={el:null,wrap:null,skip:null,msg:null,bound:false,
- active:false,started:false,timer:0,onDone:null};
+ active:false,started:false,timer:0,onDone:null,ending:false,endGuard:0,sawMid:false};
 function aoharuVideoEls(){
  if(!aoharuVid.el){
   aoharuVid.el=document.getElementById('aoharuVideo');
@@ -8118,12 +8186,12 @@ function aoharuVideoEls(){
   aoharuVid.bound=true;
   aoharuVid.el.addEventListener('playing',function(){
    if(!aoharuVid.active)return;
-   aoharuVid.started=true;
+   aoharuVid.started=true;revealMovieEl(aoharuVid);
    if(aoharuVid.msg)aoharuVid.msg.style.display='none';
    if(aoharuVid.timer){clearTimeout(aoharuVid.timer);aoharuVid.timer=0}
   });
   aoharuVid.el.addEventListener('ended',function(){
-   finishAoharuVideo(false);});
+   hideMovieNow(aoharuVid);finishAoharuVideo(false);});
   aoharuVid.el.addEventListener('error',function(){
    if(aoharuVid.active)fallbackAoharuVideo();});
   if(aoharuVid.skip)aoharuVid.skip.addEventListener('click',function(){
@@ -8145,6 +8213,7 @@ function playAoharuVideo(onDone){
   silenceAll(0.25);stopAmbient(0.25); /* the movie carries its own voice */
   aoharuVid.active=true;aoharuVid.started=false;
   aoharuVid.onDone=onDone||null; /* v91: persuasion follows the movie */
+  prepareMovieEl(aoharuVid,el,function(s){finishAoharuVideo(s)});
   if(aoharuVid.msg)aoharuVid.msg.style.display='block';
   if(aoharuVid.wrap)aoharuVid.wrap.hidden=false;
   G.mode='movie';
@@ -8168,16 +8237,7 @@ function playAoharuVideo(onDone){
   return false;
  }
 }
-function stopAoharuVideo(){
- aoharuVid.active=false;aoharuVid.started=false;
- if(aoharuVid.timer){clearTimeout(aoharuVid.timer);aoharuVid.timer=0}
- if(aoharuVid.wrap)aoharuVid.wrap.hidden=true;
- if(aoharuVid.el){
-  try{aoharuVid.el.pause()}catch(e){}
-  aoharuVid.el.removeAttribute('src');
-  try{aoharuVid.el.load()}catch(e){}
- }
-}
+function stopAoharuVideo(){stopMovieEl(aoharuVid);}
 function finishAoharuVideo(skipped){
  if(!aoharuVid.active)return;
  stopAoharuVideo();
@@ -8500,7 +8560,7 @@ function startConfessStillScene(){
  restoreMusic();setTrack('evening');startAmbient();sfx('wind');
 }
 var confessVid={el:null,wrap:null,skip:null,msg:null,bound:false,
- active:false,started:false,timer:0};
+ active:false,started:false,timer:0,ending:false,endGuard:0,sawMid:false};
 function confessVideoEls(){
  if(!confessVid.el){
   confessVid.el=document.getElementById('confessVideo');
@@ -8512,13 +8572,13 @@ function confessVideoEls(){
   confessVid.bound=true;
   confessVid.el.addEventListener('playing',function(){
    if(!confessVid.active)return;
-   confessVid.started=true;
+   confessVid.started=true;revealMovieEl(confessVid);
    if(G.cine)G.cine.video='playing';
    if(confessVid.msg)confessVid.msg.style.display='none';
    if(confessVid.timer){clearTimeout(confessVid.timer);confessVid.timer=0}
   });
   confessVid.el.addEventListener('ended',function(){
-   finishConfessVideo(false);});
+   hideMovieNow(confessVid);finishConfessVideo(false);});
   confessVid.el.addEventListener('error',function(){
    if(confessVid.active)fallbackConfessVideo();});
   if(confessVid.skip)confessVid.skip.addEventListener('click',function(){
@@ -8539,6 +8599,7 @@ function playConfessVideo(){
  try{
   silenceAll(0.25);stopAmbient(0.25); /* the movie carries its own voice */
   confessVid.active=true;confessVid.started=false;
+  prepareMovieEl(confessVid,el,function(s){finishConfessVideo(s)});
   if(confessVid.msg)confessVid.msg.style.display='block';
   if(confessVid.wrap)confessVid.wrap.hidden=false;
   el.muted=!AU.on;el.volume=1;
@@ -8559,16 +8620,7 @@ function playConfessVideo(){
   return false;
  }
 }
-function stopConfessVideo(){
- confessVid.active=false;confessVid.started=false;
- if(confessVid.timer){clearTimeout(confessVid.timer);confessVid.timer=0}
- if(confessVid.wrap)confessVid.wrap.hidden=true;
- if(confessVid.el){
-  try{confessVid.el.pause()}catch(e){}
-  confessVid.el.removeAttribute('src');
-  try{confessVid.el.load()}catch(e){}
- }
-}
+function stopConfessVideo(){stopMovieEl(confessVid);}
 function finishConfessVideo(skipped){
  if(!confessVid.active)return;
  stopConfessVideo();
@@ -17875,7 +17927,9 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  completeSwordTraining:completeSwordTraining,
  skipTrainVideo:function(){finishTrainVideo(true)},
  trainVideoState:function(){var el=trainVid.el;return{
-  active:trainVid.active,started:trainVid.started,
+  active:trainVid.active,started:trainVid.started,ending:!!trainVid.ending,
+  loop:el?el.loop:null,opacity:el?el.style.opacity:null,
+  visibility:el?el.style.visibility:null,
   wrapHidden:trainVid.wrap?trainVid.wrap.hidden:null,
   currentTime:el?+el.currentTime.toFixed(2):null,
   duration:el&&isFinite(el.duration)?+el.duration.toFixed(2):null,
@@ -17887,7 +17941,9 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  playAoharuVideo:playAoharuVideo,
  skipAoharuVideo:function(){finishAoharuVideo(true)},
  aoharuVideoState:function(){var el=aoharuVid.el;return{
-  active:aoharuVid.active,started:aoharuVid.started,
+  active:aoharuVid.active,started:aoharuVid.started,ending:!!aoharuVid.ending,
+  loop:el?el.loop:null,opacity:el?el.style.opacity:null,
+  visibility:el?el.style.visibility:null,
   wrapHidden:aoharuVid.wrap?aoharuVid.wrap.hidden:null,
   currentTime:el?+el.currentTime.toFixed(2):null,
   duration:el&&isFinite(el.duration)?+el.duration.toFixed(2):null,
@@ -17969,7 +18025,9 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  skipPrologue:skipPrologue,startConfession:startConfession,advanceCine:advanceCine,
  skipConfessVideo:function(){finishConfessVideo(true)},
  confessVideoState:function(){var el=confessVid.el;return{
-  active:confessVid.active,started:confessVid.started,
+  active:confessVid.active,started:confessVid.started,ending:!!confessVid.ending,
+  loop:el?el.loop:null,opacity:el?el.style.opacity:null,
+  visibility:el?el.style.visibility:null,
   wrapHidden:confessVid.wrap?confessVid.wrap.hidden:null,
   currentTime:el?+el.currentTime.toFixed(2):null,
   duration:el&&isFinite(el.duration)?+el.duration.toFixed(2):null,
