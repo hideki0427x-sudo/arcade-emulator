@@ -12,7 +12,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="俺の青春を返せ。">
-
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -81,7 +80,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v46-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v47-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -108,7 +107,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v46-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v47-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -6075,7 +6074,11 @@ function drawGroundTile(c,tx,ty,sx,sy,theme,now){
  if(theme==='cave'&&(c==='r'||c==='m'))cols=TILE_COL['i'];
  if(theme==='port'&&c==='T')cols=TILE_COL['.'];
  if(theme==='modern'&&c===',')cols=['#5a5e66','#4e525a','#666a72'];
- if(theme==='modern'&&c==='T')cols=TILE_COL['.'];
+ /* v47: modern-era lawn/grass in autumn — dull ochre / pale
+    brown dry grass, shades kept close so the checker pattern
+    stays weak. Other-world grass keeps its original green. */
+ if(theme==='modern'&&(c==='.'||c==='g'||c==='F'||c==='T'))
+  cols=['#b39a5e','#ab9257','#bba468'];
  if(theme==='modern'&&c==='d')cols=['#8aa874','#7d9c68','#97b380'];
  if(c==='Q')cols=TILE_COL[theme==='interior'?'f':theme==='forest'?'d':theme==='snow'||theme==='cave'?'n':
   theme==='waste'?'s':theme==='magma'?'k':theme==='ruins'?'o':theme==='tower'?'D':'.'];
@@ -6136,14 +6139,16 @@ function drawGroundTile(c,tx,ty,sx,sy,theme,now){
   ctx.strokeRect(sx+0.5,sy+0.5,T-1,T-1);
  }
  if(c==='.'||c==='g'||c==='F'||(c==='d'&&theme!=='modern')||c==='m'||c==='T'){
-  ctx.strokeStyle=theme==='forest'?'rgba(20,50,24,0.55)':'rgba(34,96,38,0.5)';
+  ctx.strokeStyle=theme==='modern'?'rgba(122,96,46,0.5)':
+   theme==='forest'?'rgba(20,50,24,0.55)':'rgba(34,96,38,0.5)';
   ctx.lineWidth=1.6;ctx.beginPath();
   for(var i=0;i<4;i++){var gx=sx+4+hash2(tx*4+i,ty)*24,gy=sy+8+hash2(tx,ty*4+i)*20;
    ctx.moveTo(gx,gy);ctx.lineTo(gx+Math.sin(now*2+gx)*1.6,gy-6);}
   ctx.stroke();
-  if(c==='F'){var fc=['#ff9ec4','#fff3b0','#c9a8ff','#ffffff'][Math.floor(h*4)%4];
+  if(c==='F'){var fc=(theme==='modern'?['#c4502a','#e07a2a','#e8a83a','#a83a22']:
+    ['#ff9ec4','#fff3b0','#c9a8ff','#ffffff'])[Math.floor(h*4)%4];
    for(var f=0;f<4;f++){var fx=sx+6+hash2(tx+f*7,ty)*20,fy=sy+6+hash2(tx,ty+f*7)*20;
-    circle(fx,fy,2.6,fc);circle(fx,fy,1.1,'#e8a83a');}}
+    circle(fx,fy,2.6,fc);circle(fx,fy,1.1,theme==='modern'?'#8a4a24':'#e8a83a');}}
   if(c==='m'){for(var mm=0;mm<3;mm++){var mx2=sx+7+hash2(tx+mm*3,ty)*18,my2=sy+12+hash2(tx,ty+mm*3)*14;
     ctx.fillStyle='#e8dcc8';ctx.fillRect(mx2-1.5,my2,3,5);
     ctx.fillStyle='#c05a8a';ctx.beginPath();ctx.arc(mx2,my2,4.4,Math.PI,0);ctx.fill();
@@ -9747,14 +9752,14 @@ function drawHUD(now){
   ctx.fillText('地図：全体図',mx+mw,my+mh+16);
  }else for(var ty=0;ty<m.h;ty+=2)for(var tx=0;tx<m.w;tx+=2){
   var c=m.tiles[ty][tx];
-  ctx.fillStyle=c==='W'?'#3a8fd8':c==='T'?'#2f7a3a':c==='H'?'#c8a878':
+  ctx.fillStyle=c==='W'?'#3a8fd8':c==='T'?(m.theme==='modern'?'#a8905a':'#2f7a3a'):c==='H'?'#c8a878':
    c==='L'?'#e85a2e':c==='P'?'#6a6484':c==='n'?'#eef4fa':c==='i'?'#a4d0ec':c==='C'?'#8a7a68':
    c==='B'?'#a87a4a':c==='o'?'#9a9484':c==='X'?'#e6d9c2':c==='Q'?'#8a8f98':
    c==='c'?'#8a2f45':c==='s'?'#d8a86a':c==='d'?'#3f6e3f':
    c==='u'?'#e89a72':c==='U'?'#d8c9ae':c==='j'?'#a8a094':
    c==='f'?'#a87c50':c==='w'?'#e6d8bc':
    c===','?(m.theme==='modern'?'#5a5e66':'#d8bd8a'):
-   (c==='S'||c==='D')?'#8a8a9a':'#69b84f';
+   (c==='S'||c==='D')?'#8a8a9a':(m.theme==='modern'?'#b39a5e':'#69b84f');
   if(m.bridges[key2(tx,ty)]!==undefined)ctx.fillStyle='#c89a5e';
   else if(m.stairs[key2(tx,ty)])ctx.fillStyle='#e8d8a8';
   ctx.fillRect(mx+tx/m.w*mw,my+ty/m.h*mh,mw/m.w*2+0.6,mh/m.h*2+0.6);
