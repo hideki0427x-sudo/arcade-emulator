@@ -80,7 +80,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v43-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v44-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -107,7 +107,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v43-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v44-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -4123,9 +4123,10 @@ function enterMap(id,tx,ty,quiet){
   }
  });
  G.projs=[];G.tele=[];G.boss=null;G.transCd=1.5;G.cutin=null;G.slide={x:0,y:0};
- /* v29: petals blown in from another scene never reach the
-    confession street */
- if(id==='Mod_Outside')
+ /* v44: falling leaves are outdoor-only — leaves blown in from
+    outside never appear indoors (classroom / hallway / stairs /
+    dojo and other-world building interiors, all m.indoor) */
+ if(m.indoor)
   G.parts=G.parts.filter(function(p){return !p.petal});
  setPortalGuard('ENTER');
  applyDungeonState(m);markRoomVisited();
@@ -5185,9 +5186,11 @@ function updateParts(dt){
   var kind=key==='magma'?'spark':key==='sunset'?'leaf':
    m.theme==='snow'?'snow':key==='moon'||key==='torch'?'mote':
    m.theme==='forest'?'mote':'pollen';
-  /* v29: on the confession street (Mod_Outside) no petals/leaves —
-     only warm motes drifting in the sunset light */
-  if(G.mapId==='Mod_Outside'&&kind==='leaf')kind='sunmote';
+  /* v44: falling leaves only outdoors (rooftop, campus, the
+     street outside school, other-world fields). Indoors
+     (m.indoor: classroom / hallway / stairs / dojo and
+     other-world interiors) they become warm light motes. */
+  if(m.indoor&&kind==='leaf')kind='sunmote';
   var cols={spark:['#ffb84a','#ff8a3c','#ffd75e','#ff6a2e'],
    leaf:['#ff9a4a','#e86a3a','#ffb84a','#c85a3a'],
    snow:['#ffffff','#eef4fa','#d8ecfa'],
