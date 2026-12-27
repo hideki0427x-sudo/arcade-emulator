@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="俺の青春を返せ。">
+
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -80,7 +81,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v58-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v59-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -107,7 +108,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v58-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v59-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -917,15 +918,136 @@ function enemyFrame(sprKey,dir,fi,flash){
   g.fillStyle='#ffffff';g.fillRect(0,0,dw,dh);}
  ENEMY_CACHE[key]=c;return c;
 }
-/* pose phase for one enemy: fi = current pose, t = smoothstepped
-   cross-fade into the other pose (0 while the pose is held) */
+/* v59: natural enemy motion. The v58 cross-fade + width morph +
+   squash + sway made every non-slime enemy look like a jelly
+   double-image (the two poses ghosted into each other for most of
+   each step and the body squeezed/stretched), so it is removed for
+   everything except the slime, whose squash poses it suits and
+   which is left exactly as v58. Instead, like the heroes/NPCs,
+   poses hard-switch and the cycle is built per body plan:
+   - bipeds/heavies/quads/crab: a 4-phase walk
+     step -> both-feet-together stand -> opposite step -> stand,
+     where the stand (passing) frame is derived once from each
+     step frame by drawing the lower body in strips squeezed
+     toward the hip centre, so the feet actually come together.
+     Phase advances with distance travelled (stride length per
+     species), body lift peaks on the passing frame and settles
+     on each foot strike, with a small weight shift on front/back
+     views. Stopping settles onto a stand frame.
+   - flyers: wings hard-switch at flap rate, hover height is
+     locked to the flap cycle (rise after the downstroke); the
+     bee's second pose is drawn smaller because its body was
+     painted larger than the first pose.
+   - ghost: slow arm-raise cross-fade and hover (ethereal, so a
+     fade is the natural read there).
+   Humanoid/biped attacks are real motions now (see
+   startEnemyAttack): windup lean-back with a weapon glint ->
+   strike (torso shear forward + lunge + slash arc / cast orb /
+   bow release) -> recover, and the hit is judged at the strike
+   moment, so the telegraph can be dodged. */
+var ENEMY_MOTION={
+ skeleton:{plan:'biped',cycle:54,bob:2.0,shift:1.3},
+ archer:{plan:'biped',cycle:54,bob:1.9,shift:1.3},
+ cultist:{plan:'biped',cycle:56,bob:1.4,shift:1.1,robe:true},
+ pirate:{plan:'biped',cycle:52,bob:2.1,shift:1.3},
+ golem:{plan:'heavy',cycle:66,bob:1.2,shift:1.7},
+ yeti:{plan:'heavy',cycle:64,bob:1.4,shift:1.6},
+ bossGolem:{plan:'heavy',cycle:74,bob:1.2,shift:1.9},
+ bossFlame:{plan:'heavy',cycle:66,bob:1.3,shift:1.5},
+ bossIce:{plan:'heavy',cycle:62,bob:1.1,shift:1.2,robe:true},
+ bossStorm:{plan:'heavy',cycle:62,bob:1.4,shift:1.4},
+ bossDragon:{plan:'heavy',cycle:64,bob:1.3,shift:1.4},
+ bossDragon2:{plan:'heavy',cycle:78,bob:1.7,shift:1.6},
+ wolf:{plan:'quad',cycle:58,bob:1.7,shift:0.7},
+ snowwolf:{plan:'quad',cycle:58,bob:1.7,shift:0.7},
+ crab:{plan:'crab',cycle:42,bob:0.8,shift:1.0},
+ bee:{plan:'fly',flap:11.5,hover:2.4},
+ bat:{plan:'fly',flap:8.0,hover:3.0},
+ icebat:{plan:'fly',flap:8.6,hover:3.0},
+ ghost:{plan:'ghost',bob:0,shift:0}
+};
+function enemyMotion(e){
+ var key=e.type==='bossDragon'&&e.form===2?'bossDragon2':e.type;
+ return ENEMY_MOTION[key]||{plan:'biped',cycle:56,bob:1.8,shift:1.2};
+}
+/* per-pose draw scale where the painted body size differs between
+   the two poses (bee only; everything else is a pose change) */
+var ENEMY_FRAME_SCALE={bee:{down:[1,0.86],up:[1,0.88],side:[1.05,0.76]}};
+function enemyFrameScale(sprKey,dir,fi){
+ var t=ENEMY_FRAME_SCALE[sprKey];
+ return (t&&t[dir])?t[dir][fi]:1;
+}
+/* stand (both feet together) frame derived from a step frame:
+   horizontal strips below the hip squeezed toward the body centre
+   with a smoothstep ramp, cached like the normal frames */
+var ENEMY_STAND_CACHE={};
+function enemyStandFrame(sprKey,dir,fi,flash){
+ var key=sprKey+'|'+dir+'|'+fi+(flash?'|w':'');
+ var c=ENEMY_STAND_CACHE[key];if(c)return c;
+ var src=enemyFrame(sprKey,dir,fi,flash);if(!src)return null;
+ var w=src.width,h=src.height;
+ c=document.createElement('canvas');c.width=w;c.height=h;
+ var g=c.getContext('2d');g.imageSmoothingEnabled=true;
+ if('imageSmoothingQuality' in g)g.imageSmoothingQuality='high';
+ var plan=(ENEMY_MOTION[sprKey]||{}).plan;
+ var hip=plan==='quad'?0.52:plan==='crab'?0.55:0.60;
+ var sq=dir==='side'?(plan==='quad'?0.78:0.70):0.80;
+ if(plan==='crab')sq=0.86;
+ /* body centre from the alpha bounds of the upper body */
+ var cx=w/2;
+ try{
+  var sg=src.getContext('2d');
+  var data=sg.getImageData(0,0,w,Math.max(1,Math.floor(h*hip))).data;
+  var mn=w,mx=0;
+  for(var yy=0;yy<Math.floor(h*hip);yy+=3)
+   for(var xx=0;xx<w;xx+=2)
+    if(data[(yy*w+xx)*4+3]>40){if(xx<mn)mn=xx;if(xx>mx)mx=xx;}
+  if(mx>mn)cx=(mn+mx)/2;
+ }catch(err){}
+ var strip=Math.max(2,Math.round(h/28));
+ for(var y=0;y<h;y+=strip){
+  var hh=Math.min(strip,h-y);
+  var t=clamp((y/h-hip)/(1-hip),0,1);
+  var f=1-(1-sq)*(t*t*(3-2*t));
+  if(f>0.999){g.drawImage(src,0,y,w,hh,0,y,w,hh);}
+  else{
+   var nw=Math.max(2,Math.round(w*f));
+   g.drawImage(src,0,y,w,hh,Math.round(cx-cx*f),y,nw,hh);
+  }
+ }
+ ENEMY_STAND_CACHE[key]=c;return c;
+}
+/* pose phase for one enemy. Slime: v58 exactly. Others: hard
+   switches; fi = step pose, stand = passing frame, t = cross-fade
+   amount (ghost only, 0 for everything else). e.walk is walk
+   cycles travelled for ground plans. */
 function enemyAnimState(e,now){
- var flap=(e.type==='bee'||e.type==='bat'||e.type==='icebat');
- var ph=flap?(now*7.2+(e.sx||0)*0.013):(e.walk||0)/2;
- var fl=Math.floor(ph),fi=((fl%2)+2)%2,u=ph-fl;
- var bw=flap?0.65:0.6;
- var tr=clamp((u-(1-bw))/bw,0,1);
- return {ph:ph,fi:fi,next:1-fi,u:u,t:tr*tr*(3-2*tr),flap:flap};
+ if(e.type==='slime'){
+  var phS=(e.walk||0)/2;
+  var flS=Math.floor(phS),fiS=((flS%2)+2)%2,uS=phS-flS;
+  var trS=clamp((uS-0.4)/0.6,0,1);
+  return {ph:phS,fi:fiS,next:1-fiS,u:uS,t:trS*trS*(3-2*trS),
+   flap:false,stand:false,plan:'slime'};
+ }
+ var mo=enemyMotion(e);
+ if(mo.plan==='fly'){
+  var phF=now*mo.flap+(e.sx||0)*0.013;
+  var flF=Math.floor(phF);
+  return {ph:phF,fi:((flF%2)+2)%2,next:1-(((flF%2)+2)%2),
+   u:phF-flF,t:0,flap:true,stand:false,plan:'fly'};
+ }
+ if(mo.plan==='ghost'){
+  var phG=now*0.42+(e.sx||0)*0.01;
+  var flG=Math.floor(phG),fiG=((flG%2)+2)%2,uG=phG-flG;
+  var trG=clamp((uG-0.55)/0.45,0,1);
+  return {ph:phG,fi:fiG,next:1-fiG,u:uG,t:trG*trG*(3-2*trG),
+   flap:false,stand:false,plan:'ghost'};
+ }
+ var ph=e.walk||0;
+ var cyc=((ph%1)+1)%1;
+ var seg=Math.floor(cyc*4)%4; /* 0 step,1 stand,2 step,3 stand */
+ return {ph:ph,fi:seg===2||seg===3?1:0,next:seg<2?1:0,
+  u:cyc*4-seg,t:0,flap:false,stand:seg===1||seg===3,plan:mo.plan};
 }
 /* smoothed movement direction for facing: clamp teleports, ignore
    knockback, keep the previous facing inside a diagonal dead zone
@@ -6189,6 +6311,89 @@ function updateCelesAlly(dt){
   damageEnemy(heavy,15,null,c.x,c.y,180);
  }
 }
+/* v59: humanoid/biped attack motions. An attack is a timed state:
+   windup (lean back, weapon glint -- the telegraph) -> strike
+   (judged at this instant, so stepping out during the windup
+   dodges it) -> recover. opts: {target,range,mul} for melee, or
+   {action} executed at the strike instant for shots/casts/boss
+   specials. Facing is locked for the whole motion. */
+var ENEMY_ATK_STYLE={skeleton:'slash',pirate:'slash',archer:'shoot',
+ cultist:'cast',golem:'slam',yeti:'slam',bossGolem:'slam',
+ bossFlame:'slash',bossIce:'cast',bossStorm:'slash',
+ bossDragon:'slash'};
+function enemyAtkStyle(e){
+ if(e.type==='bossDragon'&&e.form===2)return 'bite';
+ return ENEMY_ATK_STYLE[e.type]||null;
+}
+function startEnemyAttack(e,style,opts){
+ opts=opts||{};
+ var heavy=enemyMotion(e).plan==='heavy';
+ var windup=style==='cast'?0.45:style==='shoot'?0.38
+  :style==='slam'?0.44:heavy?0.36:0.30;
+ var recover=style==='cast'?0.30:style==='shoot'?0.26
+  :heavy?0.34:0.24;
+ if(opts.target){
+  e.face=angTo(e.x,e.y,opts.target.x,opts.target.y);
+  e.dir=dirName(e.face);
+ }
+ e.lunge=0;
+ e.atkState={style:style,t:0,windup:windup,recover:recover,
+  dur:windup+0.10+recover,struck:false,
+  target:opts.target||null,range:opts.range||0,mul:opts.mul||1,
+  action:opts.action||null,face:e.face,dir:e.dir};
+ return true;
+}
+function enemyAtkPose(e){
+ var a=e.atkState;if(!a)return null;
+ var t=a.t;
+ if(t<a.windup){
+  var k=t/a.windup,ease=1-(1-k)*(1-k);
+  return {phase:'windup',k:k,shear:-ease,lunge:-3*ease,crouch:2.2*ease};
+ }
+ if(t<a.windup+0.10){
+  var k2=clamp((t-a.windup)/0.07,0,1);
+  var e2=k2*k2;
+  return {phase:'strike',k:k2,shear:-1+2*e2,
+   lunge:-3+13*e2,crouch:2.2-3.2*e2};
+ }
+ var k3=clamp((t-a.windup-0.10)/a.recover,0,1);
+ var e3=k3*k3*(3-2*k3);
+ return {phase:'recover',k:k3,shear:1-e3,lunge:10*(1-e3),
+  crouch:-1+1*e3};
+}
+function updateEnemyAttack(e,dt){
+ var a=e.atkState;if(!a)return false;
+ a.t+=dt;
+ /* lunge step through the strike for close-range styles */
+ if((a.style==='slash'||a.style==='bite')&&
+    a.t>=a.windup&&a.t<a.windup+0.09){
+  var lsp=enemyMotion(e).plan==='heavy'?150:250;
+  moveEntity(e,Math.cos(a.face)*lsp*dt,Math.sin(a.face)*lsp*dt,e.r*0.7);
+ }
+ if(!a.struck&&a.t>=a.windup){
+  a.struck=true;
+  if(a.style==='slash'||a.style==='bite')sfx('swing');
+  if(a.action){a.action();}
+  else if(a.target){
+   var tg=a.target;
+   var tx=tg.isCelesAlly?tg.npc.x:tg.x;
+   var ty=tg.isCelesAlly?tg.npc.y:tg.y;
+   var dd=dist(e.x,e.y,tx,ty);
+   var angOk=Math.abs(angDiff(angTo(e.x,e.y,tx,ty),a.face))<1.25;
+   if(dd<a.range+38&&angOk&&sameHeight(e,tg)){
+    if(tg.isCelesAlly){
+     sfx('guard');
+     floatText(tg.npc.x,tg.npc.y,'盾で受け止めた！','#8fe3ff',true);
+     burst(tg.npc.x-18,tg.npc.y-30,'#8fe3ff',18,190,0.45,3.8,80);
+     var ba3=angTo(tx,ty,e.x,e.y);
+     moveEntity(e,Math.cos(ba3)*12,Math.sin(ba3)*12,e.r*0.7);
+    }else damageHero(tg,e.atk*a.mul,e.x,e.y);
+   }
+  }
+ }
+ if(a.t>=a.dur)e.atkState=null;
+ return true;
+}
 function updateEnemies(dt){
  var L=leader();
  updateCelesAlly(dt);
@@ -6207,11 +6412,27 @@ function updateEnemies(dt){
    e._spdVis+=(moved/dt-e._spdVis)*kSm;
    e._mvx+=(mvx/dt-e._mvx)*kSm;
    updateEnemyFacing(e,mvx,mvy,dt);}
-  if(e.stunT>0){e.walk+=dt*0.3;
+  if(e.stunT>0){e.atkState=null;
+   if(e.type==='slime')e.walk+=dt*0.3;
    if(Math.abs(e.vx)>4||Math.abs(e.vy)>4){
     moveEntity(e,e.vx*dt,e.vy*dt,e.r*0.7);e.vx*=0.82;e.vy*=0.82;}return}
   e.atkCd-=dt;e.t-=dt;
-  e.walk+=Math.min(dt*15,dt*1.2+moved*0.052);
+  e.atkFxT=Math.max(0,(e.atkFxT||0)-dt);
+  if(e.type==='slime'){
+   e.walk+=Math.min(dt*15,dt*1.2+moved*0.052);
+  }else if(!e.atkState){
+   /* v59: walk phase is cycles travelled; standing settles onto
+      a both-feet-together frame instead of marching in place */
+   var moW=enemyMotion(e);
+   if(moW.cycle){
+    if(moved>0.05)e.walk+=moved/moW.cycle;
+    else{
+     var rel=((e.walk-0.25)%0.5+0.5)%0.5;
+     if(rel>0.25)rel-=0.5;
+     e.walk+=clamp(-rel,-dt*0.9,dt*0.9);
+    }
+   }
+  }
   if(Math.abs(e.vx)>4||Math.abs(e.vy)>4){
    moveEntity(e,e.vx*dt,e.vy*dt,e.r*0.7);e.vx*=0.82;e.vy*=0.82;}
   var target=nearestHero(e.x,e.y,e);
@@ -6242,7 +6463,17 @@ function updateEnemies(dt){
    e.face=angTo(e.x,e.y,target.x,target.y);e.dir=dirName(e.face);return false;
   }
   function melee(range,cd,mul){
-   if(d<range+18&&e.atkCd<=0&&sameHeight(e,target)){e.atkCd=cd;e.lunge=0.22;
+   if(d<range+18&&e.atkCd<=0&&sameHeight(e,target)){
+    var style=enemyAtkStyle(e);
+    /* a dashing pirate slashes on contact: the dash windup is
+       already the telegraph, the arc marks the strike */
+    if(style&&!(e.ai==='dash'&&e.state==='dashing')){
+     e.atkCd=cd+0.55;
+     startEnemyAttack(e,style,{target:target,range:range,mul:mul||1});
+     return;
+    }
+    e.atkCd=cd;e.lunge=0.22;
+    if(style)e.atkFxT=0.20;
     if(target.isCelesAlly){ /* Celes takes the heavy blow on her shield */
      sfx('guard');
      floatText(target.npc.x,target.npc.y,'盾で受け止めた！','#8fe3ff',true);
@@ -6252,6 +6483,7 @@ function updateEnemies(dt){
     }else damageHero(target,e.atk*(mul||1),e.x,e.y);}
   }
   e.lunge=Math.max(0,(e.lunge||0)-dt);
+  if(e.atkState){updateEnemyAttack(e,dt);return;}
   if(!e.aggro){
    if(e.t<=0){e.t=rnd(1.2,2.6);e.wa=rnd(0,Math.PI*2)}
    if(dist(e.x,e.y,e.sx,e.sy)>90){
@@ -6307,10 +6539,13 @@ function updateEnemies(dt){
     else{var sa2=angTo(e.x,e.y,target.x,target.y)+Math.PI/2*(Math.sin(G.playTime*0.9+e.sx)>0?1:-1);
      moveEntity(e,Math.cos(sa2)*spd*0.55*dt,Math.sin(sa2)*spd*0.55*dt,e.r*0.7);}
     e.dir=dirName(e.face);
-    if(e.atkCd<=0&&d<360){e.atkCd=1.7;e.lunge=0.2;sfx('swing');
-     var pa=angTo(e.x,e.y,target.x,target.y-10);
-     G.projs.push({x:e.x,y:e.y-16,z:e.z,vx:Math.cos(pa)*330,vy:Math.sin(pa)*330,from:'enemy',
-      dmg:e.atk,elem:null,col:'#e8d8a8',r:6,life:1.3,arrow:true});}
+    if(e.atkCd<=0&&d<360){e.atkCd=1.7;
+     startEnemyAttack(e,'shoot',{target:target,action:function(){
+      sfx('swing');
+      var pa=angTo(e.x,e.y,target.x,target.y-10);
+      G.projs.push({x:e.x,y:e.y-16,z:e.z,vx:Math.cos(pa)*330,vy:Math.sin(pa)*330,from:'enemy',
+       dmg:e.atk,elem:null,col:'#e8d8a8',r:6,life:1.3,arrow:true});
+     }});}
     break;
    case 'healer':{
     var hurt=G.enemies.filter(function(o){return o!==e&&!o.dead&&o.hp<o.maxHp*0.6})[0];
@@ -6319,17 +6554,22 @@ function updateEnemies(dt){
     else chase(210);
     e.face=angTo(e.x,e.y,target.x,target.y);e.dir=dirName(e.face);
     if(e.atkCd<=0){e.atkCd=2.3;
-     if(hurt){hurt.hp=Math.min(hurt.maxHp,hurt.hp+46);
-      floatText(hurt.x,hurt.y,'+46','#a8ffc8');burst(hurt.x,hurt.y-16,'#7fe8a8',14,90,0.7,3.4,-70);sfx('heal')}
-     else{var pa2=angTo(e.x,e.y,target.x,target.y-10);sfx('magic');
-      G.projs.push({x:e.x,y:e.y-16,z:e.z,vx:Math.cos(pa2)*280,vy:Math.sin(pa2)*280,from:'enemy',
-       dmg:e.atk,elem:'dark',col:'#b07fe8',r:9,life:1.4});}}
+     startEnemyAttack(e,'cast',{target:target,action:function(){
+      var hurt2=G.enemies.filter(function(o){return o!==e&&!o.dead&&o.hp<o.maxHp*0.6})[0];
+      if(hurt2){hurt2.hp=Math.min(hurt2.maxHp,hurt2.hp+46);
+       floatText(hurt2.x,hurt2.y,'+46','#a8ffc8');burst(hurt2.x,hurt2.y-16,'#7fe8a8',14,90,0.7,3.4,-70);sfx('heal')}
+      else{var pa2=angTo(e.x,e.y,target.x,target.y-10);sfx('magic');
+       G.projs.push({x:e.x,y:e.y-16,z:e.z,vx:Math.cos(pa2)*280,vy:Math.sin(pa2)*280,from:'enemy',
+        dmg:e.atk,elem:'dark',col:'#b07fe8',r:9,life:1.4});}
+     }});}
     break}
    case 'slam':
     chase(e.r+26);
     if(e.atkCd<=0&&d<150){e.atkCd=2.6;
-     G.tele.push({x:target.x,y:target.y,z:target.z,r:86,t:0,delay:0.75,dmg:e.atk*1.25,col:'#ff9a3c'});sfx('boss')}
-    melee(e.r+22,1.3,1.1);break;
+     startEnemyAttack(e,'slam',{target:target,action:function(){
+      G.tele.push({x:target.x,y:target.y,z:target.z,r:86,t:0,delay:0.75,dmg:e.atk*1.25,col:'#ff9a3c'});sfx('boss');
+     }});}
+    else melee(e.r+22,1.3,1.1);break;
    case 'boss1':bossAI1(e,target,d,dt,chase,melee);break;
    case 'boss2':bossAI2(e,target,d,dt,chase,melee);break;
   }
@@ -6339,53 +6579,68 @@ function updateEnemies(dt){
 }
 function bossAI1(e,target,d,dt,chase,melee){
  chase(e.r+34);melee(e.r+40,1.25,1.15);
- if(e.atkCd<=0){
+ if(e.atkCd<=0&&!e.atkState){
   var roll=Math.random();
   if(roll<0.45){e.atkCd=2.8;
-   for(var i=0;i<3;i++){var p=G.party[i%3];
-    G.tele.push({x:p.x+rnd(-30,30),y:p.y+rnd(-20,20),z:p.z,r:92,t:-i*0.28,delay:0.85,
-     dmg:e.atk*1.3,col:'#7fe86a'});}
-   sfx('boss');toast(e.name+'の範囲攻撃！ 赤い円から離れろ！');
+   startEnemyAttack(e,'cast',{target:target,action:function(){
+    for(var i=0;i<3;i++){var p=G.party[i%3];
+     G.tele.push({x:p.x+rnd(-30,30),y:p.y+rnd(-20,20),z:p.z,r:92,t:-i*0.28,delay:0.85,
+      dmg:e.atk*1.3,col:'#7fe86a'});}
+    sfx('boss');toast(e.name+'の範囲攻撃！ 赤い円から離れろ！');
+   }});
   }else if(roll<0.75){e.atkCd=3.4;
-   for(var k=0;k<10;k++){var a=k/10*Math.PI*2+G.playTime;
-    G.projs.push({x:e.x,y:e.y-30,z:e.z,vx:Math.cos(a)*240,vy:Math.sin(a)*240,from:'enemy',
-     dmg:e.atk*0.85,elem:null,col:'#a8e86a',r:9,life:1.6});}
-   sfx('magic');
+   startEnemyAttack(e,'cast',{target:target,action:function(){
+    for(var k=0;k<10;k++){var a=k/10*Math.PI*2+G.playTime;
+     G.projs.push({x:e.x,y:e.y-30,z:e.z,vx:Math.cos(a)*240,vy:Math.sin(a)*240,from:'enemy',
+      dmg:e.atk*0.85,elem:null,col:'#a8e86a',r:9,life:1.6});}
+    sfx('magic');
+   }});
   }else{e.atkCd=4.2;
-   if(G.enemies.length<7){for(var s=0;s<2;s++){
-    var sl=makeEnemy('slime',Math.floor(e.x/T)+irnd(-4,4),Math.floor(e.y/T)+irnd(2,4),1);
-    sl.aggro=true;G.enemies.push(sl);burst(sl.x,sl.y,'#7fe86a',16,120,0.6,4,0);}
-   toast(e.name+'が魔物を呼んだ！')}
+   startEnemyAttack(e,'cast',{target:target,action:function(){
+    if(G.enemies.length<7){for(var s=0;s<2;s++){
+     var sl=makeEnemy('slime',Math.floor(e.x/T)+irnd(-4,4),Math.floor(e.y/T)+irnd(2,4),1);
+     sl.aggro=true;G.enemies.push(sl);burst(sl.x,sl.y,'#7fe86a',16,120,0.6,4,0);}}
+    toast(e.name+'が魔物を呼んだ！');
+   }});
   }
  }
 }
 function bossAI2(e,target,d,dt,chase,melee){
  var enraged=e.form===2;
  chase(e.r+40,e.spd*(enraged?1.25:1));melee(e.r+46,1.1,enraged?1.3:1.15);
- if(e.atkCd<=0){
+ if(e.atkCd<=0&&!e.atkState){
   var roll=Math.random();
   if(roll<0.34){e.atkCd=enraged?2.1:2.7;
-   var n=enraged?5:3;
-   for(var i=0;i<n;i++){var p=G.party[i%3];
-    G.tele.push({x:p.x+rnd(-46,46),y:p.y+rnd(-30,30),z:p.z,r:enraged?104:92,t:-i*0.22,delay:0.8,
-     dmg:e.atk*1.35,col:'#ff5ea8'});}
-   sfx('boss');toast(e.name+'の範囲攻撃！ 円から離れろ！');
+   startEnemyAttack(e,'cast',{target:target,action:function(){
+    var n=enraged?5:3;
+    for(var i=0;i<n;i++){var p=G.party[i%3];
+     G.tele.push({x:p.x+rnd(-46,46),y:p.y+rnd(-30,30),z:p.z,r:enraged?104:92,t:-i*0.22,delay:0.8,
+      dmg:e.atk*1.35,col:'#ff5ea8'});}
+    sfx('boss');toast(e.name+'の範囲攻撃！ 円から離れろ！');
+   }});
   }else if(roll<0.62){e.atkCd=enraged?2.4:3.1;
-   var shots=enraged?16:10;
-   for(var k=0;k<shots;k++){var a=k/shots*Math.PI*2+G.playTime*1.3;
-    G.projs.push({x:e.x,y:e.y-36,z:e.z,vx:Math.cos(a)*265,vy:Math.sin(a)*265,from:'enemy',
-     dmg:e.atk*0.85,elem:'dark',col:'#ff8ad8',r:9,life:1.7});}
-   sfx('magic');
+   startEnemyAttack(e,'cast',{target:target,action:function(){
+    var shots=enraged?16:10;
+    for(var k=0;k<shots;k++){var a=k/shots*Math.PI*2+G.playTime*1.3;
+     G.projs.push({x:e.x,y:e.y-36,z:e.z,vx:Math.cos(a)*265,vy:Math.sin(a)*265,from:'enemy',
+      dmg:e.atk*0.85,elem:'dark',col:'#ff8ad8',r:9,life:1.7});}
+    sfx('magic');
+   }});
   }else if(roll<0.84){e.atkCd=2.6;
-   for(var s2=-1;s2<=1;s2++){var pa=angTo(e.x,e.y,target.x,target.y-10)+s2*0.24;
-    G.projs.push({x:e.x,y:e.y-30,z:e.z,vx:Math.cos(pa)*390,vy:Math.sin(pa)*390,from:'enemy',
-     dmg:e.atk*1.05,elem:'fire',col:'#ff9a3c',r:12,life:1.5});}
-   sfx('fire');
+   startEnemyAttack(e,'cast',{target:target,action:function(){
+    for(var s2=-1;s2<=1;s2++){var pa=angTo(e.x,e.y,target.x,target.y-10)+s2*0.24;
+     G.projs.push({x:e.x,y:e.y-30,z:e.z,vx:Math.cos(pa)*390,vy:Math.sin(pa)*390,from:'enemy',
+      dmg:e.atk*1.05,elem:'fire',col:'#ff9a3c',r:12,life:1.5});}
+    sfx('fire');
+   }});
   }else{e.atkCd=4.6;
-   if(G.enemies.length<6){var sk=makeEnemy(enraged?'cultist':'skeleton',
-     Math.floor(e.x/T)+irnd(-5,5),Math.floor(e.y/T)+irnd(3,5),3);
-    sk.aggro=true;G.enemies.push(sk);burst(sk.x,sk.y,'#b07fe8',20,140,0.7,4,0);
-    toast(e.name+'が魔物を召喚した！')}
+   startEnemyAttack(e,'cast',{target:target,action:function(){
+    if(G.enemies.length<6){var sk=makeEnemy(enraged?'cultist':'skeleton',
+      Math.floor(e.x/T)+irnd(-5,5),Math.floor(e.y/T)+irnd(3,5),3);
+     sk.aggro=true;G.enemies.push(sk);burst(sk.x,sk.y,'#b07fe8',20,140,0.7,4,0);
+     toast(e.name+'が魔物を召喚した！');
+    }
+   }});
   }
  }
 }
@@ -8616,12 +8871,21 @@ function drawEnemy(e,sx,sy,now){
  ctx.save();ctx.translate(sx,sy);
  var lunge=e.lunge>0?Math.sin((0.22-e.lunge)/0.22*Math.PI)*10:0;
  ctx.translate(Math.cos(e.face)*lunge,Math.sin(e.face)*lunge);
- /* v58: bob aligned to the step phase (rise mid-step, settle at the
-    pose change), scaled by how fast the enemy is actually moving */
  var anim=enemyAnimState(e,now);
  var spdF=clamp((e._spdVis||0)/80,0,1);
- var bobS=Math.sin(anim.u*Math.PI);
- var bob=e.fly?0:bobS*bobS*2.6*(0.25+0.75*spdF);
+ var mo=enemyMotion(e);
+ var bob;
+ if(e.type==='slime'){
+  /* v58 bob, unchanged */
+  var bobS=Math.sin(anim.u*Math.PI);
+  bob=bobS*bobS*2.6*(0.25+0.75*spdF);
+ }else if(anim.plan==='fly'||anim.plan==='ghost'||e.atkState){
+  bob=0;
+ }else{
+  /* lift peaks on the both-feet-together passing frame and
+     settles on each foot strike, scaled by actual speed */
+  bob=(mo.bob||0)*(0.5-0.5*Math.cos(anim.ph*Math.PI*4))*spdF;
+ }
  if(e.hitT>0){var hitK=clamp(e.hitT/0.22,0,1);
   ctx.scale(1+0.12*hitK,1-0.12*hitK);}
  if(e.stunT>0){for(var sti=0;sti<3;sti++){var sta=now*6+sti*Math.PI*2/3;
@@ -8633,39 +8897,43 @@ function drawEnemy(e,sx,sy,now){
  var kind=d.kind||e.type;
  var sprKey=e.type==='bossDragon'&&e.form===2?'bossDragon2':e.type;
  var sprDone=false;
- /* facing: movement direction while moving, AI facing when still */
- var fd=enemyFaceDir(e),faceDir=fd.faceDir,sprDir=fd.sprDir,flip=fd.flip;
+ /* facing: locked during an attack, movement direction while
+    moving, AI facing when still */
+ var faceDir,sprDir,flip;
+ if(e.atkState){
+  faceDir=e.atkState.dir;
+  sprDir=(faceDir==='left'||faceDir==='right')?'side':faceDir;
+  flip=faceDir==='left';
+ }else{
+  var fd=enemyFaceDir(e);faceDir=fd.faceDir;sprDir=fd.sprDir;flip=fd.flip;
+ }
  e._faceDir=faceDir;e._sprDir=sprDir;
  if(e._drawDir===undefined){e._drawDir=sprDir;e._prevDir=sprDir;
   e._prevFlip=flip;e._dirT=-9;}
  else if(e._drawDir!==sprDir){e._prevDir=e._drawDir;
   e._prevFlip=e._drawFlip;e._drawDir=sprDir;e._dirT=now;}
  e._drawFlip=flip;
- var turnRaw=clamp((now-e._dirT)/0.14,0,1);
- var turnT=turnRaw*turnRaw*(3-2*turnRaw);
  var imgA=enemyFrame(sprKey,sprDir,anim.fi,flash);
- if(imgA){
+ if(imgA&&e.type==='slime'){
+  /* v58 slime rendering, unchanged: cross-fade + width morph +
+     sway + squash suits the squash poses */
   sprDone=true;
+  var turnRaw=clamp((now-e._dirT)/0.14,0,1);
+  var turnT=turnRaw*turnRaw*(3-2*turnRaw);
   var sh=ENEMY_H[sprKey]||96;
-  /* width morphs between the two poses instead of jumping */
   var sw=lerp(enemyFrameWidth(sprKey,sprDir,anim.fi),
    enemyFrameWidth(sprKey,sprDir,anim.next),anim.t);
-  var hover=e.fly?-16+Math.sin(now*6+e.sx)*3:0;
+  var hover=0;
   ctx.save();
   ctx.imageSmoothingEnabled=true;
   if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';
-  if(e.type==='ghost')ctx.globalAlpha=0.88;
-  /* continuous sway / bank / lean */
-  var sway=anim.flap?Math.sin(now*2.6+e.sx)*0.045
-   :Math.sin(anim.ph*Math.PI)*0.018*(0.3+spdF);
+  var sway=Math.sin(anim.ph*Math.PI)*0.018*(0.3+spdF);
   ctx.rotate(sway+clamp((e._mvx||0)/1400,-0.055,0.055));
-  /* phase-aligned squash & stretch, anchored at the feet */
-  var sqAmt=(e.type==='slime'||e.type==='crab')?0.10
-   :anim.flap?0.05:(e.type==='golem'||e.type==='yeti'||e.boss)?0.028:0.02;
+  var sqAmt=0.10;
   var sq=Math.sin((anim.u-0.15)*Math.PI*2)*sqAmt*(0.4+0.6*spdF);
   ctx.scale(1+sq,1-sq*0.85);
   var baseA=ctx.globalAlpha;
-  function drawPose(dir,fi,alpha,flipPose){
+  function drawPoseS(dir,fi,alpha,flipPose){
    var img=enemyFrame(sprKey,dir,fi,flash);if(!img)return;
    var w=dir===sprDir&&fi===anim.fi?sw:
     lerp(enemyFrameWidth(sprKey,dir,anim.fi),
@@ -8675,17 +8943,149 @@ function drawEnemy(e,sx,sy,now){
    ctx.drawImage(img,-w/2,hover+4-sh,w,sh);
    ctx.restore();
   }
-  /* previous direction underneath while turning */
   if(turnT<1&&e._prevDir!==sprDir)
-   drawPose(e._prevDir,anim.fi,1,e._prevFlip);
-  drawPose(sprDir,anim.fi,turnT<1?turnT:1,flip);
+   drawPoseS(e._prevDir,anim.fi,1,e._prevFlip);
+  drawPoseS(sprDir,anim.fi,turnT<1?turnT:1,flip);
   if(anim.t>0.003)
-   drawPose(sprDir,anim.next,anim.t*(turnT<1?turnT:1),flip);
-  /* attack pose fades in/out over the step cycle, no hard switch */
+   drawPoseS(sprDir,anim.next,anim.t*(turnT<1?turnT:1),flip);
   if(e.lunge>0&&!(anim.fi===1&&anim.t<0.05)){
    var lp=clamp(1-e.lunge/0.22,0,1);
    var la=Math.sin(lp*Math.PI)*0.85;
-   if(la>0.02)drawPose(sprDir,1,la,flip);
+   if(la>0.02)drawPoseS(sprDir,1,la,flip);
+  }
+  ctx.restore();
+ }else if(imgA){
+  sprDone=true;
+  var sh2=ENEMY_H[sprKey]||96;
+  /* attack pose (timed state, or the pirate's dash slash) */
+  var pose=enemyAtkPose(e);
+  var atkStyle=e.atkState?e.atkState.style:null;
+  if(!pose&&enemyAtkStyle(e)&&e.ai==='dash'){
+   if(e.state==='windup')
+    pose={phase:'windup',k:0.7,shear:-0.75,lunge:-3,crouch:2};
+   else if(e.state==='dashing')
+    pose={phase:'strike',k:0.6,shear:0.9,lunge:6,crouch:-1};
+   if(pose)atkStyle=enemyAtkStyle(e);
+  }
+  var fi=pose?0:anim.fi;
+  var useStand=!pose&&anim.stand;
+  var img=useStand?enemyStandFrame(sprKey,sprDir,fi,flash):null;
+  if(!img)img=enemyFrame(sprKey,sprDir,fi,flash);
+  var scF=enemyFrameScale(sprKey,sprDir,fi);
+  var w2=enemyFrameWidth(sprKey,sprDir,fi)*scF;
+  var h2=sh2*scF;
+  var hover2=0;
+  if(anim.plan==='fly')
+   hover2=-16-(mo.hover||3)*Math.cos((anim.ph-1.3)*Math.PI);
+  else if(anim.plan==='ghost')
+   hover2=-14+Math.sin(now*2.2+(e.sx||0))*4;
+  ctx.save();
+  ctx.imageSmoothingEnabled=true;
+  if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';
+  if(e.type==='ghost')ctx.globalAlpha=0.88;
+  /* weight shift toward the supporting foot (front/back views);
+     a small surge within the stride on side views */
+  if(!pose&&anim.plan!=='fly'&&anim.plan!=='ghost'){
+   if(sprDir==='side')
+    ctx.translate(0.7*Math.sin(anim.ph*Math.PI*4)*spdF,0);
+   else
+    ctx.translate((mo.shift||0)*Math.sin(anim.ph*Math.PI*2)*spdF,0);
+  }
+  if(anim.plan==='fly')
+   ctx.rotate(clamp((e._mvx||0)/2600,-0.04,0.04));
+  if(pose){
+   ctx.translate(Math.cos(e.face)*pose.lunge,
+    Math.sin(e.face)*pose.lunge+pose.crouch);
+  }
+  var baseA2=ctx.globalAlpha;
+  function drawImg(im,alpha){
+   if(!im)return;
+   ctx.save();ctx.globalAlpha=baseA2*alpha;
+   if(flip)ctx.scale(-1,1);
+   var top=hover2+4-h2+(sh2-h2)/2;
+   if(pose&&sprDir==='side'&&Math.abs(pose.shear)>0.01){
+    /* torso shear: strips shift more toward the top, feet stay
+       planted -- lean back on the windup, drive through on the
+       strike */
+    var strips=18,shH=h2/strips;
+    for(var si=0;si<strips;si++){
+     var yy=si*shH;
+     var off=pose.shear*sh2*0.085*Math.pow(1-si/strips,1.6);
+     ctx.drawImage(im,0,im.height*si/strips,im.width,im.height/strips,
+      -w2/2+off,top+yy,w2,shH+0.6);
+    }
+   }else if(pose&&sprDir!=='side'){
+    var dirSign=sprDir==='down'?1:-1;
+    var yOff=pose.shear*4.5*dirSign;
+    var grow=1+0.035*Math.max(0,pose.shear)*(sprDir==='down'?1:0.4);
+    ctx.drawImage(im,-w2*grow/2,top+yOff-(h2*grow-h2),w2*grow,h2*grow);
+   }else{
+    ctx.drawImage(im,-w2/2,top,w2,h2);
+   }
+   ctx.restore();
+  }
+  drawImg(img,1);
+  if(anim.plan==='ghost'&&anim.t>0.003)
+   drawImg(enemyFrame(sprKey,sprDir,anim.next,flash),anim.t);
+  /* ---- attack effects: telegraph glint / cast orb, slash arc ---- */
+  var fxCol=e.type==='bossFlame'?'#ff9a3c':e.type==='bossStorm'?'#7fe8ff'
+   :e.type==='bossDragon'?'#ff5ea8':e.type==='bossIce'?'#8fe3ff'
+   :e.type==='cultist'?'#b07fe8':e.type==='bossGolem'?'#7fe86a':'#ffffff';
+  var frontX=sprDir==='side'?(flip?-1:1)*w2*0.40:0;
+  if(pose&&pose.phase==='windup'&&pose.k>0.25){
+   var pulse=0.55+0.45*Math.sin(now*26);
+   if(atkStyle==='cast'){
+    var orbX=sprDir==='side'?frontX
+     :((e.type==='cultist')===(sprDir==='down')?-1:1)*w2*0.42;
+    var orbY=-sh2*0.84,rOrb=(3+7*pose.k)*pulse+2;
+    ctx.save();ctx.globalAlpha=0.35+0.4*pose.k;
+    circle(orbX,orbY,rOrb*1.9,fxCol);ctx.restore();
+    circle(orbX,orbY,rOrb,fxCol);
+    circle(orbX,orbY,rOrb*0.45,'#ffffff');
+   }else{
+    var glX=sprDir==='side'?frontX:w2*0.42;
+    var glY=atkStyle==='shoot'?-sh2*0.62:-sh2*0.34;
+    var gl=5+4*pulse;
+    ctx.save();ctx.globalAlpha=0.5+0.5*pose.k;
+    ctx.strokeStyle='#fff3b0';ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(glX-gl,glY);ctx.lineTo(glX+gl,glY);
+    ctx.moveTo(glX,glY-gl);ctx.lineTo(glX,glY+gl);
+    ctx.stroke();ctx.restore();
+    circle(glX,glY,2.2,'#ffffff');
+   }
+  }
+  var arcK=-1;
+  if(pose&&(atkStyle==='slash'||atkStyle==='bite'||atkStyle==='slam')){
+   if(pose.phase==='strike')arcK=pose.k;
+   else if(pose.phase==='recover'&&pose.k<0.45)arcK=1+pose.k;
+  }
+  if((e.atkFxT||0)>0)arcK=Math.max(arcK,1-e.atkFxT/0.20);
+  if(arcK>=0){
+   var arcA=arcK<=1?0.9:0.9*(1-(arcK-1)/0.45);
+   var sweep=clamp(arcK,0,1);
+   ctx.save();ctx.globalAlpha=Math.max(0,arcA);
+   ctx.lineCap='round';
+   if(atkStyle==='slam'){
+    ctx.strokeStyle=fxCol;ctx.lineWidth=5;
+    ctx.beginPath();
+    ctx.ellipse(0,4,(14+44*sweep),(6+18*sweep),0,0,Math.PI*2);
+    ctx.stroke();
+   }else{
+    var cxA=frontX,cyA=-sh2*0.52;
+    var a0,a1;
+    if(sprDir==='side'&&!flip){a0=-2.0;a1=0.85;}
+    else if(sprDir==='side'){a0=Math.PI+2.0;a1=Math.PI-0.85;}
+    else if(sprDir==='down'){cxA=0;cyA=-sh2*0.20;a0=Math.PI*0.95;a1=Math.PI*0.05;}
+    else{cxA=0;cyA=-sh2*0.80;a0=-Math.PI*0.95;a1=-Math.PI*0.05;}
+    var endA=a0+(a1-a0)*sweep;
+    var startA=endA-(a1-a0)*0.55;
+    ctx.strokeStyle=fxCol;ctx.lineWidth=Math.max(4,sh2*0.085);
+    ctx.beginPath();ctx.arc(cxA,cyA,sh2*0.46,startA,endA,a1<a0);ctx.stroke();
+    ctx.strokeStyle='#ffffff';ctx.lineWidth=Math.max(2,sh2*0.04);
+    ctx.beginPath();ctx.arc(cxA,cyA,sh2*0.46,startA,endA,a1<a0);ctx.stroke();
+   }
+   ctx.restore();
   }
   ctx.restore();
  }
@@ -12854,15 +13254,22 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
   smoothing:ctx.imageSmoothingEnabled,parts:G.parts.length,propsReady:propReady()}},
  hd2dSetTier:function(t){HD2D.tier=clamp(t,0,2);hdApplyTier();return HD2D.tier},
  enemyAnim:function(){var now=performance.now()/1000;
-  return {cache:Object.keys(ENEMY_CACHE).length,dirReady:!!(ENEMY_DIR_IMG.complete&&ENEMY_DIR_IMG.naturalWidth),dirTypes:Object.keys(ENEMY_DIR_SPR),
+  return {cache:Object.keys(ENEMY_CACHE).length,
+   standCache:Object.keys(ENEMY_STAND_CACHE).length,
+   dirReady:!!(ENEMY_DIR_IMG.complete&&ENEMY_DIR_IMG.naturalWidth),dirTypes:Object.keys(ENEMY_DIR_SPR),
    list:G.enemies.map(function(e){var a=enemyAnimState(e,now);
     var key=e.type==='bossDragon'&&e.form===2?'bossDragon2':e.type;
+    var pose=enemyAtkPose(e);
     return {type:e.type,x:+e.x.toFixed(2),y:+e.y.toFixed(2),
      walk:+e.walk.toFixed(3),spdVis:Math.round(e._spdVis||0),
-     fi:a.fi,t:+a.t.toFixed(3),dir:e.dir,moveDir:e._moveDir||null,
+     plan:a.plan,fi:a.fi,stand:!!a.stand,t:+a.t.toFixed(3),
+     dir:e.dir,moveDir:e._moveDir||null,
      faceDir:e._faceDir||null,sprDir:e._sprDir||null,
-     width:+lerp(enemyFrameWidth(key,e._sprDir||'down',a.fi),
-      enemyFrameWidth(key,e._sprDir||'down',a.next),a.t).toFixed(2)};})}},
+     atk:e.atkState?{style:e.atkState.style,phase:pose.phase,
+      k:+pose.k.toFixed(3),shear:+pose.shear.toFixed(3),
+      struck:e.atkState.struck}:null,
+     width:+(enemyFrameWidth(key,e._sprDir||'down',a.fi)*
+      enemyFrameScale(key,e._sprDir||'down',a.fi)).toFixed(2)};})}},
  rooftopSky:function(){var o={},k;for(k in ROOF_SKY_STATE)o[k]=ROOF_SKY_STATE[k];
   o.ready=roofSkyReady();return o},
  checkExits:checkExits,portalRectDist:portalRectDist,useGate:useGate,
