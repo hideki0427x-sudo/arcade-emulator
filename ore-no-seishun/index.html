@@ -80,7 +80,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v56-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v57-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -107,7 +107,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v56-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v57-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -425,12 +425,30 @@ function npcSprite(n){
  if(n.role==='shop')return 'npc_shopkeeper';
  if(n.role==='inn')return 'npc_innkeeper';
  if(n.role==='priest'||n.role==='priest2')return 'npc_priest';
- if(n.role==='transfer')return 'celes_walk';
+ if(n.role==='transfer'||n.name==='セレス')return 'celes_walk';
+ if(n.name==='リリス')return 'lilith_walk';
  if(n.name.indexOf('門番')>=0)return 'npc_guard';
  if(n.name.indexOf('少女')>=0||n.name.indexOf('少年')>=0||n.name.indexOf('後輩')>=0)return 'npc_child';
  if(n.name.indexOf('おばあさん')>=0||n.name.indexOf('おばさん')>=0||n.name.indexOf('老婆')>=0||n.name.indexOf('占い師')>=0||
     n.name.indexOf('職人')>=0)return 'npc_townswoman';
  return 'npc_townsman';
+}
+/* v57: fortress Loa script NPCs appear only in their scene phase
+   (Celes at the gate / courtyard / armory / war room, Lilith healing
+   the wounded in the barracks) and never duplicate the party. */
+function loaNpcVisible(n){
+ if(!n||!n.loaShow)return true;
+ if(!G||!G.flags)return false;
+ var f=G.flags;
+ if(f.companionsJoined)return false;
+ switch(n.loaShow){
+  case 'celesGate':return !!(f.act1Solo&&f.act1Cleared&&!f.act2GateOpen);
+  case 'celesCourtyard':return !!(f.act2GateOpen&&!f.act2SwordRefused);
+  case 'celesArmory':return !!(f.act2GateOpen&&!f.act2SwordRefused);
+  case 'celesWar':return !!f.act2SwordRefused;
+  case 'lilithBarracks':return !!f.act2GateOpen;
+ }
+ return true;
 }
 function drawNpcSprite(n,x,y,height){
  var sheet=npcSprite(n);
@@ -4097,6 +4115,178 @@ function interiorPass(){
  });
 }
 interiorPass();
+/* ============================================================
+   v57: Fortress Loa interior, laid out from the supplied plan
+   (picture read as a layout only, never pasted in):
+   courtyard + training ground (lower-left to centre: gatekeeper,
+   ballistae, wooden dummies, archery targets, stairs), war room
+   (top centre: campaign-map table, fireplace, banners, shelves),
+   barracks (top right: bunk beds, mess tables, fireplace,
+   wounded soldiers), armoury + forge (lower right: armour,
+   shields, weapon racks, anvil, furnace). Every link is an
+   explicit interact portal with fade; useGate enforces the 1.5s
+   cooldown and the 4-tile arrival guard. All parts are
+   straight-on front illustrations. The old generic keep interior
+   stays in MAPS so a save left inside it still loads and can walk
+   out; its door is replaced by the castle gate into the courtyard,
+   which opens only after the gate battle (act2GateOpen).
+   ============================================================ */
+function loaPass(){
+ function baseMap(id,name,w,h,floor,indoor){
+  var m=MapDef(id,name,'town',w,h,floor,'interior');
+  m.safe=true;m.indoor=!!indoor;m.interior=true;
+  m.parentId='Area_FortressLoa';
+  fillMap(m);ensureElev(m);m.fallSet={};m.pickups=[];
+  MAPS[id]=m;return m;
+ }
+ function walls(m,c){
+  rectT(m,0,0,m.w,2,c);rectT(m,0,m.h-1,m.w,1,c);
+  rectT(m,0,0,1,m.h,c);rectT(m,m.w-1,0,1,m.h,c);
+ }
+ function furn(m,kind,x,y,s,walk){
+  addDecor(m,kind,x,y,s||1);
+  if(walk)m.tiles[y][x]=m.base;
+ }
+ function portal(m,x,y,w,h,to,tx,ty,label,action,req,msg){
+  var ex={x:x,y:y,w:w,h:h,to:to,tx:tx,ty:ty,req:req||null,msg:msg||'',
+   kind:'gate',label:label,interact:true,actionLabel:action};
+  m.exits.push(ex);rectT(m,x,y,w,h,'S');return ex;
+ }
+ function npc(m,x,y,name,role,hair,cloth,lines,show,stationary){
+  var n=addNpc(m,x,y,name,role,hair,cloth,lines);
+  n.z=0;n.zVis=0;n.homeZ=0;
+  if(show)n.loaShow=show;
+  if(stationary)n.stationary=true;
+  return n;
+ }
+ function sign(m,x,y,text){
+  m.signs.push({x:x*T+16,y:y*T+16,z:0,zVis:0,homeZ:0,text:text});
+ }
+ var m;
+ /* ---- 中庭・訓練場 (courtyard + training ground) ---- */
+ m=baseMap('Loa_Courtyard','聖騎士の砦・ロア 中庭・訓練場',34,24,'o',false);
+ m.entrance=[17,20];
+ rectT(m,2,3,11,5,'.');          /* training ground: grass */
+ rectT(m,2,8,11,5,'a');          /* training ground: sand */
+ rectT(m,14,3,18,18,'o');        /* stone courtyard */
+ walls(m,'X');
+ portal(m,16,0,3,2,'Loa_WarRoom',15,15,'作戦室','階段を上って作戦室へ');
+ portal(m,32,11,2,3,'Loa_Armory',4,10,'武具庫・鍛冶場','武具庫・鍛冶場へ');
+ portal(m,0,16,2,3,'Loa_Barracks',25,15,'兵舎','階段を上って兵舎へ');
+ portal(m,16,22,3,2,'Area_FortressLoa',27,15,'門前','城門を出て門前へ');
+ furn(m,'istairs',17,2,1.3);furn(m,'istairs',2,17,1.3);
+ furn(m,'target',4,4,1.25);furn(m,'target',7,4,1.25);
+ furn(m,'dummy',10,5,1.2);furn(m,'dummy',5,9,1.2);furn(m,'dummy',11,10,1.2);
+ furn(m,'fountain',8,12,0.9);
+ furn(m,'ballista',5,19,1.35);furn(m,'ballista',28,19,1.35);
+ furn(m,'banner',14,3,1.3);furn(m,'banner',21,3,1.3);
+ furn(m,'pillar',14,12,1.15);furn(m,'pillar',21,12,1.15);
+ furn(m,'sconce',13,3,1.1);furn(m,'sconce',22,3,1.1);
+ furn(m,'lamp',10,16,1.1);furn(m,'lamp',25,16,1.1);
+ furn(m,'crates',26,5,1);furn(m,'barrels',27,6,1);furn(m,'crates',6,21,0.95);
+ furn(m,'woodfence',12,4,1);furn(m,'woodfence',12,6,1);furn(m,'woodfence',12,8,1);
+ furn(m,'irug',17,20,1.7,true);
+ npc(m,20,20,'中庭の門番','villager','#2a2a3a','#4a5a7a',[
+  '門番「中庭・訓練場だ。北の階段の上が作戦室、東の回廊が武具庫・鍛冶場、西の階段が兵舎へ続く」',
+  '門番「包囲は解けたが、結界の軋みは止まらねぇ。セレス様が作戦室で戦況地図を見ているはずだ」']);
+ npc(m,8,14,'訓練教官','villager','#3a2e22','#6e4a2e',[
+  '訓練教官「木人と的は兵の稽古用だ。素手で魔物を退けた拳、うちの兵にも見せてやってくれ」',
+  '訓練教官「バリスタは門前の守りだ。略奪兵の残党が戻れば、石弓の雨を浴びせる」']);
+ npc(m,15,8,'砦の兵士','villager','#5a4632','#4a6e9a',[
+  '砦の兵士「門前でセレス様と並んで戦う姿、城壁の上から見ていた。あの踏み込み、剣術じゃないな」']);
+ npc(m,24,13,'セレス','villager','#d8dce8','#3a6ea8',[
+  'セレス「中庭へ退避できた。東の武具庫で装備を整え、北の階段から作戦室へ来てくれ」'],
+  'celesCourtyard',true);
+ sign(m,17,18,'【中庭・訓練場】北の階段：作戦室　東の回廊：武具庫・鍛冶場　西の階段：兵舎　南の城門：門前。金色の枠がポータル、調べれば移動できる');
+ /* ---- 作戦室 (war room) ---- */
+ m=baseMap('Loa_WarRoom','聖騎士の砦・ロア 作戦室',30,20,'o',true);
+ m.entrance=[15,15];
+ walls(m,'w');
+ portal(m,14,18,3,2,'Loa_Courtyard',17,4,'中庭・訓練場','階段を下りて中庭へ');
+ portal(m,28,8,2,3,'Loa_Barracks',4,10,'兵舎','回廊を通って兵舎へ');
+ furn(m,'ifireplace',14,2,1.2);furn(m,'ifireplace',15,2,1.2);
+ furn(m,'banner',10,2,1.35);furn(m,'banner',20,2,1.35);
+ furn(m,'ishelf',6,2,1);furn(m,'ishelf',7,2,1);
+ furn(m,'ishelf',23,2,1);furn(m,'ishelf',24,2,1);
+ furn(m,'sconce',12,2,1.1);furn(m,'sconce',18,2,1.1);
+ furn(m,'warmap',12,9,1.55);furn(m,'warmap',15,9,1.55);furn(m,'warmap',18,9,1.55);
+ furn(m,'irug',15,12,2.2,true);furn(m,'irug',15,16,1.8,true);
+ furn(m,'desk',5,8,1.15);furn(m,'ichest',26,16,1.1);
+ furn(m,'iplant',4,16,1);furn(m,'iplant',25,4,1);
+ furn(m,'crates',26,5,0.95);furn(m,'barrels',4,5,0.95);
+ npc(m,20,7,'作戦参謀','villager','#8a8a92','#3a4a6e',[
+  '作戦参謀「戦況地図の赤い印が包囲網、青い印が我が砦だ。魔物と略奪兵の混成部隊は国境の峠に集結している」',
+  '作戦参謀「次元の揺らぎは神殿跡と時を同じくして強まった。砦の結界が軋むのも、その余波だろう」']);
+ npc(m,8,13,'伝令兵','villager','#c07a3a','#5a7a3a',[
+  '伝令兵「王都への伝令は飛ばしました。援軍が来るまで、砦は持ちこたえます」']);
+ npc(m,11,7,'セレス','villager','#d8dce8','#3a6ea8',[
+  'セレス「戦況地図を見てくれ。包囲網と、次元の揺らぎの印だ」'],
+  'celesWar',true);
+ sign(m,15,11,'【戦況地図】赤い印：魔物と略奪兵の包囲網　青い印：聖騎士の砦・ロア。神殿跡の揺らぎと時を同じくして、砦の結界も軋んでいる');
+ /* ---- 兵舎 (barracks) ---- */
+ m=baseMap('Loa_Barracks','聖騎士の砦・ロア 兵舎',30,20,'f',true);
+ m.entrance=[4,10];
+ walls(m,'w');
+ portal(m,0,9,2,3,'Loa_WarRoom',25,9,'作戦室','回廊を通って作戦室へ');
+ portal(m,14,18,3,2,'Loa_Armory',15,4,'武具庫・鍛冶場','階段を下りて武具庫へ');
+ portal(m,25,18,3,2,'Loa_Courtyard',4,17,'中庭・訓練場','階段を下りて中庭へ');
+ furn(m,'bunk',26,3,1.35);furn(m,'bunk',26,7,1.35);
+ furn(m,'bunk',26,11,1.35);furn(m,'bunk',26,15,1.35);
+ furn(m,'ibed',4,4,1.7);furn(m,'ibed',4,8,1.7);
+ furn(m,'ifireplace',14,2,1.2);furn(m,'ifireplace',15,2,1.2);
+ furn(m,'istove',6,2,1.2);furn(m,'ishelf',8,2,0.95);furn(m,'ishelf',21,2,0.95);
+ furn(m,'itable',11,8,1.7);furn(m,'itable',18,8,1.7);furn(m,'itable',11,13,1.7);
+ furn(m,'iwardrobe',23,3,1.4);furn(m,'sconce',12,2,1.1);furn(m,'sconce',18,2,1.1);
+ furn(m,'barrels',4,15,0.95);furn(m,'crates',7,15,0.95);
+ furn(m,'irug',15,12,2,true);
+ npc(m,7,6,'リリス','villager','#e8d88a','#7a4fc0',[
+  'リリス「負傷した兵の方々を癒しています。セレスと作戦室でお話しください」'],
+  'lilithBarracks',true);
+ npc(m,6,4,'負傷兵','villager','#5a4632','#7a8a9c',[
+  '負傷兵「王女さまの回復魔法で、だいぶ楽になった。門前を守ってくれて、ありがとう」'],null,true);
+ npc(m,6,8,'負傷兵','villager','#3a2e22','#7a8a9c',[
+  '負傷兵「素手の若いの、か。あんたが割り込まなかったら、門は破られていたよ」'],null,true);
+ npc(m,16,11,'兵舎の世話係','loaRest','#7a4a2e','#b84a6e',[]);
+ npc(m,19,13,'食堂の兵士','villager','#c05a2e','#5a7a3a',[
+  '食堂の兵士「二段ベッドと食堂と暖炉、ここが兵の休む場所だ。腹が減ったら声をかけてくれ」']);
+ sign(m,15,16,'【兵舎】西の回廊：作戦室　南の階段：武具庫・鍛冶場／中庭・訓練場。負傷兵は王女リリスが癒している');
+ /* ---- 武具庫・鍛冶場 (armoury + forge) ---- */
+ m=baseMap('Loa_Armory','聖騎士の砦・ロア 武具庫・鍛冶場',30,20,'o',true);
+ m.entrance=[4,10];
+ walls(m,'w');
+ portal(m,0,9,2,3,'Loa_Courtyard',29,12,'中庭・訓練場','回廊を通って中庭へ');
+ portal(m,14,0,3,2,'Loa_Barracks',15,15,'兵舎','階段を上って兵舎へ');
+ furn(m,'armor',5,3,1.3);furn(m,'armor',8,3,1.3);
+ furn(m,'armor',23,15,1.3);furn(m,'armor',26,15,1.3);
+ furn(m,'shieldrack',11,2,1.2);furn(m,'shieldrack',19,2,1.2);
+ furn(m,'irack',5,8,1.15);furn(m,'irack',5,12,1.15);
+ furn(m,'irack',10,6,1.15);furn(m,'irack',20,6,1.15);
+ furn(m,'iforge',27,5,1.5);furn(m,'iforge',27,9,1.5);
+ furn(m,'ianvil',23,10,1.3);furn(m,'ianvil',20,13,1.15);
+ furn(m,'barrels',24,13,0.95);furn(m,'crates',7,16,0.95);
+ furn(m,'ichest',12,16,1.1);furn(m,'sconce',13,3,1.1);furn(m,'sconce',17,3,1.1);
+ furn(m,'banner',18,4,1.25);
+ furn(m,'irug',15,12,1.9,true);
+ npc(m,13,10,'武具庫の兵士','villager','#2a2a3a','#4a5a7a',[
+  '武具庫の兵士「剣は要らない、か。素手で魔物を退けた拳、城壁の上から見せてもらったよ」'],null,true);
+ npc(m,22,11,'砦の鍛冶師','villager','#5a4028','#8a4a2e',[
+  '砦の鍛冶師「鎧も盾も武器ラックも、全部この炉で直している。セレス様の盾のへこみも、今日のうちに叩き出す」',
+  '砦の鍛冶師「素手の拳に合う籠手なら作れるが……要らねぇ、って顔だな」']);
+ npc(m,17,10,'セレス','villager','#d8dce8','#3a6ea8',[
+  'セレス「武具庫だ。装備を整えたら、作戦室へ行こう」'],
+  'celesArmory',true);
+ sign(m,15,14,'【武具庫・鍛冶場】西の回廊：中庭・訓練場　北の階段：兵舎。鎧・盾・武器ラックと、鍛冶場の金床と炉');
+ /* ---- exterior: Celes at the gate + castle-gate entrance ---- */
+ var out=MAPS.Area_FortressLoa;
+ npc(out,28,13,'セレス','villager','#d8dce8','#3a6ea8',[
+  'セレス「下がれ、素人が出る場ではない！」'],'celesGate',true)
+  .dir='left';
+ /* replace the generic keep door with the castle gate to the courtyard */
+ out.exits=out.exits.filter(function(ex){return ex.to!=='in_Area_FortressLoa_0'});
+ portal(out,29,12,3,2,'Loa_Courtyard',17,20,'中庭・訓練場','城門をくぐって中庭へ',
+  'act2GateOpen','城門は固く閉ざされている。門前で戦うセレスを助けよう。');
+}
+loaPass();
 
 var SOLID={'#':1,'T':1,'H':1,'W':1,'P':1,'L':1,'r':1,'C':1,'X':1,'Q':1,'y':1,'u':1,'U':1,'w':1};
 /* v51: on the confession street (Mod_Outside, before the summoning)
@@ -4315,7 +4505,9 @@ function objective(){
  if(!G.flags.helpedMerchant)return G.flags.merchantFight?'魔物を全部倒して行商人を助けよう':'森と街道を抜けて、人を探そう';
  if(!G.flags.act1Cleared)return G.mapId==='Area_AstelCity'?'下町の酒場で主人に、ここがどこか聞こう':'大平原を抜けて王都アステルへ向かおう';
  if(soloAct1()){
-  if(G.mapId==='Area_FortressLoa')return G.flags.act2RescueFight?'門前で戦うセレスを助けよう':'聖騎士の砦・ロアの門前へ向かおう';
+  if(G.flags.act2SwordRefused)return '作戦室の戦況地図の前で、セレスと合流しよう';
+  if(G.flags.act2GateOpen)return G.mapId==='Loa_Armory'?'武具庫でセレスと話そう':'開いた城門から中庭へ入り、東の武具庫へ向かおう';
+  if(G.mapId==='Area_FortressLoa')return G.flags.act2RescueFight?'セレスが正面を受け止める。側面から奇襲役を無力化しよう':'聖騎士の砦・ロアの門前へ向かおう';
   if(G.mapId==='Area_FrontierWaste')return '前線の荒野を抜け、聖騎士の砦・ロアへ向かえ';
   if(G.mapId==='Area_GrasslandRoad')return '緑風の大草原を抜け、前線の荒野へ向かえ';
   return '南門を出て、緑風の大草原を抜け、聖騎士の砦・ロアへ向かえ';}
@@ -4526,24 +4718,55 @@ function act1Triggers(){
   ],function(){saveGame(false);toast('略奪兵を素手で退けよう')});
   return;
  }
- /* Act 2 climax: Celes fighting alone outside the fortress gate */
+ /* Act 2 climax scene 1 (v57, script verbatim): the siege at the
+    gate and Celes's iron back. Scene 2 is the co-op event battle:
+    Celes takes the heavy frontal blows on her shield while Sota
+    steps to the flank -- 受け -> 正拳突き -> 下段回し蹴り. */
  if(G.mapId==='Area_FortressLoa'&&soloAct1()&&G.flags.act1Cleared&&
-    !G.flags.act2RescueFight&&dist(L.x,L.y,27*T,13*T)<300){
+    !G.flags.act2RescueFight&&!G.flags.act2GateOpen&&
+    dist(L.x,L.y,27*T,13*T)<300){
   G.flags.act2RescueFight=true;sfx('boss');
-  [['skeleton',25,11],['archer',29,16],['wolf',24,15]].forEach(function(p){
+  [['skeleton',25,11],['archer',29,16],['wolf',24,15]].forEach(function(p,i){
    var w=makeEnemy(p[0],p[1],p[2],1);w.act2Rescue=true;w.aggro=true;
+   if(i===0)w.act2Heavy=true; /* the frontal heavy Celes holds off */
    G.enemies.push(w)});
   startDialogue([
-   {name:'',text:'聖騎士の砦・ロア。門前の広場で、銀髪の女性剣士が一人、魔物に囲まれて戦っていた。城壁の外に孤立し、退路も断たれている。'},
-   {name:'セレス',text:'セレス「くっ……！ 砦は渡さない。ここで、私が食い止める……！」'},
-   {name:'蒼太',text:'蒼太「危ない！ ――体が先に動いた。素手でも、割り込むしかない！」'}
-  ],function(){saveGame(false);toast('門前で戦うセレスを、素手の空手で助けよう')});
+   {name:'',text:'聖騎士の砦・ロア、門前。魔物と略奪兵の混成部隊に押され、銀甲冑の女騎士（セレス）が盾を構えて踏ん張っている。蒼太は学ランのまま駆け込み、視界の端で「鎧を着た人間が本気で殺し合っている」現実に息を呑んだ。'},
+   {name:'セレス',port:'celes',text:'セレス：（息を切らしながら）下がれ、素人が出る場ではない！ ここは国境の防衛線だ！'},
+   {name:'蒼太',port:'sota',text:'蒼太：（構えをとりながら）うるせぇ！ 後ろに逃げ道がねぇのに、下がれるかよ！'},
+   {name:'セレス',port:'celes',text:'セレス：……何だその黒い服は。武器も持たずに……！'}
+  ],function(){saveGame(false);
+   toast('セレスが正面の重撃を受け止める。側面へステップして、受け→正拳突き→下段回し蹴りで奇襲役を無力化しよう')});
+  return;
+ }
+ /* Act 2 scene 3 (v57, script verbatim): at the armoury a soldier
+    offers Sota a sword and he refuses it; then to the war room. */
+ if(G.mapId==='Loa_Armory'&&soloAct1()&&G.flags.act2GateOpen&&
+    !G.flags.act2SwordRefused&&dist(L.x,L.y,15*T,10*T)<200){
+  G.flags.act2SwordRefused=true;sfx('decide');
+  startDialogue([
+   {name:'',text:'武具庫の前で兵士が剣を差し出したが、蒼太は首を振った。'},
+   {name:'蒼太',port:'sota',text:'蒼太：いらねぇよ。柄の握り方も知らねぇ棒きれ振り回して、自爆する気はねぇ。'},
+   {name:'セレス',port:'celes',text:'セレス：（血と埃を拭いながら）……さっきの踏み込み、剣術の型ではない。だが、芯がぶれていなかった。'},
+   {name:'蒼太',port:'sota',text:'蒼太：……あんた、さっきから「次元」だの「国境」だの言ってたよな。俺は日本の高校生で、さっきまで通学路にいたんだ。訳がわかんねぇけど、元の場所へ帰る手がかりがあるなら、あんたの言うことでも聞く。'},
+   {name:'セレス',port:'celes',text:'セレス：……荒唐無稽な寝言だ。だが、神殿跡の揺らぎと時を同じくして、この砦の結界も軋んでいる。……名乗っておこう。俺はセレス。'},
+   {name:'蒼太',port:'sota',text:'蒼太：神谷蒼太。……ほら、行くぞ。作戦室とやらに、帰るヒントがあるんだろ。'}
+  ],function(){saveGame(false);toast('中庭北の階段から作戦室へ。戦況地図の前でセレスと合流しよう')});
+  return;
+ }
+ /* Act 2 joining (v57): war-room briefing over the campaign map;
+    Lilith comes from healing the wounded in the barracks. */
+ if(G.mapId==='Loa_WarRoom'&&soloAct1()&&G.flags.act2SwordRefused&&
+    !G.flags.companionsJoined&&dist(L.x,L.y,15*T,9*T)<150){
+  joinCompanionsAct2();
   return;
  }
 }
 function joinCompanionsAct2(){
  var L=leader();
- G.flags.companionsJoined=true;G.flags.act2RescueFight=false;
+ G.flags.companionsJoined=true;G.flags.hasCeress=true;G.flags.hasCeles=true;
+ G.flags.act2RescueFight=false;G.flags.act2GateOpen=true;
+ G.flags.act2SwordRefused=true;
  G.party.forEach(function(h,i){
   if(i===0)return;
   h.lv=Math.max(h.lv,L.lv);h.down=false;
@@ -4553,19 +4776,33 @@ function joinCompanionsAct2(){
  });
  burst(L.x,L.y-24,'#ffd75e',46,220,1.0,4.4,-60);sfx('spirit');
  startDialogue([
-  {name:'',text:'最後の魔物が崩れ落ちた。門前の広場に、静けさが戻った。'},
-  {name:'セレス',text:'セレス「助かりました。黒い服に素手……酒場の主人から聞いた妙な迷子は、あなたね。私は女性剣士セレス。聖騎士の砦・ロアで『妙な現象』を調べていました」'},
-  {name:'',text:'城門が開き、金髪の少女が駆け出してきた。砦の中で負傷した兵を癒していたという。'},
-  {name:'リリス',text:'リリス「セレス、無事でしたか！ ……来てくださったのですね、古の拳聖さま！ 私は王女リリス。どうか魔王ゼノスを討ってください」'},
-  {name:'蒼太',text:'蒼太「拳聖？ 俺は神谷蒼太、日本の高校2年生で空手部だ。部活の帰りに、芽衣が告白してくれて、返事をしようとした瞬間に魔法陣が――」'},
-  {name:'リリス',text:'リリス「『こうこうせい』？ 『からて』？ 『こくはく』……？ アステルには、その言葉も概念もありません」'},
-  {name:'蒼太',text:'蒼太「元の世界へ帰る方法を知ってるのか？」'},
-  {name:'リリス',text:'リリス「帰還の条件は一つだけ。魔王ゼノスを討つことです。それ以外に道はありません。異世界では『ソータ』とお呼びしますね、拳聖さま」'},
-  {name:'ソータ',text:'ソータ「魔王とかどうでもいい、あの返事の続きをしに帰る！ 芽衣を、あの夕日の校門前に置いてきたままにはしない」'},
-  {name:'セレス',text:'セレス「素手で魔物の包囲に割り込むなど無謀です。ですが、その理由は……分かりました。私が背中を守ります」'},
-  {name:'リリス',text:'リリス「王都の宮廷魔導師オルフェが召喚の記録を持っています。砦の東門から王都へ戻り、会いに行きましょう」'},
+  {name:'',text:'作戦室。戦況地図を囲んで、魔物と略奪兵の包囲網と、次元の揺らぎの印を確認した。'},
+  {name:'セレス',port:'celes',text:'セレス「包囲網は国境の峠に集結している。だが、結界の軋みは神殿跡の揺らぎと時を同じくしている。お前の言う『通学路』からの転移と、無関係ではないはずだ」'},
+  {name:'',text:'兵舎で負傷兵を癒していた金髪の少女が、作戦室へ入ってきた。'},
+  {name:'リリス',port:'lilith',text:'リリス「セレス、無事でしたか！ ……来てくださったのですね、古の拳聖さま！ 私は王女リリス。どうか魔王ゼノスを討ってください」'},
+  {name:'蒼太',port:'sota',text:'蒼太「拳聖？ 俺は神谷蒼太、日本の高校2年生で空手部だ。部活の帰りに、芽衣が告白してくれて、返事をしようとした瞬間に魔法陣が――」'},
+  {name:'リリス',port:'lilith',text:'リリス「『こうこうせい』？ 『からて』？ 『こくはく』……？ アステルには、その言葉も概念もありません」'},
+  {name:'蒼太',port:'sota',text:'蒼太「元の世界へ帰る方法を知ってるのか？」'},
+  {name:'リリス',port:'lilith',text:'リリス「帰還の条件は一つだけ。魔王ゼノスを討つことです。それ以外に道はありません。異世界では『ソータ』とお呼びしますね、拳聖さま」'},
+  {name:'ソータ',port:'sota',text:'ソータ「魔王とかどうでもいい、あの返事の続きをしに帰る！ 芽衣を、あの夕日の校門前に置いてきたままにはしない」'},
+  {name:'セレス',port:'celes',text:'セレス「素手で魔物の包囲に割り込むなど無謀だ。だが、その理由は……分かった。俺が背中を守る」'},
+  {name:'リリス',port:'lilith',text:'リリス「王都の宮廷魔導師オルフェが召喚の記録を持っています。砦の東門から王都へ戻り、会いに行きましょう」'},
   {name:'',text:'セレスとリリスが仲間になった！ 操作はソータ固定。セレスは剣士AI、リリスは精霊魔法と回復のAIとして戦う。'}
  ],function(){saveGame(false);toast('砦の東門から王都アステルへ戻り、オルフェに会おう')});
+}
+/* v57: gate battle won -> the remnants retreat, the castle gate
+   opens and Sota falls back into the courtyard (joining comes
+   later, in the war room). */
+function act2GateOpens(){
+ var L=leader();
+ G.flags.act2RescueFight=false;G.flags.act2GateOpen=true;
+ L.hp=Math.min(heroMaxHp(L),L.hp+Math.round(heroMaxHp(L)*0.5));
+ sfx('chest');burst(L.x,L.y-24,'#ffd75e',40,200,0.9,4.2,-60);
+ startDialogue([
+  {name:'',text:'最後の奇襲役が崩れ落ち、魔物と略奪兵の残党は国境の峠へ退却していった。'},
+  {name:'門番',text:'門番「門を開けろ！ セレス様と素手の若いのを、中庭へ退避させるんだ！」'},
+  {name:'',text:'城門が開いた。中庭・訓練場へ入り、東の武具庫で装備を整えよう。'}
+ ],function(){saveGame(false);toast('城門が開いた。中庭へ入り、東の武具庫へ向かおう')});
 }
 function returnHome(){
  G.flags.returned=true;G.time=17.4;
@@ -5010,8 +5247,9 @@ function spawnEnemies(){
   [['archer',52,25],['skeleton',47,29]].forEach(function(p){
    var w=makeEnemy(p[0],p[1],p[2],0);w.act2Raider=true;w.aggro=true;G.enemies.push(w)}); }
  if(G.mapId==='Area_FortressLoa'&&G.flags.act2RescueFight&&!G.flags.companionsJoined){
-  [['skeleton',25,11],['archer',29,16],['wolf',24,15]].forEach(function(p){
-   var w=makeEnemy(p[0],p[1],p[2],1);w.act2Rescue=true;w.aggro=true;G.enemies.push(w)}); }
+  [['skeleton',25,11],['archer',29,16],['wolf',24,15]].forEach(function(p,i){
+   var w=makeEnemy(p[0],p[1],p[2],1);w.act2Rescue=true;w.aggro=true;
+   if(i===0)w.act2Heavy=true;G.enemies.push(w)}); }
  if(G.mapId==='Area_AstelOutskirts'&&G.flags.merchantFight&&!G.flags.helpedMerchant){
   [[30,13],[38,12],[34,21]].forEach(function(p){
    var w=makeEnemy('wolf',p[0],p[1],0);w.escort=true;w.aggro=true;G.enemies.push(w)}); }
@@ -5170,9 +5408,9 @@ function killEnemy(e){
    {name:'蒼太',text:'蒼太「砦が包囲されてるって、本当だったのか……。急がないと」'}
   ],function(){saveGame(false);toast('北東の丘を回って前線の荒野へ。聖騎士の砦・ロアを急ごう')});
  }
- if(e.act2Rescue&&!G.flags.companionsJoined&&
+ if(e.act2Rescue&&!G.flags.companionsJoined&&!G.flags.act2GateOpen&&
     !G.enemies.some(function(o){return o.act2Rescue&&!o.dead})){
-  joinCompanionsAct2();
+  act2GateOpens();
  }
 }
 function onBossDown(e){
@@ -5824,8 +6062,29 @@ function updateCompanions(dt){
   }else h.walk=0;
  });
 }
+/* v57 co-op: while the gate battle runs, Celes holds the front.
+   The heavy attacker beats on her shield (blocked, with sparks)
+   and she counter-slashes it between blows; the flankers are
+   Sota's to neutralise from the side. */
+function celesAllyNpc(){
+ if(G.mapId!=='Area_FortressLoa'||!G.flags.act2RescueFight)return null;
+ return M().npcs.find(function(n){return n.loaShow==='celesGate'})||null;
+}
+function updateCelesAlly(dt){
+ var c=celesAllyNpc();if(!c)return;
+ var heavy=G.enemies.find(function(e){return e.act2Heavy&&!e.dead});
+ c.dir=heavy&&heavy.x<c.x?'left':'down';c.moving=false;
+ c.allyCd=(c.allyCd||1.2)-dt;
+ if(heavy&&c.allyCd<=0&&dist(c.x,c.y,heavy.x,heavy.y)<120){
+  c.allyCd=2.4;sfx('swing');
+  burst(heavy.x,heavy.y-24,'#cfe6ff',16,160,0.45,3.6,60);
+  floatText(c.x,c.y,'セレスの反撃！','#cfe6ff');
+  damageEnemy(heavy,15,null,c.x,c.y,180);
+ }
+}
 function updateEnemies(dt){
  var L=leader();
+ updateCelesAlly(dt);
  G.enemies=G.enemies.filter(function(e){return !e.dead});
  G.enemies.forEach(function(e){
   updateFall(e,dt);
@@ -5837,6 +6096,10 @@ function updateEnemies(dt){
   if(Math.abs(e.vx)>4||Math.abs(e.vy)>4){
    moveEntity(e,e.vx*dt,e.vy*dt,e.r*0.7);e.vx*=0.82;e.vy*=0.82;}
   var target=nearestHero(e.x,e.y,e);
+  if(e.act2Heavy){
+   var ca=celesAllyNpc();
+   if(ca)target={x:ca.x-46,y:ca.y,z:ca.z||0,down:false,isCelesAlly:true,npc:ca};
+  }
   if(!target)return;
   var d=dist(e.x,e.y,target.x,target.y);
   if(!e.aggro&&d<(e.boss?0:270))e.aggro=true;
@@ -5861,7 +6124,13 @@ function updateEnemies(dt){
   }
   function melee(range,cd,mul){
    if(d<range+18&&e.atkCd<=0&&sameHeight(e,target)){e.atkCd=cd;e.lunge=0.22;
-    damageHero(target,e.atk*(mul||1),e.x,e.y);}
+    if(target.isCelesAlly){ /* Celes takes the heavy blow on her shield */
+     sfx('guard');
+     floatText(target.npc.x,target.npc.y,'盾で受け止めた！','#8fe3ff',true);
+     burst(target.npc.x-18,target.npc.y-30,'#8fe3ff',18,190,0.45,3.8,80);
+     var ba3=angTo(target.x,target.y,e.x,e.y);
+     moveEntity(e,Math.cos(ba3)*12,Math.sin(ba3)*12,e.r*0.7);
+    }else damageHero(target,e.atk*(mul||1),e.x,e.y);}
   }
   e.lunge=Math.max(0,(e.lunge||0)-dt);
   if(!e.aggro){
@@ -6102,6 +6371,7 @@ var NPC_DECOR_SOLID={desk:1,locker:1,sandbag:1,crates:1,cart:1,tent:1,
  cbench:1,parapet:1,handrail:1,vent:1,ventstack:1,pipebox:1,hatch:1,
  cabinet:1,tarpbox:1,roofline:1,ibed:1,itable:1,icounter:1,ishelf:1,
  ifireplace:1,ianvil:1,irack:1,istove:1,iwardrobe:1,iplant:1,istairs:1,
+ ballista:1,dummy:1,target:1,warmap:1,bunk:1,armor:1,shieldrack:1,iforge:1,
  iwindow:1,icurtain:1,ichest:1};
 function npcRoam(n){
  if(n.roamS)return[30,20,28];
@@ -6129,11 +6399,13 @@ function npcScripted(n){
   var s=TUT_STEPS[G.pro.step];if(s==='step'||s==='guard')return true;}
  if(n.role==='merchant'&&G.flags.merchantFight&&!G.flags.helpedMerchant)
   return true;
+ if(n.stationary)return true;
  return false;
 }
 function updateNpcs(dt){
  var m=M(),L=G.party.length?leader():null;
  m.npcs.forEach(function(n){
+  if(!loaNpcVisible(n))return;
   updateFall(n,dt);
   n.moving=false;
   if(npcScripted(n)){n.tx=n.x;n.ty=n.y;return}
@@ -6330,7 +6602,7 @@ function checkBossTriggers(){
 function interactTarget(){
  var L=leader(),m=M(),best=null,bd=64;
  function sameZ(o){return Math.abs((L.z||0)-(o.z||0))<=0.75}
- m.npcs.forEach(function(n){if(!sameZ(n))return;var d=dist(L.x,L.y,n.x,n.y);
+ m.npcs.forEach(function(n){if(!loaNpcVisible(n)||!sameZ(n))return;var d=dist(L.x,L.y,n.x,n.y);
   if(d<bd){bd=d;best={kind:'npc',obj:n,label:n.name+'と話す'}}});
  m.chests.forEach(function(c){if(G.chests[c.id]||!sameZ(c))return;
   var d=dist(L.x,L.y,c.x,c.y);
@@ -6560,6 +6832,24 @@ function talkNpc(n){
  if(G.mapId==='Area_AstelCity'&&n.name==='南門の門番'&&G.flags.act1Cleared){
   startDialogue([
    {name:'門番',text:'門番「南門は開けてある。緑風の大草原を抜けて、聖騎士の砦・ロアへ向かいな」'}]);
+  return;
+ }
+ if(n.role==='loaRest'){
+  startDialogue([{name:n.name,
+   text:'兵舎の世話係「二段ベッドが空いてるよ。暖炉のそばで休んでいくかい？（HP・MP全回復）」',
+   choice:['はい','いいえ'],
+   onChoice:function(sel){
+    if(sel!==0){startDialogue([{name:n.name,text:'兵舎の世話係「そうかい。無理はするなよ」'}]);return}
+    reviveParty(true);sfx('heal');
+    toast('兵舎で休んだ。HP・MP全回復');
+    saveGame(false);
+   }}]);
+  return;
+ }
+ if(n.name==='砦の門番'){
+  startDialogue([{name:'門番',text:G.flags.act2GateOpen?
+   '門番「聖騎士の砦・ロアだ。城門の先が中庭・訓練場、北の階段の上が作戦室だ。東門の先は砦の奥地へ続く」':
+   '門番「聖騎士の砦・ロアだ。セレス様が門前で包囲に耐えている。城門は開けられない、助けてやってくれ！」'}]);
   return;
  }
  if(n.role==='elder'){
@@ -6849,6 +7139,14 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
      and Lilith; keep that party exactly as it was. Only saves that
      went through the new summoning (act1Solo) are solo until Act 2. */
   if(G.flags.summoned&&!G.flags.act1Solo)G.flags.companionsJoined=true;
+ /* v57: saves that already joined Celes and Lilith keep that party
+    and never replay the gate / armoury / war-room scenes; the
+    fortress interior is simply open to them. */
+ if(G.flags.companionsJoined){
+  G.flags.hasCeress=true;G.flags.hasCeles=true;
+  G.flags.act2GateOpen=true;G.flags.act2SwordRefused=true;
+  G.flags.act2RescueFight=false;
+ }
   if(G.flags.helpedMerchant||G.flags.act1Cleared)G.flags.ruinsFightDone=true;
   G.quest=data.quest||{wolf:0,wolfDone:false,herbDone:false};
   G.classes=Array.isArray(data.classes)?data.classes.filter(function(c){return c==='light'||c==='dark'}).slice(0,2):[];
@@ -9742,6 +10040,120 @@ function drawDecor(dc,sx,sy,now){
   ctx.fillStyle='#c8a03a';ctx.fillRect(-15,-13,30,3.4);
   ctx.fillRect(-3,-20,6,24);
   circle(0,-8,3.6,'#ffd75e');
+ }else if(k==='ballista'){ /* fortress ballista, straight-on front view (v57) */
+  ctx.strokeStyle='#5e4028';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();
+  ctx.moveTo(-6,-16);ctx.lineTo(-18,2);ctx.moveTo(6,-16);ctx.lineTo(18,2);
+  ctx.moveTo(0,-18);ctx.lineTo(0,2);ctx.stroke();
+  ctx.fillStyle='#7a5230';rr(-26,-34,52,10,3);ctx.fill();
+  ctx.fillStyle='#96683c';rr(-26,-34,52,4,2);ctx.fill();
+  ctx.strokeStyle='#8a6238';ctx.lineWidth=6;ctx.beginPath();
+  ctx.moveTo(-14,-30);ctx.quadraticCurveTo(-34,-44,-40,-30);
+  ctx.moveTo(14,-30);ctx.quadraticCurveTo(34,-44,40,-30);ctx.stroke();
+  ctx.strokeStyle='rgba(240,230,205,0.9)';ctx.lineWidth=1.8;ctx.beginPath();
+  ctx.moveTo(-40,-30);ctx.lineTo(0,-24);ctx.lineTo(40,-30);ctx.stroke();
+  ctx.strokeStyle='#c8d2dc';ctx.lineWidth=3.4;ctx.beginPath();
+  ctx.moveTo(0,-46);ctx.lineTo(0,-22);ctx.stroke();
+  ctx.fillStyle='#e8eef4';ctx.beginPath();ctx.moveTo(-5,-44);ctx.lineTo(0,-54);
+  ctx.lineTo(5,-44);ctx.closePath();ctx.fill();
+  circle(-24,-29,5,'#4a4a55');circle(24,-29,5,'#4a4a55');
+  ctx.fillStyle='#5e4028';rr(-9,-24,18,8,2);ctx.fill();
+ }else if(k==='dummy'){ /* wooden training dummy (mokujin), front view */
+  ctx.fillStyle='#5e4028';ctx.fillRect(-3,-6,6,10);
+  ctx.fillStyle='#8a6238';rr(-13,-2,26,5,2);ctx.fill();
+  ctx.fillStyle='#a87c50';rr(-8,-46,16,42,6);ctx.fill();
+  ctx.fillStyle='#c49a68';rr(-8,-46,6,42,3);ctx.fill();
+  ctx.strokeStyle='rgba(90,58,30,0.65)';ctx.lineWidth=2;ctx.beginPath();
+  ctx.moveTo(-8,-34);ctx.lineTo(8,-34);ctx.moveTo(-8,-20);ctx.lineTo(8,-20);ctx.stroke();
+  ctx.strokeStyle='#8a6238';ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();
+  ctx.moveTo(-8,-40);ctx.lineTo(-20,-30);ctx.moveTo(8,-40);ctx.lineTo(20,-30);
+  ctx.moveTo(-5,-12);ctx.lineTo(-13,-2);ctx.moveTo(5,-12);ctx.lineTo(13,-2);ctx.stroke();
+  circle(0,-52,8,'#c49a68');
+  ctx.fillStyle='#6e4a2a';rr(-9,-61,18,6,3);ctx.fill();
+  ctx.strokeStyle='rgba(90,58,30,0.8)';ctx.lineWidth=1.6;ctx.beginPath();
+  ctx.arc(0,-27,6,0,Math.PI*2);ctx.stroke();circle(0,-27,2,'#b84a3a');
+ }else if(k==='target'){ /* archery target on a stand, front view */
+  ctx.strokeStyle='#5e4028';ctx.lineWidth=4.4;ctx.lineCap='round';ctx.beginPath();
+  ctx.moveTo(-4,-18);ctx.lineTo(-14,2);ctx.moveTo(4,-18);ctx.lineTo(14,2);
+  ctx.moveTo(0,-20);ctx.lineTo(0,2);ctx.stroke();
+  circle(0,-34,21,'#e8dcc0');circle(0,-34,16,'#3a3a4a');
+  circle(0,-34,11,'#e8dcc0');circle(0,-34,6.4,'#b84a3a');circle(0,-34,2.6,'#ffd75e');
+  ctx.strokeStyle='rgba(90,58,30,0.55)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(0,-34,21,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='#7a5230';ctx.lineWidth=2.6;ctx.beginPath();
+  ctx.moveTo(9,-44);ctx.lineTo(20,-54);ctx.stroke();
+  ctx.fillStyle='#e8eef4';ctx.beginPath();ctx.moveTo(20,-54);ctx.lineTo(14,-54);
+  ctx.lineTo(19,-48);ctx.closePath();ctx.fill();
+ }else if(k==='warmap'){ /* war-room map table, front view with the campaign map */
+  ctx.fillStyle='#5e4028';ctx.fillRect(-20,-6,6,10);ctx.fillRect(14,-6,6,10);
+  ctx.fillStyle='#6e4a2a';rr(-26,-20,52,16,3);ctx.fill();
+  ctx.fillStyle='#8a6238';rr(-28,-26,56,9,3);ctx.fill();
+  ctx.fillStyle='#e8dcbc';rr(-24,-40,48,17,2);ctx.fill();
+  ctx.strokeStyle='rgba(120,90,50,0.7)';ctx.lineWidth=1.4;ctx.strokeRect(-24,-40,48,17);
+  ctx.strokeStyle='#7ab86e';ctx.lineWidth=2.4;ctx.beginPath();
+  ctx.moveTo(-20,-27);ctx.quadraticCurveTo(-8,-36,2,-29);
+  ctx.quadraticCurveTo(12,-23,20,-31);ctx.stroke();
+  ctx.strokeStyle='#4a9fe8';ctx.beginPath();
+  ctx.moveTo(-16,-38);ctx.quadraticCurveTo(-4,-30,8,-36);ctx.stroke();
+  [[-14,-33,'#3a6ea8'],[0,-30,'#b84a3a'],[14,-34,'#b84a3a'],[7,-26,'#3a6ea8']]
+   .forEach(function(pin){circle(pin[0],pin[1],3,pin[2]);
+    ctx.fillStyle='#fff3d8';circle(pin[0]-1,pin[1]-1,1,'#fff3d8')});
+  ctx.fillStyle='#ffd75e';rr(-4,-14,8,6,1.6);ctx.fill();
+ }else if(k==='bunk'){ /* barracks bunk bed, front view */
+  ctx.fillStyle='#6e4a2a';ctx.fillRect(-19,-58,5,62);ctx.fillRect(14,-58,5,62);
+  ctx.fillStyle='#8a6238';rr(-19,-58,38,6,2);ctx.fill();rr(-19,-30,38,6,2);ctx.fill();
+  rr(-19,-6,38,6,2);ctx.fill();
+  ctx.fillStyle='#f4ead2';rr(-14,-52,28,9,2);ctx.fill();rr(-14,-24,28,9,2);ctx.fill();
+  ctx.fillStyle='#fffaf0';rr(-13,-52,11,7,2);ctx.fill();rr(-13,-24,11,7,2);ctx.fill();
+  var bk=['#5a7ab8','#6ea85e','#b85a6e'][Math.abs(Math.round(sx/32))%3];
+  ctx.fillStyle=bk;rr(-2,-52,16,9,2);ctx.fill();rr(-2,-24,16,9,2);ctx.fill();
+  ctx.strokeStyle='#7a5230';ctx.lineWidth=3;ctx.beginPath();
+  ctx.moveTo(10,-30);ctx.lineTo(10,-6);ctx.moveTo(4,-22);ctx.lineTo(16,-22);
+  ctx.moveTo(4,-14);ctx.lineTo(16,-14);ctx.stroke();
+ }else if(k==='armor'){ /* suit of armour on a stand, front view */
+  ctx.fillStyle='#5e4028';ctx.fillRect(-2,-8,4,10);
+  ctx.fillStyle='#7a5230';rr(-12,-2,24,5,2);ctx.fill();
+  ctx.fillStyle='#9aa4b2';rr(-11,-44,22,30,7);ctx.fill();
+  ctx.fillStyle='#c3ccd8';rr(-11,-44,8,30,4);ctx.fill();
+  ctx.strokeStyle='rgba(70,80,96,0.7)';ctx.lineWidth=1.8;ctx.beginPath();
+  ctx.moveTo(0,-44);ctx.lineTo(0,-16);ctx.moveTo(-11,-32);ctx.lineTo(11,-32);ctx.stroke();
+  circle(0,-38,3.4,'#ffd75e');
+  ctx.fillStyle='#8a94a4';rr(-17,-42,7,20,3);ctx.fill();rr(10,-42,7,20,3);ctx.fill();
+  circle(-13,-44,6,'#aeb8c6');circle(13,-44,6,'#aeb8c6');
+  ctx.fillStyle='#b8c2d0';rr(-8,-60,16,17,7);ctx.fill();
+  ctx.fillStyle='#39404e';rr(-6,-52,12,3.4,1.6);ctx.fill();
+  ctx.fillStyle='#3a6ea8';ctx.beginPath();ctx.moveTo(0,-60);
+  ctx.quadraticCurveTo(10,-66,13,-58);ctx.quadraticCurveTo(6,-56,0,-57);
+  ctx.closePath();ctx.fill();
+  ctx.fillStyle='#8a94a4';rr(-10,-16,8,12,2);ctx.fill();rr(2,-16,8,12,2);ctx.fill();
+ }else if(k==='shieldrack'){ /* shields hung on the wall, front view */
+  ctx.fillStyle='#6e4a2a';rr(-24,-52,48,6,2);ctx.fill();
+  [[-15,'#3a6ea8'],[0,'#b84a3a'],[15,'#3f7a4a']].forEach(function(sh){
+   ctx.fillStyle=sh[1];ctx.beginPath();
+   ctx.moveTo(sh[0]-9,-46);ctx.lineTo(sh[0]+9,-46);ctx.lineTo(sh[0]+9,-26);
+   ctx.quadraticCurveTo(sh[0],-14,sh[0]-9,-26);ctx.closePath();ctx.fill();
+   ctx.strokeStyle='#c8d2dc';ctx.lineWidth=2.4;ctx.stroke();
+   ctx.strokeStyle='rgba(255,243,216,0.85)';ctx.lineWidth=2;ctx.beginPath();
+   ctx.moveTo(sh[0],-44);ctx.lineTo(sh[0],-20);
+   ctx.moveTo(sh[0]-7,-36);ctx.lineTo(sh[0]+7,-36);ctx.stroke();
+   circle(sh[0],-34,2.6,'#ffd75e');});
+ }else if(k==='iforge'){ /* forge furnace with chimney, front view */
+  ctx.fillStyle='#6e6858';rr(-5,-64,10,22,2);ctx.fill();
+  ctx.fillStyle='rgba(240,240,240,0.35)';
+  circle(2+Math.sin(now*2+sx)*2,-70,5,'rgba(240,240,240,0.35)');
+  circle(6+Math.sin(now*2+sx+2)*2,-79,7,'rgba(240,240,240,0.26)');
+  ctx.fillStyle='#8d867a';rr(-19,-46,38,50,4);ctx.fill();
+  ctx.fillStyle='#a39e92';rr(-19,-46,38,8,3);ctx.fill();
+  ctx.strokeStyle='rgba(52,46,40,0.55)';ctx.lineWidth=1.5;ctx.beginPath();
+  ctx.moveTo(-19,-30);ctx.lineTo(19,-30);ctx.moveTo(-19,-16);ctx.lineTo(19,-16);
+  ctx.moveTo(-6,-46);ctx.lineTo(-6,-30);ctx.moveTo(7,-30);ctx.lineTo(7,-16);ctx.stroke();
+  ctx.fillStyle='#241812';rr(-12,-28,24,30,9);ctx.fill();
+  var fl8=0.82+0.18*Math.sin(now*11+sx);
+  circle(0,-13,17*fl8,'rgba(255,140,50,0.38)');
+  ctx.fillStyle='#ff7a2e';ctx.beginPath();
+  ctx.ellipse(0,-14,9,14*fl8,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#ffd75e';ctx.beginPath();
+  ctx.ellipse(0,-10,5,8*fl8,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#3a3a4a';rr(-16,-4,32,6,2);ctx.fill();
  }else if(k==='lamp'){
   ctx.fillStyle='#3a3a4a';ctx.fillRect(-2,-40,4,42);
   ctx.fillStyle='#2c2c38';rr(-7,-52,14,14,3);ctx.fill();
@@ -10053,7 +10465,7 @@ function hdLongShadows(m,camx,camy,cfg){
      dc.kind==='brokenpillar'||dc.kind==='signpost'||dc.kind==='arch')
    list.push([dc.x-camx,dc.y-camy-(dc.z||0)*ELEV_PX,len*0.85,34,a*0.8]);
  });
- m.npcs.forEach(function(n){list.push([n.x-camx,n.y-camy-zVisOf(n)*ELEV_PX,
+ m.npcs.forEach(function(n){if(loaNpcVisible(n))list.push([n.x-camx,n.y-camy-zVisOf(n)*ELEV_PX,
   len*0.95,34,a])});
  G.enemies.forEach(function(e){if(!e.dead)
   list.push([e.x-camx,e.y-camy-zVisOf(e)*ELEV_PX,len*0.8,e.r*1.7,a])});
@@ -10509,7 +10921,7 @@ function drawWorld(now){
  if(G.mapId==='snowtown')drawables.push({y:6.4*T-ELEV_PX,kind:'altar2'});
  m.spirits.forEach(function(sp){drawables.push({y:sp.y-(sp.z||0)*ELEV_PX,kind:'spirit',obj:sp})});
  m.docks.forEach(function(dk){drawables.push({y:dk.y-(dk.z||0)*ELEV_PX,kind:'dock',obj:dk})});
- m.npcs.forEach(function(n){drawables.push({y:n.y-zVisOf(n)*ELEV_PX,kind:'npc',obj:n})});
+ m.npcs.forEach(function(n){if(loaNpcVisible(n))drawables.push({y:n.y-zVisOf(n)*ELEV_PX,kind:'npc',obj:n})});
  G.enemies.forEach(function(e){drawables.push({y:e.y-zVisOf(e)*ELEV_PX,kind:'enemy',obj:e})});
  G.party.forEach(function(h,i){if(i>0&&(m.theme==='modern'||soloAct1()))return;
   drawables.push({y:h.y-zVisOf(h)*ELEV_PX,kind:'hero',obj:h})});
