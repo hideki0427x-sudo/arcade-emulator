@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="俺の青春を返せ。">
+
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -97,7 +98,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v83-20261228</span>
+  <span class="stamp">俺の青春を返せ。 v84-20261228</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -135,7 +136,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v83-20261228',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v84-20261228',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -6336,7 +6337,8 @@ function objective(){
    ?'謁見の間で国王からリリス救出の任務を受けよう'
    :'砦ロア中庭でセレスの剣の修行を受けよう（下町南門から西へ）';
  if(G.flags.talkedToKing&&!G.flags.act5Cleared)return act5Objective();
- if(G.flags.act5Cleared&&!G.flags.elder)return act5AfterObjective();
+ if(G.flags.act5Cleared&&(!G.flags.lilithDelivered||!G.flags.elder))
+  return act5AfterObjective();
  if(!G.flags.elder)return G.mapId==='town'?'北の王宮別館でオルフェに会おう'
   :capitalMap()?'市場地区から下町へ戻り、南門・緑風の大草原・砦ロアを抜けて王宮別館でオルフェに会おう'
   :G.mapId==='Area_AstelCity'?'南門から緑風の大草原・砦ロアを抜け、王宮別館でオルフェに会おう'
@@ -7026,9 +7028,67 @@ function act5Objective(){
 }
 function act5AfterObjective(){
  var id=G.mapId;
- if(id.indexOf('Area_Ruins_')===0)
-  return '西へ戻ろう。次元門起動の手がかりを集めよう';
- return '元の世界への次元門を起動する手がかりを集めよう';
+ /* v84: rescue -> deliver Lilith to the capital -> reunion in
+    the audience hall -> only then the clue hunt begins */
+ if(!G.flags.lilithDelivered){
+  if(id==='Area_Ruins_Altar')
+   return '西へ戻り、王都アステル城へリリスを送り届けよう';
+  if(id==='Area_Ruins_Courtyard')
+   return '浮遊階段を西へ戻り、王都アステル城へリリスを送り届けよう';
+  if(id.indexOf('Area_Ruins_')===0)
+   return '西の吊り橋を戻り、王都アステル城へリリスを送り届けよう';
+  if(id==='Area_Capital_Audience')
+   return '国王の前へ進み、リリスを送り届けよう';
+  if(id==='Area_Capital_Castle')
+   return '中庭の北の城門から謁見の間へ入り、リリスを国王へ送り届けよう';
+  if(id==='Area_Capital_District')
+   return '東の橋を渡ってアステル城へ。謁見の間でリリスを国王へ送り届けよう';
+  if(id==='Area_Capital_Market')
+   return '市場地区を東へ抜け、城下地区からアステル城へ。リリスを国王へ送り届けよう';
+  if(id==='Area_Capital_NorthGarden'||id==='Area_Capital_SouthHarbor')
+   return '東の城下地区へ進み、アステル城の謁見の間でリリスを国王へ送り届けよう';
+  if(id==='Area_AstelCity')
+   return '下町の北の門から市場・城下を抜け、アステル城へリリスを送り届けよう';
+  return '王都アステル城の謁見の間へ行き、リリスを国王へ送り届けよう';}
+ if(id==='Area_Capital_Audience')
+  return '次元門を起動する手がかりを集めよう（魔法陣の残滓・次元観測記録・魔力の核）';
+ return '元の世界（現代日本・部室）への次元門を起動する手がかりを集めよう';
+}
+/* v84 post-clear event: Lilith delivered to the capital, father
+   and daughter reunite in the audience hall, she explains how
+   Sota can return to the modern world, and Sota laments that
+   the way home is still far. Lilith stays in the party. */
+function startLilithReunion(){
+ var f=G.flags;
+ if(!f.act5Cleared||f.lilithDelivered)return;
+ f.lilithDelivered=true;f.dimensionClueHeard=true;
+ var king=null;
+ M().npcs.forEach(function(n){if(n.name==='国王')king=n});
+ G.party.forEach(function(h){
+  if(h.down||heroHidden(G.party.indexOf(h)))return;
+  if(king){h.face=angTo(h.x,h.y,king.x,king.y);h.dir=dirName(h.face)}
+  h.moving=false;});
+ var celes=heroById('celes');
+ if(celes&&!celes.down){
+  celes.guarding=true;celes.guardT=2.5;
+  floatText(celes.x,celes.y,'セレスは膝をついた','#cfe6ff',true);}
+ var lilith=heroById('lilith');
+ if(lilith&&!lilith.down)
+  burst(lilith.x,lilith.y-18,'#c9a8ff',40,220,0.9,4.2,-50);
+ sfx('spirit');setTrack('town');
+ startDialogue([
+  {name:'',text:'アステル城・謁見の間。救出されたリリスを送り届けると、玉座の国王は立ち上がった。'},
+  {name:'国王',text:'国王「リリス……！ 本当に、無事だったのか」'},
+  {name:'リリス',port:'lilith',text:'リリス「父上。ご心配をおかけしました。セレスとソータが、魔将軍バアル・ゴルを倒して助けてくれました」'},
+  {name:'セレス',port:'celes',text:'セレス「陛下、任務完了です。殿下は無事、王都へお戻りになりました」'},
+  {name:'国王',text:'国王「よくぞ連れ戻してくれた。セレス、そしてソータ。王室を代表して礼を言う」'},
+  {name:'ソータ',port:'sota',text:'ソータ「約束、果たしましたよ。……で、リリス。俺が現代日本――元の部室へ戻る方法、聞かせてくれ」'},
+  {name:'リリス',port:'lilith',text:'リリス「はい。次元門を起動するには、あなたを呼んだ魔法陣の残滓、次元の歪みを測る観測記録、そして門を安定させる魔力の核が必要です」'},
+  {name:'リリス',port:'lilith',text:'リリス「手がかりは各地に散らばっているはずです。揃えば、私の力で元の世界（現代日本・部室）へ繋がる次元門を起動できます。まずは手がかりを集めましょう」'},
+  {name:'国王',text:'国王「王室も協力しよう。娘を救ってくれた恩に報いるためにもな」'},
+  {name:'セレス',port:'celes',text:'セレス「手がかり集めも付き合う、ソータ。背中は任せろ」'},
+  {name:'ソータ',port:'sota',text:'ソータ「いつになったら戻れるんだ……」'}
+ ],function(){saveGame(false);toast(objective())});
 }
 function act5Destination(){
  var f=G.flags;
@@ -7041,7 +7101,15 @@ function act5Destination(){
 function act5Triggers(){
  if(!G.party.length||G.mode!=='play')return;
  var f=G.flags,id=G.mapId;
- if(!f.talkedToKing||f.act5Cleared)return;
+ if(f.act5Cleared){
+  /* v84: approaching the king with Lilith starts the reunion */
+  if(!f.lilithDelivered&&id==='Area_Capital_Audience'){
+   var king=null,L=leader();
+   M().npcs.forEach(function(n){if(n.name==='国王')king=n});
+   if(king&&dist(L.x,L.y,king.x,king.y)<205)startLilithReunion();
+  }
+  return;}
+ if(!f.talkedToKing)return;
  if(id==='Area_Ruins_Entrance'&&!f.act5EntranceSeen){
   f.act5EntranceSeen=true;sfx('boss');
   startDialogue([
@@ -7142,9 +7210,9 @@ function joinLilithAct5(e){
   {name:'',text:'魔将軍バアル・ゴルは倒れ、魔力檻の光がほどけて消えた。'},
   {name:'リリス',port:'lilith',text:'リリス「ありがとうございます。セレス、そしてソータ。あなたが、元の世界へ帰りたいという異邦の方ですね」'},
   {name:'ソータ',port:'sota',text:'ソータ「ああ。俺の青春を返してもらうためにも、あんたの知恵が要る。……一緒に来てくれるか」'},
-  {name:'リリス',port:'lilith',text:'リリス「ええ。私の力で、元の世界（現代日本・部室）へ繋がる次元門を起動できるはずです。ただし、その手がかりを回収しなければなりません」'},
+  {name:'リリス',port:'lilith',text:'リリス「ええ。元の世界へ繋がる次元門のことも、私に考えがあります。まずは王都へ戻り、父上――国王陛下に無事を伝えましょう」'},
   {name:'セレス',port:'celes',text:'セレス「三人で進もう。リリスはパーティに加わった。キャラ切替でも操作できる」'},
-  {name:'',text:'リリスがパーティに加入した！ 次の目的：次元門を起動するための手がかり回収。'}
+  {name:'',text:'リリスがパーティに加入した！ 次の目的：王都アステル城へリリスを送り届ける。'}
  ],function(){saveGame(false);toast(act5AfterObjective())});
 }
 function act3Triggers(){
@@ -8041,7 +8109,8 @@ function destinationMapId(){
     G.flags.royalMandate&&!G.flags.canEquipSword)
   return 'Area_FortressLoa';
  if(G.flags.talkedToKing&&!G.flags.act5Cleared)return act5Destination();
- if(G.flags.act5Cleared&&!G.flags.elder)return 'Area_Capital_Castle';
+ if(G.flags.act5Cleared&&(!G.flags.lilithDelivered||!G.flags.elder))
+  return 'Area_Capital_Castle';
  if(!G.flags.elder)return 'town';
  if(!G.flags.midboss)return 'forest';
  if(SELECTIONS_ENABLED&&G.classes.length<1)return 'shrine';
@@ -10358,6 +10427,12 @@ function talkNpc(n){
   return;
  }
  if(n.name==='国王'){
+  if(G.flags.act5Cleared&&!G.flags.lilithDelivered){
+   startLilithReunion();return;}
+  if(G.flags.lilithDelivered){
+   startDialogue([{name:'国王',
+    text:'国王「リリスを連れ戻してくれた恩は忘れぬ。次元門の手がかり集め、王室も協力しよう」'}]);
+   return;}
   if(G.flags.act3Cleared&&G.flags.foundLirisMemo&&!G.flags.talkedToKing){
    startAudience();return;}
   startDialogue(npcDialogueLines(n));return;
@@ -10625,6 +10700,7 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
  /* v82: Lilith joins only after the Act 5 rescue. Older saves
     carrying her without that flag still strip her below. */
  if(G.flags.act5Cleared)G.flags.lilithJoined=true;
+ if(G.flags.lilithDelivered)G.flags.dimensionClueHeard=true;
  G.flags.hasLilith=!!G.flags.lilithJoined;
  if(G.flags.companionsJoined){
   G.flags.hasCeress=true;G.flags.hasCeles=true;
@@ -15149,7 +15225,7 @@ function drawWorld(now){
    ctx.fillStyle='rgba(10,16,40,0.62)';rr(n.x-camx-nw/2,nsy-118,nw,20,10);ctx.fill();
    ctx.fillStyle='#fff3d8';ctx.fillText(n.name,n.x-camx,nsy-104);
    ctx.globalAlpha=1;
-   if((n.name==='国王'&&G.flags.act3Cleared&&G.flags.foundLirisMemo&&!G.flags.talkedToKing)||
+   if((n.name==='国王'&&((G.flags.act3Cleared&&G.flags.foundLirisMemo&&!G.flags.talkedToKing)||(G.flags.act5Cleared&&!G.flags.lilithDelivered)))||
       (n.role==='elder'&&n.name!=='国王'&&!G.flags.elder)||(n.role==='transfer'&&G.flags.cleared)||(n.role==='hunter'&&
       ((G.quest.wolf>=8&&!G.quest.wolfDone)||
        (Object.keys(G.herbs).length>=5&&!G.quest.herbDone)))){
@@ -16898,6 +16974,7 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  objective:objective,selectionsEnabled:SELECTIONS_ENABLED,
  chapterStage:chapterStage,exitChapterSealed:exitChapterSealed,lineSealed:lineSealed,castleArtReady:castleArtReady,
  startAudience:startAudience,act4Triggers:act4Triggers,
+ startLilithReunion:startLilithReunion,act5Triggers:act5Triggers,
  damageEnemy:damageEnemy,heroAttack:heroAttack,heroCharged:heroCharged,advanceDialogue:advanceDialogue,talkNpc:talkNpc,summonEvent:summonEvent,loaNpcVisible:loaNpcVisible,celesArmoryTalk:celesArmoryTalk,
  heroSpecial:heroSpecial,interactTarget:interactTarget,doInteract:doInteract,
  travelDestinations:travelDestinations,doTravel:doTravel,shopItems:shopItems,
@@ -16958,7 +17035,9 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
     royalMandate:!!G.flags.royalMandate,canEquipSword:!!G.flags.canEquipSword,
    ruinsSeal1:!!G.flags.ruinsSeal1,ruinsSeal2:!!G.flags.ruinsSeal2,
    ruinsStairs:!!G.flags.ruinsStairs,lilithJoined:!!G.flags.lilithJoined,
-   act5Cleared:!!G.flags.act5Cleared,party:G.party.map(function(h){return h.id}),
+   act5Cleared:!!G.flags.act5Cleared,lilithDelivered:!!G.flags.lilithDelivered,
+   dimensionClueHeard:!!G.flags.dimensionClueHeard,
+   party:G.party.map(function(h){return h.id}),
    available:availableHeroes(),objective:objective(),
    boss:(function(){var b=G.enemies.find(function(e){return e.act5Boss});
      return b?{type:b.type,name:b.name,hp:b.hp,maxHp:b.maxHp,comboDone:!!b.act5ComboDone}:null})()}},
