@@ -97,7 +97,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v86-20261228</span>
+  <span class="stamp">俺の青春を返せ。 v87-20261228</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -140,7 +140,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v86-20261228',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v87-20261228',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -6011,8 +6011,20 @@ function act5Pass(){
  addBridgeDeck(m,13,15,22,2,1);addBridgeDeck(m,20,13,9,6,1);
  addBridgeDeck(m,22,8,4,5,1);
  rectT(m,8,22,5,2,'S');rectT(m,35,22,5,2,'S');
- addStairRun(m,9,22,3,2,'N',0,'stair','S');
- addStairRun(m,36,22,3,2,'N',0,'stair','S');
+ /* v87: the descent stairs span the full width of both bridge arms
+    and carry no bridge deck on their top row. With a deck there,
+    heightAt kept z=1 across the whole top stair tile, so the
+    leading feet points entered the lower stair tile at ground
+    height ~0.39 -- more than the 0.56 step tolerance below z=1 --
+    and canStand refused every step down: the arms could be climbed
+    but never descended, trapping the party after the crystal was
+    stopped. Without the deck the stair gradient lowers z tile by
+    tile, so the way back down (and an existing save standing on
+    the bridge) works across the whole arm width. */
+ addStairRun(m,8,22,5,2,'N',0,'stair','S');
+ addStairRun(m,35,22,5,2,'N',0,'stair','S');
+ for(var bx=8;bx<=12;bx++)delete m.bridges[key2(bx,22)];
+ for(var bx2=35;bx2<=39;bx2++)delete m.bridges[key2(bx2,22)];
  rectT(m,15,24,1,8,'X');rectT(m,15,28,1,2,'S'); /* west side room */
  rectT(m,32,24,1,8,'X');rectT(m,32,28,1,2,'S'); /* east side room */
  [[17,11],[30,11],[17,20],[30,20],[12,10],[35,10]].forEach(function(pp){
@@ -13106,8 +13118,10 @@ function drawBridgeDeck(m,tx,ty,sx,sy,deck,now){
   ctx.fillRect(sx,topY-16,T+1,4.4);
   ctx.fillStyle='rgba(255,230,180,0.5)';ctx.fillRect(sx,topY-16,T+1,1.8);
  }
- /* south skirt: beam + posts, opening underneath stays visible */
- if(m.bridges[key2(tx,ty+1)]===undefined){
+ /* south skirt: beam + posts, opening underneath stays visible.
+    v87: no skirt where a stair leaves the deck to the south --
+    that edge is the way down, not a drop. */
+ if(m.bridges[key2(tx,ty+1)]===undefined&&!m.stairs[key2(tx,ty+1)]){
   var groundTopY=sy+T-tileHeightCenter(m,tx,ty+1,0)*ELEV_PX;
   var skirtTop=topY+T;
   ctx.fillStyle='#6e4a24';ctx.fillRect(sx,skirtTop-2,T+1,6);
@@ -15335,7 +15349,8 @@ function drawWorld(now){
   drawables.push({y:h.y-zVisOf(h)*ELEV_PX,kind:'hero',obj:h})});
  for(var ry2=ty0;ry2<=ty1;ry2++)for(var rx2=tx0;rx2<=tx1;rx2++){
   var dk2=m.bridges[key2(rx2,ry2)];
-  if(dk2!==undefined&&m.bridges[key2(rx2,ry2+1)]===undefined)
+  if(dk2!==undefined&&m.bridges[key2(rx2,ry2+1)]===undefined&&
+     !m.stairs[key2(rx2,ry2+1)]) /* v87: no rail across a stair exit */
    drawables.push({y:(ry2+1)*T-dk2*ELEV_PX+2,kind:'rail',tx:rx2,ty:ry2,deck:dk2});
  }
  drawables.sort(function(a,b){return a.y-b.y});
@@ -15455,7 +15470,7 @@ function drawWorld(now){
   }
   if(under){
    drawBridgeDeck(m,ux,uy,ux*T-camx,uy*T-camy,udeck,now);
-   if(m.bridges[key2(ux,uy+1)]===undefined)
+   if(m.bridges[key2(ux,uy+1)]===undefined&&!m.stairs[key2(ux,uy+1)])
     drawDeckRail(m,ux,uy,ux*T-camx,uy*T-camy,udeck);
   }
  }

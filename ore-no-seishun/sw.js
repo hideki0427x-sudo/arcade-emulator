@@ -2,7 +2,7 @@
 // Cache name carries the build stamp; page requests are network-first so a
 // new build is never stuck behind a stale cache. Old caches of this app are
 // deleted on activate (other apps on the same origin keep theirs).
-const CACHE = 'ore-no-seishun-v86-20261228';
+const CACHE = 'ore-no-seishun-v87-20261228';
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "assets/confession-transfer.mp4", "assets/celes-sword-training.mp4", "assets/sota-aoharu.mp4", "assets/castle-astel.jpg"];
 
 self.addEventListener('install', (e) => {
