@@ -80,7 +80,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v44-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v45-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -107,7 +107,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v44-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v45-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -1009,7 +1009,7 @@ function buildMaps(){
    Modern prologue (v26): seven independent HD-2D scenes rebuilt
    from the two supplied school illustrations (exterior + cutaway):
    3-storey schoolhouse left with rooftop fence / water tank /
-   external stair tower, tiled-roof dojo annex right, cherry tree,
+   external stair tower, tiled-roof dojo annex right, autumn maple,
    brick courtyard, bicycle shed, main gate, dirt yard with soccer
    goals; interiors carry the cutaway furniture (chalkboard, desk
    rows, bulletin boards, lockers, shoe boxes, sinks, sandbags,
@@ -1182,8 +1182,8 @@ function buildMaps(){
  addDecor(m,'pillar',4,13);addDecor(m,'pillar',19,13);
  addDecor(m,'lantern',29,15);addDecor(m,'lantern',42,15);
  addDecor(m,'notice',20,11,1,'昇降口');addDecor(m,'banner',27,12);
- addDecor(m,'sakura',26,10,1.35);addDecor(m,'sakura',27,19,1.05);
- addDecor(m,'tree',4,20);addDecor(m,'tree',44,14);
+ addDecor(m,'momiji',26,10,1.35);addDecor(m,'momiji',27,19,1.05);
+ addDecor(m,'momiji',4,20);addDecor(m,'momiji',44,14);
  addDecor(m,'bikeshed',12,26,1.5);
  [8,11,14,17].forEach(function(bx){addDecor(m,'bike',bx,28)});
  addDecor(m,'goal',37,19);addDecor(m,'goal',37,28);
@@ -1198,7 +1198,7 @@ function buildMaps(){
   ['男子生徒「自転車の鍵、どこに入れたっけ……。今日の夕飯は唐揚げらしいから、早く帰りたいのに」']);
  entBoy.roamS=true;entBoy.look='student_m';
  var entGirl=addNpc(m,24,17,'女子生徒','villager','#4a3220','#26355e',
-  ['女子生徒「中庭の桜、夕日でピンクが濃く見えるね。私は帰ったら英語の単語テストの勉強だよ」']);
+  ['女子生徒「中庭の紅葉、夕日で赤が濃く見えるね。私は帰ったら英語の単語テストの勉強だよ」']);
  entGirl.roamS=true;entGirl.look='student_f';
  var yardGirl=addNpc(m,14,22,'女子生徒','villager','#4a3220','#26355e',
   ['女子生徒「陸上部、もうラスト一周だって。夕日の校庭って、みんな少し速く見えるね」']);
@@ -1207,7 +1207,7 @@ function buildMaps(){
   ['男子生徒「武道場は校舎と別棟だから、雨の日は校庭を走るんだよな。今日は晴れてて助かるよ」',
    '蒼太「ああ。その分、稽古前の足慣らしになる」']);
  yardBoy.roamS=true;yardBoy.look='student_m';
- m.signs.push({x:22*T+16,y:17*T+16,text:'【校内・中庭】左：3階建て校舎と昇降口　中央：レンガの中庭と桜、自転車置き場　右：瓦屋根の別棟・武道場と校庭　南：正門'});
+ m.signs.push({x:22*T+16,y:17*T+16,text:'【校内・中庭】左：3階建て校舎と昇降口　中央：レンガの中庭と紅葉、自転車置き場　右：瓦屋根の別棟・武道場と校庭　南：正門'});
  m.lamps=[[12,14],[24,14],[35,14],[20,22]];
  addExit(m,11,11,3,2,'Mod_Stairs',16,24);portalStyle(m,'door','階段室');
  addExit(m,34,11,3,2,'Mod_Dojo',6,15);portalStyle(m,'door','武道場（別棟）');
@@ -1266,9 +1266,9 @@ function buildMaps(){
  addHouse(m,27,24,10,6,'#f2e2c4','#4a7a8a','');m.houses[m.houses.length-1].style='house2';
  [10,20,30,38].forEach(function(px){addDecor(m,'pole',px,13)});
  addDecor(m,'gatepost',3,13,1.2);addDecor(m,'gatepost',3,19,1.2);
- /* v29: no sakura on the confession street — a green tree stands
-    here instead; the campus cherry trees keep their blossom */
- addDecor(m,'tree',25,11,1.2);addDecor(m,'tree',40,11);addDecor(m,'tree',22,21);
+ /* v45: autumn maples (momiji) on the confession street and
+    campus — no cherry blossom; confession stays sunset light only */
+ addDecor(m,'momiji',25,11,1.2);addDecor(m,'momiji',40,11);addDecor(m,'momiji',22,21);
  addDecor(m,'bikeshed',13,11,1.3);
  [9,12,15].forEach(function(bx){addDecor(m,'bike',bx,13)});
  addDecor(m,'hedge',19,13);addDecor(m,'hedge',33,13);addDecor(m,'hedge',37,13);
@@ -5192,7 +5192,7 @@ function updateParts(dt){
      other-world interiors) they become warm light motes. */
   if(m.indoor&&kind==='leaf')kind='sunmote';
   var cols={spark:['#ffb84a','#ff8a3c','#ffd75e','#ff6a2e'],
-   leaf:['#ff9a4a','#e86a3a','#ffb84a','#c85a3a'],
+   leaf:['#d83a2a','#e86a2a','#f2a83a','#c82a2a','#f2c84a'], /* v45 momiji red/orange/yellow */
    snow:['#ffffff','#eef4fa','#d8ecfa'],
    mote:key==='torch'?['#ffd9a0','#ffb84a','#fff3d8']:
     ['#bfe0ff','#8fe3ff','#e8f6ff'],
@@ -5225,7 +5225,7 @@ function updateParts(dt){
    while his escort fight runs) are left to their scripts. */
 var NPC_DECOR_SOLID={desk:1,locker:1,sandbag:1,crates:1,cart:1,tent:1,
  statue:1,crystal:1,pillar:1,tree:1,boat:1,door:1,notice:1,clock:1,
- fence:1,tank:1,ac:1,pole:1,bench:1,gatepost:1,skyline:1,sakura:1,bike:1,
+ fence:1,tank:1,ac:1,pole:1,bench:1,gatepost:1,skyline:1,momiji:1,bike:1,
  bikeshed:1,goal:1,hedge:1,vending:1,shoebox:1,sink:1,shelf:1,rail:1,lantern:1,
  cbench:1,parapet:1,handrail:1,vent:1,ventstack:1,pipebox:1,hatch:1,
  cabinet:1,tarpbox:1,roofline:1,ibed:1,itable:1,icounter:1,ishelf:1,
@@ -6325,7 +6325,8 @@ function drawTree(sx,sy,tx,ty,theme,now){
  ellipse(cx,base+2,17,5,'rgba(0,0,0,0.28)');
  ctx.fillStyle='#6e4a2a';ctx.fillRect(cx-3.4,base-16,6.8,17);
  ctx.fillStyle='#8a6238';ctx.fillRect(cx-3.4,base-16,2.6,17);
- var greens=theme==='forest'?['#24522e','#2f6b3a','#3d8549','#57a863']:
+ var greens=theme==='modern'?['#b82e22','#d84a24','#e87a2a','#f2b83a']: /* v45 autumn momiji */
+   theme==='forest'?['#24522e','#2f6b3a','#3d8549','#57a863']:
    theme==='waste'?['#7a8a3a','#93a84a','#aeb85e','#c8cf7e']:
    ['#2f7a3a','#3d9448','#57b863','#7ed488'];
  var sway=Math.sin(now*1.6+tx*1.7+ty)*1.8;
@@ -6333,8 +6334,8 @@ function drawTree(sx,sy,tx,ty,theme,now){
  for(var i=0;i<blobs.length;i++){
   circle(cx+blobs[i][0]+sway*(i%2?1:0.5),base+blobs[i][1],blobs[i][2],greens[Math.min(3,i%4)]);
  }
- circle(cx-6+sway,base-40,7,'rgba(255,255,220,0.35)');
- if(h>0.72&&theme!=='snow'){circle(cx-10,base-26,2.6,'#ff8a9e');circle(cx+9,base-32,2.6,'#ff8a9e');
+ circle(cx-6+sway,base-40,7,theme==='modern'?'rgba(255,214,140,0.45)':'rgba(255,255,220,0.35)');
+ if(h>0.72&&theme!=='snow'&&theme!=='modern'){circle(cx-10,base-26,2.6,'#ff8a9e');circle(cx+9,base-32,2.6,'#ff8a9e');
   circle(cx+2,base-20,2.6,'#ffb8c8')}
  if(theme==='snow'||theme==='cave'){
   circle(cx-8+sway,base-42,11,'rgba(255,255,255,0.92)');
@@ -8205,17 +8206,18 @@ function drawDecor(dc,sx,sy,now){
    bx2+=bw2+3;
   }
   ctx.fillStyle='rgba(255,170,100,0.20)';ctx.fillRect(-90,-96,180,10);
- }else if(k==='sakura'){ /* cherry tree in bloom (exterior ref) */
+ }else if(k==='momiji'){ /* v45: autumn maple — red/orange/yellow, falling leaves */
   var ssway=Math.sin(now*1.4+sx*0.05)*1.6;
-  ctx.strokeStyle='#5e4630';ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();
+  ctx.strokeStyle='#4e3620';ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();
   ctx.moveTo(0,2);ctx.quadraticCurveTo(-2,-20,1,-36);
   ctx.moveTo(0,-24);ctx.quadraticCurveTo(-14,-34,-20,-44);
   ctx.moveTo(1,-30);ctx.quadraticCurveTo(14,-38,19,-48);ctx.stroke();
   [[0,-56,20],[-17,-46,15],[17,-48,15],[-8,-64,14],[9,-65,13],[0,-44,16]].forEach(function(bl,bi){
-   circle(bl[0]+ssway*(bi%2?1:0.5),bl[1],bl[2],['#f2a8c0','#f7bdd0','#efa0ba','#fad3de'][bi%4]);});
-  circle(-7+ssway,-60,6,'rgba(255,240,246,0.75)');
-  ctx.fillStyle='rgba(247,189,208,0.85)';
+   circle(bl[0]+ssway*(bi%2?1:0.5),bl[1],bl[2],['#c82e22','#e85a24','#f28a2a','#d83a2a','#f2b83a','#b8241e'][bi%6]);});
+  circle(-7+ssway,-60,6,'rgba(255,214,140,0.55)');
+  circle(9+ssway,-52,4.5,'rgba(242,200,74,0.7)');
   for(var pt2=0;pt2<7;pt2++){var pa=now*0.7+pt2*1.7;
+   ctx.fillStyle=['rgba(216,58,42,0.9)','rgba(232,106,42,0.9)','rgba(242,184,58,0.9)'][pt2%3];
    ctx.fillRect(Math.sin(pa+pt2)*22-2,-34+((now*14+pt2*11)%36),4,3);}
  }else if(k==='bike'){ /* parked bicycle, side view */
   ctx.strokeStyle='#3a3f4a';ctx.lineWidth=2.6;ctx.beginPath();
@@ -9027,7 +9029,7 @@ function hdLongShadows(m,camx,camy,cfg){
   if(dc.kind==='tree'||dc.kind==='pillar'||dc.kind==='lamp'||
      dc.kind==='sandbag'||dc.kind==='statue'||dc.kind==='desk'||
      dc.kind==='locker'||dc.kind==='tank'||dc.kind==='ac'||
-     dc.kind==='pole'||dc.kind==='gatepost'||dc.kind==='bench'||dc.kind==='sakura'||
+     dc.kind==='pole'||dc.kind==='gatepost'||dc.kind==='bench'||dc.kind==='momiji'||
      dc.kind==='cbench'||dc.kind==='cabinet'||dc.kind==='vent'||
      dc.kind==='ventstack'||dc.kind==='pipebox'||dc.kind==='wagon'||
      dc.kind==='bigtree'||dc.kind==='stall'||dc.kind==='sarcophagus'||
