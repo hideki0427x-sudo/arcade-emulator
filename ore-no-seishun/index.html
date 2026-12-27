@@ -92,12 +92,52 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
  border:1.5px solid rgba(255,200,150,.8);background:rgba(12,18,44,.82);
  color:#ffe9d8;font-family:inherit;font-size:16px;font-weight:800}
 #confessVideoSkip:active,#trainVideoSkip:active,#aoharuVideoSkip:active{background:rgba(120,60,30,.9)}
+/* v90: Lilith rescue still, shown fullscreen at the moment the
+   weakened cage breaks; dialogue advances by tap / A / B. */
+#rescueWrap{position:fixed;inset:0;z-index:65;background:#05060f;
+ display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
+#rescueWrap[hidden]{display:none}
+#rescueImg{position:absolute;inset:0;width:100%;height:100%;
+ object-fit:contain;object-position:center;background:#05060f}
+#rescueWrap.show #rescueImg{animation:rescueIn 1.15s ease-out both,
+ rescueDrift 20s ease-in-out 1.15s infinite alternate}
+@keyframes rescueIn{from{opacity:0;transform:scale(1.045)}to{opacity:1;transform:scale(1)}}
+@keyframes rescueDrift{from{transform:scale(1)}to{transform:scale(1.025)}}
+#rescueShade{position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(to bottom,rgba(5,6,20,.28),transparent 28%,transparent 52%,rgba(5,6,20,.62))}
+#rescueDialogue{position:absolute;left:16px;right:16px;
+ bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+ max-width:980px;margin:0 auto;background:rgba(10,16,44,.93);
+ border:2px solid rgba(255,215,94,.88);border-radius:18px;
+ box-shadow:0 12px 42px rgba(0,0,0,.55),inset 0 0 0 5px rgba(150,180,255,.14);
+ color:#fff;padding:24px 30px 34px;pointer-events:none}
+#rescueName{position:absolute;left:24px;top:-17px;background:#ffd75e;color:#4a3410;
+ font-weight:800;font-size:17px;line-height:1;padding:9px 20px;border-radius:999px}
+#rescueName[hidden]{display:none}
+#rescueText{font-size:clamp(18px,2.6vw,25px);line-height:1.55;font-weight:650;
+ text-shadow:0 2px 8px rgba(0,0,0,.55)}
+#rescueNext{position:absolute;right:26px;bottom:10px;color:#ffd75e;
+ font-size:15px;font-weight:800;animation:rescueNextPulse 1.15s ease-in-out infinite alternate}
+@keyframes rescueNextPulse{from{opacity:.55;transform:translateY(0)}to{opacity:1;transform:translateY(3px)}}
+@media (max-width:600px){
+ #rescueDialogue{left:10px;right:10px;padding:22px 18px 36px;border-radius:15px}
+ #rescueName{left:16px;font-size:15px;padding:8px 16px}
+ #rescueText{font-size:18px;line-height:1.5}
+ #rescueNext{right:18px;font-size:14px}
+}
+@media (orientation:portrait){
+ #rescueImg{object-position:center 46%}
+ #rescueDialogue{bottom:calc(13vh + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
+@media (prefers-reduced-motion:reduce){
+ #rescueWrap.show #rescueImg,#rescueNext{animation:none}
+}
 </style>
 </head>
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v89-20261228</span>
+  <span class="stamp">俺の青春を返せ。 v90-20261228</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -132,6 +172,15 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
  <div id="aoharuVideoMsg">芽衣との思い出を読み込み中…</div>
  <button id="aoharuVideoSkip" type="button">スキップ ▸</button>
 </div>
+<div id="rescueWrap" hidden role="dialog" aria-label="リリス救出シーン">
+ <img id="rescueImg" src="assets/lilith-rescue.jpg" alt="崩れる魔力檻の前で、ソータがリリスの手を取って助け起こし、セレスが見守っている救出イラスト">
+ <div id="rescueShade"></div>
+ <div id="rescueDialogue">
+  <div id="rescueName"></div>
+  <div id="rescueText"></div>
+  <div id="rescueNext">タップ / A ▼</div>
+ </div>
+</div>
 <script>
 "use strict";
 /* ============================================================
@@ -140,7 +189,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v89-20261228',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v90-20261228',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -7092,6 +7141,18 @@ function act4Triggers(){
    floating stairs -> altar. Either seal may be done first. */
 function act5Objective(){
  var f=G.flags,id=G.mapId;
+ /* v90: Baal down is not the rescue yet -- Lilith stays in the
+    weakened cage until the player walks up and talks to her. */
+ if(f.baalDefeated&&!f.lilithJoined){
+  if(id==='Area_Ruins_Altar')
+   return '北の高台の牢へ向かい、魔力檻のリリスに話しかけよう';
+  if(id==='Area_Ruins_Courtyard')
+   return '浮遊階段を東へ渡り、天空の祭壇の牢でリリスに話しかけよう';
+  if(id.indexOf('Area_Ruins_')===0)
+   return '東の浮遊階段を渡り、天空の祭壇の牢でリリスに話しかけよう';
+  if(id==='Area_Capital_Audience'||id==='Area_Capital_Castle')
+   return '東門から天空古代遺跡へ戻り、天空の祭壇の牢でリリスに話しかけよう';
+  return '天空古代遺跡・天空の祭壇の牢へ戻り、リリスに話しかけよう';}
  if(id==='Area_Ruins_Entrance'){
   if(!f.ruinsSeal1&&!f.ruinsSeal2)
    return '北の動力室と南の地下監獄、両方の動力を止めよう';
@@ -7198,6 +7259,7 @@ function startLilithReunion(){
 }
 function act5Destination(){
  var f=G.flags;
+ if(f.baalDefeated&&!f.lilithJoined)return 'Area_Ruins_Altar';
  if(!f.ruinsSeal1&&!f.ruinsSeal2)return 'Area_Ruins_Entrance';
  if(!f.ruinsSeal1)return 'Area_Ruins_NorthTower';
  if(!f.ruinsSeal2)return 'Area_Ruins_SouthPrison';
@@ -7215,6 +7277,7 @@ function act5Triggers(){
    if(king&&dist(L.x,L.y,king.x,king.y)<172)startLilithReunion();
   }
   return;}
+ if(f.baalDefeated)return; /* rescue waits at the cage (talk to Lilith) */
  if(!f.talkedToKing)return;
  if(id==='Area_Ruins_Entrance'&&!f.act5EntranceSeen){
   f.act5EntranceSeen=true;sfx('boss');
@@ -7296,26 +7359,130 @@ function startAct5Combo(e){
  ],function(){e.aggro=true;saveGame(false);
   toast('合体技が決まった！ バアル・ゴルを倒してリリスを救え')});
 }
-function joinLilithAct5(e){
+/* v90: defeating Baal-Gol only weakens the cage. Lilith does not
+   join on the spot -- she stays locked in the jail on the north
+   dais, and the rescue happens when the player walks up to the
+   cage and talks to her (startLilithRescue). The flag is saved,
+   so leaving / reloading here never respawns the boss. */
+function baalDefeatedAct5(e){
  var f=G.flags;
- f.lilithJoined=true;f.act5Cleared=true;f.hasLilith=true;
+ if(f.baalDefeated||f.lilithJoined)return;
+ f.baalDefeated=true;
+ G.gold+=e.gold;gainExp(e.exp);
+ burst(24*T+16,5*T,'#c9a8ff',54,240,1.0,4.4,-60);
+ burst(24*T+16,5*T,'#ffd75e',30,180,0.8,4,-40);
+ floatText(24*T+16,4*T+8,'リリス「ソータ、セレス……！ こちらです！」','#e6d4ff',true);
+ sfx('spirit');saveGame(false);
+ toast('バアル・ゴルを倒した！ 北の高台の牢へ向かい、リリスに話しかけよう');
+}
+/* Fullscreen rescue still + dialogue, shown at the exact moment
+   the cage breaks. Tap / A / B advances one line at a time; the
+   game is frozen in mode 'rescue' until the last line, and only
+   then does Lilith actually join (joinLilithAct5). */
+var rescueStill={wrap:null,img:null,name:null,text:null,next:null,
+ bound:false,active:false,i:0,lines:[]};
+function rescueStillEls(){
+ if(!rescueStill.wrap){
+  rescueStill.wrap=document.getElementById('rescueWrap');
+  rescueStill.img=document.getElementById('rescueImg');
+  rescueStill.name=document.getElementById('rescueName');
+  rescueStill.text=document.getElementById('rescueText');
+  rescueStill.next=document.getElementById('rescueNext');
+ }
+ if(rescueStill.wrap&&!rescueStill.bound){
+  rescueStill.bound=true;
+  rescueStill.wrap.addEventListener('pointerdown',function(ev){
+   ev.preventDefault();audioInit();advanceRescueStill();});
+  if(rescueStill.img)rescueStill.img.addEventListener('error',function(){
+   /* a missing still never blocks the rescue dialogue */
+   rescueStill.img.style.opacity='0';});
+ }
+ return rescueStill.wrap;
+}
+function showRescueLine(){
+ var line=rescueStill.lines[rescueStill.i];if(!line)return;
+ if(rescueStill.name){
+  rescueStill.name.textContent=line.name||'';
+  rescueStill.name.hidden=!line.name;}
+ if(rescueStill.text)rescueStill.text.textContent=line.text;
+ if(rescueStill.next)rescueStill.next.textContent=
+  rescueStill.i>=rescueStill.lines.length-1?'タップ / Aで檻の外へ ▼':'タップ / A ▼';
+}
+function playRescueStill(){
+ rescueStillEls();
+ rescueStill.lines=[
+  {name:'',text:'セレスの剣が入れた亀裂へ、ソータの正拳が叩き込まれた。弱まった魔力檻は紫の光の破片となって崩れていく。'},
+  {name:'リリス',text:'リリス「……！ 檻が、開いた……。ソータ、セレス。来てくださったのですね」'},
+  {name:'ソータ',text:'ソータ「待たせたな、リリス。もう大丈夫だ。立てるか？ 手、貸すぞ」'},
+  {name:'セレス',text:'セレス「殿下、怪我はありませんか。周囲は私が見張ります。まずはゆっくり、こちらへ」'},
+  {name:'リリス',text:'リリス「ありがとうございます。あなたが、元の世界へ帰りたいという異邦の方ですね」'},
+  {name:'ソータ',text:'ソータ「ああ。俺の青春を返してもらうためにも、あんたの知恵が要る。……一緒に来てくれるか」'}
+ ];
+ rescueStill.i=0;rescueStill.active=true;
+ G.mode='rescue';
+ if(rescueStill.wrap){
+  rescueStill.wrap.hidden=false;
+  rescueStill.wrap.classList.remove('show');
+  void rescueStill.wrap.offsetWidth; /* restart the fade-in */
+  rescueStill.wrap.classList.add('show');}
+ showRescueLine();
+}
+function advanceRescueStill(){
+ if(!rescueStill.active)return;
+ sfx('decide');
+ rescueStill.i++;
+ if(rescueStill.i>=rescueStill.lines.length)finishRescueStill();
+ else showRescueLine();
+}
+function finishRescueStill(){
+ if(!rescueStill.active)return;
+ rescueStill.active=false;
+ if(rescueStill.wrap){
+  rescueStill.wrap.hidden=true;
+  rescueStill.wrap.classList.remove('show');}
+ G.mode='play';
+ joinLilithAct5();
+}
+/* Talk-triggered rescue at the cage: field lines first, then the
+   cage-breaking still, then the join dialogue back on the field. */
+function startLilithRescue(){
+ var f=G.flags;
+ if(f.lilithJoined||!f.baalDefeated||G._lilithRescueActive)return;
+ G._lilithRescueActive=true;
+ var cageX=24*T+16,cageY=5*T;
+ G.party.forEach(function(h){
+  if(h.down||heroHidden(G.party.indexOf(h)))return;
+  h.face=angTo(h.x,h.y,cageX,cageY);h.dir=dirName(h.face);h.moving=false;});
+ sfx('decide');
+ startDialogue([
+  {name:'リリス',port:'lilith',text:'リリス「ソータ、セレス……！ バアル・ゴルを倒してくださったのですね。でも、檻の魔力だけがまだ残っていて……」'},
+  {name:'ソータ',port:'sota',text:'ソータ「下がってろ、リリス。弱ってるなら、今度は俺たちがこじ開ける」'},
+  {name:'セレス',port:'celes',text:'セレス「結び目は正面中央です。私の剣で亀裂を入れます。ソータ、拳を合わせろ」'},
+  {name:'',text:'セレスの剣が紫の格子に亀裂を走らせ、ソータは渾身の正拳を叩き込んだ――！'}
+ ],function(){
+  G.shake=Math.max(G.shake,10);sfx('charged');
+  burst(cageX,cageY-18,'#c9a8ff',64,300,1.0,4.6,-60);
+  burst(cageX,cageY-18,'#ffd75e',36,220,0.85,4.2,-40);
+  playRescueStill();});
+}
+function joinLilithAct5(){
+ var f=G.flags;
+ G._lilithRescueActive=false;
+ f.lilithJoined=true;f.act5Cleared=true;f.hasLilith=true;f.baalDefeated=true;
  var lilith=heroById('lilith');
  if(!lilith){
   lilith=makeHero(2);
-  var sota=heroById('sota'),celes=heroById('celes');
-  lilith.lv=Math.max(sota?sota.lv:1,celes?celes.lv:1);
-  lilith.hp=heroMaxHp(lilith);lilith.mp=heroMaxMp(lilith);
-  lilith.x=24*T+16;lilith.y=6*T+22;lilith.z=1;lilith.zVis=1;
-  lilith.dir='down';lilith.face=Math.PI/2;
   G.party.push(lilith);
  }
- G.gold+=e.gold;gainExp(e.exp);
+ var sota=heroById('sota'),celes=heroById('celes');
+ lilith.lv=Math.max(lilith.lv||1,sota?sota.lv:1,celes?celes.lv:1);
+ lilith.hp=heroMaxHp(lilith);lilith.mp=heroMaxMp(lilith);lilith.down=false;
+ lilith.x=24*T+16;lilith.y=5*T+24;lilith.z=1;lilith.zVis=1;
+ lilith.dir='down';lilith.face=Math.PI/2;lilith.moving=false;
  burst(lilith.x,lilith.y-18,'#c9a8ff',56,260,1.0,4.4,-60);
  sfx('spirit');refreshControlLabels(true);
  startDialogue([
-  {name:'',text:'魔将軍バアル・ゴルは倒れ、魔力檻の光がほどけて消えた。'},
-  {name:'リリス',port:'lilith',text:'リリス「ありがとうございます。セレス、そしてソータ。あなたが、元の世界へ帰りたいという異邦の方ですね」'},
-  {name:'ソータ',port:'sota',text:'ソータ「ああ。俺の青春を返してもらうためにも、あんたの知恵が要る。……一緒に来てくれるか」'},
+  {name:'',text:'魔力檻は開き、リリスは自分の足で高台へ立った。'},
   {name:'リリス',port:'lilith',text:'リリス「ええ。元の世界へ繋がる次元門のことも、私に考えがあります。まずは王都へ戻り、父上――国王陛下に無事を伝えましょう」'},
   {name:'セレス',port:'celes',text:'セレス「三人で進もう。リリスはパーティに加わった。キャラ切替でも操作できる」'},
   {name:'',text:'リリスがパーティに加入した！ 次の目的：王都アステル城へリリスを送り届ける。'}
@@ -8429,7 +8596,7 @@ function spawnEnemies(){
  if(G.mapId==='ruins'&&!G.flags.stormboss&&chapterStage()>=6){
   var sb=makeEnemy('bossStorm',56,7,5);G.enemies.push(sb);
  }
- if(G.mapId==='Area_Ruins_Altar'&&!G.flags.act5Cleared){
+ if(G.mapId==='Area_Ruins_Altar'&&!G.flags.act5Cleared&&!G.flags.baalDefeated){
   var bb=makeEnemy('bossBaal',24,12,2);bb.act5Boss=true;
   bb.name='魔将軍バアル・ゴル';bb.hp=bb.maxHp=1680;bb.atk=38;bb.def=10;bb.r=50;
   bb.exp=650;bb.gold=900;bb.spd=62;bb.ai='boss1';
@@ -8635,7 +8802,7 @@ function killEnemy(e){
 }
 function onBossDown(e){
  G.boss=null;setTrack(M().bgm);
- if(e.act5Boss){joinLilithAct5(e);return}
+ if(e.act5Boss){baalDefeatedAct5(e);return}
  if(e.act3Boss){
   G.flags.act3Cleared=true;G.gold+=e.gold;gainExp(e.exp);
   startDialogue([
@@ -10415,7 +10582,8 @@ function interactTarget(){
   if(pk.id==='lirisMemo'&&G.flags.foundLirisMemo)return;
   if(!sameZ(pk))return;var d=dist(L.x,L.y,pk.x,pk.y);
   if(d<72){bd=Math.min(bd,d);
-   best={kind:pk.kind||'diary',obj:pk,label:pk.label}}});
+   best={kind:pk.kind||'diary',obj:pk,
+    label:pk.kind==='lilithCage'&&G.flags.lilithJoined?'魔力檻を調べる':pk.label}}});
  if(G.mapId==='Loa_Courtyard'&&G.flags.companionsJoined&&!G.flags.swordTrainingDone){
   [[10,5],[5,9],[11,10]].forEach(function(pt){
    var dx=pt[0]*T+16,dy=pt[1]*T+16,d=dist(L.x,L.y,dx,dy);
@@ -10639,6 +10807,8 @@ function doInteract(t){
  if(t.kind==='lilithCage'){
   if(G.flags.lilithJoined){
    startDialogue([{name:'魔力檻',text:'魔力檻は開いている。リリスはもう囚われていない。'}]);
+  }else if(G.flags.baalDefeated){
+   startLilithRescue();
   }else{
    startDialogue([
     {name:'リリス',port:'lilith',text:'リリス「セレス、ソータ……！ 檻はバアル・ゴルの魔力で閉じています。彼を倒せば開くはずです」'},
@@ -11075,7 +11245,8 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
     fortress interior is simply open to them. */
  /* v82: Lilith joins only after the Act 5 rescue. Older saves
     carrying her without that flag still strip her below. */
- if(G.flags.act5Cleared)G.flags.lilithJoined=true;
+ if(G.flags.act5Cleared){G.flags.lilithJoined=true;G.flags.baalDefeated=true}
+ if(G.flags.lilithJoined&&G.flags.baalDefeated)G.flags.act5Cleared=true;
  if(G.flags.lilithDelivered)G.flags.dimensionClueHeard=true;
  G.flags.hasLilith=!!G.flags.lilithJoined;
  if(G.flags.companionsJoined){
@@ -13558,17 +13729,20 @@ function drawDecor(dc,sx,sy,now){
   circle(0,0,6,'#3a2c18');circle(0,0,2.6,'#8fe3ff');
   ctx.restore();
   ctx.fillStyle='rgba(90,70,40,0.85)';rr(-4,-8,8,10,2);ctx.fill();
- }else if(k==='lilithCage'){ /* Lilith only inside the cage until rescue */
+ }else if(k==='lilithCage'){ /* Lilith stays in the cage until the talk rescue */
   var rescued=!!(G.flags&&G.flags.lilithJoined);
-  var cageGlow=0.55+0.45*Math.sin(now*3.2);
+  var weakened=!rescued&&!!(G.flags&&G.flags.baalDefeated);
+  var cageGlow=weakened?0.22+0.55*Math.abs(Math.sin(now*6.4))
+   :0.55+0.45*Math.sin(now*3.2);
   if(!rescued){
-   circle(0,-46,42,'rgba(160,120,255,'+(0.10+cageGlow*0.10)+')');
+   circle(0,-46,42,'rgba(160,120,255,'+((weakened?0.05:0.10)+cageGlow*0.10)+')');
    var pseudo={idx:2,id:'lilith',dir:'down',face:Math.PI/2,walk:0,
     moving:false,atkAnim:0,atkDur:0.22,atkKind:null,castT:0,
     charging:false,down:false,hurtT:0,equipW:0};
    if(!drawHeroSprite(pseudo,0,2,96))drawPerson(0,2,heroOpt(pseudo));
   }
-  ctx.strokeStyle=rescued?'rgba(150,140,170,0.75)':'rgba(190,160,255,0.95)';
+  ctx.strokeStyle=rescued?'rgba(150,140,170,0.75)'
+   :weakened?'rgba(205,180,255,'+(0.45+cageGlow*0.5)+')':'rgba(190,160,255,0.95)';
   ctx.lineWidth=3.4;ctx.lineCap='round';
   ctx.beginPath();ctx.ellipse(0,-96,34,10,0,Math.PI,0);ctx.stroke();
   ctx.beginPath();ctx.ellipse(0,2,36,9,0,0,Math.PI*2);ctx.stroke();
@@ -13578,10 +13752,17 @@ function drawDecor(dc,sx,sy,now){
    ctx.beginPath();ctx.moveTo(cbx,cby);
    ctx.quadraticCurveTo(cbx*1.18,-48,cbx,2);ctx.stroke();}
   ctx.strokeStyle=rescued?'rgba(255,215,94,0.55)'
-   :'rgba(255,215,94,'+(0.65+cageGlow*0.35)+')';
+   :'rgba(255,215,94,'+((weakened?0.22:0.65)+cageGlow*0.35)+')';
   ctx.lineWidth=2.2;
   ctx.beginPath();ctx.ellipse(0,-52,37,10,0,0,Math.PI*2);ctx.stroke();
-  circle(0,-104,5,rescued?'#8a90a8':'#ffd75e');
+  if(weakened){ /* cracks across the front bars */
+   ctx.strokeStyle='rgba(255,243,216,'+(0.45+cageGlow*0.5)+')';
+   ctx.lineWidth=1.8;
+   [[-24,-78,-8,-62,-16,-44],[18,-84,6,-66,16,-48],[-4,-58,8,-42,-2,-26]]
+    .forEach(function(cr){
+     ctx.beginPath();ctx.moveTo(cr[0],cr[1]);
+     ctx.lineTo(cr[2],cr[3]);ctx.lineTo(cr[4],cr[5]);ctx.stroke()});}
+  circle(0,-104,5,rescued?'#8a90a8':weakened?'#c9a8ff':'#ffd75e');
  }else if(k==='palm'){
   ctx.strokeStyle='#8a6238';ctx.lineWidth=6;ctx.beginPath();
   ctx.moveTo(0,2);ctx.quadraticCurveTo(4,-24,10,-42);ctx.stroke();
@@ -15420,7 +15601,7 @@ function drawWorld(now){
    var label5=pk.kind==='ruinsCrystal'?(done?'魔力水晶（停止済み）':'魔力水晶'):
     pk.kind==='ruinsCore'?(done?'魔力核（破壊済み）':'魔力核'):
     pk.kind==='ruinsSwitch'?(done?'封印解除スイッチ（作動済み）':'封印解除スイッチ'):
-    (done?'魔力檻（開）':'魔力檻');
+    (done?'魔力檻（開）':G.flags.baalDefeated?'魔力檻（弱まっている）':'魔力檻');
    ctx.fillStyle='#fff3d8';ctx.font='bold 12px sans-serif';ctx.textAlign='center';
    ctx.fillText(label5,ax,ay+18);
    return;
@@ -16987,6 +17168,7 @@ function pressA(){
  }
  if(G.mode==='saveslots'){saveSlotAction();return}
  if(G.mode==='opening'){advanceOpening();return}
+ if(G.mode==='rescue'){advanceRescueStill();return}
  if(G.mode==='dialogue'){advanceDialogue();return}
  if(G.mode==='cine'){advanceCine();return}
  if(G.mode==='ring'){castRing(ringOptions()[G.ringSel]);return}
@@ -17027,6 +17209,7 @@ function pressB(){
   return}
  if(G.mode==='dmap'||G.mode==='wmap'){G.mode='play';sfx('cancel');return}
  if(G.mode==='opening'){advanceOpening();return}
+ if(G.mode==='rescue'){advanceRescueStill();return}
  if(G.mode==='dialogue'){
   var dl2=G.dialogue&&G.dialogue.lines[G.dialogue.i];
   if(dl2&&dl2.choice&&G.dialogue.chars>=dl2.text.length)
@@ -17164,6 +17347,7 @@ document.addEventListener('keydown',function(ev){
  else if(ev.code==='KeyC'||ev.code==='KeyK'){pressSwitch()}
  else if(ev.code==='KeyL'){setGuard(true)}
  else if(ev.code==='ShiftLeft'||ev.code==='ShiftRight'){pressDash()}
+ else if(ev.code==='Escape'&&rescueStill.active){advanceRescueStill()}
  else if(ev.code==='Escape'&&aoharuVid.active){finishAoharuVideo(true)}
  else if(ev.code==='Escape'&&trainVid.active){finishTrainVideo(true)}
  else if(ev.code==='Escape'&&confessVid.active){finishConfessVideo(true)}
@@ -17361,6 +17545,16 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  chapterStage:chapterStage,exitChapterSealed:exitChapterSealed,lineSealed:lineSealed,castleArtReady:castleArtReady,
  startAudience:startAudience,act4Triggers:act4Triggers,
  startLilithReunion:startLilithReunion,act5Triggers:act5Triggers,
+ startLilithRescue:startLilithRescue,advanceRescueStill:advanceRescueStill,
+ rescueState:function(){rescueStillEls();return{active:rescueStill.active,i:rescueStill.i,
+  lines:rescueStill.lines.length,
+  name:rescueStill.name?rescueStill.name.textContent:null,
+  text:rescueStill.text?rescueStill.text.textContent:null,
+  wrapHidden:rescueStill.wrap?rescueStill.wrap.hidden:null,
+  imgReady:!!(rescueStill.img&&rescueStill.img.complete&&rescueStill.img.naturalWidth),
+  mode:G.mode,mapId:G.mapId,objective:objective(),
+  baalDefeated:!!G.flags.baalDefeated,lilithJoined:!!G.flags.lilithJoined,
+  act5Cleared:!!G.flags.act5Cleared,party:G.party.map(function(h){return h.id})}},
  damageEnemy:damageEnemy,heroAttack:heroAttack,heroCharged:heroCharged,advanceDialogue:advanceDialogue,talkNpc:talkNpc,summonEvent:summonEvent,loaNpcVisible:loaNpcVisible,celesArmoryTalk:celesArmoryTalk,
  heroSpecial:heroSpecial,interactTarget:interactTarget,doInteract:doInteract,
  travelDestinations:travelDestinations,doTravel:doTravel,shopItems:shopItems,
@@ -17432,7 +17626,8 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  act5State:function(){return{talkedToKing:!!G.flags.talkedToKing,
     royalMandate:!!G.flags.royalMandate,canEquipSword:!!G.flags.canEquipSword,
    ruinsSeal1:!!G.flags.ruinsSeal1,ruinsSeal2:!!G.flags.ruinsSeal2,
-   ruinsStairs:!!G.flags.ruinsStairs,lilithJoined:!!G.flags.lilithJoined,
+   ruinsStairs:!!G.flags.ruinsStairs,baalDefeated:!!G.flags.baalDefeated,
+   lilithJoined:!!G.flags.lilithJoined,
    act5Cleared:!!G.flags.act5Cleared,lilithDelivered:!!G.flags.lilithDelivered,
    dimensionClueHeard:!!G.flags.dimensionClueHeard,
    party:G.party.map(function(h){return h.id}),
