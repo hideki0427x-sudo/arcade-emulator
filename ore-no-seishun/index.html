@@ -83,7 +83,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v67-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v68-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -111,7 +111,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v67-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v68-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -381,7 +381,7 @@ function atkFrame(p){ /* 6 frames: stance -> swing fast -> strike held -> recove
  p=clamp(p,0,0.999);
  return p<0.16?0:p<0.30?1:p<0.42?2:p<0.68?3:p<0.86?4:5;
 }
-function sotaSwordOn(){return !!(G&&G.sotaEquipped&&MAPS[G.mapId]&&MAPS[G.mapId].theme!=='modern'&&!soloAct1())}
+function sotaSwordOn(){return !!(G&&G.sotaEquipped&&G.flags&&G.flags.canEquipSword&&MAPS[G.mapId]&&MAPS[G.mapId].theme!=='modern'&&!soloAct1())} /* v68: sword only after Celes's training */
 function drawHeroSprite(h,x,y,height){
  var row=DIR_ROW[h.dir]||0,sheet=h.id+'_walk',col=0,sword=h.id==='sota'&&sotaSwordOn();
  if(h.down){col=1} /* stand frame: odd columns are both-feet-together */
@@ -780,7 +780,7 @@ function restoreMusic(){
 /* ---------------- Heroes ---------------- */
 var HERO_DEFS=[
  {id:'sota',name:'ソータ',title:'高校2年生・空手家',weapon:'fist',wname:'素手（空手）',
-  desc:'神谷蒼太。異世界ではソータと呼ばれる。\n魔法もチートもなし。空手と判断力で戦う。',
+  desc:'神谷蒼太。アステルではソータと呼ばれる。\n魔法もチートもなし。空手と判断力で戦う。',
   hp:138,mp:42,atk:20,def:9,spd:205,range:60,atkCd:0.32,crit:0.14,
   hair:'#1c1c22',hair2:'#3a3a44',skin:'#f2c49b',cloth:'#23262e',cloth2:'#15171c',accent:'#e8e8e8',eye:'#2a1c10'},
  {id:'celes',name:'セレス',title:'王国女性剣士',weapon:'sword',wname:'騎士剣',
@@ -4583,7 +4583,8 @@ function loaPass(){
   '門番「包囲は解けたが、結界の軋みは止まらねぇ。セレス様が作戦室で戦況地図を見ているはずだ」']);
  npc(m,8,14,'訓練教官','villager','#3a2e22','#6e4a2e',[
   '訓練教官「木人と的は兵の稽古用だ。素手で魔物を退けた拳、うちの兵にも見せてやってくれ」',
-  '訓練教官「バリスタは門前の守りだ。略奪兵の残党が戻れば、石弓の雨を浴びせる」']);
+  '訓練教官「バリスタは門前の守りだ。略奪兵の残党が戻れば、石弓の雨を浴びせる」',
+   '訓練教官「剣を持ちたいなら、セレス様の修行を受けてからだ。素人の剣は自分を斬るぞ」']);
  npc(m,15,8,'砦の兵士','villager','#5a4632','#4a6e9a',[
   '砦の兵士「門前でセレス様と並んで戦う姿、城壁の上から見ていた。あの踏み込み、剣術じゃないな」']);
  npc(m,24,13,'セレス','villager','#d8dce8','#3a6ea8',[
@@ -4695,7 +4696,7 @@ loaPass();
    East cannot be rushed in a straight line. The scout captain
    event battle sets act3Cleared and opens the Act 4 ruins
    gate on the east terrace. Party in the forest is Sota
-   (canEquipSword) + Celes; Lilith went ahead alone and is
+   (sword locked until Celes's training) + Celes; Lilith went ahead alone and is
    present only as her observation memo.
    ============================================================ */
 function act3Pass(){
@@ -5255,6 +5256,8 @@ function objective(){
   if(G.mapId==='Area_FrontierWaste')return '前線の荒野を抜け、聖騎士の砦・ロアへ向かえ';
   if(G.mapId==='Area_GrasslandRoad')return '緑風の大草原を抜け、前線の荒野へ向かえ';
   return '南門を出て、緑風の大草原を抜け、聖騎士の砦・ロアへ向かえ';}
+ if(G.flags.companionsJoined&&!G.flags.swordTrainingDone&&G.mapId.indexOf('Loa_')===0)
+  return G.flags.swordTrainingActive?'剣の修行：修行相手を全員倒そう':'中庭の訓練場でセレスの剣の修行を受けよう（木人か訓練教官）';
  if((G.flags.act3Started||act3Forest())&&!G.flags.act3Cleared){
   if(!G.flags.forestGateUnlocked&&!G.flags.foundLirisMemo)
    return '深緑の迷宮樹海：北の古祠のレバーと、南の野営跡の巡回記録を探そう';
@@ -5593,14 +5596,14 @@ function act3Triggers(){
  if(!G.party.length||G.mode!=='play'||!act3Forest())return;
  var L=leader(),f=G.flags;
  if(G.mapId==='Area_Forest_West'&&!f.act3Started){
-  f.act3Started=true;f.canEquipSword=true;
-  if(!G.sotaSword)G.sotaSword=true; /* Celes's spare sword, equip is free */
+  f.act3Started=true; /* v68: canEquipSword stays false until Celes's sword training is done */
+  if(!G.sotaSword)G.sotaSword=true; /* Celes's spare sword: owned, but not equippable before training */
   startDialogue([
    {name:'',text:'第3幕「深緑の迷宮樹海」。砦の裏門を抜けると、見張り塔の向こうに鬱蒼とした樹海が広がっていた。'},
    {name:'セレス',port:'celes',text:'セレス「魔物の関所は樹海の東だ。私たち二人で踏み込む」'},
    {name:'ソータ',port:'sota',text:'ソータ「魔物の関所かよ……急ごう。中央の巨木広場への石橋は、崩れてるって話だな」'},
-   {name:'セレス',port:'celes',text:'セレス「予備の剣を持たせます。使うかどうかは自由だ。素手の型が本筋なら、それでいい」'},
-   {name:'',text:'パーティはソータ（素手／剣装備可）＋セレス。ポーズ画面で剣と素手を切り替えられる。北の渓谷か南の湿原を迂回しよう。'}
+   {name:'セレス',port:'celes',text:f.swordTrainingDone?'セレス「予備の剣を持たせます。修行は終えている。ポーズ画面で素手と剣を切り替えられる」':'セレス「予備の剣を持たせる。だが装備は私の修行を終えてからだ。砦の中庭・訓練場で受けるまで、素手で戦え」'},
+   {name:'',text:f.swordTrainingDone?'パーティはソータ（素手／剣装備可）＋セレス。ポーズ画面で剣と素手を切り替えられる。北の渓谷か南の湿原を迂回しよう。':'パーティはソータ（素手）＋セレス。剣は所持しているが、セレスの剣の修行を終えるまで装備できない。北の渓谷か南の湿原を迂回しよう。'}
   ],function(){saveGame(false);
    toast('東の崩落橋は封鎖。北の渓谷か南の湿原を迂回しよう')});
   return;
@@ -5713,9 +5716,10 @@ function joinCompanionsAct2(){
   {name:'蒼太',port:'sota',text:'蒼太「拳聖？ 俺は神谷蒼太、日本の高校2年生で空手部だ。部活の帰りに、芽衣が告白してくれて、返事をしようとした瞬間に魔法陣が――」'},
   {name:'セレス',port:'celes',text:'セレス「『こうこうせい』？ 『からて』？ 『こくはく』……？ アステルには、その言葉も概念もない。だが神殿跡の揺らぎと時を同じくして現れたのなら、古の拳聖の伝承と無関係とは思えない」'},
   {name:'蒼太',port:'sota',text:'蒼太「元の世界へ帰る方法を知ってるのか？」'},
-  {name:'セレス',port:'celes',text:'セレス「伝承では、帰還の条件は一つだけ。魔王ゼノスを討つことだ。それ以外に道はない。異世界では『ソータ』と呼ぼう」'},
+  {name:'セレス',port:'celes',text:'セレス「伝承では、帰還の条件は一つだけ。魔王ゼノスを討つことだ。それ以外に道はない。アステルでは『ソータ』と呼ぼう」'},
   {name:'ソータ',port:'sota',text:'ソータ「魔王とかどうでもいい、あの返事の続きをしに帰る！ 芽衣を、あの夕日の校門前に置いてきたままにはしない」'},
   {name:'セレス',port:'celes',text:'セレス「素手で魔物の包囲に割り込むなど無謀だ。だが、その理由は……分かった。俺が背中を守る。王都の宮廷魔導師オルフェが召喚の記録を持っている。まずは砦の東門から王都へ戻り、オルフェに会おう」'},
+  {name:'セレス',port:'celes',text:'セレス「剣を使いたければ、私の修行を受けてもらう。中庭の訓練場で型を覚えるまで、剣は装備させない。素手の型が本筋なら、それでもいい」'},
   {name:'',text:'セレスが仲間になった！ 切替ボタン（Vキー／1・2）でソータとセレスの操作を変えられ、そのキャラの特技がそのまま使える。操作していない一人はAIで追従・戦闘する。'}
  ],function(){
   G._joiningAct2=false;
@@ -5738,7 +5742,69 @@ function joinCompanionsAct2(){
    h.face=angTo(h.x,h.y,L.x,L.y);h.path=null;h.navT=0;h.moving=false;h.walk=0;
   });
   burst(L.x,L.y-24,'#ffd75e',46,220,1.0,4.4,-60);sfx('spirit');
-  saveGame(false);toast('砦の東門から王都アステルへ戻り、オルフェに会おう')});
+  saveGame(false);toast('中庭の訓練場でセレスの剣の修行を受けよう（剣装備は修行後）')});
+}
+/* v68: Celes's sword training. Sota cannot equip a sword
+   (flags.canEquipSword stays false) until he finishes this
+   training battle in the Loa courtyard training ground, which
+   opens once Celes has joined. Buying / being handed a sword
+   only gives ownership (G.sotaSword), never equip permission.
+   Started by talking to the 訓練教官 or examining a 木人 in
+   Loa_Courtyard; leaving mid-battle keeps swordTrainingActive
+   and spawnEnemies() re-fields the training opponents. */
+function spawnSwordTrainingEnemies(){
+ if(G.enemies.some(function(e){return e.swordTraining&&!e.dead}))return;
+ [[5,6],[9,7],[6,10]].forEach(function(pt){
+  var w=makeEnemy('skeleton',pt[0],pt[1],0);
+  w.name='修行相手・骨兵士';w.hp=w.maxHp=70;w.atk=7;w.def=2;
+  w.exp=0;w.gold=0;w.spd=72;w.swordTraining=true;w.aggro=true;
+  G.enemies.push(w);});
+}
+function beginSwordTrainingBattle(){
+ G.flags.swordTrainingActive=true;
+ spawnSwordTrainingEnemies();
+ sfx('boss');saveGame(false);
+ toast('剣の修行開始！ 修行相手を3体とも倒そう');
+}
+function startSwordTraining(){
+ if(G.flags.swordTrainingDone){
+  startDialogue([
+   {name:'セレス',port:'celes',text:'セレス「修行はもう終えている。剣はポーズ画面で素手と切り替えられる。型を忘れるなよ、ソータ」'}]);
+  return;}
+ if(!G.flags.companionsJoined){
+  startDialogue([
+   {name:'',text:'セレスの剣の修行は、セレスが仲間になってから受けられる。'}]);
+  return;}
+ var left=G.enemies.filter(function(e){return e.swordTraining&&!e.dead}).length;
+ if(G.flags.swordTrainingActive&&left>0){
+  toast('修行中！ 修行相手は残り'+left+'体');sfx('cancel');return;}
+ startDialogue([
+  {name:'訓練教官',text:'訓練教官「セレス様、ソータの剣の修行ですね。訓練場の骨兵士3体、用意できてます」'},
+  {name:'セレス',port:'celes',text:'セレス「ソータ、よく聞け。剣は拳と違い、間合いを間違えれば自分を斬る。まずは木剣の型――踏み込み、斬り下ろし、残心。それを体で覚えるまで、真剣は装備させない」'},
+  {name:'ソータ',port:'sota',text:'ソータ「空手の踏み込みと呼吸はそのまま使えるはずだ。……やってやる。修行相手、かかってこい！」'},
+  {name:'セレス',port:'celes',text:'セレス「修行相手を3体とも倒せば合格だ。私も背中を守る。始めるか？',
+   choice:['修行を始める','やめておく'],
+   onChoice:function(sel){
+    if(sel!==0){startDialogue([
+     {name:'セレス',port:'celes',text:'セレス「分かった。剣を装備したくなったら、また訓練場へ来い。それまでは素手だ」'}]);return}
+    beginSwordTrainingBattle();}}
+ ]);
+}
+function completeSwordTraining(){
+ if(G.flags.swordTrainingDone)return;
+ G.flags.swordTrainingActive=false;
+ G.flags.swordTrainingDone=true;G.flags.canEquipSword=true;
+ G.sotaEquipped=false; /* stays bare-handed until toggled in pause */
+ var L=leader();
+ burst(L.x,L.y-24,'#ffd75e',52,230,1.0,4.4,-60);sfx('spirit');
+ startDialogue([
+  {name:'セレス',port:'celes',text:'セレス「……見事だ。踏み込みに剣の間合いが乗っている。ソータ、修行は合格だ」'},
+  {name:'ソータ',port:'sota',text:'ソータ「空手の型に、剣の型が重なった感じだ。これなら真剣でも自分は斬らねぇ」'},
+  {name:'セレス',port:'celes',text:'セレス「剣の装備を許可する。ポーズ画面で素手と剣を切り替えられる。だが本筋は拳だ、忘れるな」'},
+  {name:'',text:'セレスの剣の修行を終えた！ ソータは剣を装備できるようになった（ポーズ画面で素手／剣を切替）。'}
+ ],function(){saveGame(false);
+  toast(G.sotaSword?'剣装備解禁！ ポーズで素手／剣を切り替えよう':'剣装備解禁！ 剣は道具屋で買える（380G）')});
+ saveGame(false);
 }
 /* v57: gate battle won -> the remnants retreat, the castle gate
    opens and Sota falls back into the courtyard (joining comes
@@ -6232,6 +6298,9 @@ function spawnEnemies(){
   [['skeleton',25,11],['archer',29,16],['wolf',24,15]].forEach(function(p,i){
    var w=makeEnemy(p[0],p[1],p[2],1);w.act2Rescue=true;w.aggro=true;
    if(i===0)w.act2Heavy=true;G.enemies.push(w)}); }
+ if(G.mapId==='Loa_Courtyard'&&G.flags.companionsJoined&&
+    G.flags.swordTrainingActive&&!G.flags.swordTrainingDone)
+  spawnSwordTrainingEnemies();
  if(G.mapId==='Area_AstelOutskirts'&&G.flags.merchantFight&&!G.flags.helpedMerchant){
   [[30,13],[38,12],[34,21]].forEach(function(p){
    var w=makeEnemy('wolf',p[0],p[1],0);w.escort=true;w.aggro=true;G.enemies.push(w)}); }
@@ -6365,10 +6434,11 @@ function killEnemy(e){
  if(e.type==='wolf'&&!G.quest.wolfDone){G.quest.wolf++;
   if(G.quest.wolf>=8)toast('依頼達成！ 狩人ゴードに報告しよう')}
  if(e.boss){onBossDown(e);return}
- var g=Math.round(e.gold*rnd(0.8,1.3));G.gold+=g;
- floatText(e.x,e.y+8,'+'+g+'G','#ffd75e');floatText(e.x,e.y+22,'EXP +'+e.exp,'#a8ffc8');
- gainExp(e.exp);
- if(Math.random()<0.10){G.items.potion++;toast('薬草を拾った！')}
+ if(!e.swordTraining){
+  var g=Math.round(e.gold*rnd(0.8,1.3));G.gold+=g;
+  floatText(e.x,e.y+8,'+'+g+'G','#ffd75e');floatText(e.x,e.y+22,'EXP +'+e.exp,'#a8ffc8');
+  gainExp(e.exp);
+  if(Math.random()<0.10){G.items.potion++;toast('薬草を拾った！')}}
  if(e.act1Ruins&&!G.flags.ruinsFightDone&&
     !G.enemies.some(function(o){return o.act1Ruins&&!o.dead})){
   G.flags.ruinsFightDone=true;G.flags.ruinsFight=false;sfx('chest');
@@ -6401,6 +6471,10 @@ function killEnemy(e){
  if(e.act2Rescue&&!G.flags.companionsJoined&&!G.flags.act2GateOpen&&
     !G.enemies.some(function(o){return o.act2Rescue&&!o.dead})){
   act2GateOpens();
+ }
+ if(e.swordTraining&&!G.flags.swordTrainingDone&&
+    !G.enemies.some(function(o){return o.swordTraining&&!o.dead})){
+  completeSwordTraining();
  }
 }
 function onBossDown(e){
@@ -8000,6 +8074,11 @@ function interactTarget(){
   if(!sameZ(pk))return;var d=dist(L.x,L.y,pk.x,pk.y);
   if(d<72){bd=Math.min(bd,d);
    best={kind:pk.kind||'diary',obj:pk,label:pk.label}}});
+ if(G.mapId==='Loa_Courtyard'&&G.flags.companionsJoined&&!G.flags.swordTrainingDone){
+  [[10,5],[5,9],[11,10]].forEach(function(pt){
+   var dx=pt[0]*T+16,dy=pt[1]*T+16,d=dist(L.x,L.y,dx,dy);
+   if(d<76&&d<bd){bd=d;best={kind:'swordTraining',obj:{x:dx,y:dy},
+    label:'セレスの剣の修行を受ける'}}});}
  m.exits.forEach(function(ex){
   if(!ex.interact)return;
   var cx=clamp(L.x,ex.x*T,(ex.x+ex.w)*T),cy=clamp(L.y,ex.y*T,(ex.y+ex.h)*T);
@@ -8165,6 +8244,7 @@ function doInteract(t){
   ]);
   return;
  }
+ if(t.kind==='swordTraining'){startSwordTraining();return}
  if(t.kind==='npc')talkNpc(t.obj);
 }
 function talkNpc(n){
@@ -8180,6 +8260,9 @@ function talkNpc(n){
     sword-refusal scene and her walk to the war room follow. */
  if(n.loaShow==='celesArmory'&&soloAct1()&&G.flags.act2GateOpen&&
     !G.flags.act2SwordRefused){celesArmoryTalk(n);return}
+ if(n.name==='訓練教官'&&G.flags.companionsJoined){
+  startSwordTraining();return;
+ }
  if(n.role==='mei'){
   if(G.flags.cleared&&!G.flags.meiReply){
    G.flags.meiReply=true;
@@ -8390,7 +8473,7 @@ function shopItems(){
   {id:'ether',name:'精霊の雫',price:P(60),desc:'操作キャラのMP・気力40回復（所持 '+G.items.ether+'）'},
   {id:'revive',name:'蘇生の羽',price:P(180),desc:'戦闘不能を復活（所持 '+G.items.revive+'）'},
   {id:'sotasword',name:'ソータの剣（騎士剣）',price:P(380),
-   desc:G.sotaSword?'購入済み（ポーズで装備切替）':'ソータ用・斬撃が使える'},
+   desc:G.sotaSword?(G.flags.canEquipSword?'購入済み（ポーズで装備切替）':'購入済み（装備は修行後）'):(G.flags.canEquipSword?'ソータ用・斬撃が使える':'ソータ用（装備は修行後）')},
   {id:'weapon',name:'稽古・装備強化 +1（全員）',price:P(300+G.party[0].equipW*300),
    desc:WEAPON_TIERS[Math.min(8,G.party[0].equipW)]+'稽古 → 次の段階（現在 +'+G.party[0].equipW+'/8）'},
   {id:'armor',name:'防具・道着強化 +1（全員）',price:P(260+G.party[0].equipA*260),
@@ -8407,10 +8490,12 @@ function buyItem(it){
  if(G.gold<it.price){toast('ゴールドが足りない！');sfx('cancel');return}
  if((it.id==='weapon'&&G.party[0].equipW>=8)||(it.id==='armor'&&G.party[0].equipA>=8)){
   toast('これ以上強化できない');sfx('cancel');return}
- if(it.id==='sotasword'&&G.sotaSword){toast('剣は購入済み。ポーズ画面で装備を切り替えよう');sfx('cancel');return}
+ if(it.id==='sotasword'&&G.sotaSword){toast(G.flags.canEquipSword?'剣は購入済み。ポーズ画面で装備を切り替えよう':'剣は購入済み。装備はセレスの剣の修行を終えてから');sfx('cancel');return}
  G.gold-=it.price;sfx('coin');
- if(it.id==='sotasword'){G.sotaSword=true;G.sotaEquipped=true;
-  toast('ソータの剣を購入して装備した！（ポーズで素手と切替）');saveGame(false);return}
+ if(it.id==='sotasword'){G.sotaSword=true;
+  G.sotaEquipped=!!G.flags.canEquipSword; /* v68: buying never equips before training */
+  toast(G.flags.canEquipSword?'ソータの剣を購入して装備した！（ポーズで素手と切替）'
+   :'剣を購入した！ 装備はセレスの剣の修行を終えてから');saveGame(false);return}
  if(it.id==='weapon')G.party.forEach(function(h){h.equipW++});
  else if(it.id==='armor')G.party.forEach(function(h){h.equipA++});
  else G.items[it.id]+=(it.n||1);
@@ -8419,7 +8504,7 @@ function buyItem(it){
 }
 /* ---------------- Save / Load ---------------- */
 function buildSaveData(){
- return {v:5,leader:G.leader,sotaSword:!!G.sotaSword,sotaEquipped:!!G.sotaEquipped,gold:G.gold,items:G.items,mapId:G.mapId,stage:G.stage,
+ return {v:5,leader:G.leader,sotaSword:!!G.sotaSword,sotaEquipped:!!G.sotaEquipped&&!!(G.flags&&G.flags.canEquipSword),gold:G.gold,items:G.items,mapId:G.mapId,stage:G.stage,
   flags:G.flags,chests:G.chests,herbs:G.herbs,quest:G.quest,classes:G.classes,
   spirits:G.spirits,tactics:G.tactics,weekday:G.weekday,
   time:G.time,playTime:G.playTime,clearTime:G.clearTime,
@@ -8566,12 +8651,19 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
     combined east-gate flag is re-derived from its two parts. */
  if(G.flags.forestGateUnlocked&&G.flags.foundLirisMemo)
   G.flags.act3EastOpen=true;
- if(G.flags.act3Started)G.flags.canEquipSword=true;
+ /* v68: canEquipSword is earned only by finishing Celes's sword
+    training. Older saves set it at Act 3 start -- that no longer
+    counts, so an equipped sword returns to bare hands on load. */
+ G.flags.swordTrainingDone=!!G.flags.swordTrainingDone;
+ G.flags.canEquipSword=G.flags.swordTrainingDone;
+ G.flags.swordTrainingActive=!!G.flags.swordTrainingActive&&
+  !!G.flags.companionsJoined&&!G.flags.swordTrainingDone;
   G.quest=data.quest||{wolf:0,wolfDone:false,herbDone:false};
   G.classes=Array.isArray(data.classes)?data.classes.filter(function(c){return c==='light'||c==='dark'}).slice(0,2):[];
   G.spirits=data.spirits||{};
   G.tactics=data.tactics||0;G.weekday=data.weekday||0;
-  G.sotaSword=!!data.sotaSword;G.sotaEquipped=!!data.sotaEquipped&&G.sotaSword;
+  G.sotaSword=!!data.sotaSword;
+  G.sotaEquipped=!!data.sotaEquipped&&G.sotaSword&&G.flags.canEquipSword;
   G.time=(typeof data.time==='number')?data.time:9.2;
   G.playTime=data.playTime||0;G.clearTime=data.clearTime||0;
   G.party=data.party.filter(function(s){return s.idx===0||s.idx===1})
@@ -13741,7 +13833,7 @@ function drawPause(now){
  });
  var items=['冒険に戻る','ワールドマップ','ダンジョン全体図'+(M().dungeon?'':'（ダンジョン内のみ）'),
   soloAct1()?'仲間AI作戦：―（単独行動中）':'仲間AI作戦：'+TACTICS[G.tactics||0],
-  'ソータの武器：'+(G.sotaSword||(G.flags&&G.flags.canEquipSword)?(G.sotaEquipped?'剣（装備中）':'素手（空手）／剣装備可'):'剣は未所持（道具屋 380G）'),
+  'ソータの武器：'+((G.flags&&G.flags.canEquipSword)?(G.sotaSword?(G.sotaEquipped?'剣（装備中）':'素手（空手）／剣装備可'):'剣は未所持（道具屋 380G）'):'素手（剣は修行後に装備可）'),
   'セーブする（枠1〜3）','タイトルへ戻る'];
  items.forEach(function(label,i){
   var iy=y+198+i*36,sel=G.pauseSel===i;
@@ -14054,8 +14146,16 @@ function pressDash(){
  G.dashHeld=true;
 }
 function toggleSotaSword(){
- if(!G.sotaSword&&!(G.flags&&G.flags.canEquipSword)){toast('剣は道具屋で買えます（380G）');sfx('cancel');return false}
- if(!G.sotaSword)G.sotaSword=true;
+ /* v68: until Celes's sword training is finished the sword cannot
+    be equipped, owned or not; the reason is always shown. */
+ if(!(G.flags&&G.flags.canEquipSword)){
+  G.sotaEquipped=false;
+  toast(!G.flags.companionsJoined
+   ?'剣はまだ装備できない。セレスが仲間になったら砦ロア中庭で修行を受けよう'
+   :G.sotaSword?'剣はまだ装備できない。セレスの修行（砦ロア中庭・訓練場）を終えよう'
+   :'剣は未所持。買っても装備はセレスの修行後（砦ロア中庭・訓練場）');
+  sfx('cancel');return false}
+ if(!G.sotaSword){toast('剣は道具屋で買えます（380G）');sfx('cancel');return false}
  G.sotaEquipped=!G.sotaEquipped;sfx('decide');
  toast(G.sotaEquipped?'ソータは剣を装備した（斬撃・間合い広め）':'ソータは素手に戻った（空手）');
  burst(leader().x,leader().y-16,'#bfe0ff',16,110,0.5,3.2,-40);
@@ -14352,6 +14452,7 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  sprites:SPR,spriteReady:spriteReady,drawHeroSprite:drawHeroSprite,npcSprite:npcSprite,drawNpcSprite:drawNpcSprite,drawPortrait:drawPortrait,
  npcPortraitId:npcPortraitId,npcDialogueLines:npcDialogueLines,
  toggleSotaSword:toggleSotaSword,pauseAction:pauseAction,sotaSwordOn:sotaSwordOn,
+ startSwordTraining:startSwordTraining,
  hd2d:function(){return{build:BUILD,scene:HD2D.sceneKey,tier:HD2D.tier,
   zoom:+HD2D.zoom.toFixed(3),rs:HD2D.rs,workMs:+HD2D.workEma.toFixed(2),
   frameMs:+HD2D.frameEma.toFixed(2),fps:HD2D.frameEma?Math.round(1000/HD2D.frameEma):0,
@@ -14379,6 +14480,9 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  checkExits:checkExits,portalRectDist:portalRectDist,useGate:useGate,
  act3State:function(){return{act3Started:!!G.flags.act3Started,
   canEquipSword:!!G.flags.canEquipSword,
+  swordTrainingDone:!!G.flags.swordTrainingDone,
+  swordTrainingActive:!!G.flags.swordTrainingActive,
+  sotaSword:!!G.sotaSword,sotaEquipped:!!G.sotaEquipped,
   forestGateUnlocked:!!G.flags.forestGateUnlocked,
   foundLirisMemo:!!G.flags.foundLirisMemo,
   act3EastOpen:!!G.flags.act3EastOpen,
