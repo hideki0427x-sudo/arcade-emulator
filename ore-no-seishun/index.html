@@ -80,7 +80,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v47-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v48-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -107,7 +107,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v47-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v48-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -1193,7 +1193,7 @@ function buildMaps(){
  addDecor(m,'hedge',8,30);addDecor(m,'hedge',12,30);addDecor(m,'hedge',27,30);
  addDecor(m,'vending',4,16);
  addDecor(m,'gatepost',20,31,1.2);addDecor(m,'gatepost',24,31,1.2);
- rectT(m,2,31,18,1,'T');rectT(m,25,31,19,1,'T'); /* hedge along the gate */
+ rectT(m,2,31,18,1,'T');rectT(m,25,31,19,1,'T'); /* block wall along the gate */
  var entBoy=addNpc(m,16,17,'男子生徒','villager','#1c1c22','#26355e',
   ['男子生徒「自転車の鍵、どこに入れたっけ……。今日の夕飯は唐揚げらしいから、早く帰りたいのに」']);
  entBoy.roamS=true;entBoy.look='student_m';
@@ -6328,11 +6328,33 @@ function drawTree(sx,sy,tx,ty,theme,now){
  var behind=L&&Math.abs(L.x-(tx*T+16))<34&&L.y<ty*T+30&&L.y>ty*T-46&&
   Math.abs((L.z||0)-tileHeightCenter(M(),tx,ty,0))<0.6;
  if(behind)ctx.globalAlpha=0.45;
- ellipse(cx,base+2,17,5,'rgba(0,0,0,0.28)');
+ if(theme!=='modern')ellipse(cx,base+2,17,5,'rgba(0,0,0,0.28)');
+ if(theme==='modern'){ /* v48: modern 'T' tiles are the enclosure
+    around the school gate / yard — a plain concrete block wall,
+    not an autumn-maple hedge (momiji decor trees stay as they are) */
+  ctx.fillStyle='rgba(0,0,0,0.18)';ctx.fillRect(cx-17,base+2,34,4);
+  ctx.fillStyle='#b8b4ac';ctx.fillRect(cx-17,base-23,34,25);
+  ctx.fillStyle='rgba(255,190,120,0.13)';ctx.fillRect(cx-17,base-23,34,9);
+  ctx.fillStyle='rgba(0,0,0,0.16)';ctx.fillRect(cx-17,base-3,34,5);
+  ctx.strokeStyle='rgba(92,90,84,0.6)';ctx.lineWidth=1.4;ctx.beginPath();
+  ctx.moveTo(cx-17,base-15);ctx.lineTo(cx+17,base-15);
+  ctx.moveTo(cx-17,base-7);ctx.lineTo(cx+17,base-7);
+  for(var wc=0;wc<3;wc++){var wy0=base-23+wc*8;
+   var wj=(wc%2===0)?[cx-16,cx,cx+16]:[cx-8,cx+8];
+   for(var wv=0;wv<wj.length;wv++){ctx.moveTo(wj[wv],wy0);
+    ctx.lineTo(wj[wv],wy0+8);}}
+  ctx.stroke();
+  ctx.fillStyle='rgba(92,90,84,0.35)';
+  ctx.fillRect(cx-13+h*9,base-20,2.4,2.4);
+  ctx.fillRect(cx+3+h*8,base-11,2.4,2.4);
+  ctx.fillStyle='#8a8f98';ctx.fillRect(cx-17,base-28,34,5); /* capstone */
+  ctx.fillStyle='rgba(255,246,220,0.4)';ctx.fillRect(cx-17,base-28,34,1.6);
+  ctx.fillStyle='rgba(0,0,0,0.22)';ctx.fillRect(cx-17,base-24.4,34,1.4);
+  ctx.globalAlpha=1;return;
+ }
  ctx.fillStyle='#6e4a2a';ctx.fillRect(cx-3.4,base-16,6.8,17);
  ctx.fillStyle='#8a6238';ctx.fillRect(cx-3.4,base-16,2.6,17);
- var greens=theme==='modern'?['#b82e22','#d84a24','#e87a2a','#f2b83a']: /* v45 autumn momiji */
-   theme==='forest'?['#24522e','#2f6b3a','#3d8549','#57a863']:
+ var greens=theme==='forest'?['#24522e','#2f6b3a','#3d8549','#57a863']:
    theme==='waste'?['#7a8a3a','#93a84a','#aeb85e','#c8cf7e']:
    ['#2f7a3a','#3d9448','#57b863','#7ed488'];
  var sway=Math.sin(now*1.6+tx*1.7+ty)*1.8;
@@ -9752,7 +9774,7 @@ function drawHUD(now){
   ctx.fillText('地図：全体図',mx+mw,my+mh+16);
  }else for(var ty=0;ty<m.h;ty+=2)for(var tx=0;tx<m.w;tx+=2){
   var c=m.tiles[ty][tx];
-  ctx.fillStyle=c==='W'?'#3a8fd8':c==='T'?(m.theme==='modern'?'#a8905a':'#2f7a3a'):c==='H'?'#c8a878':
+  ctx.fillStyle=c==='W'?'#3a8fd8':c==='T'?(m.theme==='modern'?'#9a9a9a':'#2f7a3a'):c==='H'?'#c8a878':
    c==='L'?'#e85a2e':c==='P'?'#6a6484':c==='n'?'#eef4fa':c==='i'?'#a4d0ec':c==='C'?'#8a7a68':
    c==='B'?'#a87a4a':c==='o'?'#9a9484':c==='X'?'#e6d9c2':c==='Q'?'#8a8f98':
    c==='c'?'#8a2f45':c==='s'?'#d8a86a':c==='d'?'#3f6e3f':
