@@ -80,7 +80,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v60-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v61-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -107,7 +107,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v60-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v61-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -4670,6 +4670,346 @@ function loaPass(){
   'act2GateOpen','城門は固く閉ざされている。門前で戦うセレスを助けよう。');
 }
 loaPass();
+/* ============================================================
+   v61: Act 3 「深緑の迷宮樹海」. Five independent field areas
+   laid out from the supplied overall map (read as a layout
+   only, never pasted in): West (fortress Loa side, watch
+   towers, the collapsed stone bridge east), Center (giant-tree
+   plaza, four-way hub), North (misty shrine, waterfalls,
+   suspension bridges, winding gorge road), South (shallows,
+   log bridges, the south-east camp), East (gorge road and the
+   demon army checkpoint fort). Every link is an explicit
+   interact portal with fade; useGate enforces the 1.5s
+   cooldown and the 4-tile arrival guard. No edge warps.
+   The direct West<->Center bridge is collapsed (a real gap in
+   the deck, iron gate beyond) until the shrine lever sets
+   forestGateUnlocked; the memo in the south camp sets
+   foundLirisMemo and opens the back road into the East.
+   The checkpoint inner gate needs both (act3EastOpen), so the
+   East cannot be rushed in a straight line. The scout captain
+   event battle sets act3Cleared and opens the Act 4 ruins
+   gate on the east terrace. Party in the forest is Sota
+   (canEquipSword) + Celes; Lilith went ahead alone and is
+   present only as her observation memo.
+   ============================================================ */
+function act3Pass(){
+ function base(id,name,bgm,w,h){
+  var m=MapDef(id,name,bgm,w,h,'.','forest');fillMap(m);borderT(m,'T');
+  ensureElev(m);m.fallSet={};m.pickups=[];m.tier=1;MAPS[id]=m;return m;
+ }
+ function gate(m,x,y,to,tx,ty,req,msg,label,opt){
+  opt=opt||{};
+  var ex={x:x,y:y,w:opt.w||3,h:opt.h||2,to:to,tx:tx,ty:ty,req:req||null,msg:msg||'',
+   kind:opt.kind||'gate',label:label,interact:true};
+  if(opt.action)ex.actionLabel=opt.action;
+  if(opt.reach)ex.reach=opt.reach;
+  m.exits.push(ex);rectT(m,x,y,ex.w,ex.h,opt.tile||',');
+  (opt.pillars||[]).forEach(function(p){
+   addDecor(m,'pillar',p[0],p[1],opt.pillarScale||1.15)});
+  return ex;
+ }
+ function house(m,x,y,w,h,wall,roof,label,style){
+  addHouse(m,x,y,w,h,wall,roof,label);
+  m.houses[m.houses.length-1].style=style;return m.houses[m.houses.length-1];
+ }
+ function sign(m,tx,ty,text){
+  rectT(m,tx,ty,1,1,',');
+  m.signs.push({x:tx*T+16,y:ty*T+16,text:text});
+  addDecor(m,'signpost',tx+1,ty,1.15);
+ }
+ function wallH(m,y,x1,x2,c,gaps){
+  for(var x=x1;x<=x2;x++){var gap=false;
+   (gaps||[]).forEach(function(g){if(x>=g[0]&&x<=g[1])gap=true});
+   setT(m,x,y,gap?',':c);setT(m,x,y+1,gap?',':c)}}
+ function wallV(m,x,y1,y2,c,gaps){
+  for(var y=y1;y<=y2;y++){var gap=false;
+   (gaps||[]).forEach(function(g){if(y>=g[0]&&y<=g[1])gap=true});
+   setT(m,x,y,gap?',':c);setT(m,x+1,y,gap?',':c)}}
+ function riverV(m,x,y1,y2,amp){
+  for(var y=y1;y<=y2;y++){
+   var rx=x+Math.round(Math.sin(y/5.5)*(amp||0));
+   setT(m,rx-1,y,'s');setT(m,rx,y,'W');setT(m,rx+1,y,'W');setT(m,rx+2,y,'s')}}
+ function finish(m){
+  var pts=[];
+  m.npcs.forEach(function(n){pts.push([Math.floor(n.x/T),Math.floor(n.y/T)])});
+  m.chests.concat(m.heals||[],m.pickups||[]).forEach(function(o){
+   pts.push([Math.floor(o.x/T),Math.floor(o.y/T)])});
+  m.spawns.forEach(function(sp){pts.push([sp[1],sp[2]])});
+  pts.forEach(function(p){var t=m.tiles[p[1]]&&m.tiles[p[1]][p[0]];
+   if(t==='T'||t==='C'||t==='X'||t==='r'||t==='W')m.tiles[p[1]][p[0]]='.'});
+  m.fallSet={};(m.falls||[]).forEach(function(f){m.fallSet[key2(f.tx,f.ty)]=1});
+  m.npcs.concat(m.chests,m.heals,m.signs,m.pickups).forEach(function(o){
+   o.z=tileHeightCenter(m,Math.floor(o.x/T),Math.floor(o.y/T),0);
+   o.zVis=o.z;o.homeZ=o.z});
+  (m.decor||[]).forEach(function(dc){
+   dc.z=tileHeightCenter(m,dc.tx,dc.ty,0);dc.zVis=dc.z});
+ }
+ var m,n;
+ /* ---- Area_Forest_West: fortress side, towers, collapsed bridge ---- */
+ m=base('Area_Forest_West','深緑の迷宮樹海・西（砦ロア側）','field',48,36);
+ scatter(m,'F',60,301,['.']);scatter(m,'g',150,302,['.']);scatter(m,'T',26,303,['.']);
+ rectT(m,2,2,15,32,'a');rectT(m,2,2,7,32,'s');scatter(m,'r',16,304,['a','s']);
+ /* winding roads: east, then north / south detours; east bridge broken */
+ pathH(m,17,0,37);pathV(m,20,9,26);
+ pathH(m,9,10,20);pathV(m,10,0,9);
+ pathH(m,25,12,20);pathV(m,12,25,34);
+ pathV(m,30,6,17);pathH(m,6,30,36);
+ pathH(m,30,4,12);
+ wallV(m,24,3,14,'T',[[9,11]]);
+ wallH(m,21,24,36,'T',[[29,31]]);
+ wallV(m,15,19,30,'C',[[24,26]]);
+ /* river and the collapsed stone bridge (gap filled by the lever) */
+ riverV(m,39,0,35,0);
+ rectT(m,37,17,8,2,'B');rectT(m,41,17,2,2,'W');
+ addDecor(m,'gatepost',37,16,1.3);addDecor(m,'gatepost',37,19,1.3);
+ addDecor(m,'rubble',40,20,1.1);addDecor(m,'brokenpillar',44,15,1.2);
+ /* watch towers and the besiegers' leavings */
+ house(m,5,4,5,5,'#9a9484','#6e6858','見張り塔','castlewall');
+ house(m,5,22,5,4,'#9a9484','#6e6858','見張り塔','castlewall');
+ addDecor(m,'banner',11,5,1.2);addDecor(m,'banner',11,23,1.2);
+ addDecor(m,'mountains',14,3,1.5);addDecor(m,'mountains',33,31,1.4);
+ addDecor(m,'pine',18,13,1.3);addDecor(m,'pine',27,27,1.3);
+ addDecor(m,'tree',35,11,1.3);addDecor(m,'tree',8,29,1.2);
+ rectT(m,25,26,9,6,'.');
+ addDecor(m,'tent',26,27,1.25);addDecor(m,'tent',31,29,1.15);
+ addDecor(m,'crates',29,27);addDecor(m,'barrels',32,27);
+ addDecor(m,'cart',27,30,1.15);
+ m.heals=[{x:29*T+16,y:29*T+16}];
+ m.chests=[{id:'act3_west1',x:35*T+16,y:6*T+16,loot:{gold:260}}];
+ m.spawns=[['wolf',28,12],['archer',33,24],['skeleton',17,29]];
+ n=addNpc(m,8,15,'砦の斥候兵','villager','#2a2a3a','#4a5a7a',
+  ['斥候兵「リリス様は単独で樹海の観測に出たまま戻らねぇ。中央の巨木広場への石橋は崩落して、鉄格子も閉まってる」',
+   '斥候兵「北の渓谷か南の湿原を迂回するしかねぇ。北の古祠には橋と格子を動かす仕掛けがあるって話だ」']);
+ n.roamS=true;
+ m.lamps=[[6,16],[20,16],[36,16]];
+ sign(m,6,19,'【樹海・西】西：聖騎士の砦・ロア　東の石橋は崩落し鉄格子で封鎖。北の渓谷・南の湿原へ迂回しよう');
+ sign(m,21,15,'【石標】北：霧の古祠への迂回路　南：浅瀬の湿原への迂回路　東：崩落した石橋（通行不可）');
+ sign(m,35,19,'【崩落した石橋】橋桁が落ち、向こう岸の鉄格子も閉ざされている。正面突破はできない');
+ gate(m,0,17,'Loa_Courtyard',29,20,null,'','聖騎士の砦・ロア',
+  {pillars:[[3,16],[3,19]]});
+ gate(m,45,17,'Area_Forest_Center',8,18,'forestGateUnlocked',
+  '崩落した石橋の先は閉じた鉄格子だ。北の霧の古祠にある仕掛けで、橋と格子を動かせるはずだ。',
+  '中央・巨木の広場（崩落橋）',{kind:'bridge',reach:170,pillars:[[44,16],[44,19]]});
+ gate(m,10,0,'Area_Forest_North',7,34,null,'','北・霧の古祠への迂回路',
+  {pillars:[[9,2],[13,2]]});
+ gate(m,12,34,'Area_Forest_South',7,4,null,'','南・浅瀬の湿原への迂回路',
+  {pillars:[[11,33],[15,33]]});
+ finish(m);
+ /* ---- Area_Forest_Center: giant-tree plaza, four-way hub ---- */
+ m=base('Area_Forest_Center','深緑の迷宮樹海・中央（巨木の迷い広場）','field',48,36);
+ scatter(m,'F',90,311,['.']);scatter(m,'g',190,312,['.']);scatter(m,'T',34,313,['.']);
+ rectT(m,19,12,11,11,'o');
+ pathV(m,23,0,35);pathH(m,17,8,45);
+ pathH(m,7,8,23);pathV(m,8,7,17);
+ pathH(m,6,23,35);pathV(m,34,6,17);
+ pathH(m,27,23,38);pathV(m,37,17,28);
+ wallH(m,11,4,18,'T',[[12,14]]);
+ wallH(m,23,28,44,'T',[[33,35]]);
+ wallV(m,15,20,32,'T',[[26,28]]);
+ wallV(m,32,3,14,'T',[[8,10]]);
+ /* west river + collapsed bridge; east cliff + iron-gate shortcut */
+ riverV(m,5,0,35,0);
+ rectT(m,0,17,11,2,'B');rectT(m,3,17,2,2,'W');
+ wallV(m,41,2,33,'C',[[17,18]]);
+ rectT(m,40,17,5,2,'B');
+ addDecor(m,'gatepost',10,16,1.3);addDecor(m,'gatepost',10,19,1.3);
+ addDecor(m,'gatepost',40,16,1.3);addDecor(m,'gatepost',40,19,1.3);
+ /* the giant tree over the plaza */
+ addDecor(m,'tree',24,14,2.4);
+ addDecor(m,'tree',20,12,1.5);addDecor(m,'tree',28,12,1.5);
+ addDecor(m,'tree',20,21,1.5);addDecor(m,'tree',28,21,1.5);
+ addDecor(m,'brokenpillar',21,15,1.1);addDecor(m,'statue',27,15,1.15);
+ addDecor(m,'pine',12,29,1.3);addDecor(m,'tree',38,10,1.3);
+ rectT(m,37,27,5,5,'.');
+ m.heals=[{x:39*T+16,y:29*T+16}];
+ m.chests=[{id:'act3_center1',x:6*T+16,y:6*T+16,loot:{item:'potion',n:2}},
+  {id:'act3_center2',x:35*T+16,y:6*T+16,loot:{gold:300}}];
+ m.spawns=[['wolf',14,24],['bee',34,12],['skeleton',38,24],['bat',11,10]];
+ m.lamps=[[23,15],[12,16],[36,16],[23,26]];
+ sign(m,22,20,'【巨木の迷い広場】北：霧の古祠　南：浅瀬の湿原　西：崩落橋（封鎖）　東：関所への近道（鉄格子）');
+ sign(m,23,9,'【石標】北の道は渓谷の吊り橋を渡り、霧の古祠へ。古祠の仕掛けが橋と格子を動かす');
+ sign(m,23,25,'【石標】南の道は浅瀬と倒木の湿原へ。南東の野営跡に、リリス様の観測の跡があるはずだ');
+ sign(m,38,15,'【鉄格子】東の関所への近道だが、格子は固く閉ざされている。北の古祠の仕掛けが鍵だ');
+ gate(m,0,17,'Area_Forest_West',43,18,'forestGateUnlocked',
+  '崩落した石橋と閉じた鉄格子が西への直通を阻んでいる。北の霧の古祠の仕掛けを動かそう。',
+  '西・砦ロア側（崩落橋）',{kind:'bridge',reach:170,pillars:[[10,15],[10,20]]});
+ gate(m,23,0,'Area_Forest_North',27,34,null,'','北・霧の古祠',
+  {pillars:[[22,2],[26,2]]});
+ gate(m,23,34,'Area_Forest_South',27,4,null,'','南・浅瀬の湿原',
+  {pillars:[[22,33],[26,33]]});
+ gate(m,45,17,'Area_Forest_East',5,18,'forestGateUnlocked',
+  '関所への近道は鉄格子で封鎖されている。北の霧の古祠のレバーで格子が開くはずだ。',
+  '東・前線関所への近道',{pillars:[[44,16],[44,19]]});
+ finish(m);
+ /* ---- Area_Forest_North: waterfalls, suspension bridges, shrine ---- */
+ m=base('Area_Forest_North','深緑の迷宮樹海・北（霧の古祠・渓谷の迂回路）','dungeon',56,40);
+ scatter(m,'F',50,321,['.']);scatter(m,'g',150,322,['.']);scatter(m,'T',36,323,['.']);
+ rectT(m,2,2,52,10,'a');scatter(m,'r',18,324,['a']);
+ /* winding gorge road: west bridge, east, north, west to the shrine */
+ pathH(m,33,6,48);pathV(m,9,24,33);
+ pathH(m,24,9,34);pathV(m,33,13,24);
+ pathH(m,12,26,40);pathV(m,39,12,18);
+ pathH(m,18,33,48);pathV(m,47,7,18);
+ pathV(m,44,18,23);pathV(m,47,28,33);
+ wallH(m,29,16,44,'C',[[25,27]]);
+ wallH(m,21,20,44,'T',[[32,34]]);
+ wallV(m,18,12,22,'T',[[15,17]]);
+ /* twin waterfall rivers and their suspension bridges */
+ riverV(m,15,0,30,1);riverV(m,43,0,27,1);
+ rectT(m,11,24,9,2,'B');rectT(m,39,18,10,2,'B');
+ addFall(m,15,6);addFall(m,15,15);addFall(m,43,7);
+ addDecor(m,'falls',15,5,1.5);addDecor(m,'falls',15,14,1.4);
+ addDecor(m,'falls',43,6,1.5);
+ addDecor(m,'lantern',11,23);addDecor(m,'lantern',19,23);
+ addDecor(m,'lantern',39,17);addDecor(m,'lantern',48,17);
+ /* misty shrine on its plateau */
+ elevRect(m,22,2,13,8,1);rectT(m,22,2,13,8,'o');
+ house(m,25,2,7,4,'#8a8474','#4a5a6e','霧の古祠','timber');
+ addStairRun(m,26,10,3,2,'N',0,'stair',',');
+ addDecor(m,'torii',24,7,1.4);addDecor(m,'statue',32,7,1.2);
+ addDecor(m,'pillar',23,8,1.2);addDecor(m,'pillar',33,8,1.2);
+ addDecor(m,'crystal',23,4,1.1);addDecor(m,'crystal',33,4,1.1);
+ m.pickups=[{id:'forestLever',kind:'lever',x:28*T+16,y:8*T+16,z:1,
+  label:'古祠のレバーを引く'}];
+ addDecor(m,'pine',7,14,1.3);addDecor(m,'pine',50,24,1.3);
+ addDecor(m,'tree',24,17,1.3);addDecor(m,'deadtree',52,33,1.2);
+ addDecor(m,'mountains',6,4,1.5);addDecor(m,'mountains',50,3,1.5);
+ m.heals=[{x:45*T+16,y:23*T+16}];
+ m.chests=[{id:'act3_north1',x:48*T+16,y:6*T+16,loot:{item:'elixir',n:1}},
+  {id:'act3_north2',x:48*T+16,y:34*T+16,loot:{gold:340}}];
+ m.spawns=[['bat',21,16],['skeleton',29,26],['cultist',37,9],['wolf',46,29]];
+ m.lamps=[[9,32],[26,32],[33,23],[27,11]];
+ sign(m,8,31,'【渓谷の迂回路】南西：西・砦ロア側　南：中央の巨木広場　道は西の吊り橋を渡り、蛇行して古祠へ');
+ sign(m,20,23,'【石標】吊り橋を渡って東へ、北へ曲がって霧の古祠へ。東の滝の先は行き止まり（回復の泉）');
+ sign(m,26,13,'【霧の古祠】階段の上の祠に、崩落橋と鉄格子を動かす古いレバーがある');
+ gate(m,6,38,'Area_Forest_West',11,4,null,'','西・砦ロア側',
+  {pillars:[[5,37],[9,37]]});
+ gate(m,26,38,'Area_Forest_Center',24,4,null,'','中央・巨木の広場',
+  {pillars:[[25,37],[29,37]]});
+ finish(m);
+ /* ---- Area_Forest_South: shallows, log bridges, the camp ---- */
+ m=base('Area_Forest_South','深緑の迷宮樹海・南（浅瀬と倒木の湿原）','field',56,38);
+ scatter(m,'F',70,331,['.']);scatter(m,'g',180,332,['.']);scatter(m,'T',30,333,['.']);
+ rectT(m,4,26,16,9,'s');rectT(m,36,4,16,8,'s');
+ rectT(m,5,29,7,4,'W'); /* south-west pond */
+ /* winding wetland roads over the log bridges */
+ pathV(m,7,0,32);pathH(m,17,7,26);
+ pathV(m,25,0,17);pathH(m,10,25,44);
+ pathV(m,43,10,29);pathH(m,25,36,53);
+ pathH(m,6,43,50);pathV(m,49,6,25);
+ wallH(m,14,8,24,'T',[[15,17]]);
+ wallV(m,18,20,34,'T',[[26,28]]);
+ wallH(m,20,36,52,'T',[[42,44]]);
+ wallV(m,38,4,16,'C',[[9,11]]);
+ /* the river, crossed by two log bridges */
+ riverV(m,31,0,37,2);
+ rectT(m,26,10,11,2,'B');rectT(m,27,25,10,2,'B');
+ addDecor(m,'gatepost',26,9,1.15);addDecor(m,'gatepost',36,9,1.15);
+ addDecor(m,'deadtree',22,22,1.25);addDecor(m,'deadtree',40,15,1.2);
+ addDecor(m,'tree',13,8,1.3);addDecor(m,'tree',47,13,1.25);
+ addDecor(m,'pine',16,31,1.25);
+ /* Lilith's observation camp in the south-east */
+ rectT(m,41,27,12,8,'.');
+ addDecor(m,'tent',43,28,1.3);addDecor(m,'tent',49,30,1.2);
+ addDecor(m,'crates',46,28);addDecor(m,'barrels',51,28);
+ addDecor(m,'cart',44,32,1.15);addDecor(m,'bench',48,33);
+ m.pickups=[{id:'lirisMemo',kind:'memo',x:47*T+16,y:31*T+16,z:0,
+  label:'リリスの観測メモを調べる'}];
+ m.heals=[{x:13*T+16,y:27*T+16}];
+ m.chests=[{id:'act3_south1',x:6*T+16,y:34*T+16,loot:{item:'potion',n:2}},
+  {id:'act3_south2',x:50*T+16,y:5*T+16,loot:{gold:320}}];
+ m.spawns=[['slime',16,24],['wolf',36,16],['bee',48,18],['skeleton',20,8]];
+ m.lamps=[[7,5],[25,9],[43,24],[47,29]];
+ sign(m,8,5,'【浅瀬の湿原】北西：西・砦ロア側　北：中央の巨木広場　丸太橋を渡って東へ、南東に野営跡');
+ sign(m,24,13,'【石標】東の丸太橋を渡り南へ下ると野営跡。東の関所裏手への迂回路は野営跡の先だ');
+ sign(m,45,30,'【野営跡】焚き火跡と観測道具。リリス様がここで樹海と関所を観測していたようだ');
+ gate(m,6,0,'Area_Forest_West',13,31,null,'','西・砦ロア側',
+  {pillars:[[5,2],[9,2]]});
+ gate(m,26,0,'Area_Forest_Center',24,31,null,'','中央・巨木の広場',
+  {pillars:[[25,2],[29,2]]});
+ gate(m,53,25,'Area_Forest_East',5,30,'foundLirisMemo',
+  '関所裏手へ抜ける獣道だが、見張りの巡回路が分からない。リリスの観測メモに裏道の記録があるはずだ。',
+  '東・関所裏手への迂回路',{kind:'road',pillars:[[52,24],[52,27]]});
+ finish(m);
+ /* ---- Area_Forest_East: gorge road and the checkpoint fort ---- */
+ m=base('Area_Forest_East','深緑の迷宮樹海・東（魔物の前線関所）','dungeon',60,38);
+ m.tier=2;
+ scatter(m,'g',130,341,['.']);scatter(m,'T',26,342,['.']);scatter(m,'F',30,343,['.']);
+ rectT(m,14,2,20,34,'a');rectT(m,36,2,15,34,'s');scatter(m,'r',16,344,['a','s']);
+ /* winding outer road around the cliff bands */
+ pathH(m,17,0,21);pathV(m,20,8,17);
+ pathH(m,8,20,32);pathV(m,31,8,20);
+ pathH(m,29,0,28);pathV(m,26,17,33);
+ pathV(m,5,6,17);pathH(m,6,5,12);
+ wallH(m,11,14,33,'C',[[20,22]]);
+ wallH(m,24,14,33,'C',[[26,28]]);
+ /* gorge river, main bridge and the back log bridge */
+ riverV(m,10,0,37,0);
+ rectT(m,7,17,8,2,'B');rectT(m,7,29,8,2,'B');
+ /* checkpoint wall: inner gate needs lever + memo */
+ wallV(m,34,2,35,'X',[]);
+ rectT(m,36,4,15,30,'o');
+ house(m,38,4,5,5,'#9a9484','#5e564c','見張り塔','castlewall');
+ house(m,38,28,5,5,'#9a9484','#5e564c','見張り塔','castlewall');
+ house(m,45,4,6,5,'#8a7a68','#4a3a4e','前線関所','timber');
+ addDecor(m,'banner',44,11,1.25);addDecor(m,'banner',44,24,1.25);
+ addDecor(m,'sandbag',40,15,1.15);addDecor(m,'sandbag',40,21,1.15);
+ addDecor(m,'tent',46,27,1.2);addDecor(m,'crates',48,24);
+ addDecor(m,'barrels',41,25);addDecor(m,'cart',47,31,1.15);
+ addDecor(m,'mountains',18,3,1.5);addDecor(m,'deadtree',24,31,1.2);
+ addDecor(m,'pine',16,13,1.25);addDecor(m,'tree',6,22,1.25);
+ /* Act 4 ruins terrace beyond the east gate */
+ wallV(m,51,2,35,'X',[]);
+ rectT(m,53,8,5,22,'o');
+ addDecor(m,'arch',55,10,1.5);addDecor(m,'pillar',54,14,1.25);
+ addDecor(m,'pillar',56,14,1.25);addDecor(m,'crystal',55,24,1.2);
+ addDecor(m,'brokenpillar',54,27,1.1);addDecor(m,'statue',56,27,1.15);
+ m.heals=[{x:28*T+16,y:34*T+16},{x:55*T+16,y:20*T+16}];
+ m.chests=[{id:'act3_east1',x:6*T+16,y:5*T+16,loot:{gold:300}},
+  {id:'act3_east2',x:49*T+16,y:33*T+16,loot:{item:'revive',n:1}},
+  {id:'act3_east3',x:55*T+16,y:12*T+16,loot:{item:'elixir',n:1}}];
+ m.spawns=[['wolf',18,28],['archer',24,13],['skeleton',28,15]];
+ m.lamps=[[5,16],[20,16],[31,16],[44,17],[55,17]];
+ sign(m,16,15,'【関所外】西：中央への近道　南西：湿原への裏道　崖の道を北へ回ると関所の鉄格子');
+ sign(m,30,21,'【関所の鉄格子】古祠の仕掛けと、観測メモの巡回記録。両方がそろえば開けられる');
+ sign(m,44,19,'【前線関所】魔王軍の斥候隊が樹海の東を押さえている。東の門の先は古代遺跡への道');
+ sign(m,54,17,'【古代遺跡への門】斥候隊長を退け、門は開いた。この先が第4幕・古代遺跡への道だ');
+ gate(m,0,17,'Area_Forest_Center',42,18,null,'','中央・巨木の広場への近道',
+  {pillars:[[3,16],[3,19]]});
+ gate(m,0,29,'Area_Forest_South',50,27,null,'','南・湿原への裏道',
+  {kind:'road',pillars:[[3,28],[3,31]]});
+ gate(m,34,17,'Area_Forest_East',38,18,'act3EastOpen',
+  '関所の鉄格子は固く閉ざされている。北の古祠のレバーと、南の観測メモの巡回記録、両方が必要だ。',
+  '関所の鉄格子',{w:2,h:2,tile:'X',action:'関所の鉄格子を開ける',pillars:[[33,16],[33,19]]});
+ gate(m,36,20,'Area_Forest_East',32,21,null,'','関所の外へ',
+  {w:2,h:2,tile:'X',action:'鉄格子を出て関所の外へ',pillars:[[38,20]]});
+ gate(m,51,17,'Area_Forest_East',55,18,'act3Cleared',
+  '古代遺跡への門は、斥候隊長の持つ封印で閉ざされている。関所前で隊長を退けよう。',
+  '第4幕・古代遺跡への門',{w:2,h:2,tile:'X',action:'古代遺跡への門をくぐる',
+   pillars:[[50,16],[50,19]]});
+ gate(m,53,20,'Area_Forest_East',49,21,null,'','前線関所へ戻る',
+  {w:2,h:2,tile:'X',action:'門を戻って関所へ',pillars:[[55,21]]});
+ finish(m);
+ /* ---- fortress Loa courtyard: back gate into the forest ---- */
+ var cy=MAPS.Loa_Courtyard;
+ var ex={x:32,y:19,w:2,h:3,to:'Area_Forest_West',tx:5,ty:18,
+  req:'companionsJoined',
+  msg:'樹海への裏門は閉ざされている。まず門前で戦うセレスを助けよう。',
+  kind:'gate',label:'深緑の迷宮樹海・西',interact:true,
+  actionLabel:'樹海への裏門をくぐる'};
+ cy.exits.push(ex);rectT(cy,32,19,2,3,'S');
+ cy.signs.forEach(function(s){
+  if(s.text.indexOf('中庭・訓練場')>=0)
+   s.text='【中庭・訓練場】北の階段：作戦室　東の回廊：武具庫・鍛冶場　東南の裏門：深緑の迷宮樹海　西の階段：兵舎　南の城門：門前。金色の枠がポータル、調べれば移動できる';});
+}
+act3Pass();
+/* collapsed-bridge decks follow forestGateUnlocked (both banks) */
+function applyAct3State(){
+ var open=!!(G&&G.flags&&G.flags.forestGateUnlocked);
+ var w=MAPS.Area_Forest_West,c=MAPS.Area_Forest_Center;
+ if(w)rectT(w,41,17,2,2,open?'B':'W');
+ if(c)rectT(c,3,17,2,2,open?'B':'W');
+}
 
 var SOLID={'#':1,'T':1,'H':1,'W':1,'P':1,'L':1,'r':1,'C':1,'X':1,'Q':1,'y':1,'u':1,'U':1,'w':1};
 /* v51: on the confession street (Mod_Outside, before the summoning)
@@ -4894,6 +5234,12 @@ function objective(){
   if(G.mapId==='Area_FrontierWaste')return '前線の荒野を抜け、聖騎士の砦・ロアへ向かえ';
   if(G.mapId==='Area_GrasslandRoad')return '緑風の大草原を抜け、前線の荒野へ向かえ';
   return '南門を出て、緑風の大草原を抜け、聖騎士の砦・ロアへ向かえ';}
+ if((G.flags.act3Started||act3Forest())&&!G.flags.act3Cleared){
+  if(!G.flags.forestGateUnlocked&&!G.flags.foundLirisMemo)
+   return '深緑の迷宮樹海：北の古祠のレバーと、南の野営跡のリリスの観測メモを探そう';
+  if(!G.flags.forestGateUnlocked)return '北の霧の古祠でレバーを引き、崩落橋と鉄格子を開けよう';
+  if(!G.flags.foundLirisMemo)return '南の湿原・南東の野営跡で、リリスの観測メモを回収しよう';
+  return '東の前線関所で魔王軍の斥候隊長を退け、古代遺跡への門を開けよう';}
  if(!G.flags.elder)return G.mapId==='town'?'北の王宮別館でオルフェに会おう':'砦の東門から王都アステルへ戻り、オルフェに会おう';
  if(!G.flags.midboss)return '四天王・獣将ガルドを倒そう（深緑の迷宮樹海）';
  if(G.classes.length<1)return '秘境・拳聖の里の祭壇でソータの型を選ぼう';
@@ -4971,6 +5317,11 @@ function startClassroom(){
    enemy targeting). Legacy saves without act1Solo keep their party
    exactly as it was (loadGame marks them joined). */
 function soloAct1(){return !!(G&&G.flags&&G.flags.act1Solo&&!G.flags.companionsJoined)}
+/* v61 Act 3: in the forest the party is Sota + Celes only;
+   Lilith went ahead alone (her memo is in the south camp). */
+function act3Forest(){return !!(G&&G.mapId&&G.mapId.indexOf('Area_Forest_')===0)}
+function heroHidden(i){return (soloAct1()&&i>0)||(act3Forest()&&i===2)}
+function act3EastReady(){return !!(G&&G.flags&&G.flags.forestGateUnlocked&&G.flags.foundLirisMemo)}
 function summonEvent(){
  G.flags.summoned=true;G.flags.mei=true;G.flags.meiName=MEI_NAME;
  G.flags.principle=true;G.flags.act1Solo=true;G.flags.companionsJoined=false;
@@ -5143,6 +5494,69 @@ function act1Triggers(){
     !G.flags.companionsJoined&&dist(L.x,L.y,15*T,9*T)<150){
   joinCompanionsAct2();
   return;
+ }
+}
+/* v61 Act 3 scripted triggers: first entry, hub / shrine /
+   camp / checkpoint first entries, and the scout captain. */
+function act3Triggers(){
+ if(!G.party.length||G.mode!=='play'||!act3Forest())return;
+ var L=leader(),f=G.flags;
+ if(G.mapId==='Area_Forest_West'&&!f.act3Started){
+  f.act3Started=true;f.canEquipSword=true;
+  if(!G.sotaSword)G.sotaSword=true; /* Celes's spare sword, equip is free */
+  startDialogue([
+   {name:'',text:'第3幕「深緑の迷宮樹海」。砦の裏門を抜けると、見張り塔の向こうに鬱蒼とした樹海が広がっていた。'},
+   {name:'セレス',port:'celes',text:'セレス「リリス様は樹海と関所の観測に単独で出たまま、戻っていません。私たち二人で追います」'},
+   {name:'ソータ',port:'sota',text:'ソータ「王女さま一人で魔物の関所の近くかよ……急ごう。中央の巨木広場への石橋は、崩れてるって話だな」'},
+   {name:'セレス',port:'celes',text:'セレス「予備の剣を持たせます。使うかどうかは自由だ。素手の型が本筋なら、それでいい」'},
+   {name:'',text:'パーティはソータ（素手／剣装備可）＋セレス。ポーズ画面で剣と素手を切り替えられる。北の渓谷か南の湿原を迂回しよう。'}
+  ],function(){saveGame(false);
+   toast('東の崩落橋は封鎖。北の渓谷か南の湿原を迂回しよう')});
+  return;
+ }
+ if(G.mapId==='Area_Forest_Center'&&!f.act3CenterSeen){
+  f.act3CenterSeen=true;
+  startDialogue([
+   {name:'',text:'巨木の迷い広場。北・南・西・東、四方へ道が分かれている。西の崩落橋と東の鉄格子は、まだ閉ざされたままだ。'},
+   {name:'セレス',port:'celes',text:'セレス「まず北の古祠か南の野営跡だ。仕掛けとリリス様の記録、両方が関所への鍵になる」'}
+  ],function(){saveGame(false);toast('北：古祠のレバー／南：観測メモ。両方を探そう')});
+  return;
+ }
+ if(G.mapId==='Area_Forest_North'&&!f.act3NorthSeen){
+  f.act3NorthSeen=true;
+  startDialogue([
+   {name:'',text:'滝の音と霧。渓谷の吊り橋と蛇行道の先、北の高台に霧の古祠が見える。'}
+  ],function(){saveGame(false);toast('吊り橋を渡り、霧の古祠のレバーを引こう')});
+  return;
+ }
+ if(G.mapId==='Area_Forest_South'&&!f.act3SouthSeen){
+  f.act3SouthSeen=true;
+  startDialogue([
+   {name:'',text:'浅瀬と倒木の湿原。丸太橋の向こう、南東の野営跡に人の気配の名残がある。'}
+  ],function(){saveGame(false);toast('南東の野営跡でリリスの観測メモを探そう')});
+  return;
+ }
+ if(G.mapId==='Area_Forest_East'&&!f.act3EastSeen){
+  f.act3EastSeen=true;
+  startDialogue([
+   {name:'',text:'魔物の前線関所。渓谷の向こうに石壁と見張り塔、鉄格子の奥に斥候隊の旗が見える。'},
+   {name:'セレス',port:'celes',text:'セレス「鉄格子は古祠の仕掛けと観測メモの巡回記録で開く。両方そろえてから踏み込もう」'}
+  ],function(){saveGame(false);toast('関所の鉄格子を開け、斥候隊長を退けよう')});
+  return;
+ }
+ if(G.mapId==='Area_Forest_East'&&!f.act3Cleared&&!G.act3BossIntro){
+  var b=null;
+  G.enemies.forEach(function(e){if(e.act3Boss&&!e.dead)b=e});
+  if(b&&dist(L.x,L.y,b.x,b.y)<330){
+   G.act3BossIntro=true;sfx('boss');setTrack('boss');
+   startDialogue([
+    {name:'斥候隊長',text:'斥候隊長「樹海の観測をしていた王女の仲間か。関所は魔王軍が押さえた。古代遺跡への門は渡さん」'},
+    {name:'セレス',port:'celes',text:'セレス「ソータ、正面は私の盾が受ける。弓の間合いを潰して踏み込め」'},
+    {name:'ソータ',port:'sota',text:'ソータ「リリスの記録と古祠の仕掛け、両方でここまで来た。門は開けてもらうぞ」'},
+    {name:'',text:'【中ボス】魔王軍の斥候隊長　弓の引き絞りを見て、弦を離す前にステップで間合いを詰めよう。'}
+   ],function(){if(b)b.aggro=true;
+    G.enemies.forEach(function(e){if(e.act3BossMinion)e.aggro=true})});
+  }
  }
 }
 function joinCompanionsAct2(){
@@ -5507,6 +5921,7 @@ function roomVisited(m,rid){
 }
 function applyDungeonState(m){
  if(!m)return;
+ if(typeof applyAct3State==='function')applyAct3State();
  (m.doors||[]).forEach(function(dr){
   var open=!!(G.flags&&G.flags['door_'+dr.id]);
   dr.tiles.forEach(function(t){setT(m,t[0],t[1],open?'o':'X')});
@@ -5535,6 +5950,11 @@ var WORLD_PINS={
  Area_GrasslandRoad:{x:0.295,y:0.465,label:'緑風の大草原'},
  Area_FrontierWaste:{x:0.260,y:0.480,label:'前線の荒野'},
  Area_FortressLoa:{x:0.230,y:0.460,label:'聖騎士の砦・ロア'},
+ Area_Forest_West:{x:0.245,y:0.545,label:'深緑の迷宮樹海・西'},
+ Area_Forest_Center:{x:0.275,y:0.575,label:'巨木の迷い広場'},
+ Area_Forest_North:{x:0.275,y:0.525,label:'霧の古祠'},
+ Area_Forest_South:{x:0.285,y:0.630,label:'浅瀬の湿原'},
+ Area_Forest_East:{x:0.320,y:0.575,label:'魔物の前線関所'},
  f_grassland:{x:0.300,y:0.505,label:'緑風の大草原'},
  f_fortress:{x:0.225,y:0.455,label:'聖騎士の砦・ロア'},
  f_forestvillage:{x:0.270,y:0.765,label:'秘境・拳聖の里'},
@@ -5555,6 +5975,10 @@ function destinationMapId(){
  if(!G.flags.helpedMerchant)return 'Area_AstelOutskirts';
  if(!G.flags.act1Cleared)return 'Area_AstelCity';
  if(soloAct1())return 'Area_FortressLoa';
+ if((G.flags.act3Started||act3Forest())&&!G.flags.act3Cleared){
+  if(!G.flags.forestGateUnlocked)return 'Area_Forest_North';
+  if(!G.flags.foundLirisMemo)return 'Area_Forest_South';
+  return 'Area_Forest_East';}
  if(!G.flags.elder)return 'town';
  if(!G.flags.midboss)return 'forest';
  if(G.classes.length<1)return 'shrine';
@@ -5615,7 +6039,7 @@ function enterMap(id,tx,ty,quiet){
 function spawnEnemies(){
  var m=M();G.enemies=[];
  m.spawns.forEach(function(s){G.enemies.push(makeEnemy(s[0],s[1],s[2],m.tier))});
- var act1Map=['Area_SummonRuins','Area_AncientForest','Area_AstelOutskirts','Area_GreatPlain','Area_AstelGate','Area_AstelCity','Area_SouthGateFields','Area_GrasslandRoad','Area_FrontierWaste','Area_FortressLoa'].indexOf(G.mapId)>=0;
+ var act1Map=['Area_SummonRuins','Area_AncientForest','Area_AstelOutskirts','Area_GreatPlain','Area_AstelGate','Area_AstelCity','Area_SouthGateFields','Area_GrasslandRoad','Area_FrontierWaste','Area_FortressLoa','Area_Forest_West','Area_Forest_Center','Area_Forest_North','Area_Forest_South','Area_Forest_East'].indexOf(G.mapId)>=0;
  if(isNight()&&!m.safe&&!act1Map){
   var extra=m.theme==='forest'?['bat','ghost','bat']:m.theme==='snow'||m.theme==='cave'?['icebat','ghost']:['ghost','bat'];
   extra.forEach(function(t,i){G.enemies.push(makeEnemy(t,10+i*14,8+i*9,m.tier))});
@@ -5636,6 +6060,14 @@ function spawnEnemies(){
  if(G.mapId==='Area_AstelOutskirts'&&G.flags.merchantFight&&!G.flags.helpedMerchant){
   [[30,13],[38,12],[34,21]].forEach(function(p){
    var w=makeEnemy('wolf',p[0],p[1],0);w.escort=true;w.aggro=true;G.enemies.push(w)}); }
+ if(G.mapId==='Area_Forest_East'&&!G.flags.act3Cleared&&act3EastReady()){
+  var sb=makeEnemy('archer',44,14,2);
+  sb.name='魔王軍の斥候隊長';sb.boss=true;sb.act3Boss=true;
+  sb.hp=sb.maxHp=680;sb.atk=27;sb.def=7;sb.exp=320;sb.gold=520;sb.r=22;
+  G.enemies.push(sb);
+  [['skeleton',41,22],['archer',47,22]].forEach(function(p){
+   var mn=makeEnemy(p[0],p[1],p[2],2);mn.act3BossMinion=true;
+   G.enemies.push(mn)}); }
  if(G.mapId==='forest'&&!G.flags.midboss){
   var b=makeEnemy('bossGolem',34,7,1);G.enemies.push(b);
  }
@@ -5708,7 +6140,7 @@ function slashFx(x,y,face,col,range){
 function gainExp(n){
  var leveled=false;
  G.party.forEach(function(h,i){
-  if(h.down)return;if(soloAct1()&&i>0)return;h.exp+=n;
+  if(h.down)return;if(heroHidden(i))return;h.exp+=n;
   while(h.exp>=expNext(h.lv)){h.exp-=expNext(h.lv);h.lv++;leveled=true;
    h.hp=Math.min(heroMaxHp(h),h.hp+Math.round(heroMaxHp(h)*0.4));
    h.mp=heroMaxMp(h);
@@ -5798,6 +6230,16 @@ function killEnemy(e){
 }
 function onBossDown(e){
  G.boss=null;setTrack(M().bgm);
+ if(e.act3Boss){
+  G.flags.act3Cleared=true;G.gold+=e.gold;gainExp(e.exp);
+  startDialogue([
+   {name:'',text:'斥候隊長は崩れ落ち、関所の旗が倒れた。東の門の封印が解けていく。'},
+   {name:'セレス',port:'celes',text:'セレス「関所は落ちた。古代遺跡への門が開いたぞ、ソータ」'},
+   {name:'ソータ',port:'sota',text:'ソータ「リリスのメモがなきゃ、ここまで来られなかった。……あいつ、無事でいてくれよ」'},
+   {name:'',text:'第3幕クリア。東の門の先が第4幕・古代遺跡への道だ。砦へ戻ればリリスと合流できる。'}
+  ],function(){saveGame(false);toast('古代遺跡への門が開いた！ 東の門をくぐろう')});
+  return;
+ }
  if(e.type==='bossGolem'){
   G.flags.midboss=true;G.gold+=e.gold;gainExp(e.exp);
   startDialogue([
@@ -5894,10 +6336,10 @@ function damageHero(h,dmg,srcX,srcY){
   if(soloAct1()){if(h===leader())gameOver();}
   else{
    if(h===leader()){
-    var alive=G.party.findIndex(function(p){return !p.down});
+    var alive=G.party.findIndex(function(p,pi){return !p.down&&!heroHidden(pi)});
     if(alive>=0){G.leader=alive;toast(G.party[alive].name+'に操作を切り替えた')}
    }
-   if(G.party.every(function(p){return p.down}))gameOver();
+   if(G.party.every(function(p,pi){return p.down||heroHidden(pi)}))gameOver();
   }
  }
 }
@@ -6083,7 +6525,7 @@ function nearestEnemy(x,y,maxD,fromEnt){
 }
 function nearestHero(x,y,fromEnt){
  var best=null,bd=1e9,bestSame=null,bdSame=1e9;
- G.party.forEach(function(h,i){if(h.down)return;if(soloAct1()&&i>0)return;var d=dist(x,y,h.x,h.y);
+ G.party.forEach(function(h,i){if(h.down)return;if(heroHidden(i))return;var d=dist(x,y,h.x,h.y);
   if(d<bd){bd=d;best=h}
   if(fromEnt&&sameHeight(fromEnt,h)&&d<bdSame){bdSame=d;bestSame=h}});
  return bestSame||best;
@@ -6111,7 +6553,7 @@ function ringOptions(){
  if(G.party.some(function(h){return h.down})&&G.items.revive>0)
   opts.push({id:'revive',name:'蘇生の羽 ×'+G.items.revive,kanji:'羽',mp:0,col:'#e8a83a',desc:'戦闘不能の仲間を復活'});
  if(G.items.elixir>0)opts.push({id:'elixir',name:'王家の秘薬 ×'+G.items.elixir,kanji:'秘',mp:0,col:'#c05aa8',desc:'全員のHP・MP全回復'});
- if(M().theme==='modern'||soloAct1())opts=opts.filter(function(o){
+ if(M().theme==='modern'||soloAct1()||act3Forest())opts=opts.filter(function(o){
   return o.caster!=='lilith'&&o.id!=='ether'&&o.id!=='revive'});
  return opts;
 }
@@ -6350,7 +6792,7 @@ function update(dt){
  updateCamera(false);
  updatePrologue(dt);
  meiExitCheck();
- act1Triggers();
+ act1Triggers();act3Triggers();
  if(G.mode==='play'){checkExits();checkBossTriggers()}
  /* autosave every 45s */
  G.autoT=(G.autoT||0)+dt;
@@ -6360,7 +6802,7 @@ function updateCompanions(dt){
  if(M().theme==='modern'||soloAct1())return;
  var L=leader(),tactic=G.tactics||0;
  G.party.forEach(function(h,i){
-  if(h===L||h.down)return;
+  if(h===L||h.down||heroHidden(i))return;
   h.aiT-=dt;
   var foe=nearestEnemy(h.x,h.y,tactic===0?430:320,h.id==='lilith'?null:h);
   var foeNearL=foe&&dist(L.x,L.y,foe.x,foe.y)<300;
@@ -7207,13 +7649,15 @@ function interactTarget(){
  }
  (m.pickups||[]).forEach(function(pk){
   if(pk.id==='diary'&&G.flags.pickedUpDiary)return;
+  if(pk.id==='lirisMemo'&&G.flags.foundLirisMemo)return;
   if(!sameZ(pk))return;var d=dist(L.x,L.y,pk.x,pk.y);
-  if(d<72){bd=Math.min(bd,d);best={kind:'diary',obj:pk,label:pk.label}}});
+  if(d<72){bd=Math.min(bd,d);
+   best={kind:pk.kind||'diary',obj:pk,label:pk.label}}});
  m.exits.forEach(function(ex){
   if(!ex.interact)return;
   var cx=clamp(L.x,ex.x*T,(ex.x+ex.w)*T),cy=clamp(L.y,ex.y*T,(ex.y+ex.h)*T);
   var d=dist(L.x,L.y,cx,cy);
-  if(d<(ex.building?72:58)&&d<bd+40)best={kind:'gate',obj:{x:(ex.x+ex.w/2)*T,y:(ex.y+ex.h/2)*T,ex:ex},
+  if(d<(ex.building?72:(ex.reach||58))&&d<bd+40)best={kind:'gate',obj:{x:(ex.x+ex.w/2)*T,y:(ex.y+ex.h/2)*T,ex:ex},
    label:ex.actionLabel||((ex.label||ex.to)+'への門を調べる')}});
  if(G.mapId==='snowtown'){
   var bx=23*T+16,by=5*T+16;
@@ -7248,6 +7692,37 @@ function doInteract(t){
  L.face=angTo(L.x,L.y,t.obj.x,t.obj.y);L.dir=dirName(L.face);
  if(t.kind==='sign'){startDialogue([{name:'看板',text:t.obj.text}]);return}
  if(t.kind==='gate'){useGate(t.obj.ex);return}
+ if(t.kind==='lever'){
+  if(G.flags.forestGateUnlocked){
+   startDialogue([{name:'古祠のレバー',text:'レバーは倒れたまま、橋と格子の仕掛けは開いている。'}]);
+   return;}
+  G.flags.forestGateUnlocked=true;
+  if(act3EastReady())G.flags.act3EastOpen=true;
+  applyAct3State();sfx('boss');G.shake=Math.max(G.shake,8);
+  burst(t.obj.x,t.obj.y-18,'#ffd75e',40,200,0.9,4.4,-60);
+  startDialogue([
+   {name:'',text:'ゴゴゴ……。樹海のどこかで、石橋の桁がせり上がり、鉄格子が巻き上がる音が響いた！'},
+   {name:'セレス',port:'celes',text:'セレス「西と中央の崩落橋、それに中央から東への近道の格子が開いたはずだ」'},
+   {name:'ソータ',port:'sota',text:'ソータ「よし。あとはリリスの観測メモがあれば、関所の鉄格子も開けられるな」'}
+  ],function(){saveGame(false);
+   toast(G.flags.act3EastOpen?'関所の鉄格子も開けられる！ 東の前線関所へ'
+    :'崩落橋と近道の格子が開いた。南の野営跡で観測メモを探そう')});
+  return;
+ }
+ if(t.kind==='memo'){
+  G.flags.foundLirisMemo=true;
+  if(act3EastReady())G.flags.act3EastOpen=true;
+  sfx('chest');
+  burst(t.obj.x,t.obj.y-10,'#ffd75e',34,180,0.9,4.2,-60);
+  startDialogue([
+   {name:'',text:'リリスの観測メモを回収した。樹海の地形、関所の巡回路、裏道の見張りの交代時刻まで細かく記されている。'},
+   {name:'セレス',port:'celes',text:'セレス「南東の獣道から関所裏手へ抜けられる。鉄格子は古祠の仕掛けとこの記録で開く」'},
+   {name:'ソータ',port:'sota',text:'ソータ「一人でここまで調べたのか……。リリス、無事でいてくれよ」'}
+  ],function(){saveGame(false);
+   toast(G.flags.act3EastOpen?'関所の鉄格子も開けられる！ 東の前線関所へ'
+    :'関所裏手への迂回路が使える。北の古祠でレバーを引こう')});
+  return;
+ }
  if(t.kind==='diary'){
   G.flags.pickedUpDiary=true;sfx('chest');
   burst(t.obj.x,t.obj.y-10,'#ffd75e',34,180,0.9,4.2,-60);
@@ -7315,7 +7790,7 @@ function doInteract(t){
  if(t.kind==='heal'){
   reviveParty(true);sfx('heal');
   G.party.forEach(function(h){burst(h.x,h.y-14,'#7fe8a8',24,150,0.9,4,-70)});
-  startDialogue([{name:'回復の泉',text:soloAct1()?'清らかな水に触れると、HPとMPが全回復した。':'清らかな水に触れると、全員のHPとMPが全回復した。'}],
+  startDialogue([{name:'回復の泉',text:soloAct1()?'清らかな水に触れると、HPとMPが全回復した。':act3Forest()?'清らかな水に触れると、二人のHPとMPが全回復した。':'清らかな水に触れると、全員のHPとMPが全回復した。'}],
    function(){saveGame(false)});
   return;
  }
@@ -7721,6 +8196,11 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
   G.flags.act2RescueFight=false;
  }
   if(G.flags.helpedMerchant||G.flags.act1Cleared)G.flags.ruinsFightDone=true;
+ /* v61: Act 3 flags from older saves simply stay unset; the
+    combined east-gate flag is re-derived from its two parts. */
+ if(G.flags.forestGateUnlocked&&G.flags.foundLirisMemo)
+  G.flags.act3EastOpen=true;
+ if(G.flags.act3Started)G.flags.canEquipSword=true;
   G.quest=data.quest||{wolf:0,wolfDone:false,herbDone:false};
   G.classes=Array.isArray(data.classes)?data.classes.filter(function(c){return c==='light'||c==='dark'}).slice(0,2):[];
   G.spirits=data.spirits||{};
@@ -7739,14 +8219,14 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
     var fb={Mod_Classroom:[12,14],Mod_Hallway:[10,15],Mod_Stairs:[16,24],Mod_Rooftop:[6,15],Mod_Campus:[22,20],Mod_Dojo:[16,15],Mod_Outside:[6,16],school:[18,16],town:[22,17],field1:[4,17],forest:[10,42],shrine:[19,20],field2:[6,24],
      port:[23,20],snowtown:[22,20],snowfield:[4,18],icecave:[32,42],ruins:[32,42],tower:[22,36],
      f_grassland:[14,27],f_fortress:[34,20],f_forestvillage:[24,26],f_portisles:[12,20],f_sea:[12,27],
-     Area_SummonRuins:[20,18],Area_AncientForest:[8,7],Area_AstelOutskirts:[10,17],Area_GreatPlain:[6,4],Area_AstelGate:[5,28],Area_AstelCity:[20,16],Area_SouthGateFields:[6,6],Area_GrasslandRoad:[6,4],Area_FrontierWaste:[5,32],Area_FortressLoa:[10,29],f_gate:[32,18],f_skyruins:[24,16],f_desertcity:[16,20],f_reddesert:[18,24],f_darkfort:[22,26],
+     Area_SummonRuins:[20,18],Area_AncientForest:[8,7],Area_AstelOutskirts:[10,17],Area_GreatPlain:[6,4],Area_AstelGate:[5,28],Area_AstelCity:[20,16],Area_SouthGateFields:[6,6],Area_GrasslandRoad:[6,4],Area_FrontierWaste:[5,32],Area_FortressLoa:[10,29],Area_Forest_West:[5,18],Area_Forest_Center:[24,18],Area_Forest_North:[27,34],Area_Forest_South:[27,4],Area_Forest_East:[5,18],Loa_Courtyard:[29,20],f_gate:[32,18],f_skyruins:[24,16],f_desertcity:[16,20],f_reddesert:[18,24],f_darkfort:[22,26],
      f_snowpeaks:[24,24],f_temple:[32,16],f_isles:[32,18]}[G.mapId]||[10,10];
     if(act2Remap)fb=act2Remap;
     else if(m.entrance)fb=m.entrance;
     h.x=fb[0]*T+16+(i-1)*30;h.y=fb[1]*T+22+(i%2)*10;}
    /* v5 saves have no height: derive it from the terrain underfoot */
    h.z=heightAt(m,h.x,h.y,undefined);h.zVis=h.z;h.fallT=0;h.path=null;h.navT=0;});
-  G.bossIntro=!!G.flags.midboss;G.flameIntro=!!G.flags.flameboss;
+  G.bossIntro=!!G.flags.midboss;G.flameIntro=!!G.flags.flameboss;G.act3BossIntro=!!G.flags.act3Cleared;
   G.iceIntro=!!G.flags.iceboss;G.stormIntro=!!G.flags.stormboss;
   G.finalIntro=!!G.flags.finalboss;
   markRoomVisited();spawnEnemies();G.mode='play';G.transCd=1.5;setPortalGuard('LOAD');setTrack(m.bgm);updateCamera(1);
@@ -11236,7 +11716,7 @@ function hdLongShadows(m,camx,camy,cfg){
   len*0.95,34,a])});
  G.enemies.forEach(function(e){if(!e.dead)
   list.push([e.x-camx,e.y-camy-zVisOf(e)*ELEV_PX,len*0.8,e.r*1.7,a])});
- G.party.forEach(function(h,i){if(i>0&&(m.theme==='modern'||soloAct1()))return;
+ G.party.forEach(function(h,i){if(i>0&&(m.theme==='modern'||soloAct1())||heroHidden(i))return;
   list.push([h.x-camx,h.y-camy-zVisOf(h)*ELEV_PX,len,36,a])});
  list.forEach(function(sh){
   if(sh[0]<-sh[2]-90||sh[0]>W+90||sh[1]<-70||sh[1]>H+90)return;
@@ -11589,8 +12069,36 @@ function drawWorld(now){
    ctx.lineTo(cr[4],cr[5]);ctx.stroke()});
   ctx.restore();
  }
- /* Act 1 diary pickup: Mei's blue binder by the stone pillar */
+ /* Act 1 diary / Act 3 lever + memo pickups */
  (m.pickups||[]).forEach(function(pk){
+  if(pk.id==='lirisMemo'&&G.flags.foundLirisMemo)return;
+  if(pk.kind==='lever'||pk.kind==='memo'){
+   var lx=pk.x-camx,ly=pk.y-camy-(pk.z||0)*ELEV_PX;
+   var lg=0.5+0.5*Math.sin(now*4.2);
+   circle(lx,ly-16-lg*4,20,'rgba(255,215,94,'+(0.16+lg*0.16)+')');
+   if(pk.kind==='lever'){
+    var pulled=G.flags.forestGateUnlocked;
+    ctx.fillStyle='#5a4632';rr(lx-14,ly-6,28,10,3);ctx.fill();
+    ctx.strokeStyle='#8a6a42';ctx.lineWidth=5;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(lx,ly-4);
+    ctx.lineTo(lx+(pulled?16:-14),ly-30);ctx.stroke();
+    circle(lx+(pulled?16:-14),ly-32,7,pulled?'#7fe8a8':'#e85a4a');
+    ctx.fillStyle='#fff3d8';ctx.font='bold 12px sans-serif';ctx.textAlign='center';
+    ctx.fillText(pulled?'古祠のレバー（作動済み）':'古祠のレバー',lx,ly+16);
+   }else{
+    ctx.fillStyle='#fff6e0';rr(lx-13,ly-26-lg*4,26,32,3);ctx.fill();
+    ctx.strokeStyle='#b89a5e';ctx.lineWidth=1.6;
+    rr(lx-13,ly-26-lg*4,26,32,3);ctx.stroke();
+    ctx.strokeStyle='#8a7a52';
+    for(var li2=0;li2<4;li2++){ctx.beginPath();
+     ctx.moveTo(lx-8,ly-18+li2*6-lg*4);ctx.lineTo(lx+8,ly-18+li2*6-lg*4);
+     ctx.stroke()}
+    ctx.fillStyle='#c0392b';circle(lx+8,ly-2-lg*4,4,'#c0392b');
+    ctx.fillStyle='#fff3d8';ctx.font='bold 12px sans-serif';ctx.textAlign='center';
+    ctx.fillText('リリスの観測メモ',lx,ly+16);
+   }
+   return;
+  }
   if(pk.id==='diary'&&G.flags.pickedUpDiary)return;
   var sx=pk.x-camx,sy=pk.y-camy-(pk.z||0)*ELEV_PX;
   var gl2=0.5+0.5*Math.sin(now*4.2);
@@ -11690,7 +12198,7 @@ function drawWorld(now){
  m.docks.forEach(function(dk){drawables.push({y:dk.y-(dk.z||0)*ELEV_PX,kind:'dock',obj:dk})});
  m.npcs.forEach(function(n){if(loaNpcVisible(n))drawables.push({y:n.y-zVisOf(n)*ELEV_PX,kind:'npc',obj:n})});
  G.enemies.forEach(function(e){drawables.push({y:e.y-zVisOf(e)*ELEV_PX,kind:'enemy',obj:e})});
- G.party.forEach(function(h,i){if(i>0&&(m.theme==='modern'||soloAct1()))return;
+ G.party.forEach(function(h,i){if(i>0&&(m.theme==='modern'||soloAct1())||heroHidden(i))return;
   drawables.push({y:h.y-zVisOf(h)*ELEV_PX,kind:'hero',obj:h})});
  for(var ry2=ty0;ry2<=ty1;ry2++)for(var rx2=tx0;rx2<=tx1;rx2++){
   var dk2=m.bridges[key2(rx2,ry2)];
@@ -11889,7 +12397,7 @@ function bar(x,y,w,h,frac,col,bg){
 function drawHUD(now){
  /* party panel */
  G.party.forEach(function(h,i){
-  if(i>0&&(M().theme==='modern'||soloAct1()))return;
+  if(i>0&&(M().theme==='modern'||soloAct1())||heroHidden(i))return;
   var x=14,y=12+i*58,d=HERO_DEFS[h.idx];
   ctx.fillStyle=h===leader()?'rgba(24,36,84,0.88)':'rgba(12,18,44,0.78)';
   rr(x,y,232,52,12);ctx.fill();
@@ -12848,7 +13356,7 @@ function drawPause(now){
  ctx.fillText('薬草×'+G.items.potion+'　精霊の雫×'+G.items.ether+
   '　蘇生の羽×'+G.items.revive+'　王家の秘薬×'+G.items.elixir,W/2,y+128);
  G.party.forEach(function(h,i){
-  if(soloAct1()&&i>0)return;
+  if(heroHidden(i))return;
   ctx.fillStyle='#e8eefc';ctx.font='bold 16px sans-serif';
   ctx.fillText(displayName(h)+'（'+jobOf(h).name+'） Lv'+h.lv+'　HP '+Math.ceil(h.hp)+'/'+heroMaxHp(h)+
    '　'+(h.id==='sota'?'気力 ':'MP ')+Math.floor(h.mp)+'/'+heroMaxMp(h)+'　稽古・装備+'+h.equipW+' 防具+'+h.equipA,
@@ -12856,7 +13364,7 @@ function drawPause(now){
  });
  var items=['冒険に戻る','ワールドマップ','ダンジョン全体図'+(M().dungeon?'':'（ダンジョン内のみ）'),
   soloAct1()?'仲間AI作戦：―（単独行動中）':'仲間AI作戦：'+TACTICS[G.tactics||0],
-  'ソータの武器：'+(G.sotaSword?(G.sotaEquipped?'剣（装備中）':'素手（空手）'):'剣は未所持（道具屋 380G）'),
+  'ソータの武器：'+(G.sotaSword||(G.flags&&G.flags.canEquipSword)?(G.sotaEquipped?'剣（装備中）':'素手（空手）／剣装備可'):'剣は未所持（道具屋 380G）'),
   'セーブする（枠1〜3）','タイトルへ戻る'];
  items.forEach(function(label,i){
   var iy=y+198+i*36,sel=G.pauseSel===i;
@@ -13167,7 +13675,8 @@ function pressDash(){
  G.dashHeld=true;
 }
 function toggleSotaSword(){
- if(!G.sotaSword){toast('剣は道具屋で買えます（380G）');sfx('cancel');return false}
+ if(!G.sotaSword&&!(G.flags&&G.flags.canEquipSword)){toast('剣は道具屋で買えます（380G）');sfx('cancel');return false}
+ if(!G.sotaSword)G.sotaSword=true;
  G.sotaEquipped=!G.sotaEquipped;sfx('decide');
  toast(G.sotaEquipped?'ソータは剣を装備した（斬撃・間合い広め）':'ソータは素手に戻った（空手）');
  burst(leader().x,leader().y-16,'#bfe0ff',16,110,0.5,3.2,-40);
@@ -13202,7 +13711,7 @@ function gameoverAction(i){
    toast('目を覚ました。まだ何が起きたのか分からないまま、もう一度進もう');
    return;
   }
-  G.bossIntro=!!G.flags.midboss;G.flameIntro=!!G.flags.flameboss;
+  G.bossIntro=!!G.flags.midboss;G.flameIntro=!!G.flags.flameboss;G.act3BossIntro=!!G.flags.act3Cleared;
   G.iceIntro=!!G.flags.iceboss;G.stormIntro=!!G.flags.stormboss;G.finalIntro=!!G.flags.finalboss;
   enterMap('town',22,17);G.mode='play';saveGame(false);
   toast('王都アステルで目覚めた。準備を整えて再挑戦しよう');
@@ -13483,6 +13992,12 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  rooftopSky:function(){var o={},k;for(k in ROOF_SKY_STATE)o[k]=ROOF_SKY_STATE[k];
   o.ready=roofSkyReady();return o},
  checkExits:checkExits,portalRectDist:portalRectDist,useGate:useGate,
+ act3State:function(){return{act3Started:!!G.flags.act3Started,
+  canEquipSword:!!G.flags.canEquipSword,
+  forestGateUnlocked:!!G.flags.forestGateUnlocked,
+  foundLirisMemo:!!G.flags.foundLirisMemo,
+  act3EastOpen:!!G.flags.act3EastOpen,
+  act3Cleared:!!G.flags.act3Cleared,objective:objective()}},
  act1State:function(){return{pickedUpDiary:!!G.flags.pickedUpDiary,
   ruinsFightDone:!!G.flags.ruinsFightDone,
   helpedMerchant:!!G.flags.helpedMerchant,act1Cleared:!!G.flags.act1Cleared,
