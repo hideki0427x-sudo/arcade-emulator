@@ -83,7 +83,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v64-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v65-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -101,7 +101,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
   <button class="abtn" id="btnB" type="button"><span class="big">B</span><small>リング</small></button>
   <button class="abtn" id="btnA" type="button"><span class="big">A</span><small>攻撃・決定</small></button>
  </div></div>
- <div id="hint">横画面にすると大きく遊べます<br>切替ボタン（Vキー／1・2・3）で操作キャラ変更、他はAI自動操作　A：攻撃・決定（長押しで集中→そのキャラの必殺）／特技ボタン：ソータは蹴り、セレスは盾突き、リリスは魔法・回復／B：操作キャラの技リング／ステップ：回避（長押しでダッシュ）／ガード：長押しで防御／金色の枠がポータル</div>
+ <div id="hint">横画面にすると大きく遊べます<br>切替ボタン（Vキー／1・2）でソータ⇄セレスの操作キャラ変更、他はAI自動操作　A：攻撃・決定（長押しで集中→そのキャラの必殺）／特技ボタン：ソータは蹴り、セレスは盾突き／B：操作キャラの技リング／ステップ：回避（長押しでダッシュ）／ガード：長押しで防御／金色の枠がポータル</div>
 </div>
 <script>
 "use strict";
@@ -111,7 +111,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v64-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v65-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -5161,7 +5161,22 @@ function findPath(m,sx,sy,sz,tx,ty,tz){
    }
   }
  }
- if(prev[goal]===-2)return null;
+ if(prev[goal]===-2){
+  /* v65 partial path: the goal is cut off (collapsed bridge, one-way
+     drop, closed gate). Route to the reachable tile closest to the
+     goal instead of giving up, so a companion left behind runs as
+     close as the terrain allows -- she never warps the rest. */
+  var best=start,bestD=1e18;
+  for(var vi=0;vi<total;vi++){
+   if(prev[vi]===-2)continue;
+   var vl=vi%2,vcell=(vi-vl)/2;
+   var vdx=(vcell%Wd)-ttx,vdy=Math.floor(vcell/Wd)-tty;
+   var vd=vdx*vdx+vdy*vdy+(vl===tLayer?0:0.25);
+   if(vd<bestD){bestD=vd;best=vi}
+  }
+  if(best===start)return[];
+  goal=best;
+ }
  var cells=[],cur2=goal;
  while(cur2!==-1&&cur2!==start){
   var l2=cur2%2,cell2=(cur2-l2)/2;
@@ -5260,7 +5275,7 @@ function objective(){
 function newGame(){
  G=freshState();G.titleReady=true;G.time=18.2;G.weekday=4;
  G.flags.mei=true;G.flags.meiName=MEI_NAME;
- G.party=[makeHero(0),makeHero(1),makeHero(2)];G.leader=0;
+ G.party=[makeHero(0),makeHero(1)];G.leader=0; /* v65: party is Sota + Celes only; Lilith joins in a later chapter */
  startOpening();
 }
 /* ---- Opening (v20): black -> sleeping-at-desk still fades in ->
@@ -5323,10 +5338,12 @@ function startClassroom(){
    enemy targeting). Legacy saves without act1Solo keep their party
    exactly as it was (loadGame marks them joined). */
 function soloAct1(){return !!(G&&G.flags&&G.flags.act1Solo&&!G.flags.companionsJoined)}
-/* v61 Act 3: in the forest the party is Sota + Celes only;
-   Lilith went ahead alone (her memo is in the south camp). */
+/* v65: Lilith is not in the party until a later chapter (her Act 3
+   observation memo and name mentions stay). The party array itself
+   holds only Sota (0) and Celes (1); index 2+ is never a member,
+   never controllable and never AI-follows. */
 function act3Forest(){return !!(G&&G.mapId&&G.mapId.indexOf('Area_Forest_')===0)}
-function heroHidden(i){return (soloAct1()&&i>0)||(act3Forest()&&i===2)}
+function heroHidden(i){return i>=2||(soloAct1()&&i>0)}
 /* v63 playable-character switching: the leader is whoever the player
    controls (stick / A attack+charge special / skill button / B ring
    of that character's own techniques / guard / step); everyone else
@@ -5337,15 +5354,14 @@ function heroHidden(i){return (soloAct1()&&i>0)||(act3Forest()&&i===2)}
    Act 1-2 until the companions join) and Lilith's absence in the
    Act 3 forest simply shrink the available list. */
 function heroAvailable(i){
- var h=G&&G.party?G.party[i]:null;if(!h||h.down)return false;
+ var h=G&&G.party?G.party[i]:null;if(!h||h.down||i>=2||h.id==='lilith')return false;
  if(MAPS[G.mapId]&&MAPS[G.mapId].theme==='modern')return i===0;
  if(soloAct1())return i===0;
- if(act3Forest())return i!==2;
  if(!G.flags.companionsJoined)return i===0;
  return true;
 }
 function availableHeroes(){
- var out=[];for(var i=0;i<3;i++)if(heroAvailable(i))out.push(i);return out;
+ var out=[];for(var i=0;i<G.party.length;i++)if(heroAvailable(i))out.push(i);return out;
 }
 function canSwitchCharacter(){return availableHeroes().length>1}
 function normalizeLeader(){
@@ -5356,7 +5372,7 @@ function normalizeLeader(){
   if(old){old.guarding=false;old.charging=false;old.charge=0}
   G.leader=avail[0];}
 }
-var HERO_ROLE={sota:'正拳・蹴り・必殺',celes:'剣・盾',lilith:'精霊魔法・回復'};
+var HERO_ROLE={sota:'正拳・蹴り・必殺',celes:'剣・盾'};
 function switchToCharacter(idx){
  if(!G.party.length)return false;
  if(G.mode!=='play'&&G.mode!=='ring'&&G.mode!=='pause')return false;
@@ -5364,7 +5380,7 @@ function switchToCharacter(idx){
  if(!heroAvailable(idx)){
   var h=G.party[idx];
   toast(h&&h.down?h.name+'は戦闘不能で切り替えられない':
-   act3Forest()&&idx===2?'リリスは別行動中。切り替えられない':
+   idx>=2?'リリスは今は仲間ではない。切り替えられない':
    '今は単独行動中。切り替えられない');sfx('cancel');return false;}
  var old=leader();
  if(old){old.guarding=false;old.charging=false;old.charge=0;old.kickQueued=false}
@@ -5372,7 +5388,8 @@ function switchToCharacter(idx){
  G.leader=idx;G.slide={x:0,y:0};
  var L=leader();L.guarding=false;L.charging=false;L.charge=0;
  if(G.mode==='ring')G.ringSel=0;
- updateCamera(1);
+ /* no camera snap: updateCamera lerps across, so switching never
+    looks like either character teleported */
  G.parts.push({ring:true,x:L.x,y:L.y-8,z:L.z,r:64,
   col:'#ffd75e',t:0,life:0.4,vx:0,vy:0,size:1});
  burst(L.x,L.y-16,'#ffe9a3',18,120,0.5,3.4,-50);
@@ -5385,7 +5402,7 @@ function switchCharacter(dir){
  if(G.mode!=='play'&&G.mode!=='ring'&&G.mode!=='pause')return false;
  var avail=availableHeroes();
  if(avail.length<2){
-  toast(act3Forest()?'今は二人だけ。相方は戦闘不能か別行動中':'今は単独行動中。切り替えられない');
+  toast('今は切り替えられない。相方は戦闘不能か単独行動中');
   sfx('cancel');refreshControlLabels(true);return false;}
  var pos=avail.indexOf(G.leader);
  var next=avail[(pos+(dir||1)+avail.length)%avail.length];
@@ -5400,8 +5417,7 @@ function refreshControlLabels(force){
  var sig=(L?L.id:'-')+'/'+avail.join(',');
  if(!force&&sig===_ctlSig)return;_ctlSig=sig;
  if(L){
-  sw.innerHTML=L.id==='sota'?'蹴り<small>前・回し</small>':
-   L.id==='celes'?'盾突き<small>剣はA</small>':'魔法<small>回復優先</small>';
+  sw.innerHTML=L.id==='celes'?'盾突き<small>剣はA</small>':'蹴り<small>前・回し</small>';
  }
  if(avail.length>1){
   var pos=avail.indexOf(G.leader);
@@ -5647,9 +5663,12 @@ function act3Triggers(){
   }
  }
 }
-/* v62: started by talking to Celes in the war room. The existing
-   briefing dialogue plays first; Celes and Lilith actually join
-   (flags, party placement, fanfare) only after it finishes. */
+/* v65: started by talking to Celes in the war room. The briefing
+   dialogue plays first; only Celes joins (flags, placement, fanfare)
+   after it finishes. Lilith does not join here -- she leaves alone
+   to observe the forest and the checkpoint (her Act 3 memo), and
+   joins in a later chapter. Party Celes starts exactly where the
+   war-room NPC Celes stood, so she never visibly jumps. */
 function joinCompanionsAct2(){
  if(G.flags.companionsJoined||G._joiningAct2)return;
  G._joiningAct2=true;
@@ -5664,20 +5683,28 @@ function joinCompanionsAct2(){
   {name:'リリス',port:'lilith',text:'リリス「帰還の条件は一つだけ。魔王ゼノスを討つことです。それ以外に道はありません。異世界では『ソータ』とお呼びしますね、拳聖さま」'},
   {name:'ソータ',port:'sota',text:'ソータ「魔王とかどうでもいい、あの返事の続きをしに帰る！ 芽衣を、あの夕日の校門前に置いてきたままにはしない」'},
   {name:'セレス',port:'celes',text:'セレス「素手で魔物の包囲に割り込むなど無謀だ。だが、その理由は……分かった。俺が背中を守る」'},
-  {name:'リリス',port:'lilith',text:'リリス「王都の宮廷魔導師オルフェが召喚の記録を持っています。砦の東門から王都へ戻り、会いに行きましょう」'},
-  {name:'',text:'セレスとリリスが仲間になった！ 切替ボタン（Vキー）で操作キャラを変えられ、そのキャラの特技がそのまま使える。操作していない二人はAIで追従・戦闘する。'}
+  {name:'リリス',port:'lilith',text:'リリス「王都の宮廷魔導師オルフェが召喚の記録を持っています。私は樹海と魔物の関所の観測へ、単独で向かいます。セレス、ソータさんをお願いしますね」'},
+  {name:'セレス',port:'celes',text:'セレス「任せてください、リリス様。ソータ、まずは砦の東門から王都へ戻り、オルフェに会おう」'},
+  {name:'',text:'セレスが仲間になった！ 切替ボタン（Vキー／1・2）でソータとセレスの操作を変えられ、そのキャラの特技がそのまま使える。操作していない一人はAIで追従・戦闘する。'}
  ],function(){
   G._joiningAct2=false;
   var L=leader();
   G.flags.companionsJoined=true;G.flags.hasCeress=true;G.flags.hasCeles=true;
+  G.flags.hasLilith=false;
   G.flags.act2RescueFight=false;G.flags.act2GateOpen=true;
   G.flags.act2SwordRefused=true;
+  /* Celes continues from the exact spot the NPC Celes was standing
+     in the war room -- no jump to the leader's side; AI follow then
+     walks her over naturally. */
+  var npcC=M().npcs.find(function(n){return n.loaShow==='celesWar'});
   G.party.forEach(function(h,i){
    if(i===0)return;
    h.lv=Math.max(h.lv,L.lv);h.down=false;
    h.hp=heroMaxHp(h);h.mp=heroMaxMp(h);
-   h.x=L.x+(i===1?-52:52);h.y=L.y+14;h.z=L.z;h.zVis=h.z;h.fallT=0;
-   h.dir='down';h.face=Math.PI/2;h.path=null;h.navT=0;
+   if(npcC){h.x=npcC.x;h.y=npcC.y;h.z=npcC.z||0;h.dir=npcC.dir||'down'}
+   else{h.x=L.x-52;h.y=L.y+14;h.z=L.z;h.dir='down'}
+   h.zVis=h.z;h.fallT=0;
+   h.face=angTo(h.x,h.y,L.x,L.y);h.path=null;h.navT=0;h.moving=false;h.walk=0;
   });
   burst(L.x,L.y-24,'#ffd75e',46,220,1.0,4.4,-60);sfx('spirit');
   saveGame(false);toast('砦の東門から王都アステルへ戻り、オルフェに会おう')});
@@ -6102,23 +6129,31 @@ function toggleDungeonMap(){
 }
 function enterMap(id,tx,ty,quiet){
  G.mapId=id;var m=M();
- normalizeLeader(); /* e.g. Lilith cannot lead into the Act 3 forest */
+ normalizeLeader();
  /* v32: revised Act 1 stays in the same night; no morning jump.
-    v63: the controlled character arrives on the spawn tile itself
-    (portals judge leader()), companions flank them. */
- var spawnOrder=0;
+    v65: the controlled character arrives on the spawn tile itself
+    (portals judge leader()); the companion arrives beside them on
+    the first standable spot at the same height -- never inside a
+    wall, across a cliff, or left behind in the previous area.
+    The portal fade covers the move, so it reads as walking through
+    together, not a warp. */
+ var spawnX=tx*T+16,spawnY=ty*T+22;
+ var spawnZ=heightAt(m,spawnX,spawnY,undefined);
+ var sideOffs=[[-36,12],[36,12],[-36,-10],[36,-10],[0,34],[0,-28],[-54,20],[54,20],[-54,-16],[54,-16]];
  G.party.forEach(function(h,i){
-  var off=i===G.leader?0:(spawnOrder++===0?-30:30);
-  h.x=tx*T+16+off;h.y=ty*T+22+(i===G.leader?0:10);h.dir='down';h.face=Math.PI/2;h.down=h.hp<=0;
-  h.z=heightAt(m,h.x,h.y,undefined);h.zVis=h.z;h.fallT=0;h.path=null;h.navT=0;
- });
- /* companions must not arrive across a cliff from the leader */
- var L0=leader();
- G.party.forEach(function(h,i){
-  if(i===G.leader)return;
-  if(isSolid(m,h.x,h.y)||Math.abs(h.z-L0.z)>0.56){
-   h.x=L0.x+(i<G.leader?-26:26);h.y=L0.y+8;h.z=L0.z;h.zVis=h.z;
+  h.dir='down';h.face=Math.PI/2;h.down=h.hp<=0;
+  h.fallT=0;h.path=null;h.navT=0;h.moving=false;h.walk=0;
+  if(i===G.leader){h.x=spawnX;h.y=spawnY;h.z=spawnZ;h.zVis=h.z;return}
+  var placed=false;
+  for(var oi=0;oi<sideOffs.length&&!placed;oi++){
+   var cx2=spawnX+sideOffs[oi][0],cy2=spawnY+sideOffs[oi][1];
+   if(cx2<16||cy2<16||cx2>m.w*T-16||cy2>m.h*T-16)continue;
+   if(isSolid(m,cx2,cy2))continue;
+   var cz=heightAt(m,cx2,cy2,spawnZ);
+   if(Math.abs(cz-spawnZ)>0.56)continue;
+   h.x=cx2;h.y=cy2;h.z=cz;h.zVis=h.z;placed=true;
   }
+  if(!placed){h.x=spawnX;h.y=spawnY+18;h.z=spawnZ;h.zVis=h.z}
  });
  G.projs=[];G.tele=[];G.boss=null;G.transCd=1.5;G.cutin=null;G.slide={x:0,y:0};
  /* v44: falling leaves are outdoor-only — leaves blown in from
@@ -6336,7 +6371,7 @@ function onBossDown(e){
    {name:'',text:'斥候隊長は崩れ落ち、関所の旗が倒れた。東の門の封印が解けていく。'},
    {name:'セレス',port:'celes',text:'セレス「関所は落ちた。古代遺跡への門が開いたぞ、ソータ」'},
    {name:'ソータ',port:'sota',text:'ソータ「リリスのメモがなきゃ、ここまで来られなかった。……あいつ、無事でいてくれよ」'},
-   {name:'',text:'第3幕クリア。東の門の先が第4幕・古代遺跡への道だ。砦へ戻ればリリスと合流できる。'}
+   {name:'',text:'第3幕クリア。東の門の先が第4幕・古代遺跡への道だ。リリスの行方はまだ分からない。'}
   ],function(){saveGame(false);toast('古代遺跡への門が開いた！ 東の門をくぐろう')});
   return;
  }
@@ -6749,14 +6784,12 @@ function ringOptions(){
   ];
  }
  opts.push({id:'potion',name:'薬草 ×'+G.items.potion,kanji:'薬',mp:0,col:'#6ab84a',desc:'HPを90回復'});
- opts.push({id:'ether',name:'精霊の雫 ×'+G.items.ether,kanji:'雫',mp:0,col:'#4a7ad8',desc:'リリスのMPを40回復'});
+ opts.push({id:'ether',name:'精霊の雫 ×'+G.items.ether,kanji:'雫',mp:0,col:'#4a7ad8',desc:'操作キャラのMP・気力を40回復'});
  if(G.party.some(function(h){return h.down})&&G.items.revive>0)
   opts.push({id:'revive',name:'蘇生の羽 ×'+G.items.revive,kanji:'羽',mp:0,col:'#e8a83a',desc:'戦闘不能の仲間を復活'});
  if(G.items.elixir>0)opts.push({id:'elixir',name:'王家の秘薬 ×'+G.items.elixir,kanji:'秘',mp:0,col:'#c05aa8',desc:'全員のHP・MP全回復'});
  if(M().theme==='modern'||soloAct1())
   opts=opts.filter(function(o){return o.id!=='ether'&&o.id!=='revive'});
- else if(act3Forest())
-  opts=opts.filter(function(o){return o.id!=='ether'});
  return opts;
 }
 function castRing(opt){
@@ -6880,8 +6913,8 @@ function castRing(opt){
   burst(low.x,low.y-14,'#7fe8a8',18,110,0.8,3.6,-80);
  }else if(opt.id==='ether'){
   G.items.ether--;sfx('magic');
-  var li=G.party[2];li.mp=Math.min(heroMaxMp(li),li.mp+40);
-  floatText(li.x,li.y,'MP +40','#8fc8ff');
+  var li=h;li.mp=Math.min(heroMaxMp(li),li.mp+40);
+  floatText(li.x,li.y,'+40','#8fc8ff');
  }else if(opt.id==='revive'){
   G.items.revive--;sfx('heal');
   var dn=G.party.find(function(p){return p.down});
@@ -7036,9 +7069,15 @@ function updateCompanions(dt){
   var order=followerOrder++;
   h.guarding=(h.guardT||0)>0;
   h.aiT-=dt;
-  var foe=nearestEnemy(h.x,h.y,tactic===0?430:320,h.id==='lilith'?null:h);
+  var foe=nearestEnemy(h.x,h.y,tactic===0?430:320,h);
   var foeNearL=foe&&dist(L.x,L.y,foe.x,foe.y)<300;
-  var tx,ty,engaged=foe&&(foe.aggro||foeNearL||tactic===0&&dist(h.x,h.y,foe.x,foe.y)<330);
+  var leaderDist=dist(h.x,h.y,L.x,L.y);
+  /* v65 leash: a companion never chases a foe away from the leader.
+     Past ~420px from the leader (or if the foe itself is far from
+     the leader) she breaks off and runs back -- she is never
+     teleported to the leader's side, however far behind she falls. */
+  var tx,ty,engaged=foe&&leaderDist<420&&dist(L.x,L.y,foe.x,foe.y)<520&&
+   (foe.aggro||foeNearL||tactic===0&&dist(h.x,h.y,foe.x,foe.y)<330);
   /* healing behavior (tactic 1: anyone with MP, lower threshold trigger) */
   var healThresh=tactic===1?0.58:0.32;
   var low=G.party.filter(function(p){return !p.down&&p.hp<heroMaxHp(p)*healThresh})
@@ -7126,14 +7165,16 @@ function updateCompanions(dt){
   var tz=(engaged&&foe)?foe.z:L.z;
   h.navForce=Math.max(0,(h.navForce||0)-dt);
   var gx=tx,gy=ty;
-  if(Math.abs((h.z||0)-tz)>0.56||h.navForce>0||dd>300){
+  if(Math.abs((h.z||0)-tz)>0.56||h.navForce>0||dd>180||leaderDist>300){
    var wp=navWaypoint(h,engaged?tx:L.x,engaged?ty:L.y,tz,dt);
    if(wp){gx=wp.x;gy=wp.y;h.navFail=0}
    else if(Math.abs((h.z||0)-tz)>0.56){
+    /* no route right now (e.g. the leader dropped somewhere she
+       cannot follow): head toward the leader and keep re-pathing.
+       She stays where she is in the world -- no warp; a portal
+       transition reunites the pair beside the leader. */
     gx=L.x;gy=L.y;h.navFail=(h.navFail||0)+dt;
-    if(h.navFail>3&&dist(h.x,h.y,L.x,L.y)>200){
-     h.x=L.x+rnd(-26,26);h.y=L.y+rnd(-14,24);h.z=L.z;h.zVis=h.z;h.fallT=0;h.navFail=0;
-    }
+    if(h.navFail>1){h.navFail=0;h.navT=0}
    }
   }
   var gd=dist(h.x,h.y,gx,gy);
@@ -7141,15 +7182,18 @@ function updateCompanions(dt){
   if(h.moving){
    var a=angTo(h.x,h.y,gx,gy);
    if(!(engaged&&tactic===2)){h.face=a;h.dir=dirName(a)}
-   var spd=HERO_DEFS[h.idx].spd*(dd>240?1.65:dd>150?1.4:1.18)*(G.dashing&&!engaged?1.5:1);
+   /* catch-up run: the farther behind, the faster she runs -- always
+      faster than a dashing leader once the gap opens, so she closes
+      it on foot instead of being warped in. */
+   var baseSpd=HERO_DEFS[h.idx].spd;
+   var spd=baseSpd*(dd>340?2.5:dd>220?2.05:dd>150?1.75:dd>90?1.4:1.18);
    var px0=h.x,py0=h.y;
    moveEntity(h,Math.cos(a)*spd*dt,Math.sin(a)*spd*dt,13);
    if(gd>24&&dist(px0,py0,h.x,h.y)<spd*dt*0.2){
     h.stuckT=(h.stuckT||0)+dt;
     if(h.stuckT>0.55){h.navForce=2.2;h.stuckT=0;h.navT=0}
    }else h.stuckT=0;
-   h.walk+=dt*11*((G.dashing&&!engaged)?1.5:1); /* companions: x1.5 move, x1.5 cycle */
-   if(dd>560){h.x=L.x+rnd(-30,30);h.y=L.y+rnd(-20,30);h.z=L.z;h.zVis=h.z;h.fallT=0;h.path=null}
+   h.walk+=dt*9*(spd/baseSpd); /* walk cycle tracks the run speed */
   }else h.walk=0;
  });
 }
@@ -7489,7 +7533,8 @@ function bossAI1(e,target,d,dt,chase,melee){
   var roll=Math.random();
   if(roll<0.45){e.atkCd=2.8;
    startEnemyAttack(e,'cast',{target:target,action:function(){
-    for(var i=0;i<3;i++){var p=G.party[i%3];
+    var av1=availableHeroes();if(!av1.length)av1=[G.leader];
+    for(var i=0;i<3;i++){var p=G.party[av1[i%av1.length]];
      G.tele.push({x:p.x+rnd(-30,30),y:p.y+rnd(-20,20),z:p.z,r:92,t:-i*0.28,delay:0.85,
       dmg:e.atk*1.3,col:'#7fe86a'});}
     sfx('boss');toast(e.name+'の範囲攻撃！ 赤い円から離れろ！');
@@ -7518,8 +7563,8 @@ function bossAI2(e,target,d,dt,chase,melee){
   var roll=Math.random();
   if(roll<0.34){e.atkCd=enraged?2.1:2.7;
    startEnemyAttack(e,'cast',{target:target,action:function(){
-    var n=enraged?5:3;
-    for(var i=0;i<n;i++){var p=G.party[i%3];
+    var n=enraged?5:3,av2=availableHeroes();if(!av2.length)av2=[G.leader];
+    for(var i=0;i<n;i++){var p=G.party[av2[i%av2.length]];
      G.tele.push({x:p.x+rnd(-46,46),y:p.y+rnd(-30,30),z:p.z,r:enraged?104:92,t:-i*0.22,delay:0.8,
       dmg:e.atk*1.35,col:'#ff5ea8'});}
     sfx('boss');toast(e.name+'の範囲攻撃！ 円から離れろ！');
@@ -8056,7 +8101,7 @@ function doInteract(t){
  if(t.kind==='heal'){
   reviveParty(true);sfx('heal');
   G.party.forEach(function(h){burst(h.x,h.y-14,'#7fe8a8',24,150,0.9,4,-70)});
-  startDialogue([{name:'回復の泉',text:soloAct1()?'清らかな水に触れると、HPとMPが全回復した。':act3Forest()?'清らかな水に触れると、二人のHPとMPが全回復した。':'清らかな水に触れると、全員のHPとMPが全回復した。'}],
+  startDialogue([{name:'回復の泉',text:soloAct1()?'清らかな水に触れると、HPとMPが全回復した。':'清らかな水に触れると、二人のHPとMPが全回復した。'}],
    function(){saveGame(false)});
   return;
  }
@@ -8299,7 +8344,7 @@ function shopItems(){
  function P(v){return Math.round(v*disc)}
  var items=[
   {id:'potion',name:'薬草',price:P(40),desc:'HP90回復（所持 '+G.items.potion+'）'},
-  {id:'ether',name:'精霊の雫',price:P(60),desc:'リリスのMP40回復（所持 '+G.items.ether+'）'},
+  {id:'ether',name:'精霊の雫',price:P(60),desc:'操作キャラのMP・気力40回復（所持 '+G.items.ether+'）'},
   {id:'revive',name:'蘇生の羽',price:P(180),desc:'戦闘不能を復活（所持 '+G.items.revive+'）'},
   {id:'sotasword',name:'ソータの剣（騎士剣）',price:P(380),
    desc:G.sotaSword?'購入済み（ポーズで装備切替）':'ソータ用・斬撃が使える'},
@@ -8312,7 +8357,7 @@ function shopItems(){
   name:'王家の秘薬'+(G.weekday===5?'（土曜特売）':'（夜限定）'),price:P(520),
   desc:'全員のHP・MP全回復（所持 '+G.items.elixir+'）'});
  if(G.weekday===6)items.push({id:'ether',name:'精霊の雫・大（日曜限定）',price:P(90),
-  desc:'リリスのMP40回復×2個分（所持 '+G.items.ether+'）',n:2});
+  desc:'操作キャラのMP・気力40回復×2個分（所持 '+G.items.ether+'）',n:2});
  return items;
 }
 function buyItem(it){
@@ -8358,8 +8403,13 @@ function readSaveKey(key){
   var raw=localStorage.getItem(key);
   if(!raw)return null;
   var data=JSON.parse(raw);
-  if(data&&(data.v===3||data.v===4||data.v===5)&&data.party&&data.party.length===3&&
-     data.party[0].idx===0&&data.party[1].idx===1&&data.party[2].idx===2)return data;
+  /* v65: current saves hold Sota + Celes (2). Older saves may still
+     carry Lilith as a third member -- accept them here and strip her
+     in loadGame, so she leaves the party on load. */
+  if(data&&(data.v===3||data.v===4||data.v===5)&&data.party&&
+     (data.party.length===2||data.party.length===3)&&
+     data.party[0].idx===0&&data.party[1].idx===1&&
+     (data.party.length===2||data.party[2].idx===2))return data;
  }catch(e){/* broken save: treated as no save, old saves are not loaded */}
  return null;
 }
@@ -8418,7 +8468,7 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
   var data=readSlot(slot||0);
   if(!data)return false;
   G=freshState();G.titleReady=true;
-  G.leader=(typeof data.leader==='number')?clamp(Math.floor(data.leader),0,2):0;G.gold=data.gold||0;G.items=data.items;
+  G.leader=(data.leader===1)?1:0; /* old saves led by Lilith (2) resume as Sota */G.gold=data.gold||0;G.items=data.items;
   var legacyModern={classroom:'Mod_Classroom',corridor:'Mod_Hallway',
    entrance:'Mod_Stairs',schoolyard:'Mod_Campus',dojo:'Mod_Dojo',
    schoolroad:'Mod_Outside'};
@@ -8462,6 +8512,7 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
  /* v57: saves that already joined Celes and Lilith keep that party
     and never replay the gate / armoury / war-room scenes; the
     fortress interior is simply open to them. */
+ G.flags.hasLilith=false; /* v65: Lilith is not a party member yet */
  if(G.flags.companionsJoined){
   G.flags.hasCeress=true;G.flags.hasCeles=true;
   G.flags.act2GateOpen=true;G.flags.act2SwordRefused=true;
@@ -8480,7 +8531,8 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
   G.sotaSword=!!data.sotaSword;G.sotaEquipped=!!data.sotaEquipped&&G.sotaSword;
   G.time=(typeof data.time==='number')?data.time:9.2;
   G.playTime=data.playTime||0;G.clearTime=data.clearTime||0;
-  G.party=data.party.map(function(s){
+  G.party=data.party.filter(function(s){return s.idx===0||s.idx===1})
+   .sort(function(a,b){return a.idx-b.idx}).map(function(s){
    var h=makeHero(s.idx);h.lv=s.lv;h.exp=s.exp;h.equipW=s.equipW;h.equipA=s.equipA;
    h.hp=clamp(s.hp,1,heroMaxHp(h));h.mp=clamp(s.mp,0,heroMaxMp(h));
    h.x=s.x;h.y=s.y;h.gauge=s.gauge||0;return h;});
@@ -8517,8 +8569,8 @@ function chooseClass(path){
   return {name:h.name,text:h.name+'は「'+jobOf(h).name+'」になった！ 必殺技「'+jobOf(h).special+'」'}});
  if(stage===1){
   startDialogue([
-   {name:'',text:path==='light'?'守りの型を選んだ！ 受け流しと防御が深まり、リリスはセイントレイを習得した。':
-    '攻めの型を選んだ！ 連撃と攻撃力が深まり、リリスはシャドウドレインを習得した。'}
+   {name:'',text:path==='light'?'守りの型を選んだ！ 受け流しと防御が深まり、セレスの守護剣が冴える。':
+    '攻めの型を選んだ！ 連撃と攻撃力が深まり、セレスの疾風剣が冴える。'}
   ].concat(jobLines).concat([
    {name:'セレス',text:'セレス「東の港町カマルから定期船で北東大陸へ渡り、終焉の灼熱火山で四天王・炎将イグナスを倒しましょう。港町で飛空艇も手に入ります」'}
   ]),function(){saveGame(false);toast('東の港町カマルから定期船に乗ろう')});
@@ -13558,7 +13610,7 @@ function drawRing(now){
  var opts=ringOptions(),cx=W/2,cy=H/2-8,R=168;
  ctx.textAlign='center';ctx.fillStyle='#ffe9b8';ctx.font='bold 27px sans-serif';
   var RL=leader();
-  ctx.fillText('リングメニュー ― '+displayName(RL)+'の'+(RL.id==='celes'?'剣技と盾':RL.id==='lilith'?'精霊魔法と回復':'技と道具'),cx,52);
+  ctx.fillText('リングメニュー ― '+displayName(RL)+'の'+(RL.id==='celes'?'剣技と盾':'技と道具'),cx,52);
  ctx.strokeStyle='rgba(255,215,94,0.55)';ctx.lineWidth=3;
  ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.stroke();
  ctx.strokeStyle='rgba(150,180,255,0.35)';ctx.lineWidth=1.6;
@@ -13630,8 +13682,7 @@ function drawPause(now){
  ctx.font='16px sans-serif';ctx.fillStyle='#c8d4f5';
  ctx.fillText(M().name+'　プレイ時間 '+fmtTime(G.playTime)+'　所持金 '+G.gold+'G',W/2,y+78);
  ctx.fillText(soloAct1()?'単独行動中 ― 芽衣の練習日誌を胸ポケットに入れている':
-  'リリスの精霊魔法：'+Object.keys(SPIRITS).filter(function(k){return G.spirits[k]})
-  .map(function(k){return SPIRITS[k].kanji}).join('・')+'（'+Object.keys(G.spirits).filter(function(k){return G.spirits[k]}).length+'/6）　'+
+  'パーティ：ソータ＋セレス（切替で操作変更）　'+
   WEEKDAYS[G.weekday]+'曜日',W/2,y+104);
  ctx.fillText('薬草×'+G.items.potion+'　精霊の雫×'+G.items.ether+
   '　蘇生の羽×'+G.items.revive+'　王家の秘薬×'+G.items.elixir,W/2,y+128);
@@ -13729,18 +13780,18 @@ function drawClass(now){
  ctx.font='bold 38px "Hiragino Mincho ProN","Yu Mincho",serif';
  ctx.fillText((G.classStage===2?'月鏡の祭壇 ― 二度目の型':'型の祭壇 ― ソータの型を選べ'),W/2,74);
  ctx.font='bold 17px sans-serif';ctx.fillStyle='#c8d4f5';
- ctx.fillText('空手の型分岐です。魔法はリリス側の習得として変わります（変更できません）',W/2,106);
+ ctx.fillText('空手の型分岐です。ソータとセレスの型が変わります（変更できません）',W/2,106);
  var cards=[
   {path:'light',name:'守りの型',kanji:'守',col:'#e8c84a',col2:'#8a6a10',
    lines:G.classStage===2?['最終の型：'+G.party.map(function(h){
      var k=(G.classes[0]==='light'?'L':'D')+'L';return JOBS[h.id][k].name}).join('／'),
     '正拳で味方も鼓舞・回復','HP・防御が大きくアップ']:
-    ['受け流しと守りの型','リリスはセイントレイ習得','HP・防御アップ／正拳が守りの型に']},
+    ['受け流しと守りの型','セレスは守護剣','HP・防御アップ／正拳が守りの型に']},
   {path:'dark',name:'攻めの型',kanji:'攻',col:'#7a4fc0',col2:'#3d2566',
    lines:G.classStage===2?['最終職：'+G.party.map(function(h){
      var k=(G.classes[0]==='light'?'L':'D')+'D';return JOBS[h.id][k].name}).join('／'),
     '正拳の威力が最大級','攻撃力が大きくアップ']:
-    ['連撃と攻めの型','リリスはシャドウドレイン習得','攻撃力アップ／正拳が攻めの型に']}
+    ['連撃と攻めの型','セレスは疾風剣','攻撃力アップ／正拳が攻めの型に']}
  ];
  cards.forEach(function(c,i){
   var x=130+i*380,y=140,w=320,h=300,sel=G.classSel===i;
@@ -13937,15 +13988,13 @@ function pressB(){
  if(G.mode==='cine'){advanceCine();return}
 }
 function pressSwitch(){ /* skill button, per controlled character:
-   Sota kicks (tap=front, again/hold=roundhouse), Celes shield-bashes,
-   Lilith casts heal-first spirit magic */
+   Sota kicks (tap=front, again/hold=roundhouse), Celes shield-bashes */
  audioInit();
  if(G.mode==='opening'){advanceOpening();return}
  if(G.mode==='cine'){advanceCine();return}
  if(G.mode!=='play')return;
  var L=leader();if(!L)return;
  if(L.id==='celes'){heroShieldBash(L);return}
- if(L.id==='lilith'){heroLilithQuick(L);return}
  G.kickHeld=true;G.kickHoldT=0;
  if(L.kickChainT>0){
   if(L.atkAnim<=0.14)heroKick(L,'round');else L.kickQueued=true;
@@ -14054,7 +14103,7 @@ document.addEventListener('keydown',function(ev){
  else if(ev.code==='KeyX'){pressB()}
  else if(ev.code==='KeyV'||ev.code==='Tab'){pressCharaSwitch()}
  else if(ev.code==='KeyQ'){audioInit();switchCharacter(-1)}
- else if(ev.code==='Digit1'||ev.code==='Digit2'||ev.code==='Digit3'){
+ else if(ev.code==='Digit1'||ev.code==='Digit2'){
   audioInit();switchToCharacter(Number(ev.code.slice(-1))-1)}
  else if(ev.code==='KeyC'||ev.code==='KeyK'){pressSwitch()}
  else if(ev.code==='KeyL'){setGuard(true)}
