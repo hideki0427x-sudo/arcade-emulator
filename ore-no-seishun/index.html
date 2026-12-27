@@ -80,7 +80,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v50-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v51-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -107,7 +107,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v50-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v51-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -3453,15 +3453,16 @@ function interiorPass(){
 interiorPass();
 
 var SOLID={'#':1,'T':1,'H':1,'W':1,'P':1,'L':1,'r':1,'C':1,'X':1,'Q':1,'y':1,'u':1,'U':1,'w':1};
-/* v30: on the confession street (Mod_Outside, before the summoning)
-   an invisible wall just east of Mei (her post is tile 18, the wall
-   is the west edge of tile 20, so her small stroll never crosses it)
-   stops the leader from walking on past her. The confession no
-   longer starts by proximity or by pushing east: pressing against
-   the wall only shows a message (meiWallCheck), and talking to Mei
-   (talkNpc) is the one way into the confession. After the summoning
-   (incl. the cleared epilogue heading east) there is no wall. */
-var MEI_WALL_X=20*T;
+/* v51: on the confession street (Mod_Outside, before the summoning)
+   there is no wall east of Mei any more: the leader can walk the
+   whole street to its far east end. Only the east exit itself is
+   closed -- stepping on its portal never warps (checkExits), and
+   pushing east against the map boundary on the road rows only
+   shows a message (meiExitCheck). Walking back west to the campus
+   stays free, and talking to Mei (talkNpc) is the one way into
+   the confession. After the summoning (incl. the cleared epilogue
+   heading east) the exit works as before. */
+var MEI_EXIT_X=44*T; /* east map boundary of Mod_Outside (44 wide) */
 var MEI_WAIT_MSG='マネージャーの白石芽衣が待っている。話しかけよう。';
 function tileAt(m,x,y){
  var tx=Math.floor(x/T),ty=Math.floor(y/T);
@@ -3506,12 +3507,13 @@ function updateFall(e,dt){
 }
 function canStand(e,x,y,rad,dy,dx){
  var m=MAPS[G.mapId],ez=e.z||0;
- /* v30: invisible wall east of Mei on Mod_Outside (see MEI_WALL_X).
-    Only the leader, only crossing eastward from the west side, so a
-    save left east of the wall can still walk back west to her. */
+ /* v51: the east exit of Mod_Outside is shut before the summoning
+    (see MEI_EXIT_X), but only at the boundary itself on the road
+    rows -- the street east of Mei is fully walkable, and heading
+    back west is never blocked. */
  if(dx>0&&G.mapId==='Mod_Outside'&&!G.flags.summoned&&
-    G.party.length&&e===leader()&&e.x<=MEI_WALL_X&&
-    x+rad*0.66>MEI_WALL_X)return false;
+    G.party.length&&e===leader()&&e.y>=15*T&&e.y<18*T&&
+    x+rad*0.66>MEI_EXIT_X)return false;
  /* feet box narrower than the sprite; only the leading edge is tested so
     a corner hanging over a cliff/stair side never snags movement */
  var fr=rad*0.66;
@@ -3994,9 +3996,10 @@ function updatePrologue(dt){
  var L=leader();if(!L)return;
  if(G.pro.bagSwing>0)G.pro.bagSwing=Math.max(0,G.pro.bagSwing-dt*2.2);
  if(G.pro.scene===3){
-  /* v30: walking up to / past Mei no longer forces the confession.
-     The invisible wall (canStand) + message (meiWallCheck) hold the
-     player here; talking to Mei starts the confession (talkNpc). */
+  /* v51: walking up to / past Mei no longer forces the confession,
+     and the street east of her is open to its far end; only the
+     east exit is shut (checkExits + meiExitCheck). Talking to Mei
+     starts the confession (talkNpc). */
   return;
  }
  if(G.pro.scene!==2||G.flags.proDojo)return;
@@ -4082,19 +4085,20 @@ function skipPrologue(){
  toast('プロローグをスキップした');
 }
 
-/* v30: pressing east against the invisible wall on Mod_Outside
-   shows one message and nothing else. The latch keeps it from
-   reappearing while the player keeps holding right after closing
-   it; it re-arms only once the player steps back west of the wall. */
-function meiWallCheck(){
+/* v51: pressing east against the shut east exit of Mod_Outside
+   (the map boundary on the road rows) shows one message and
+   nothing else -- no warp, no forced confession. The latch keeps
+   it from reappearing while the player keeps holding right after
+   closing it; it re-arms once the player steps back west. */
+function meiExitCheck(){
  if(G.mapId!=='Mod_Outside'||G.flags.summoned||!G.party.length)return;
  var L=leader();
- if(L.x<MEI_WALL_X-72){G.meiWallLatch=false;return}
- if(G.meiWallLatch||L.x<MEI_WALL_X-22)return;
+ if(L.x<MEI_EXIT_X-72||L.y<15*T||L.y>=18*T){G.meiExitLatch=false;return}
+ if(G.meiExitLatch||L.x<MEI_EXIT_X-18)return;
  var pushing=(G.slide&&G.slide.x>24)||(G.keys&&G.keys.right)||
   (G.stick&&G.stick.x>0.3);
  if(!pushing)return;
- G.meiWallLatch=true;
+ G.meiExitLatch=true;
  startDialogue([{name:'',text:MEI_WAIT_MSG}]);
 }
 /* ---- Confession cinematic: cuts, silence, magic circle, logo ---- */
@@ -5008,7 +5012,7 @@ function update(dt){
  updateNpcs(dt);
  updateCamera(false);
  updatePrologue(dt);
- meiWallCheck();
+ meiExitCheck();
  act1Triggers();
  if(G.mode==='play'){checkExits();checkBossTriggers()}
  /* autosave every 45s */
@@ -5517,12 +5521,13 @@ function checkExits(){
  if(ex.req==='class2'&&G.classes.length<2){blockedExit(ex);return}
  if(ex.req==='tutorial'&&!G.flags.proDojo){blockedExit(ex);return}
  if(G.mapId==='Mod_Outside'&&!G.flags.summoned&&ex.to==='school'){
-  /* v30: the east way on is closed until Mei is talked to; the
-     wall normally makes this exit unreachable, this guards a save
-     left east of it. Message only, latched while standing here. */
+  /* v51: the east way on is closed until Mei is talked to, but the
+     street up to it is walkable: stepping on the portal only
+     latches it (no warp, no message here). The message comes from
+     meiExitCheck when the player pushes east at the boundary. */
   G.portalLatch=key;
   portalLog('BLOCK '+key+' mei-waiting');
-  startDialogue([{name:'',text:MEI_WAIT_MSG}]);return}
+  return}
  if(ex.to==='school'&&G.flags.cleared&&!G.flags.morning){
   portalLog('FIRE '+key+' spawn('+ex.tx+','+ex.ty+')');
   G.flags.morning=true;G.time=8.2;
