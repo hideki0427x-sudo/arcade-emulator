@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="俺の青春を返せ。">
+
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -80,7 +81,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v54-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v55-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -107,7 +108,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v54-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v55-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -3315,7 +3316,7 @@ function act1Pass(){
  addNpc(m,11,20,'下町の男','villager','#3a2a1c','#5a6e3a',
   ['下町の男「日本？ 警察？ 聞いたこともない。変なことを言う奴だな。困ってるなら酒場の主人に聞きな」']);
  m.signs.push({x:16*T+16,y:24*T+16,
-  text:'【王都アステル・下町】西の城門：王都アステル外郭・城門　南門：緑風の大草原（酒場の主人の話を聞いてから）。酒場は中央の石畳広場の北、宿屋と武器屋は北の高台、東は運河と木橋'});
+  text:'【王都アステル・下町】西の城門：王都アステル外郭・城門　南門：南門外の畑と果樹園〜緑風の大草原〜聖騎士の砦・ロア（酒場の主人の話を聞いてから）。酒場は中央の石畳広場の北、宿屋と武器屋は北の高台、東は運河と木橋'});
  gate(m,0,21,'Area_AstelGate',31,18,null,'','王都アステル外郭',
   {tile:'S',pillars:[[3,20],[3,23]],pillarScale:1.6});
  addDecor(m,'castlegate',1,21,2.1);
@@ -3343,6 +3344,263 @@ function act1Pass(){
  m.exits.push(ex);rectT(m,21,24,3,2,',');
 }
 act1Pass();
+/* ============================================================
+   Act 2 (v55): the long road from Astel's south gate to the
+   border fortress, laid out from the supplied overall field
+   map (layout reference only, never pasted in): south gate,
+   fields and orchards (NW) -> the green grassland with its
+   winding river, wooden and stone bridges, windbreaks, ruined
+   watchtower and raided camp -> the rocky frontier waste with
+   gorge, suspension bridges and a travellers' camp -> the
+   stone fortress of Loa in the crags (SE), where Celes is
+   fighting alone outside the gate. The fortress is not visible
+   from the south gate. Each area is 30x30+ tiles, single
+   climate, explicit interact gates with fade + 1.5s cooldown
+   + 4-tile guard, no edge warps. Sota travels alone until he
+   rescues Celes bare-handed at the fortress gate; Lilith, who
+   came to the fortress with Celes to investigate the strange
+   phenomenon, joins at the same time, so the existing story
+   order (join -> return to the capital -> Orphe) is unchanged.
+   The old f_grassland / f_fortress remain as the later world
+   beyond the fortress east gate.
+   ============================================================ */
+function act2Pass(){
+ function base(id,name,bgm,theme,w,h){
+  var m=MapDef(id,name,bgm,w,h,'.',theme);fillMap(m);borderT(m,'T');
+  ensureElev(m);m.fallSet={};m.pickups=[];MAPS[id]=m;return m;
+ }
+ function gate(m,x,y,to,tx,ty,req,msg,label,opt){
+  opt=opt||{};
+  var ex={x:x,y:y,w:opt.w||3,h:opt.h||2,to:to,tx:tx,ty:ty,req:req||null,msg:msg||'',
+   kind:'gate',label:label,interact:true};
+  m.exits.push(ex);rectT(m,x,y,ex.w,ex.h,opt.tile||',');
+  (opt.pillars||[[x-1,y],[x+ex.w,y]]).forEach(function(p){
+   addDecor(m,'pillar',p[0],p[1],opt.pillarScale||1)});
+  return ex;
+ }
+ function house(m,x,y,w,h,wall,roof,label,style,extra){
+  addHouse(m,x,y,w,h,wall,roof,label);
+  var hs=m.houses[m.houses.length-1];hs.style=style;
+  if(extra)for(var k in extra)hs[k]=extra[k];
+  return hs;
+ }
+ var m,n;
+ /* retarget the city south gate onto the new Act 2 road */
+ MAPS.Area_AstelCity.exits.forEach(function(ex){
+  if(ex.to==='f_grassland'){ex.to='Area_SouthGateFields';ex.tx=6;ex.ty=6;
+   ex.label='王都アステル南門外';}
+ });
+ /* ---- Area_SouthGateFields: outer gate, fields, orchards ---- */
+ m=base('Area_SouthGateFields','王都アステル南門外・畑と果樹園','field','field',44,34);
+ m.safe=true;
+ scatter(m,'F',70,201,['.']);scatter(m,'g',150,202,['.']);
+ scatter(m,'T',14,203,['.']);
+ /* castle wall across the north-west, south gate in it */
+ house(m,0,0,20,2,'#9a9484','#6e6858','','castlewall');
+ house(m,0,2,3,8,'#9a9484','#6e6858','','castlewall');
+ house(m,11,0,3,3,'#9a9484','#6e6858','','castlewall');
+ addDecor(m,'castlegate',6,2,2.1);
+ addDecor(m,'banner',4,4,1.2);addDecor(m,'banner',10,4,1.2);
+ /* highway: south from the gate, then east across the fields */
+ pathV(m,6,2,16);pathH(m,15,6,30);pathV(m,29,15,24);pathH(m,23,29,43);
+ /* wheat fields and vegetable plots with fences */
+ rectT(m,12,5,10,6,'s');rectT(m,25,4,9,6,'s');
+ rectT(m,4,20,11,7,'s');rectT(m,17,19,8,5,'s');
+ [12,13,14,15,16,17,18,19,20,21].forEach(function(fx){addDecor(m,'woodfence',fx,11)});
+ [4,5,6,7,8,9,10,11,12,13,14].forEach(function(fx){addDecor(m,'woodfence',fx,19)});
+ /* orchard rows south-east */
+ [33,36,39].forEach(function(ox){[6,9,12,27,30].forEach(function(oy){
+  addDecor(m,'tree',ox,oy,1.25)})});
+ /* farmhouses */
+ house(m,14,26,6,4,'#f2e6cc','#8a5a34','','timber');
+ house(m,34,16,5,4,'#eee0c4','#7a4a2e','','timber',{laundry:true});
+ /* stream along the east edge, stone bridge where the road crosses */
+ for(var sy=0;sy<34;sy++){setT(m,40,sy,'s');setT(m,41,sy,'W');setT(m,42,sy,'W')}
+ rectT(m,39,23,5,2,'B');
+ addDecor(m,'signpost',9,14,1.2);addDecor(m,'stall',10,17,1.3);
+ addDecor(m,'crates',11,17);addDecor(m,'barrels',24,14);
+ addDecor(m,'tree',22,28,1.3);addDecor(m,'tree',38,29,1.2);
+ m.lamps=[[8,14],[20,14],[31,22]];
+ n=addNpc(m,9,8,'南門の衛兵','villager','#2a2a3a','#4a5a7a',
+  ['衛兵「南門の先は畑と果樹園、その先が緑風の大草原だ。聖騎士の砦・ロアまでは長い道のりだぞ、素手の若いの」']);
+ n.roamS=true;
+ addNpc(m,18,17,'畑の農婦','villager','#7a4a2e','#b84a6e',
+  ['農婦「最近、草原の向こうから略奪兵の噂が聞こえるの。砦の方は包囲されかけてるって……気をつけてね」']);
+ addNpc(m,27,20,'果樹園の老人','villager','#d8d2c8','#5a7a3a',
+  ['老人「東の石橋を渡れば緑風の大草原じゃ。川と木橋、防風林の先に古い見張り塔が見える。砦はまだまだ遠い」']);
+ rectT(m,8,12,1,1,',');
+ m.signs.push({x:8*T+16,y:12*T+16,
+  text:'【王都アステル南門外】北：王都アステル・下町（南門）　東の街道：緑風の大草原〜聖騎士の砦・ロア。畑と果樹園を抜け、東の石橋を渡ろう。砦はここからは見えない'});
+ m.chests=[{id:'act2_gate1',x:37*T+16,y:31*T+16,loot:{gold:180}}];
+ gate(m,5,2,'Area_AstelCity',19,27,'act1Cleared',
+  '南門の門番「今は通せない。酒場の主人に話を聞いてからだ」','王都アステル・下町',
+  {tile:'S',pillars:[[4,3],[8,3]],pillarScale:1.6});
+ gate(m,41,23,'Area_GrasslandRoad',5,16,null,'','緑風の大草原',
+  {pillars:[[40,22],[40,25]]});
+ /* ---- Area_GrasslandRoad: winding river, bridges, watchtower, camp ---- */
+ m=base('Area_GrasslandRoad','緑風の大草原','field','field',60,38);
+ scatter(m,'F',130,211,['.']);scatter(m,'g',240,212,['.']);
+ scatter(m,'T',30,213,['.']);
+ /* highway: east, south over the wooden bridge, east to the village,
+    then south-east past the camp to the frontier road */
+ pathH(m,15,0,24);pathV(m,23,15,24);pathH(m,23,23,44);
+ pathV(m,43,23,31);pathH(m,30,43,59);
+ /* winding river down the middle, wooden bridge where the road crosses */
+ for(var ry=0;ry<38;ry++){
+  var rx=26+Math.round(Math.sin(ry/5.5)*3);
+  setT(m,rx-1,ry,'s');setT(m,rx,ry,'W');setT(m,rx+1,ry,'W');setT(m,rx+2,ry,'s');
+ }
+ rectT(m,22,23,9,2,'B'); /* wooden bridge */
+ rectT(m,24,6,7,2,'B');  /* stone bridge on the north branch */
+ pathH(m,6,14,24);pathV(m,14,6,15);
+ /* pond south-west and a small lake north-east */
+ rectT(m,6,27,8,5,'W');rectT(m,5,28,1,3,'s');rectT(m,14,28,1,3,'s');
+ rectT(m,38,5,7,4,'W');rectT(m,37,6,1,2,'s');rectT(m,45,6,1,2,'s');
+ /* ruined watchtower on the north-east hill */
+ elevRect(m,48,3,9,7,1);rectT(m,48,3,9,7,'.');
+ house(m,50,3,5,5,'#a8a094','#5e564c','見張り塔','castlewall');
+ addStairRun(m,51,10,3,2,'N',0,'stair',',');rectT(m,51,12,3,2,',');
+ addDecor(m,'rubble',49,9,1.2);addDecor(m,'ivy',55,8,1.2);
+ m.chests=[{id:'act2_grass1',x:49*T+16,y:4*T+16,loot:{item:'potion',n:2}},
+  {id:'act2_grass2',x:8*T+16,y:33*T+16,loot:{gold:220}}];
+ /* windbreak tree rows along the highway */
+ [6,10,14,18].forEach(function(tx2){addDecor(m,'tree',tx2,13,1.3)});
+ [32,36,40].forEach(function(tx2){addDecor(m,'tree',tx2,21,1.3)});
+ addDecor(m,'pine',52,16,1.3);addDecor(m,'pine',55,20,1.3);
+ addDecor(m,'tree',18,30,1.3);addDecor(m,'tree',34,32,1.2);
+ addDecor(m,'mountains',20,3,1.5);addDecor(m,'mountains',44,32,1.4);
+ /* small farming village east of the river */
+ house(m,35,14,5,4,'#f2e6cc','#8a4a34','','timber');
+ house(m,41,15,5,4,'#eee0c4','#5e6e3a','','timber',{laundry:true});
+ house(m,37,26,5,4,'#f0e2c8','#7a5a3a','宿屋','timber');
+ addNpc(m,39,20,'草原の農夫','villager','#3a2a1c','#5a6e3a',
+  ['農夫「南東の野営跡を見たかい？ 略奪兵に襲われた跡だ。砦・ロアが包囲されかけてるって話だよ」']);
+ n=addNpc(m,38,31,'宿屋のユキ','inn','#7a4a2e','#b84a6e',[]);
+ addNpc(m,16,18,'草原の少年','villager','#e08a3a','#3fae6a',
+  ['少年「北東の丘の古い見張り塔、階段を上れるよ。宝箱があるんだ！」']);
+ /* raided travellers' camp on the south-east road (siege traces) */
+ rectT(m,46,25,7,5,'.');
+ addDecor(m,'tent',47,26,1.3);addDecor(m,'tent',51,28,1.2);
+ addDecor(m,'crates',49,29);addDecor(m,'barrels',52,26);
+ addDecor(m,'rubble',48,28,1.1);addDecor(m,'cart',50,25,1.2);
+ m.heals=[{x:49*T+16,y:27*T+16}];
+ m.spawns=[['slime',12,22],['wolf',20,30],['bee',34,10],['slime',54,24]];
+ m.lamps=[[12,14],[28,22],[44,29]];
+ rectT(m,10,14,1,1,',');rectT(m,45,24,1,1,'.');
+ m.signs.push({x:10*T+16,y:14*T+16,
+  text:'【緑風の大草原】西：王都アステル南門外　街道は川の木橋を渡って東の村へ、南東の野営跡を抜けて前線の荒野へ。北東の丘に古い見張り塔'});
+ m.signs.push({x:45*T+16,y:24*T+16,
+  text:'【旅人の野営跡】テントは切り裂かれ、焚き火跡だけが残っている。略奪兵に襲われた跡だ。砦・ロアが包囲されかけているという噂は本当らしい'});
+ gate(m,0,15,'Area_SouthGateFields',38,24,null,'','王都アステル南門外',
+  {pillars:[[3,14],[3,17]]});
+ gate(m,57,30,'Area_FrontierWaste',5,16,null,'','前線の荒野',
+  {pillars:[[56,29],[56,32]]});
+ /* ---- Area_FrontierWaste: crags, gorge, suspension bridges, camp ---- */
+ m=base('Area_FrontierWaste','前線の荒野','field','field',56,38);
+ m.tier=1;
+ scatter(m,'g',90,221,['.']);scatter(m,'F',24,222,['.']);
+ scatter(m,'T',16,223,['.']);
+ /* dry, rocky ground taking over from the grass */
+ rectT(m,18,2,36,34,'a');rectT(m,30,2,24,34,'s');
+ scatter(m,'r',26,224,['a','s']);
+ /* winding frontier road: east, south, over the gorge, south-east */
+ pathH(m,15,0,22);pathV(m,21,15,26);pathH(m,25,21,38);
+ pathV(m,37,18,25);pathH(m,17,37,55);
+ /* gorge with a river at the bottom, suspension bridge across */
+ for(var gy2=0;gy2<38;gy2++){
+  var gx=27+Math.round(Math.sin(gy2/6)*2);
+  setT(m,gx-1,gy2,'C');setT(m,gx,gy2,'W');setT(m,gx+1,gy2,'W');setT(m,gx+2,gy2,'C');
+ }
+ rectT(m,24,25,9,2,'B'); /* suspension bridge */
+ addDecor(m,'lantern',24,24);addDecor(m,'lantern',32,24);
+ rectT(m,25,7,8,2,'B');  /* second suspension bridge, north branch */
+ pathH(m,7,12,25);pathV(m,12,7,15);
+ /* broken border walls and dead trees */
+ house(m,42,6,8,2,'#9a9484','#6e6858','','castlewall');
+ house(m,44,28,7,2,'#9a9484','#6e6858','','castlewall');
+ addDecor(m,'deadtree',16,20,1.3);addDecor(m,'deadtree',34,30,1.3);
+ addDecor(m,'deadtree',48,22,1.2);addDecor(m,'rubble',20,10,1.2);
+ addDecor(m,'rubble',40,21,1.2);addDecor(m,'rubble',50,12,1.1);
+ addDecor(m,'mountains',14,3,1.6);addDecor(m,'mountains',46,3,1.7);
+ addDecor(m,'pine',8,24,1.3);addDecor(m,'pine',52,26,1.3);
+ addDecor(m,'pine',36,10,1.2);
+ /* travellers' camp by the road (last rest before the fortress) */
+ rectT(m,40,20,6,5,'.');
+ addDecor(m,'tent',41,21,1.3);addDecor(m,'bench',44,23);
+ addDecor(m,'crates',40,24);addDecor(m,'barrels',45,21);
+ m.heals=[{x:43*T+16,y:22*T+16}];
+ m.chests=[{id:'act2_waste1',x:14*T+16,y:5*T+16,loot:{gold:300}},
+  {id:'act2_waste2',x:50*T+16,y:33*T+16,loot:{item:'revive',n:1}}];
+ m.spawns=[['wolf',16,28],['archer',34,14],['skeleton',46,16],['wolf',50,30]];
+ addNpc(m,43,26,'野営の旅人','villager','#5a4632','#4a6e9a',
+  ['旅人「この先は前線の荒野だ。東の岩山に聖騎士の砦・ロアがあるが、魔物に包囲されかけてる。素手で行くのか……？」']);
+ m.lamps=[[24,24],[32,24],[43,20]];
+ rectT(m,9,14,1,1,',');
+ m.signs.push({x:9*T+16,y:14*T+16,
+  text:'【前線の荒野】西：緑風の大草原　街道は渓谷の吊り橋を渡り、野営地を抜けて東の岩山へ。聖騎士の砦・ロアはその先。魔物がうろついている'});
+ gate(m,0,15,'Area_GrasslandRoad',54,31,null,'','緑風の大草原',
+  {pillars:[[3,14],[3,17]]});
+ gate(m,53,17,'Area_FortressLoa',5,18,null,'','聖騎士の砦・ロア',
+  {pillars:[[52,16],[52,19]]});
+ /* ---- Area_FortressLoa: stone fortress in the crags ---- */
+ m=base('Area_FortressLoa','聖騎士の砦・ロア','field','field',48,36);
+ m.tier=1;
+ scatter(m,'g',70,231,['.']);scatter(m,'F',16,232,['.']);
+ scatter(m,'T',12,233,['.']);
+ rectT(m,14,2,32,32,'a');rectT(m,26,2,20,32,'s');
+ scatter(m,'r',20,234,['a','s']);
+ /* approach road from the west, climbing to the gate courtyard */
+ pathH(m,17,0,24);pathV(m,23,13,17);pathH(m,12,23,30);
+ rectT(m,24,10,10,9,'o'); /* gate courtyard */
+ /* fortress: curtain walls and keep on the east crag */
+ house(m,30,3,16,2,'#9a9484','#6e6858','','castlewall');
+ house(m,30,5,2,7,'#9a9484','#6e6858','','castlewall');
+ house(m,30,15,2,9,'#9a9484','#6e6858','','castlewall');
+ house(m,44,3,2,21,'#9a9484','#6e6858','','castlewall');
+ house(m,30,22,16,2,'#9a9484','#6e6858','','castlewall');
+ house(m,35,6,8,6,'#e8e2d8','#3a6ea8','聖騎士の砦','timber');
+ house(m,34,15,5,4,'#eee0c4','#7a4a2e','補給所','timber');
+ house(m,40,16,4,4,'#f2e6cc','#5e6e3a','','timber');
+ addDecor(m,'castlegate',30,12,2.1);
+ addDecor(m,'banner',28,10,1.3);addDecor(m,'banner',28,15,1.3);
+ addDecor(m,'statue',33,13,1.3);
+ addDecor(m,'mountains',10,4,1.7);addDecor(m,'mountains',22,4,1.5);
+ addDecor(m,'mountains',12,30,1.6);addDecor(m,'mountains',38,29,1.5);
+ addDecor(m,'pine',16,10,1.3);addDecor(m,'pine',18,26,1.3);
+ addDecor(m,'pine',42,26,1.2);addDecor(m,'deadtree',20,22,1.2);
+ /* besiegers' abandoned camp south of the approach */
+ rectT(m,14,24,8,5,'.');
+ addDecor(m,'tent',15,25,1.3);addDecor(m,'tent',19,27,1.2);
+ addDecor(m,'rubble',17,26,1.2);addDecor(m,'crates',21,25);
+ addDecor(m,'cart',16,28,1.2);
+ m.heals=[{x:27*T+16,y:17*T+16}];
+ m.chests=[{id:'act2_loa1',x:10*T+16,y:8*T+16,loot:{gold:260}}];
+ m.spawns=[['wolf',12,12],['skeleton',18,30]];
+ n=addNpc(m,33,20,'砦の門番','villager','#2a2a3a','#4a5a7a',
+  ['門番「聖騎士の砦・ロアだ。セレス様と王女さまが、妙な現象の調査で来られている。東門の先は砦の奥地だ」']);
+ n.roamS=true;
+ addNpc(m,36,20,'補給係のミラ','shop','#c05a2e','#7a4fc0',[]);
+ m.lamps=[[26,11],[26,17],[33,13]];
+ rectT(m,8,16,1,1,',');
+ m.signs.push({x:8*T+16,y:16*T+16,
+  text:'【聖騎士の砦・ロア】西：前線の荒野　岩山の石造りの砦。門前の広場の先が城門、東門は砦の奥地へ続く'});
+ gate(m,0,17,'Area_FrontierWaste',50,18,null,'','前線の荒野',
+  {pillars:[[3,16],[3,19]]});
+ gate(m,44,12,'f_fortress',34,20,'companionsJoined',
+  '東門は固く閉ざされている。まず門前で戦うセレスを助けよう。','砦の奥地',
+  {tile:'S',pillars:[[43,11],[43,14]],pillarScale:1.6});
+ /* object heights (these maps are built after applyElevation) */
+ ['Area_SouthGateFields','Area_GrasslandRoad','Area_FrontierWaste',
+  'Area_FortressLoa'].forEach(function(id){
+  var mm=MAPS[id];
+  mm.fallSet={};(mm.falls||[]).forEach(function(f){mm.fallSet[key2(f.tx,f.ty)]=1});
+  mm.npcs.concat(mm.chests,mm.heals,mm.signs,mm.pickups).forEach(function(o){
+   o.z=tileHeightCenter(mm,Math.floor(o.x/T),Math.floor(o.y/T),0);o.zVis=o.z;o.homeZ=o.z});
+  (mm.decor||[]).forEach(function(dc){
+   dc.z=tileHeightCenter(mm,dc.tx,dc.ty,0);dc.zVis=dc.z});
+ });
+}
+act2Pass();
 /* ============================================================
    Building interiors (v37): every enterable other-world house
    (inn / tavern / shop / weapon shop / workshop / home) gets a
@@ -3839,8 +4097,12 @@ function objective(){
  if(!G.flags.helpedMerchant&&!G.flags.ruinsFightDone)return '出口の石門へ向かおう';
  if(!G.flags.helpedMerchant)return G.flags.merchantFight?'魔物を全部倒して行商人を助けよう':'森と街道を抜けて、人を探そう';
  if(!G.flags.act1Cleared)return G.mapId==='Area_AstelCity'?'下町の酒場で主人に、ここがどこか聞こう':'大平原を抜けて王都アステルへ向かおう';
- if(soloAct1())return '緑風の大草原を抜け、聖騎士の砦・ロアへ向かえ';
- if(!G.flags.elder)return G.mapId==='town'?'北の王宮別館でオルフェに会おう':'緑風の大草原の城門から王都へ入り、オルフェに会おう';
+ if(soloAct1()){
+  if(G.mapId==='Area_FortressLoa')return G.flags.act2RescueFight?'門前で戦うセレスを助けよう':'聖騎士の砦・ロアの門前へ向かおう';
+  if(G.mapId==='Area_FrontierWaste')return '前線の荒野を抜け、聖騎士の砦・ロアへ向かえ';
+  if(G.mapId==='Area_GrasslandRoad')return '緑風の大草原を抜け、前線の荒野へ向かえ';
+  return '南門を出て、緑風の大草原を抜け、聖騎士の砦・ロアへ向かえ';}
+ if(!G.flags.elder)return G.mapId==='town'?'北の王宮別館でオルフェに会おう':'砦の東門から王都アステルへ戻り、オルフェに会おう';
  if(!G.flags.midboss)return '四天王・獣将ガルドを倒そう（深緑の迷宮樹海）';
  if(G.classes.length<1)return '秘境・拳聖の里の祭壇でソータの型を選ぼう';
  if(!G.flags.flameboss)return '四天王・炎将イグナスを倒そう（終焉の灼熱火山・溶岩洞窟）';
@@ -4014,13 +4276,57 @@ function act1Triggers(){
    return;
   }
  }
- /* Act 2: Celes and Lilith join on the grassland */
- if(G.mapId==='f_grassland'&&soloAct1()&&G.flags.act1Cleared)
-  joinCompanionsAct2();
+ /* Act 2 first entries: the fortress stays out of sight for a long road */
+ if(G.mapId==='Area_SouthGateFields'&&soloAct1()&&G.flags.act1Cleared&&
+    !G.flags.act2RoadSeen){
+  G.flags.act2RoadSeen=true;
+  startDialogue([
+   {name:'',text:'王都アステル南門外。畑と果樹園の向こうに緑風の大草原が広がっているが、聖騎士の砦・ロアの姿はどこにも見えない。'},
+   {name:'蒼太',text:'蒼太「……砦って、どんだけ遠いんだよ。でも、行くしかないか」'}
+  ],function(){saveGame(false);toast('街道を東へ。緑風の大草原を抜けて砦・ロアへ向かえ')});
+  return;
+ }
+ if(G.mapId==='Area_FrontierWaste'&&soloAct1()&&G.flags.act1Cleared&&
+    !G.flags.act2WasteSeen){
+  G.flags.act2WasteSeen=true;
+  startDialogue([
+   {name:'',text:'草原の緑が途切れ、岩肌と渓谷の前線の荒野に入った。崩れた国境の壁と、魔物の気配が濃くなっている。'},
+   {name:'蒼太',text:'蒼太「野営跡の噂は本当だったのか……。砦、包囲されてるって話だし、急ごう」'}
+  ],function(){saveGame(false);toast('渓谷の吊り橋を渡り、聖騎士の砦・ロアへ向かえ')});
+  return;
+ }
+ /* Act 2: raiders at the raided camp on the grassland road */
+ if(G.mapId==='Area_GrasslandRoad'&&soloAct1()&&G.flags.act1Cleared&&
+    !G.flags.act2RaidersDone&&!G.flags.act2RaiderFight&&
+    dist(L.x,L.y,49*T,27*T)<210){
+  G.flags.act2RaiderFight=true;sfx('boss');
+  [['archer',52,25],['skeleton',47,29]].forEach(function(p){
+   var w=makeEnemy(p[0],p[1],p[2],0);w.act2Raider=true;w.aggro=true;
+   G.enemies.push(w)});
+  startDialogue([
+   {name:'',text:'切り裂かれたテントの陰から、武装した略奪兵が飛び出してきた。野営を襲った連中だ。'},
+   {name:'蒼太',text:'蒼太「っ……！ 武器持ってる相手でも、退くわけにはいかない！」'}
+  ],function(){saveGame(false);toast('略奪兵を素手で退けよう')});
+  return;
+ }
+ /* Act 2 climax: Celes fighting alone outside the fortress gate */
+ if(G.mapId==='Area_FortressLoa'&&soloAct1()&&G.flags.act1Cleared&&
+    !G.flags.act2RescueFight&&dist(L.x,L.y,27*T,13*T)<300){
+  G.flags.act2RescueFight=true;sfx('boss');
+  [['skeleton',25,11],['archer',29,16],['wolf',24,15]].forEach(function(p){
+   var w=makeEnemy(p[0],p[1],p[2],1);w.act2Rescue=true;w.aggro=true;
+   G.enemies.push(w)});
+  startDialogue([
+   {name:'',text:'聖騎士の砦・ロア。門前の広場で、銀髪の女性剣士が一人、魔物に囲まれて戦っていた。城壁の外に孤立し、退路も断たれている。'},
+   {name:'セレス',text:'セレス「くっ……！ 砦は渡さない。ここで、私が食い止める……！」'},
+   {name:'蒼太',text:'蒼太「危ない！ ――体が先に動いた。素手でも、割り込むしかない！」'}
+  ],function(){saveGame(false);toast('門前で戦うセレスを、素手の空手で助けよう')});
+  return;
+ }
 }
 function joinCompanionsAct2(){
  var L=leader();
- G.flags.companionsJoined=true;
+ G.flags.companionsJoined=true;G.flags.act2RescueFight=false;
  G.party.forEach(function(h,i){
   if(i===0)return;
   h.lv=Math.max(h.lv,L.lv);h.down=false;
@@ -4030,19 +4336,19 @@ function joinCompanionsAct2(){
  });
  burst(L.x,L.y-24,'#ffd75e',46,220,1.0,4.4,-60);sfx('spirit');
  startDialogue([
-  {name:'',text:'緑風の大草原。南門を抜けた蒼太の前に、銀髪の女性剣士と金髪の少女が立っていた。'},
-  {name:'セレス',text:'セレス「待って。黒い服に素手……酒場の主人から聞いた妙な迷子は、あなたね」'},
-  {name:'リリス',text:'リリス「来てくださったのですね、古の拳聖さま！ 私は王女リリス。どうか魔王ゼノスを討ってください」'},
+  {name:'',text:'最後の魔物が崩れ落ちた。門前の広場に、静けさが戻った。'},
+  {name:'セレス',text:'セレス「助かりました。黒い服に素手……酒場の主人から聞いた妙な迷子は、あなたね。私は女性剣士セレス。聖騎士の砦・ロアで『妙な現象』を調べていました」'},
+  {name:'',text:'城門が開き、金髪の少女が駆け出してきた。砦の中で負傷した兵を癒していたという。'},
+  {name:'リリス',text:'リリス「セレス、無事でしたか！ ……来てくださったのですね、古の拳聖さま！ 私は王女リリス。どうか魔王ゼノスを討ってください」'},
   {name:'蒼太',text:'蒼太「拳聖？ 俺は神谷蒼太、日本の高校2年生で空手部だ。部活の帰りに、芽衣が告白してくれて、返事をしようとした瞬間に魔法陣が――」'},
   {name:'リリス',text:'リリス「『こうこうせい』？ 『からて』？ 『こくはく』……？ アステルには、その言葉も概念もありません」'},
-  {name:'セレス',text:'セレス「私は女性剣士セレス。聖騎士の砦・ロアで『妙な現象』を調べていて、東の古い廃墟の異変を追ってきたの」'},
   {name:'蒼太',text:'蒼太「元の世界へ帰る方法を知ってるのか？」'},
   {name:'リリス',text:'リリス「帰還の条件は一つだけ。魔王ゼノスを討つことです。それ以外に道はありません。異世界では『ソータ』とお呼びしますね、拳聖さま」'},
   {name:'ソータ',text:'ソータ「魔王とかどうでもいい、あの返事の続きをしに帰る！ 芽衣を、あの夕日の校門前に置いてきたままにはしない」'},
-  {name:'セレス',text:'セレス「素手で戦うなど無謀です。ですが、その理由は……分かりました。私が背中を守ります」'},
-  {name:'リリス',text:'リリス「王都の宮廷魔導師オルフェが召喚の記録を持っています。草原の北西の城門から王都へ入り、会いに行きましょう」'},
+  {name:'セレス',text:'セレス「素手で魔物の包囲に割り込むなど無謀です。ですが、その理由は……分かりました。私が背中を守ります」'},
+  {name:'リリス',text:'リリス「王都の宮廷魔導師オルフェが召喚の記録を持っています。砦の東門から王都へ戻り、会いに行きましょう」'},
   {name:'',text:'セレスとリリスが仲間になった！ 操作はソータ固定。セレスは剣士AI、リリスは精霊魔法と回復のAIとして戦う。'}
- ],function(){saveGame(false);toast('草原の北西の城門から王都へ入り、オルフェに会おう')});
+ ],function(){saveGame(false);toast('砦の東門から王都アステルへ戻り、オルフェに会おう')});
 }
 function returnHome(){
  G.flags.returned=true;G.time=17.4;
@@ -4388,6 +4694,10 @@ var WORLD_PINS={
  Area_GreatPlain:{x:0.318,y:0.360,label:'緑風の大平原・交易路'},
  Area_AstelGate:{x:0.326,y:0.372,label:'王都アステル外郭・城門'},
  Area_AstelCity:{x:0.330,y:0.380,label:'王都アステル・下町'},
+ Area_SouthGateFields:{x:0.315,y:0.420,label:'王都アステル南門外'},
+ Area_GrasslandRoad:{x:0.295,y:0.465,label:'緑風の大草原'},
+ Area_FrontierWaste:{x:0.260,y:0.480,label:'前線の荒野'},
+ Area_FortressLoa:{x:0.230,y:0.460,label:'聖騎士の砦・ロア'},
  f_grassland:{x:0.300,y:0.505,label:'緑風の大草原'},
  f_fortress:{x:0.225,y:0.455,label:'聖騎士の砦・ロア'},
  f_forestvillage:{x:0.270,y:0.765,label:'秘境・拳聖の里'},
@@ -4407,7 +4717,7 @@ function destinationMapId(){
  if(!G.flags.pickedUpDiary)return 'Area_SummonRuins';
  if(!G.flags.helpedMerchant)return 'Area_AstelOutskirts';
  if(!G.flags.act1Cleared)return 'Area_AstelCity';
- if(soloAct1())return 'f_fortress';
+ if(soloAct1())return 'Area_FortressLoa';
  if(!G.flags.elder)return 'town';
  if(!G.flags.midboss)return 'forest';
  if(G.classes.length<1)return 'shrine';
@@ -4468,7 +4778,7 @@ function enterMap(id,tx,ty,quiet){
 function spawnEnemies(){
  var m=M();G.enemies=[];
  m.spawns.forEach(function(s){G.enemies.push(makeEnemy(s[0],s[1],s[2],m.tier))});
- var act1Map=['Area_SummonRuins','Area_AncientForest','Area_AstelOutskirts','Area_GreatPlain','Area_AstelGate','Area_AstelCity'].indexOf(G.mapId)>=0;
+ var act1Map=['Area_SummonRuins','Area_AncientForest','Area_AstelOutskirts','Area_GreatPlain','Area_AstelGate','Area_AstelCity','Area_SouthGateFields','Area_GrasslandRoad','Area_FrontierWaste','Area_FortressLoa'].indexOf(G.mapId)>=0;
  if(isNight()&&!m.safe&&!act1Map){
   var extra=m.theme==='forest'?['bat','ghost','bat']:m.theme==='snow'||m.theme==='cave'?['icebat','ghost']:['ghost','bat'];
   extra.forEach(function(t,i){G.enemies.push(makeEnemy(t,10+i*14,8+i*9,m.tier))});
@@ -4479,6 +4789,12 @@ function spawnEnemies(){
  if(G.mapId==='Area_SummonRuins'&&G.flags.ruinsFight&&!G.flags.ruinsFightDone){
   var re=makeEnemy('slime',32,26,0);re.act1Ruins=true;re.aggro=true;G.enemies.push(re); }
  if(!m.safe&&G.weekday===6)G.enemies.forEach(function(e){e.atk*=0.88});
+ if(G.mapId==='Area_GrasslandRoad'&&G.flags.act2RaiderFight&&!G.flags.act2RaidersDone){
+  [['archer',52,25],['skeleton',47,29]].forEach(function(p){
+   var w=makeEnemy(p[0],p[1],p[2],0);w.act2Raider=true;w.aggro=true;G.enemies.push(w)}); }
+ if(G.mapId==='Area_FortressLoa'&&G.flags.act2RescueFight&&!G.flags.companionsJoined){
+  [['skeleton',25,11],['archer',29,16],['wolf',24,15]].forEach(function(p){
+   var w=makeEnemy(p[0],p[1],p[2],1);w.act2Rescue=true;w.aggro=true;G.enemies.push(w)}); }
  if(G.mapId==='Area_AstelOutskirts'&&G.flags.merchantFight&&!G.flags.helpedMerchant){
   [[30,13],[38,12],[34,21]].forEach(function(p){
    var w=makeEnemy('wolf',p[0],p[1],0);w.escort=true;w.aggro=true;G.enemies.push(w)}); }
@@ -4628,6 +4944,18 @@ function killEnemy(e){
    {name:'蒼太',text:'蒼太「……とりあえず、その街に行けば警察とか……いや、何か分かるはずだ」'},
    {name:'',text:'行商人と一緒に、王都アステルへ向かうことになった。東の大平原を抜ける長い道のりだ。'}
   ],function(){saveGame(false);toast('東の街道から大平原を抜けて、王都アステルへ進もう')});
+ }
+ if(e.act2Raider&&!G.flags.act2RaidersDone&&
+    !G.enemies.some(function(o){return o.act2Raider&&!o.dead})){
+  G.flags.act2RaidersDone=true;G.flags.act2RaiderFight=false;sfx('chest');
+  startDialogue([
+   {name:'',text:'略奪兵は逃げ去った。野営跡に残された荷物には、砦・ロアへ向かう補給隊の名簿と、魔物に包囲された砦の救援要請が残されていた。'},
+   {name:'蒼太',text:'蒼太「砦が包囲されてるって、本当だったのか……。急がないと」'}
+  ],function(){saveGame(false);toast('南東の街道から前線の荒野へ。聖騎士の砦・ロアを急ごう')});
+ }
+ if(e.act2Rescue&&!G.flags.companionsJoined&&
+    !G.enemies.some(function(o){return o.act2Rescue&&!o.dead})){
+  joinCompanionsAct2();
  }
 }
 function onBossDown(e){
@@ -6269,6 +6597,13 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
    schoolroad:'Mod_Outside'};
   var legacyPos=!!legacyModern[data.mapId];
   G.mapId=legacyModern[data.mapId]||(MAPS[data.mapId]?data.mapId:'town');
+  /* v55: solo Act 2 saves left in the old grassland / fortress move
+     onto the new Act 2 road (corresponding area, safe arrival). */
+  var act2Remap=null;
+  if(data.flags&&data.flags.act1Solo&&!data.flags.companionsJoined&&data.flags.act1Cleared){
+   if(G.mapId==='f_grassland'){G.mapId='Area_GrasslandRoad';act2Remap=[5,16]}
+   else if(G.mapId==='f_fortress'){G.mapId='Area_FortressLoa';act2Remap=[5,18]}
+  }
   var effMapId=(MAPS[G.mapId]&&MAPS[G.mapId].parentId)||G.mapId;
   G.stage=data.stage||1;
   G.flags=data.flags||{};G.chests=data.chests||{};G.herbs=data.herbs||{};
@@ -6312,13 +6647,14 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
   var m=M();applyDungeonState(m);
   var oldDungeon=data.v<5&&m.dungeon;
   G.party.forEach(function(h,i){
-   if(oldDungeon||legacyPos||isSolid(m,h.x,h.y)||h.x<0||h.y<0||h.x>m.w*T||h.y>m.h*T){
+   if(act2Remap||oldDungeon||legacyPos||isSolid(m,h.x,h.y)||h.x<0||h.y<0||h.x>m.w*T||h.y>m.h*T){
     var fb={Mod_Classroom:[12,14],Mod_Hallway:[10,15],Mod_Stairs:[16,24],Mod_Rooftop:[6,15],Mod_Campus:[22,20],Mod_Dojo:[16,15],Mod_Outside:[6,16],school:[18,16],town:[22,17],field1:[4,17],forest:[10,42],shrine:[19,20],field2:[6,24],
      port:[23,20],snowtown:[22,20],snowfield:[4,18],icecave:[32,42],ruins:[32,42],tower:[22,36],
      f_grassland:[14,27],f_fortress:[34,20],f_forestvillage:[24,26],f_portisles:[12,20],f_sea:[12,27],
-     Area_SummonRuins:[20,18],Area_AncientForest:[8,7],Area_AstelOutskirts:[10,17],Area_GreatPlain:[5,17],Area_AstelGate:[5,18],Area_AstelCity:[20,16],f_gate:[32,18],f_skyruins:[24,16],f_desertcity:[16,20],f_reddesert:[18,24],f_darkfort:[22,26],
+     Area_SummonRuins:[20,18],Area_AncientForest:[8,7],Area_AstelOutskirts:[10,17],Area_GreatPlain:[5,17],Area_AstelGate:[5,18],Area_AstelCity:[20,16],Area_SouthGateFields:[6,6],Area_GrasslandRoad:[5,16],Area_FrontierWaste:[5,16],Area_FortressLoa:[5,18],f_gate:[32,18],f_skyruins:[24,16],f_desertcity:[16,20],f_reddesert:[18,24],f_darkfort:[22,26],
      f_snowpeaks:[24,24],f_temple:[32,16],f_isles:[32,18]}[G.mapId]||[10,10];
-    if(m.entrance)fb=m.entrance;
+    if(act2Remap)fb=act2Remap;
+    else if(m.entrance)fb=m.entrance;
     h.x=fb[0]*T+16+(i-1)*30;h.y=fb[1]*T+22+(i%2)*10;}
    /* v5 saves have no height: derive it from the terrain underfoot */
    h.z=heightAt(m,h.x,h.y,undefined);h.zVis=h.z;h.fallT=0;h.path=null;h.navT=0;});
@@ -9293,7 +9629,9 @@ var HD2D_SCENE={
  Area_AstelOutskirts:{dof:0.80},
  Area_GreatPlain:{dof:0.85},
  Area_AstelGate:{dof:0.80},
- Area_AstelCity:{dof:0.72}
+ Area_AstelCity:{dof:0.72},
+ Area_SouthGateFields:{dof:0.82},Area_GrasslandRoad:{dof:0.85},
+ Area_FrontierWaste:{dof:0.80},Area_FortressLoa:{dof:0.75}
 };
 function hdBlendCfg(a,b,t,key){
  var out={key:key};
