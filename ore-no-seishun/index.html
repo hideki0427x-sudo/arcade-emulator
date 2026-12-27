@@ -83,7 +83,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v65-20261227</span>
+  <span class="stamp">俺の青春を返せ。 v66-20261227</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -111,7 +111,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v65-20261227',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v66-20261227',ELEV_PX=34;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -442,9 +442,15 @@ function npcSprite(n){
    the wounded in the barracks) and never duplicate the party. */
 function loaNpcVisible(n){
  if(!n||!n.loaShow)return true;
+ if(n._gone)return false;
+ /* v66: an NPC who is walking out of the scene stays on screen
+    until she reaches the doorway -- flag changes alone must never
+    make her vanish in front of the player. */
+ if(n._depart)return true;
  if(!G||!G.flags)return false;
  var f=G.flags;
- if(f.companionsJoined)return false;
+ if(f.companionsJoined)
+  return n.loaShow==='lilithBarracks'&&!f.act3Started;
  switch(n.loaShow){
   case 'celesGate':return !!(f.act1Solo&&f.act1Cleared&&!f.act2GateOpen);
   case 'celesCourtyard':return !!(f.act2GateOpen&&!f.act2SwordRefused);
@@ -5250,7 +5256,7 @@ function objective(){
  if(!G.flags.act1Cleared)return G.mapId==='Area_AstelCity'?'下町の酒場で主人に、ここがどこか聞こう':'大平原を抜けて王都アステルへ向かおう';
  if(soloAct1()){
   if(G.flags.act2SwordRefused)return '作戦室でセレスに話しかけよう';
-  if(G.flags.act2GateOpen)return G.mapId==='Loa_Armory'?'武具庫でセレスと話そう':'開いた城門から中庭へ入り、東の武具庫へ向かおう';
+  if(G.flags.act2GateOpen)return G.mapId==='Loa_Armory'?'武具庫でセレスに話しかけよう':'開いた城門から中庭へ入り、東の武具庫へ向かおう';
   if(G.mapId==='Area_FortressLoa')return G.flags.act2RescueFight?'セレスが正面を受け止める。側面から奇襲役を無力化しよう':'聖騎士の砦・ロアの門前へ向かおう';
   if(G.mapId==='Area_FrontierWaste')return '前線の荒野を抜け、聖騎士の砦・ロアへ向かえ';
   if(G.mapId==='Area_GrasslandRoad')return '緑風の大草原を抜け、前線の荒野へ向かえ';
@@ -5581,21 +5587,8 @@ function act1Triggers(){
    toast('セレスが正面の重撃を受け止める。側面へステップして、受け→正拳突き→下段回し蹴りで奇襲役を無力化しよう')});
   return;
  }
- /* Act 2 scene 3 (v57, script verbatim): at the armoury a soldier
-    offers Sota a sword and he refuses it; then to the war room. */
- if(G.mapId==='Loa_Armory'&&soloAct1()&&G.flags.act2GateOpen&&
-    !G.flags.act2SwordRefused&&dist(L.x,L.y,15*T,10*T)<200){
-  G.flags.act2SwordRefused=true;sfx('decide');
-  startDialogue([
-   {name:'',text:'武具庫の前で兵士が剣を差し出したが、蒼太は首を振った。'},
-   {name:'蒼太',port:'sota',text:'蒼太：いらねぇよ。柄の握り方も知らねぇ棒きれ振り回して、自爆する気はねぇ。'},
-   {name:'セレス',port:'celes',text:'セレス：（血と埃を拭いながら）……さっきの踏み込み、剣術の型ではない。だが、芯がぶれていなかった。'},
-   {name:'蒼太',port:'sota',text:'蒼太：……あんた、さっきから「次元」だの「国境」だの言ってたよな。俺は日本の高校生で、さっきまで通学路にいたんだ。訳がわかんねぇけど、元の場所へ帰る手がかりがあるなら、あんたの言うことでも聞く。'},
-   {name:'セレス',port:'celes',text:'セレス：……荒唐無稽な寝言だ。だが、神殿跡の揺らぎと時を同じくして、この砦の結界も軋んでいる。……名乗っておこう。俺はセレス。'},
-   {name:'蒼太',port:'sota',text:'蒼太：神谷蒼太。……ほら、行くぞ。作戦室とやらに、帰るヒントがあるんだろ。'}
-  ],function(){saveGame(false);toast('中庭北の階段から作戦室へ。セレスに話しかけよう')});
-  return;
- }
+ /* Act 2 scene 3 is talk-triggered (v66): see celesArmoryTalk().
+    Approaching Celes in the armory starts nothing by itself. */
  /* Act 2 joining (v62): no proximity trigger. Celes waits in the
     war room; the briefing / joining scene starts only when the
     player talks to her (talkNpc, loaShow 'celesWar'). */
@@ -5663,6 +5656,54 @@ function act3Triggers(){
   }
  }
 }
+/* v66: scripted walk-out. The NPC walks the given pixel waypoints
+   (walk cycle + facing), fading only in the last steps into the
+   doorway, then is gone. Used so a story NPC never pops out of
+   existence when a flag flips (armory Celes, gate Celes). */
+function npcDepart(n,pts,spd){
+ if(!n||n._depart||n._gone)return;
+ n._depart={pts:pts,i:0,spd:spd||150};
+ n._alpha=1;n.tx=n.x;n.ty=n.y;
+}
+function updateNpcDepart(n,dt){
+ var d=n._depart;if(!d)return false;
+ var pt=d.pts[d.i];
+ if(!pt){n._depart=null;n._gone=true;n.moving=false;n._alpha=0;return true}
+ var dd=dist(n.x,n.y,pt[0],pt[1]),step=d.spd*dt;
+ var last=d.i>=d.pts.length-1;
+ n._alpha=last?clamp(dd/52,0,1):1;
+ if(dd<=Math.max(6,step)){
+  n.x=pt[0];n.y=pt[1];d.i++;
+  if(d.i>=d.pts.length){n._depart=null;n._gone=true;n.moving=false;n._alpha=0}
+  return true;
+ }
+ var a=angTo(n.x,n.y,pt[0],pt[1]);
+ n.dir=dirName(a);n.moving=true;n.walk+=dt*7;
+ moveEntity(n,Math.cos(a)*step,Math.sin(a)*step,11);
+ return true;
+}
+/* v66: Act 2 scene 3 (script verbatim) starts only when the player
+   talks to Celes in the armory. act2SwordRefused is set AFTER the
+   dialogue, and Celes then walks west out of the armory toward the
+   courtyard / war room instead of vanishing where she stood. */
+function celesArmoryTalk(n){
+ if(G._armoryScene||G.flags.act2SwordRefused)return;
+ G._armoryScene=true;sfx('decide');
+ startDialogue([
+  {name:'',text:'武具庫の前で兵士が剣を差し出したが、蒼太は首を振った。'},
+  {name:'蒼太',port:'sota',text:'蒼太：いらねぇよ。柄の握り方も知らねぇ棒きれ振り回して、自爆する気はねぇ。'},
+  {name:'セレス',port:'celes',text:'セレス：（血と埃を拭いながら）……さっきの踏み込み、剣術の型ではない。だが、芯がぶれていなかった。'},
+  {name:'蒼太',port:'sota',text:'蒼太：……あんた、さっきから「次元」だの「国境」だの言ってたよな。俺は日本の高校生で、さっきまで通学路にいたんだ。訳がわかんねぇけど、元の場所へ帰る手がかりがあるなら、あんたの言うことでも聞く。'},
+  {name:'セレス',port:'celes',text:'セレス：……荒唐無稽な寝言だ。だが、神殿跡の揺らぎと時を同じくして、この砦の結界も軋んでいる。……名乗っておこう。俺はセレス。'},
+  {name:'蒼太',port:'sota',text:'蒼太：神谷蒼太。……ほら、行くぞ。作戦室とやらに、帰るヒントがあるんだろ。'},
+  {name:'セレス',port:'celes',text:'セレス：ああ。作戦室へ先に行って、戦況地図を用意しておく。ついて来てくれ。'}
+ ],function(){
+  G._armoryScene=false;
+  G.flags.act2SwordRefused=true;
+  npcDepart(n,[[15.5*T,11.5*T],[8*T,11.5*T],[2.2*T,10.5*T],[0.6*T,10.5*T]],155);
+  saveGame(false);
+  toast('セレスは作戦室へ向かった。中庭北の階段から作戦室へ行き、セレスに話しかけよう')});
+}
 /* v65: started by talking to Celes in the war room. The briefing
    dialogue plays first; only Celes joins (flags, placement, fanfare)
    after it finishes. Lilith does not join here -- she leaves alone
@@ -5713,15 +5754,24 @@ function joinCompanionsAct2(){
    opens and Sota falls back into the courtyard (joining comes
    later, in the war room). */
 function act2GateOpens(){
+ if(G._gateOpening||G.flags.act2GateOpen)return;
+ G._gateOpening=true;
  var L=leader();
- G.flags.act2RescueFight=false;G.flags.act2GateOpen=true;
+ /* v66: act2GateOpen flips only after the dialogue, so gate Celes
+    (celesGate, visible while !act2GateOpen) does not vanish
+    mid-scene; she then walks east through the opened gate. */
  L.hp=Math.min(heroMaxHp(L),L.hp+Math.round(heroMaxHp(L)*0.5));
  sfx('chest');burst(L.x,L.y-24,'#ffd75e',40,200,0.9,4.2,-60);
  startDialogue([
   {name:'',text:'最後の奇襲役が崩れ落ち、魔物と略奪兵の残党は国境の峠へ退却していった。'},
   {name:'門番',text:'門番「門を開けろ！ セレス様と素手の若いのを、中庭へ退避させるんだ！」'},
   {name:'',text:'城門が開いた。中庭・訓練場へ入り、東の武具庫で装備を整えよう。'}
- ],function(){saveGame(false);toast('城門が開いた。中庭へ入り、東の武具庫へ向かおう')});
+ ],function(){
+  G._gateOpening=false;
+  G.flags.act2RescueFight=false;G.flags.act2GateOpen=true;
+  var c=M().npcs.find(function(n){return n.loaShow==='celesGate'});
+  npcDepart(c,[[29.5*T,13.5*T],[31*T,13.5*T]],150);
+  saveGame(false);toast('城門が開いた。中庭へ入り、東の武具庫でセレスに話しかけよう')});
 }
 function returnHome(){
  G.flags.returned=true;G.time=17.4;
@@ -7734,6 +7784,7 @@ function updateNpcs(dt){
   if(!loaNpcVisible(n))return;
   updateFall(n,dt);
   n.moving=false;
+  if(n._depart){updateNpcDepart(n,dt);return}
   if(npcScripted(n)){n.tx=n.x;n.ty=n.y;return}
   n.t-=dt;
   if(n.t<=0){
@@ -7928,7 +7979,7 @@ function checkBossTriggers(){
 function interactTarget(){
  var L=leader(),m=M(),best=null,bd=64;
  function sameZ(o){return Math.abs((L.z||0)-(o.z||0))<=0.75}
- m.npcs.forEach(function(n){if(!loaNpcVisible(n)||!sameZ(n))return;var d=dist(L.x,L.y,n.x,n.y);
+ m.npcs.forEach(function(n){if(!loaNpcVisible(n)||n._depart||!sameZ(n))return;var d=dist(L.x,L.y,n.x,n.y);
   if(d<bd){bd=d;best={kind:'npc',obj:n,label:n.name+'と話す'}}});
  m.chests.forEach(function(c){if(G.chests[c.id]||!sameZ(c))return;
   var d=dist(L.x,L.y,c.x,c.y);
@@ -8137,6 +8188,15 @@ function talkNpc(n){
     against any replay. */
  if(n.loaShow==='celesWar'&&soloAct1()&&G.flags.act2SwordRefused&&
     !G.flags.companionsJoined){joinCompanionsAct2();return}
+ /* v66: armory Celes likewise only speaks when talked to; the
+    sword-refusal scene and her walk to the war room follow. */
+ if(n.loaShow==='celesArmory'&&soloAct1()&&G.flags.act2GateOpen&&
+    !G.flags.act2SwordRefused){celesArmoryTalk(n);return}
+ if(n.loaShow==='lilithBarracks'&&G.flags.companionsJoined){
+  startDialogue([
+   {name:'リリス',port:'lilith',text:'リリス「負傷した方々は落ち着きました。私は樹海と魔物の関所の観測へ向かいます。セレス、ソータさんをお願いしますね」'}
+  ]);return;
+ }
  if(n.role==='mei'){
   if(G.flags.cleared&&!G.flags.meiReply){
    G.flags.meiReply=true;
@@ -12552,6 +12612,7 @@ function drawWorld(now){
   else if(dr.kind==='dock')drawDock(dr.obj.x-camx,dr.obj.y-camy-(dr.obj.z||0)*ELEV_PX,now);
   else if(dr.kind==='rail')drawDeckRail(m,dr.tx,dr.ty,dr.tx*T-camx,dr.ty*T-camy,dr.deck);
   else if(dr.kind==='npc'){var n=dr.obj,nsy=n.y-camy-zVisOf(n)*ELEV_PX;
+   if(n._alpha!==undefined&&n._alpha<1)ctx.globalAlpha=Math.max(0,n._alpha);
    hdRim(n.x-camx,nsy,110);
    if(!drawNpcSprite(n,n.x-camx,nsy,110))
     drawPerson(n.x-camx,nsy,{hair:n.hair,hair2:n.hair,skin:'#f2c49b',
@@ -12563,6 +12624,7 @@ function drawWorld(now){
    var nw=ctx.measureText(n.name).width+16;
    ctx.fillStyle='rgba(10,16,40,0.62)';rr(n.x-camx-nw/2,nsy-118,nw,20,10);ctx.fill();
    ctx.fillStyle='#fff3d8';ctx.fillText(n.name,n.x-camx,nsy-104);
+   ctx.globalAlpha=1;
    if((n.role==='elder'&&!G.flags.elder)||(n.role==='transfer'&&G.flags.cleared)||(n.role==='hunter'&&
       ((G.quest.wolf>=8&&!G.quest.wolfDone)||
        (Object.keys(G.herbs).length>=5&&!G.quest.herbDone)))){
@@ -14299,7 +14361,7 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  saveGame:saveGame,loadGame:loadGame,hasSave:hasSave,hasAnySave:hasAnySave,
  saveToSlot:saveToSlot,readSlot:readSlot,saveSlotInfo:saveSlotInfo,openSaveSlots:openSaveSlots,
  objective:objective,
- damageEnemy:damageEnemy,heroAttack:heroAttack,heroCharged:heroCharged,advanceDialogue:advanceDialogue,talkNpc:talkNpc,summonEvent:summonEvent,
+ damageEnemy:damageEnemy,heroAttack:heroAttack,heroCharged:heroCharged,advanceDialogue:advanceDialogue,talkNpc:talkNpc,summonEvent:summonEvent,loaNpcVisible:loaNpcVisible,celesArmoryTalk:celesArmoryTalk,
  heroSpecial:heroSpecial,interactTarget:interactTarget,doInteract:doInteract,
  travelDestinations:travelDestinations,doTravel:doTravel,shopItems:shopItems,
  buyItem:buyItem,jobOf:jobOf,setTrack:setTrack,update:update,render:render,
