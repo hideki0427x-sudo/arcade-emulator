@@ -98,7 +98,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v77-20261228</span>
+  <span class="stamp">俺の青春を返せ。 v78-20261228</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -136,7 +136,15 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v77-20261228',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v78-20261228',ELEV_PX=34;
+/* v78: spirit contracts and the 攻めの型/守りの型 class choice are
+   not offered yet -- no spirit/altar display, no selection UI, and
+   no gate or objective requires them. Progression runs from the
+   checkpoint east gate to the capital and the royal audience
+   (Act 4). Values already chosen in an existing save are kept
+   (bonuses / contracted ring skills still work) but never block
+   progress. Flip this to true to restore the selections. */
+var SELECTIONS_ENABLED=false;
 /* Sprite atlases (~5-head proportions): 4 rows (down/left/right/up),
    hero walk 8 frames / attack 6 frames, NPC walk 4 frames,
    cell 512x256, feet at bottom center */
@@ -1541,9 +1549,9 @@ function buildMaps(){
   ['漁師の爺さん「飛空艇アステル号があれば、雪の町までひとっ飛びじゃ。船長に頼んでみな、拳聖さま。」',
    '漁師の爺さん「道具屋は日によって安売りしたり、特別な品が並んだりするそうじゃ。のぞいてみな。」']);
  addNpc(m,14,18,'港の少年','villager','#e08a3a','#3fae6a',
-  ['港の少年「桟橋の東に水の精霊がいるんだ。セレス様なら精霊の加護を剣に宿せるよ！」']);
+  ['港の少年「桟橋の東から定期船が出るんだ。船長マーロに聞いてみて！」']);
  addNpc(m,36,18,'占い師','villager','#7a4fc0','#46203f',
-  ['占い師「拳聖さまの型は守りか攻めか。どちらに転んでも、絆は見守っています。」',
+  ['占い師「拳聖さまの道は、相棒との絆で開けます。星は見守っています。」',
    '占い師「星の巡りが穏やかな夜は、魔物の力が少し弱まるという占いが出ています。」']);
  m.signs.push({x:24*T+16,y:14*T+16,text:'【港町カマル】'});
  m.docks=[{x:23*T+16,y:24*T+16}];
@@ -1567,11 +1575,11 @@ function buildMaps(){
  addNpc(m,8,10,'宿屋のユキ','inn','#c9d8f2','#b84a6e',[]);
  addNpc(m,19,18,'鍛冶師ガンツ','villager','#5a4028','#8a4a2e',
   ['鍛冶師ガンツ「稽古と装備は+8まで鍛えられる。ソータの道着も、セレスの剣もな。」',
-   '鍛冶師ガンツ「北の雪の洞窟の四天王・氷将フリージアを倒せば、月鏡の祭壇で二度目の型が開く。」']);
+   '鍛冶師ガンツ「北の雪の洞窟には四天王・氷将フリージアがいる。装備を整えてから行くんだな。」']);
  addNpc(m,28,19,'雪だるま職人','villager','#e86a4a','#3fae6a',
   ['雪だるま職人「東の雪原の先に天空古代遺跡があるよ。四天王・嵐将ヴァルグが最深部で待ち構えてるんだ。」']);
  addNpc(m,17,25,'老婆','villager','#e8e2d2','#6e5aa8',
-  ['老婆「風の精霊は雪原の丘におる。セレス様のゲイルは敵を吹き飛ばす便利な加護じゃ。」']);
+  ['老婆「白銀の雪原は東じゃ。吹雪の日は無理をせんことじゃよ。」']);
  m.signs.push({x:24*T+16,y:14*T+16,text:'【ユキアカリ】'});
  m.docks=[{x:22*T+16,y:29*T+16}];
  addExit(m,44,16,2,2,'snowfield',3,17);
@@ -1639,7 +1647,7 @@ function buildMaps(){
   ['ghost',13,11],['skeleton',32,11],['archer',54,43],['cultist',28,43]];
  m.signs.push({x:35*T+16,y:42*T+16,text:'【天空古代遺跡】'});
  addExit(m,31,46,2,2,'snowfield',50,17);
- addExit(m,64,7,2,2,'tower',22,37,'finalgate','魔王城の結界が道を阻む。二度目の型を選び、四天王・嵐将ヴァルグを倒そう。');
+ addExit(m,64,7,2,2,'tower',22,37,'finalgate','魔王城の結界が道を阻む。四天王・嵐将ヴァルグを倒そう。');
  m.lamps=[[10,38],[32,38],[54,22],[32,22],[10,6],[32,6],[54,6]];
  MAPS.ruins=m;
 
@@ -2597,7 +2605,7 @@ function buildFieldMaps(){
   m.signs.push({x:18*T+16,y:19*T+16,text:'【絶望の赤砂漠】'});
   addExit(m,1,26,2,3,'f_desertcity',58,23);
   addExit(m,60,4,3,3,'f_darkfort',4,19);
-  addExit(m,58,32,4,2,'tower',22,37,'finalgate','魔王城の結界が道を阻む。二度目の型を選び、四天王・嵐将ヴァルグを倒そう。');
+  addExit(m,58,32,4,2,'tower',22,37,'finalgate','魔王城の結界が道を阻む。四天王・嵐将ヴァルグを倒そう。');
   addExit(m,6,2,4,2,'ruins',32,42,'ship','遺跡への道は閉ざされている。飛空艇アステル号を手に入れてから進もう。');
  });
  /* 2. 四天王の黒鉄砦（魔王城外郭） */
@@ -2619,7 +2627,7 @@ function buildFieldMaps(){
   m.heals=[]; /* v70: no healing springs */
   m.spawns=[['skeleton',24,26],['cultist',42,20],['golem',54,24],['skeleton',18,15]];
   m.signs.push({x:22*T+16,y:22*T+16,text:'【四天王の黒鉄砦】'});
-  addExit(m,35,11,4,2,'tower',22,37,'finalgate','魔王城の結界が道を阻む。二度目の型を選び、四天王・嵐将ヴァルグを倒そう。');
+  addExit(m,35,11,4,2,'tower',22,37,'finalgate','魔王城の結界が道を阻む。四天王・嵐将ヴァルグを倒そう。');
   addExit(m,1,18,2,3,'f_reddesert',58,10);
   addExit(m,30,33,4,2,'field2',6,24,'class','溶岩洞窟への道は型の試練に閉ざされている。拳聖の里でソータの型を選ぼう。');
  });
@@ -2982,9 +2990,9 @@ function geoPass(){
  addExit(m,21,0,4,2,'f_forestvillage',30,30);
  sign(m,'【氷壁の北領ユキアカリ】');
  npcLines(m,'雪だるま職人',['雪だるま職人「天空古代遺跡は南の砂漠の地上遺跡だよ。四天王・嵐将ヴァルグが最深部で待ち構えてるんだ。」']);
- npcLines(m,'老婆',['老婆「風の精霊は極北の白銀の雪原の丘におる。セレス様のゲイルは敵を吹き飛ばす便利な加護じゃ。」']);
+ npcLines(m,'老婆',['老婆「極北の白銀の雪原は東じゃ。吹雪の日は無理をせんことじゃよ。」']);
  npcLines(m,'鍛冶師ガンツ',['鍛冶師ガンツ「稽古と装備の強化は+8までだ。ソータの道着も、セレスの剣も、ここで鍛えられる。」',
-  '鍛冶師ガンツ「極北の雪の洞窟の四天王・氷将フリージアを倒せば、月鏡の祭壇で二度目の型が開く。」']);
+  '鍛冶師ガンツ「極北の雪の洞窟には四天王・氷将フリージアがいる。装備を整えてから行くんだな。」']);
 
  /* ---- 白銀の雪原 (far north): west peaks, north ice cave ---- */
  m=MAPS.snowfield;
@@ -5935,11 +5943,11 @@ function objective(){
    :'関所の東の門から王都アステルへ進み、国王に謁見しよう';
  if(!G.flags.elder)return G.mapId==='town'?'北の王宮別館でオルフェに会おう':'砦の東門から王都アステルへ戻り、オルフェに会おう';
  if(!G.flags.midboss)return '四天王・獣将ガルドを倒そう（深緑の迷宮樹海）';
- if(G.classes.length<1)return '秘境・拳聖の里の祭壇でソータの型を選ぼう';
+ if(SELECTIONS_ENABLED&&G.classes.length<1)return '秘境・拳聖の里の祭壇でソータの型を選ぼう';
  if(!G.flags.flameboss)return '四天王・炎将イグナスを倒そう（終焉の灼熱火山・溶岩洞窟）';
  if(!G.flags.ship)return '港町カマルで飛空艇アステル号を手に入れよう';
  if(!G.flags.iceboss)return '四天王・氷将フリージアを倒そう（極北の雪の洞窟）';
- if(G.classes.length<2)return '月鏡の祭壇で二度目の型を選ぼう';
+ if(SELECTIONS_ENABLED&&G.classes.length<2)return '月鏡の祭壇で二度目の型を選ぼう';
  if(!G.flags.stormboss)return '四天王・嵐将ヴァルグを倒そう（砂漠南部の天空古代遺跡）';
  if(!G.flags.finalboss)return '魔王城でゼノスを倒し、第三の道を掴もう';
  return '帰還の光に包まれている';
@@ -6528,7 +6536,7 @@ function startAudience(){
   floatText(celes.x,celes.y,'セレスは膝をついた','#cfe6ff',true);}
  sfx('decide');setTrack('town');
  startDialogue([
-  {name:'',text:'謁見の間。セレスは膝をつき、回収した「リリスの次元観測メモ」と関所突破の報告を国王へ提出した。'},
+  {name:'',text:'第4幕「王都アステル」。謁見の間。セレスは膝をつき、回収した「リリスの次元観測メモ」と関所突破の報告を国王へ提出した。'},
   {name:'国王',text:'国王「……セレスよ、面を上げよ。その者が、関所の魔将を討ち取ったという異邦の剣士か」'},
   {name:'蒼太',port:'sota',text:'蒼太「神谷蒼太です。剣士ってほど大層なもんじゃないっすけど……まあ、セレスに教わって振れるようにはなりました」'},
   {name:'国王',text:'国王「……礼儀は知らぬようだが、目は澄んでいるな。……頼みがある。我が第2皇女・リリスが、魔物の手に落ちた」'},
@@ -6555,7 +6563,7 @@ function act4Triggers(){
     {name:'門番',text:'門番「セレス様……！ 失礼しました。どうぞお通りください。王都は皇女様の件で警戒中ですが、セレス様の同行者なら問題ありません」'},
     {name:'蒼太',port:'sota',text:'蒼太「学ランで止められるとはな……。まあ、通れるならいいか」'}
    ],function(){saveGame(false);
-    toast('王都アステルに到着。市場・神殿庭園・港湾・住宅街を自由に探索しよう')});
+    toast('王都アステルに到着。東の住宅街を抜け、アステル城で国王に謁見しよう（街は自由に探索できる）')});
    return;
   }
  }
@@ -7446,11 +7454,11 @@ function destinationMapId(){
  if(G.flags.act3Cleared&&!G.flags.talkedToKing)return 'Area_Capital_Castle';
  if(!G.flags.elder)return 'town';
  if(!G.flags.midboss)return 'forest';
- if(G.classes.length<1)return 'shrine';
+ if(SELECTIONS_ENABLED&&G.classes.length<1)return 'shrine';
  if(!G.flags.flameboss)return 'field2';
  if(!G.flags.ship)return 'port';
  if(!G.flags.iceboss)return 'icecave';
- if(G.classes.length<2)return 'snowtown';
+ if(SELECTIONS_ENABLED&&G.classes.length<2)return 'snowtown';
  if(!G.flags.stormboss)return 'ruins';
  if(!G.flags.finalboss)return 'tower';
  return 'f_gate';
@@ -7741,12 +7749,12 @@ function onBossDown(e){
  if(e.act3Boss){
   G.flags.act3Cleared=true;G.gold+=e.gold;gainExp(e.exp);
   startDialogue([
-   {name:'',text:'吊り橋の鎖が外れ、古代遺跡のシルエットが夕空に浮かんだ。'},
+   {name:'',text:'関所の封印が解け、東の門の向こうに王都アステルの城壁が見えた。'},
    {name:'蒼太',port:'sota',text:'蒼太「……思ったより、ちゃんと『届く』な。あんたの教え、伊達じゃねぇよ」'},
-   {name:'セレス',port:'celes',text:'セレス「ああ。だが、まだ半分だ。殿下はあの遺跡の奥にいる」'},
-   {name:'蒼太',port:'sota',text:'蒼太「よし。行くぞ、セレス。……俺の青春を返してもらうためにもな」'}
+   {name:'セレス',port:'celes',text:'セレス「ああ。東の門から王都アステルへ入る。回収した記録を持って、国王陛下に謁見しよう」'},
+   {name:'蒼太',port:'sota',text:'蒼太「王様に会うのか……。よし。行くぞ、セレス。……俺の青春を返してもらうためにもな」'}
   ],function(){G.transCd=Math.max(G.transCd,1.5);saveGame(false);
-   toast('第3幕クリア。吊り橋／古代遺跡への門が開いた！ 東へ進もう')});
+   toast('第3幕クリア。東の門から王都アステルへ進み、国王に謁見しよう')});
   return;
  }
  if(e.type==='bossGolem'){
@@ -7755,8 +7763,8 @@ function onBossDown(e){
    {name:'',text:'四天王・獣将ガルドは崩れ落ち、北への蔦がほどけていく。'},
    {name:'セレス',text:'セレス「素手で四天王を……。ソータ、あなたの体さばきは本物でした」'},
    {name:'ソータ',text:'ソータ「セレスが横で斬ってくれたからだ。俺一人じゃ無理だった」'},
-   {name:'セレス',text:'セレス「この先が秘境・拳聖の里です。祭壇でソータの型を選べます」'}
-  ],function(){saveGame(false);toast('秘境・拳聖の里へ進もう')});
+   {name:'セレス',text:'セレス「この先が秘境・拳聖の里です。里を抜けて、東の港町カマルへ進みましょう」'}
+  ],function(){saveGame(false);toast('秘境・拳聖の里を抜けて、港町カマルへ進もう')});
  }else if(e.type==='bossFlame'){
   G.flags.flameboss=true;G.gold+=e.gold;gainExp(e.exp);
   startDialogue([
@@ -7768,13 +7776,13 @@ function onBossDown(e){
  }else if(e.type==='bossIce'){
   G.flags.iceboss=true;G.gold+=e.gold;gainExp(e.exp);
   startDialogue([
-   {name:'',text:'四天王・氷将フリージアは砕け、月鏡の祭壇へ続く光の道が開いた。'},
+   {name:'',text:'四天王・氷将フリージアは砕け、雪の洞窟の奥の氷が崩れて道が開いた。'},
    {name:'セレス',text:'セレス「ソータ、教えてください。『高校生』とは、本当はどんな存在なのですか？」'},
    {name:'ソータ',text:'ソータ「授業を受けて、部活して、友達と帰る。大会を目指す、ただの普通の若者だよ。……帰ったら、芽衣に返事の続きをしなきゃいけない」'},
    {name:'セレス',text:'セレス「私たちと同世代で、平和な日常を生きるべき人だったのですね……」'},
    {name:'セレス',text:'セレス「そんなあなたを戦場に駆り出してしまった。ごめんなさい。必ず、無事に帰します」'},
    {name:'セレス',text:'セレス「誓います。ソータを元の日常へ帰すまで、私の剣は折れません」'}
-  ],function(){saveGame(false);toast('月鏡の祭壇へ戻ろう')});
+  ],function(){saveGame(false);toast('天空古代遺跡の四天王・嵐将ヴァルグを目指そう')});
  }else if(e.type==='bossStorm'){
   G.flags.stormboss=true;G.gold+=e.gold;gainExp(e.exp);
   startDialogue([
@@ -9235,11 +9243,11 @@ function checkExits(){
  if(ex.req==='act1Cleared'&&!G.flags.act1Cleared){blockedExit(ex);return}
  if(ex.req==='elder'&&!G.flags.elder){blockedExit(ex);return}
  if(ex.req==='midboss'&&!G.flags.midboss){blockedExit(ex);return}
- if(ex.req==='class'&&G.classes.length<1){blockedExit(ex);return}
+ if(SELECTIONS_ENABLED&&ex.req==='class'&&G.classes.length<1){blockedExit(ex);return}
  if(ex.req==='boss2'&&!G.flags.flameboss){blockedExit(ex);return}
- if(ex.req==='finalgate'&&(G.classes.length<2||!G.flags.stormboss)){blockedExit(ex);return}
+ if(ex.req==='finalgate'&&((SELECTIONS_ENABLED&&G.classes.length<2)||!G.flags.stormboss)){blockedExit(ex);return}
  if(ex.req==='ship'&&!G.flags.ship){blockedExit(ex);return}
- if(ex.req==='class2'&&G.classes.length<2){blockedExit(ex);return}
+ if(SELECTIONS_ENABLED&&ex.req==='class2'&&G.classes.length<2){blockedExit(ex);return}
  if(ex.req==='tutorial'&&!G.flags.proDojo){blockedExit(ex);return}
  if(G.mapId==='Mod_Outside'&&!G.flags.summoned&&ex.to==='school'){
   /* v51: the east way on is closed until Mei is talked to, but the
@@ -9285,8 +9293,8 @@ function checkBossTriggers(){
   startDialogue([
    {name:'ガルド',text:'ガルド「四天王・獣将ガルド。素手の小僧が古の拳聖だと？ 笑わせるな」'},
    {name:'セレス',text:'セレス「ソータ、下がって。素手で四天王は無謀です」'},
-   {name:'ソータ',text:'ソータ「下がらない。セレス、横から炎の加護で援護を。間合いは俺が作る」'},
-   {name:'',text:'【四天王1】獣将ガルド　セレスの炎の加護が弱点。赤い円は範囲攻撃の予兆だ。'}
+   {name:'ソータ',text:'ソータ「下がらない。セレス、横から剣で援護を。間合いは俺が作る」'},
+   {name:'',text:'【四天王1】獣将ガルド　赤い円は範囲攻撃の予兆だ。踏み込みのタイミングを見切ろう。'}
   ],function(){if(b)b.aggro=true});
  }
  if(G.mapId==='field2'&&!G.flags.flameboss&&!G.flameIntro&&near('bossFlame',300)){
@@ -9295,8 +9303,8 @@ function checkBossTriggers(){
   startDialogue([
    {name:'イグナス',text:'イグナス「四天王・炎将イグナス。拳聖の噂、炎で焼き尽くしてやろう」'},
    {name:'ソータ',text:'ソータ「熱いな。でも、踏み込むタイミングは見えた。セレス、背中を頼む」'},
-   {name:'セレス',text:'セレス「任せなさい、相棒。氷の加護で援護します」'},
-   {name:'',text:'【四天王2】炎将イグナス　セレスの氷の加護が弱点だ。'}
+   {name:'セレス',text:'セレス「任せなさい、相棒。背中は私の剣が守ります」'},
+   {name:'',text:'【四天王2】炎将イグナス　炎の予兆を見切って、間合いを詰めよう。'}
   ],function(){if(fb)fb.aggro=true});
  }
  if(G.mapId==='icecave'&&!G.flags.iceboss&&!G.iceIntro&&near('bossIce',340)){
@@ -9304,9 +9312,9 @@ function checkBossTriggers(){
   sfx('boss');setTrack('boss');
   startDialogue([
    {name:'フリージア',text:'フリージア「四天王・氷将フリージア。月鏡の試練、氷に閉ざしてあげる」'},
-   {name:'セレス',text:'セレス「ソータを帰すため、ここは越えます。炎の精霊よ、私の剣に力を」'},
+   {name:'セレス',text:'セレス「ソータを帰すため、ここは越えます。私の剣に力を」'},
    {name:'ソータ',text:'ソータ「足場が滑る。重心を低く、呼吸を止めるな……行くぞ」'},
-   {name:'',text:'【四天王3】氷将フリージア　セレスの炎の加護が弱点。倒せば二度目の型が開く。'}
+   {name:'',text:'【四天王3】氷将フリージア　足場の滑りに注意して、重心を低く保とう。'}
   ],function(){if(ib)ib.aggro=true});
  }
  if(G.mapId==='ruins'&&!G.flags.stormboss&&!G.stormIntro&&near('bossStorm',340)){
@@ -9316,7 +9324,7 @@ function checkBossTriggers(){
    {name:'ヴァルグ',text:'ヴァルグ「四天王・嵐将ヴァルグ。魔王城への道は、我が嵐が閉ざす」'},
    {name:'セレス',text:'セレス「ソータを日常へ帰すと誓いました。嵐ごと切り開きます」'},
    {name:'ソータ',text:'ソータ「セレス、無理はするな。守りながら、確実に踏み込む」'},
-   {name:'',text:'【四天王4】嵐将ヴァルグ　セレスの雷の加護が弱点だ。'}
+   {name:'',text:'【四天王4】嵐将ヴァルグ　嵐の予兆を見切って、二人で踏み込もう。'}
   ],function(){if(sb)sb.aggro=true});
  }
  if(G.mapId==='tower'&&!G.flags.finalboss&&!G.finalIntro&&L.y<15*T){
@@ -9325,8 +9333,8 @@ function checkBossTriggers(){
   startDialogue([
    {name:'ゼノス',text:'ゼノス「魔王ゼノス。帰還すれば記憶は消え、代償の核が触媒になる。それでも挑むか」'},
    {name:'ソータ',text:'ソータ「犠牲も記憶の代償も要らない。第三の道を掴むために来た」'},
-   {name:'セレス',text:'セレス「剣と精霊の加護は私が。最後の一撃は、相棒の正拳に託します」'},
-   {name:'',text:'【最終決戦】魔王ゼノス　セレスの光の加護が弱点。決着は渾身の正拳突きだ。'}
+   {name:'セレス',text:'セレス「剣の援護は私が。最後の一撃は、相棒の正拳に託します」'},
+   {name:'',text:'【最終決戦】魔王ゼノス　決着は渾身の正拳突きだ。'}
   ],function(){if(d)d.aggro=true});
  }
 }
@@ -9344,7 +9352,7 @@ function interactTarget(){
   if(d<bd){bd=d;best={kind:'herb',obj:hb,label:'薬草を摘む'}}});
  m.signs.forEach(function(s){if(!sameZ(s))return;var d=dist(L.x,L.y,s.x,s.y);
   if(d<bd){bd=d;best={kind:'sign',obj:s,label:'看板を読む'}}});
- m.spirits.forEach(function(sp){if(!sameZ(sp))return;var d=dist(L.x,L.y,sp.x,sp.y);
+ if(SELECTIONS_ENABLED)m.spirits.forEach(function(sp){if(!sameZ(sp))return;var d=dist(L.x,L.y,sp.x,sp.y);
   if(d<76){bd=Math.min(bd,d);best={kind:'spirit',obj:sp,
    label:SPIRITS[sp.id].name+(G.spirits[sp.id]?'':'（セレスが契約）')}}});
  m.docks.forEach(function(dk){if(!sameZ(dk))return;var d=dist(L.x,L.y,dk.x,dk.y);
@@ -9357,7 +9365,7 @@ function interactTarget(){
    if(dist(L.x,L.y,dxp,dyp)<84)
     best={kind:'door',obj:dr,label:'仕掛け扉を調べる'};
   }});
- if(G.mapId==='shrine'){
+ if(SELECTIONS_ENABLED&&G.mapId==='shrine'){
   var ax=19*T+16,ay=6*T+16;
   if(dist(L.x,L.y,ax,ay)<86&&Math.abs((L.z||0)-1)<=0.75)
    best={kind:'altar',obj:{x:ax,y:ay},label:'型の祭壇'};
@@ -9379,7 +9387,7 @@ function interactTarget(){
   var d=dist(L.x,L.y,cx,cy);
   if(d<(ex.building?72:(ex.reach||58))&&d<bd+40)best={kind:'gate',obj:{x:(ex.x+ex.w/2)*T,y:(ex.y+ex.h/2)*T,ex:ex},
    label:ex.actionLabel||((ex.label||ex.to)+'への門を調べる')}});
- if(G.mapId==='snowtown'){
+ if(SELECTIONS_ENABLED&&G.mapId==='snowtown'){
   var bx=23*T+16,by=5*T+16;
   if(dist(L.x,L.y,bx,by)<92&&Math.abs((L.z||0)-1)<=0.75)
    best={kind:'altar2',obj:{x:bx,y:by},label:'月鏡の祭壇'};
@@ -9388,7 +9396,8 @@ function interactTarget(){
 }
 function useGate(ex){
  var key=G.mapId+':('+ex.x+','+ex.y+')->'+ex.to;
- if(ex.req&&!G.flags[ex.req]){
+ if(ex.req&&!G.flags[ex.req]&&
+    (SELECTIONS_ENABLED||(ex.req!=='class'&&ex.req!=='class2'&&ex.req!=='finalgate'))){
   portalLog('BLOCK req='+ex.req+' '+key);
   startDialogue([{name:'門',text:ex.msg}]);return;
  }
@@ -9472,6 +9481,7 @@ function doInteract(t){
   return;
  }
  if(t.kind==='spirit'){
+  if(!SELECTIONS_ENABLED)return;
   var sp=SPIRITS[t.obj.id];
   if(G.spirits[t.obj.id]){
    startDialogue([{name:sp.name,text:sp.line}]);
@@ -9497,12 +9507,14 @@ function doInteract(t){
   return;
  }
  if(t.kind==='altar'){
+  if(!SELECTIONS_ENABLED)return;
   if(G.classes.length>=1){
    startDialogue([{name:'祭壇',text:'型の祭壇の光が静かに満ちている。選んだ型を信じて進もう。'}]);
   }else{G.mode='class';G.classSel=0;G.classStage=1;sfx('magic')}
   return;
  }
  if(t.kind==='altar2'){
+  if(!SELECTIONS_ENABLED)return;
   if(G.classes.length>=2){
    startDialogue([{name:'月鏡の祭壇',text:'月鏡に映る姿は、選んだ二つの型の証だ。'}]);
   }else if(!G.flags.iceboss){
@@ -9623,7 +9635,7 @@ function talkNpc(n){
    '門番「聖騎士の砦・ロアだ。セレス様が門前で包囲に耐えている。城門は開けられない、助けてやってくれ！」'}]);
   return;
  }
- if(n.role==='elder'){
+ if(n.role==='elder'&&n.name!=='国王'){
   if(!G.flags.elder){
    G.flags.elder=true;G.gold+=250;G.items.potion+=2;
    startDialogue([
@@ -9647,7 +9659,7 @@ function talkNpc(n){
    G.flags.ship=true;sfx('ship');
    startDialogue([
     {name:'船長マーロ',text:'船長マーロ「古の拳聖さまとセレス様か。飛空艇アステル号、貸してやる。桟橋から好きな町へ飛べるぜ」'},
-    {name:'船長マーロ',text:'船長マーロ「まずは極北の氷晶連峰だ。雪の洞窟に四天王・氷将フリージアが待ってる。月鏡の祭壇は南端の氷壁の北領ユキアカリにある」'},
+    {name:'船長マーロ',text:'船長マーロ「まずは極北の氷晶連峰だ。雪の洞窟に四天王・氷将フリージアが待ってる。南端の氷壁の北領ユキアカリにも寄れるぜ」'},
     {name:'',text:'飛空艇アステル号を手に入れた！ 各町の発着場から高速移動できる。'}
    ],function(){saveGame(false);toast('桟橋の飛空艇に乗ろう')});
   }else startDialogue([
@@ -9656,8 +9668,8 @@ function talkNpc(n){
  }
  if(n.role==='priest2'){
   startDialogue([
-   {name:'神官ユキノ',text:'神官ユキノ「月鏡の祭壇では、ソータさんの二度目の型を選べます。守りと攻めの組み合わせで最終の型が決まります」'},
-   {name:'神官ユキノ',text:'神官ユキノ「ただし試練として、雪の洞窟の四天王・氷将フリージアを倒す必要があります」'}]);
+   {name:'神官ユキノ',text:'神官ユキノ「氷壁の北領ユキアカリへようこそ。雪の洞窟は、白銀の雪原の北にあります」'},
+   {name:'神官ユキノ',text:'神官ユキノ「洞窟には四天王・氷将フリージアがいます。どうかお気をつけて」'}]);
   return;
  }
  if(n.name==='鍛冶師ドラン'&&!G.flags.canEquipSword){
@@ -9744,8 +9756,8 @@ function talkNpc(n){
  }
  if(n.role==='priest'&&!(n.lines&&n.lines.length)){
   startDialogue([
-   {name:'神官ミレイア',text:'神官ミレイア「祭壇で守りの型か攻めの型を選べば、ソータさんの空手が深まります」'},
-   {name:'神官ミレイア',text:'神官ミレイア「守りは受け流しと回復支援、攻めは連撃と高い攻撃力。心のままに」'}]);
+   {name:'神官ミレイア',text:'神官ミレイア「秘境・拳聖の里へようこそ。東の道は港町カマルへ続きます」'},
+   {name:'神官ミレイア',text:'神官ミレイア「旅の疲れは里で癒してくださいね。無理はなさらずに」'}]);
   return;
  }
  if(n.role==='transfer'){
@@ -9998,6 +10010,7 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
  }catch(e){return false}
 }
 function chooseClass(path){
+ if(!SELECTIONS_ENABLED){G.mode='play';return}
  G.classes.push(path);G.mode='play';sfx('classup');
  G.party.forEach(function(h){h.hp=heroMaxHp(h);h.mp=heroMaxMp(h);
   burst(h.x,h.y-14,path==='light'?'#fff3b0':'#ffb84a',40,220,1.1,4.6,-70)});
@@ -14286,9 +14299,9 @@ function drawWorld(now){
   if(!G.flags['door_'+dr.id])dr.tiles.forEach(function(t){
    drawables.push({y:(t[1]+1)*T,kind:'door',tx:t[0],ty:t[1],label:t[1]===dr.tiles[0][1]})});
  });
- if(G.mapId==='shrine')drawables.push({y:7.4*T-ELEV_PX,kind:'altar'});
- if(G.mapId==='snowtown')drawables.push({y:6.4*T-ELEV_PX,kind:'altar2'});
- m.spirits.forEach(function(sp){drawables.push({y:sp.y-(sp.z||0)*ELEV_PX,kind:'spirit',obj:sp})});
+ if(SELECTIONS_ENABLED&&G.mapId==='shrine')drawables.push({y:7.4*T-ELEV_PX,kind:'altar'});
+ if(SELECTIONS_ENABLED&&G.mapId==='snowtown')drawables.push({y:6.4*T-ELEV_PX,kind:'altar2'});
+ if(SELECTIONS_ENABLED)m.spirits.forEach(function(sp){drawables.push({y:sp.y-(sp.z||0)*ELEV_PX,kind:'spirit',obj:sp})});
  m.docks.forEach(function(dk){drawables.push({y:dk.y-(dk.z||0)*ELEV_PX,kind:'dock',obj:dk})});
  m.npcs.forEach(function(n){if(loaNpcVisible(n))drawables.push({y:n.y-zVisOf(n)*ELEV_PX,kind:'npc',obj:n})});
  G.enemies.forEach(function(e){drawables.push({y:e.y-zVisOf(e)*ELEV_PX,kind:'enemy',obj:e})});
@@ -14344,7 +14357,8 @@ function drawWorld(now){
    ctx.fillStyle='rgba(10,16,40,0.62)';rr(n.x-camx-nw/2,nsy-118,nw,20,10);ctx.fill();
    ctx.fillStyle='#fff3d8';ctx.fillText(n.name,n.x-camx,nsy-104);
    ctx.globalAlpha=1;
-   if((n.role==='elder'&&!G.flags.elder)||(n.role==='transfer'&&G.flags.cleared)||(n.role==='hunter'&&
+   if((n.name==='国王'&&G.flags.act3Cleared&&G.flags.foundLirisMemo&&!G.flags.talkedToKing)||
+      (n.role==='elder'&&n.name!=='国王'&&!G.flags.elder)||(n.role==='transfer'&&G.flags.cleared)||(n.role==='hunter'&&
       ((G.quest.wolf>=8&&!G.quest.wolfDone)||
        (Object.keys(G.herbs).length>=5&&!G.quest.herbDone)))){
     var bb=Math.sin(now*4.4)*3.4;
@@ -15389,7 +15403,7 @@ function drawRing(now){
  var opts=ringOptions(),cx=W/2,cy=H/2-8,R=opts.length>10?184:168;
  ctx.textAlign='center';ctx.fillStyle='#ffe9b8';ctx.font='bold 27px sans-serif';
   var RL=leader();
-  ctx.fillText('リングメニュー ― '+displayName(RL)+'の'+(RL.id==='celes'?'剣技・盾・精霊の加護':'技と道具'),cx,52);
+  ctx.fillText('リングメニュー ― '+displayName(RL)+'の'+(RL.id==='celes'?'剣技・盾・技':'技と道具'),cx,52);
  ctx.strokeStyle='rgba(255,215,94,0.55)';ctx.lineWidth=3;
  ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.stroke();
  ctx.strokeStyle='rgba(150,180,255,0.35)';ctx.lineWidth=1.6;
@@ -15555,6 +15569,7 @@ function drawSaveSlots(now){
  }
 }
 function drawClass(now){
+ if(!SELECTIONS_ENABLED){G.mode='play';return}
  ctx.fillStyle='rgba(6,10,32,0.72)';ctx.fillRect(0,0,W,H);
  ctx.textAlign='center';ctx.fillStyle='#ffe9b8';
  ctx.font='bold 38px "Hiragino Mincho ProN","Yu Mincho",serif';
@@ -16088,7 +16103,8 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  newGame:newGame,chooseClass:chooseClass,ringOptions:ringOptions,castRing:castRing,
  saveGame:saveGame,loadGame:loadGame,hasSave:hasSave,hasAnySave:hasAnySave,
  saveToSlot:saveToSlot,readSlot:readSlot,saveSlotInfo:saveSlotInfo,openSaveSlots:openSaveSlots,
- objective:objective,
+ objective:objective,selectionsEnabled:SELECTIONS_ENABLED,
+ startAudience:startAudience,act4Triggers:act4Triggers,
  damageEnemy:damageEnemy,heroAttack:heroAttack,heroCharged:heroCharged,advanceDialogue:advanceDialogue,talkNpc:talkNpc,summonEvent:summonEvent,loaNpcVisible:loaNpcVisible,celesArmoryTalk:celesArmoryTalk,
  heroSpecial:heroSpecial,interactTarget:interactTarget,doInteract:doInteract,
  travelDestinations:travelDestinations,doTravel:doTravel,shopItems:shopItems,
