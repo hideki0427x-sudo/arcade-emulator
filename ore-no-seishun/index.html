@@ -138,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v113-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v114-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v113-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v114-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -20926,12 +20926,27 @@ function drawGrumm(e,sx,sy,now,k){
    left/right and up/down against the party's movement (depth
    progress + lane), so the peaks drift as you climb and sway
    as you cross the slope. */
-function drawSnowSky(now,prog){
+function drawSnowSky(now,prog,full){
  var L=leader();
  var g=ctx.createLinearGradient(0,0,0,H);
  g.addColorStop(0,'#16224a');g.addColorStop(0.45,'#33507e');
  g.addColorStop(0.72,'#7d9fc2');g.addColorStop(1,'#c3d9ec');
  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ if(full&&SNOW_SKY_IMG.complete&&SNOW_SKY_IMG.naturalWidth){
+  /* v114: summit -- the snow-mountain illustration itself is
+     the whole background behind the altar. A cover-crop of the
+     painted panorama (peaks + ice cliff) fills the screen and
+     still slides up/down/left/right against the party. */
+  var nw=SNOW_SKY_IMG.naturalWidth,nh=SNOW_SKY_IMG.naturalHeight;
+  var dw=W+180,dh=H+110,sw=nh*dw/dh;
+  var lane2=clamp((L.y-12*T)/T,-6,6);
+  var cx=nw*(0.46+0.25*clamp(prog,0,1))+lane2*8;
+  var sx=clamp(cx-sw/2,0,nw-sw);
+  var oy=clamp(-55-lane2*3-(clamp(prog,0,1)-0.9)*60
+   +Math.sin(now*0.24)*3,-(dh-H),0);
+  ctx.drawImage(SNOW_SKY_IMG,sx,0,sw,nh,-(dw-W)/2,oy,dw,dh);
+  return;
+ }
  if(SNOW_SKY_IMG.complete&&SNOW_SKY_IMG.naturalWidth){
   var iw=W*1.62,ih=iw*SNOW_SKY_IMG.naturalHeight/SNOW_SKY_IMG.naturalWidth;
   var lane=(L.y-12*T)/T; /* -6..+6 tiles across the slope */
@@ -21322,32 +21337,10 @@ function drawSummit3D(now){
  ctx.save();
  ctx.imageSmoothingEnabled=true;
  if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';
- /* v112: illustrated snow-mountain sky, sliding with the party */
- drawSnowSky(now,0.82+clamp(L.x/(48*T),0,1)*0.18);
- circle(W*0.80-(L.y-12*T)*0.10,78,32,'rgba(240,248,255,0.9)');
- circle(W*0.80-(L.y-12*T)*0.10,78,56,'rgba(200,228,255,0.25)');
- /* distant snow ranges, parallaxed by the leader's depth */
- for(var layer=0;layer<2;layer++){
-  var baseY=(layer?318:272)+(L.y-12*T)*(layer?0.07:0.04),amp=layer?86:118;
-  var off=(G._roofCamX||0)*(layer?0.05:0.025)+now*(layer?7:4)+(L.y-12*T)*(layer?0.42:0.22);
-  ctx.fillStyle=layer?'rgba(52,76,112,0.88)':'rgba(84,112,152,0.75)';
-  ctx.beginPath();ctx.moveTo(-40,H);
-  for(var mx=-40;mx<=W+40;mx+=46){
-   var ph=(mx+off)*0.011+layer*2.4;
-   var my=baseY-Math.abs(Math.sin(ph))*amp-Math.sin(ph*2.7)*22;
-   ctx.lineTo(mx,my);
-  }
-  ctx.lineTo(W+40,H);ctx.closePath();ctx.fill();
-  ctx.fillStyle='rgba(245,250,255,0.55)';
-  for(var mx2=-40;mx2<=W+40;mx2+=46){
-   var ph2=(mx2+off)*0.011+layer*2.4;
-   var my2=baseY-Math.abs(Math.sin(ph2))*amp-Math.sin(ph2*2.7)*22;
-   ctx.beginPath();ctx.moveTo(mx2-15,my2+17);ctx.lineTo(mx2,my2);
-   ctx.lineTo(mx2+15,my2+17);ctx.lineTo(mx2+5,my2+11);
-   ctx.lineTo(mx2,my2+16);ctx.lineTo(mx2-6,my2+10);
-   ctx.closePath();ctx.fill();
-  }
- }
+ /* v114: everything behind the altar is the illustrated
+    snow-mountain background, sliding with the party; the old
+    flat moon and pixel mountain-silhouette layers are gone. */
+ drawSnowSky(now,0.82+clamp(L.x/(48*T),0,1)*0.18,true);
  /* circular altar arena in perspective */
  function arenaPoly(rx,ry,fill,stroke,lw){
   ctx.beginPath();
