@@ -12,7 +12,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="俺の青春を返せ。">
-
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -139,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v109-20261228</span>
+  <span class="stamp">俺の青春を返せ。 v110-20261228</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -191,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v109-20261228',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v110-20261228',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -10090,7 +10089,7 @@ function enterMap(id,tx,ty,quiet){
  });
  if(id==='Area_Train_Car1'&&ceresDefending())placeCelesDefense(); /* v98 */
  G.projs=[];G.tele=[];G.boss=null;G.transCd=1.5;G.cutin=null;G.slide={x:0,y:0};
- G.act3Cine=null;G.camFocus=null;
+ G.act3Cine=null;G.birdFall=null;G.camFocus=null;
  /* v44: falling leaves are outdoor-only — leaves blown in from
     outside never appear indoors (classroom / hallway / stairs /
     dojo and other-world building interiors, all m.indoor) */
@@ -10407,21 +10406,87 @@ function killEnemy(e){
  }
  if(e.trainCar)checkTrainCarClear(e.trainCar); /* v100 */
 }
+/* v110: Astrogias defeat on the roof. Instead of vanishing into
+   the victory dialogue, the bird king tips toward whichever side
+   of the deck it is nearer (screen right = south / +y across the
+   deck in the vertical-angle roof view, screen left = north),
+   beats its wings frantically and then ever more weakly as it
+   collapses sideways off the train, dropping and shrinking until
+   it is gone past the edge of the screen. The train keeps running
+   underneath it (arrivedFrontier is only set at the end, so the
+   panorama and speed streaks keep streaming), and only once it
+   has disappeared do the flags, rewards, whistle and the usual
+   reunion dialogue follow. Input is locked exactly like the Act 3
+   finisher (mode 'dialogue' with no dialogue yet); the dead boss
+   stays in G.enemies for the duration because updateEnemies --
+   which filters the dead out -- never runs during the cine. */
+function startBirdFall(e){
+ var dir=e.y>=12*T?1:-1; /* nearer deck edge: +1 right, -1 left */
+ e.birdState='falling';e.aggro=false;e.atkState=null;e.vx=0;e.vy=0;
+ e.birdFallOffX=0;e.birdFallOffY=0;e.birdFallRot=0;e.birdFallScale=1;
+ e.birdFlapRate=17;
+ G.projs=G.projs.filter(function(pr){return pr.from!=='enemy'});
+ G.tele=[];G.hitstop=0;
+ G.mode='dialogue';
+ G.birdFall={t:0,boss:e,dir:dir,step:0,fromX:e.x,fromY:e.y,
+  fromAlt:e.birdAlt||0};
+ G.party.forEach(function(h){if(h.down)return;h.moving=false;
+  h.charging=false;h.guarding=false;h.charge=0;
+  h.face=angTo(h.x,h.y,e.x,e.y);h.dir=dirName(h.face);});
+ sfx('boss');G.shake=Math.max(G.shake,9);
+ burst(e.x,e.y,'#d8c8ff',46,260,1.0,4.4,60);
+ floatText(e.x,e.y,'冥翼将アストロギアス、墜ちる！','#ffd8ec',true);
+}
+function updateBirdFall(dt){
+ var c=G.birdFall;if(!c)return;
+ c.t+=dt;var e=c.boss,t=c.t,dir=c.dir;
+ e.flash=Math.max(0,(e.flash||0)-dt);
+ if(G.shake>0)G.shake=Math.max(0,G.shake-dt*30);
+ /* Sota and Lilith stand and watch it go */
+ G.party.forEach(function(h){if(h.down)return;h.moving=false;
+  h.atkAnim=Math.max(0,h.atkAnim-dt);
+  h.hurtT=Math.max(0,h.hurtT-dt);h.castT=Math.max(0,h.castT-dt);
+  h.face=angTo(h.x,h.y,e.x,e.y);h.dir=dirName(h.face);});
+ /* 0-0.85s: the wing folds and the whole body tips toward the
+    edge; 0.55-2.6s: it slides, then plunges, off the side */
+ var tilt=clamp(t/0.85,0,1);tilt=tilt*tilt*(3-2*tilt);
+ var slide=clamp((t-0.55)/2.05,0,1);
+ var slideE=slide*slide*(1.6-0.6*slide); /* accelerating collapse */
+ e.y=c.fromY+dir*slideE*300; /* across the deck, past the edge */
+ e.x=c.fromX-slideE*130; /* left behind by the running train */
+ e.birdAlt=c.fromAlt*(1-tilt);
+ e.birdFallOffX=dir*slideE*620; /* screen px, guarantees the exit */
+ e.birdFallOffY=slideE*slideE*300; /* dropping away below */
+ e.birdFallRot=dir*(tilt*0.34+slideE*0.78)
+  +Math.sin(t*9)*0.045*(1-slide); /* wing-over roll + shudder */
+ e.birdFallScale=1-0.18*slideE;
+ e.birdFlapRate=17-13*clamp(t/2.4,0,1); /* frantic, then failing */
+ if(c.step===0&&t>=0.55){c.step=1;sfx('scream');sfx('wind');
+  G.shake=Math.max(G.shake,5);}
+ if(t>0.3&&slide<1&&Math.random()<dt*24) /* trailing feathers */
+  G.parts.push({x:e.x+rnd(-24,24),y:e.y+rnd(-14,14),z:e.z,
+   vx:rnd(-170,-70),vy:dir*rnd(20,70),t:0,life:rnd(0.6,1.1),
+   col:'#e8e0ff',size:rnd(2.6,4.6),grav:0});
+ if(t>=2.95)finishBirdFall(c);
+}
+function finishBirdFall(c){
+ var e=c.boss,f=G.flags;
+ G.birdFall=null;
+ f.defeatedBirdKing=true;f.act7Cleared=true;f.arrivedFrontier=true;
+ G.gold+=e.gold;gainExp(e.exp);
+ sfx('whistle');G.shake=Math.max(G.shake,5);
+ burst(e.x,e.y,'#d8c8ff',40,240,1.0,4.4,60);
+ startDialogue([
+  {name:'',text:'冥翼将アストロギアスは翼を折り、列車の'
+   +(c.dir>0?'右':'左')
+   +'側へ崩れ落ちていった。羽根が雪のように舞う中、列車はゆっくりと減速していく。'},
+  {name:'リリス',port:'lilith',text:'リリス「やりました……！ 汽笛の音、聞こえますか。次の駅に着くようです」'},
+  {name:'ソータ',port:'sota',text:'ソータ「セレスが扉を守ってくれたからだ。1号車へ戻って、合流しよう」'}
+ ],function(){saveGame(false);toast(objective())});
+}
 function onBossDown(e){
  G.boss=null;setTrack(M().bgm);
- if(e.birdKing){
-  var f=G.flags;
-  f.defeatedBirdKing=true;f.act7Cleared=true;f.arrivedFrontier=true;
-  G.gold+=e.gold;gainExp(e.exp);
-  sfx('whistle');G.shake=Math.max(G.shake,8);
-  burst(e.x,e.y-40,'#d8c8ff',70,300,1.1,4.8,80);
-  startDialogue([
-   {name:'',text:'冥翼将アストロギアスは翼を折り、屋根の向こうへ墜ちていった。羽根が雪のように舞う中、列車はゆっくりと減速していく。'},
-   {name:'リリス',port:'lilith',text:'リリス「やりました……！ 汽笛の音、聞こえますか。次の駅に着くようです」'},
-   {name:'ソータ',port:'sota',text:'ソータ「セレスが扉を守ってくれたからだ。1号車へ戻って、合流しよう」'}
-  ],function(){saveGame(false);toast(objective())});
-  return;
- }
+ if(e.birdKing){startBirdFall(e);return} /* v110 */
  if(e.act5Boss){baalDefeatedAct5(e);return}
  if(e.act3Boss){
   G.flags.act3Cleared=true;G.gold+=e.gold;gainExp(e.exp);
@@ -11022,6 +11087,7 @@ function update(dt){
  if(G.cutin){G.cutin.t+=dt;if(G.cutin.t>0.95)G.cutin=null}
  if(G.act3Cine){updateAct3Cine(dt);
   updateParts(dt*(G.act3Cine&&G.act3Cine.slow?0.25:1));return}
+ if(G.birdFall){updateBirdFall(dt);updateParts(dt);return} /* v110 */
  if(G.mode==='opening'){updateOpening(dt);updateParts(dt);return}
  if(G.mode==='cine'){updateCine(dt);updateParts(dt);return}
  if(G.mode==='ending'){G.endingT+=dt;updateParts(dt);return}
@@ -15324,20 +15390,29 @@ function drawBirdKing(e,sx,sy,now,k,proj){
   ctx.beginPath();ctx.ellipse(lp.x,lp.y,86*lp.k,34*lp.k,0,0,Math.PI*2);
   ctx.fill();ctx.restore();
  }
+ var falling=e.birdState==='falling'; /* v110 */
  var shK=clamp(1-alt/300,0.38,1);
- hdSoftShadow(sx,sy+8,170*k*shK,36*k*shK,0.5*shK+0.1);
+ var fallShK=falling
+  ?clamp(1-Math.abs(e.birdFallOffX||0)/560,0,1):1;
+ hdSoftShadow(sx+(falling?(e.birdFallOffX||0)*0.25:0),sy+8,
+  170*k*shK,36*k*shK,(0.5*shK+0.1)*fallShK);
  var width=Math.min(680,760*k);
  if(e.birdState==='dive')width*=1.1;
- if(enraged)width*=1+Math.sin(now*9)*0.012;
+ if(enraged&&!falling)width*=1+Math.sin(now*9)*0.012;
+ if(falling)width*=e.birdFallScale||1;
  var cy=sy-alt*k*0.92-width*0.21;
  var cx=sx,rot=0;
  var st=e.birdState||'fly';
  /* continuous flap phase (never jumps when the rate changes) */
  var dtb=clamp(now-(e._flapT||now),0,0.05);e._flapT=now;
- e._flapPhase=(e._flapPhase||0)+dtb*(enraged?11.5:8.6)
+ e._flapPhase=(e._flapPhase||0)+dtb
+  *(st==='falling'?(e.birdFlapRate||10):enraged?11.5:8.6)
   *(st==='recover'?1.3:1);
  var seq=BIRD_FLAP_SEQ,phase=e._flapPhase,once=false;
- if(st==='grounded'){
+ if(st==='falling'){ /* v110: wings beating, body rolling off */
+  cx+=e.birdFallOffX||0;cy+=e.birdFallOffY||0;
+  rot=e.birdFallRot||0;
+ }else if(st==='grounded'){
   if(alt>26){ /* falling out of the sky, then sprawling */
    seq=[['action',5],['action',5],['pose','grounded']];
    phase=clamp(1-alt/140,0,1)*2;once=true;
@@ -19308,7 +19383,8 @@ function drawRoof3D(now){
  (m.exits||[]).forEach(function(ex){
   items.push({wx:(ex.x+ex.w/2)*T,kind:'exit',obj:ex});});
  G.enemies.forEach(function(e){
-  if(!e.dead)items.push({wx:e.x,kind:'enemy',obj:e});});
+  if(!e.dead||(G.birdFall&&G.birdFall.boss===e)) /* v110 */
+   items.push({wx:e.x,kind:'enemy',obj:e});});
  G.party.forEach(function(h,i){
   if(i>0&&(heroHidden(i)))return;
   items.push({wx:h.x,kind:'hero',obj:h});});
@@ -21814,7 +21890,13 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
   act8GateSeen:!!G.flags.act8GateSeen,
   lilithJoined:!!G.flags.lilithJoined,mapId:G.mapId,objective:objective(),
   party:G.party.map(function(h){return h.id}),available:availableHeroes(),
-  leader:G.leader,boss:bk?{hp:bk.hp,maxHp:bk.maxHp,state:bk.birdState,
+  leader:G.leader,
+  birdFall:G.birdFall?{t:+G.birdFall.t.toFixed(2),dir:G.birdFall.dir,
+   offX:Math.round(G.birdFall.boss.birdFallOffX||0),
+   offY:Math.round(G.birdFall.boss.birdFallOffY||0),
+   rot:+(G.birdFall.boss.birdFallRot||0).toFixed(2),
+   flapRate:+(G.birdFall.boss.birdFlapRate||0).toFixed(1)}:null,
+  boss:bk?{hp:bk.hp,maxHp:bk.maxHp,state:bk.birdState,
    posture:bk.birdPosture||0,groundCount:bk.birdGroundCount||0,alt:Math.round(bk.birdAlt||0),aggro:!!bk.aggro}:null}},
  act7Triggers:act7Triggers,trainObjective:trainObjective,
  toggleDungeonMap:toggleDungeonMap,toggleWorldMap:toggleWorldMap,toggleWorldZoom:toggleWorldZoom,destinationMapId:destinationMapId,currentRoom:currentRoom,roomVisited:roomVisited,applyDungeonState:applyDungeonState,
