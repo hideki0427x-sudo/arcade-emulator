@@ -12,7 +12,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="俺の青春を返せ。">
-
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -139,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v96-20261228</span>
+  <span class="stamp">俺の青春を返せ。 v97-20261228</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -191,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v96-20261228',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v97-20261228',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -935,6 +934,10 @@ function sfx(name){
  else if(name==='guard'){tone(1180,t,0.12,'square',0.10,AU.sfxGain,900);noiseHit(t,0.08,0.12,3400)}
  else if(name==='spirit'){[72,79,84,88,91].forEach(function(n,i){tone(mf(n),t+i*0.09,0.42,'sine',0.15,AU.sfxGain)})}
  else if(name==='ship'){tone(196,t,0.55,'triangle',0.20,AU.sfxGain,196);tone(294,t+0.18,0.5,'triangle',0.16,AU.sfxGain,294)}
+ else if(name==='whistle'){ /* v97 magic-train steam whistle: two-tone chord + steam rush */
+  [466,587,698].forEach(function(f,i){tone(f,t+i*0.03,1.15,'triangle',0.16,AU.sfxGain,f*0.985);
+   tone(f*2,t+i*0.03,0.9,'sine',0.045,AU.sfxGain,f*1.97)});
+  noiseHit(t,0.9,0.10,2400);noiseHit(t+0.55,0.7,0.07,3400)}
  else if(name==='classup'){[60,67,72,79,84,88].forEach(function(n,i){tone(mf(n),t+i*0.11,0.5,'triangle',0.17,AU.sfxGain)})}
  else if(name==='bag'){noiseHit(t,0.10,0.20,420);tone(120,t,0.10,'sine',0.14,AU.sfxGain,60)}
  else if(name==='heartbeat'){tone(58,t,0.16,'sine',0.30,AU.sfxGain,44);
@@ -6241,6 +6244,232 @@ function act5Pass(){
  applyAct5State();
 }
 act5Pass();
+/* ============================================================
+   v97 Act 7 「魔導列車・夜明けの軌道」. Five explicit-portal
+   areas, adjacent links only, no edge warps:
+   Area_Capital_District (north gate) -> Area_Train_Station_Royal
+   -> Area_Train_Carriage_01 (展望客車: talk event + save point)
+   -> Area_Train_Carriage_02 (魔導機関車: output adjustment in
+   order + conductor), carriage 01 <-> Area_Train_Roof through
+   the hatch (optional storm battle), and once arrivedFrontier
+   is set the carriage door opens onto Area_Frontier_Snowfield
+   (忘却の雪原, in front of the next ruins gate -- the Act 8
+   connection point only; the observatory itself is not built).
+   Every portal is interact+fade with the shared 1.5s cooldown
+   and 4-tile arrival guard. Boarding needs Lilith in the party
+   (lilithJoined); before that the station can be visited but
+   the train cannot be boarded. Signs carry place names only;
+   no healing springs, no spirit / class selection here.
+   Flags (all in G.flags, saved): boardedTrain, trainDeparted,
+   trainTalkDone, trainConductorHeard, trainValveStep,
+   trainOutputDone, trainRoofKills, trainRoofDone,
+   arrivedFrontier, act8GateSeen, trainIntroSeen.
+   ============================================================ */
+function act7Pass(){
+ function base(id,name,bgm,w,h,tile,theme){
+  var m=MapDef(id,name,bgm,w,h,tile,theme);fillMap(m);
+  ensureElev(m);m.fallSet={};m.pickups=[];m.heals=[];
+  MAPS[id]=m;return m;
+ }
+ function gate(m,x,y,w,h,to,tx,ty,label,action,req,msg,kind){
+  var ex={x:x,y:y,w:w,h:h,to:to,tx:tx,ty:ty,req:req||null,
+   msg:msg||'',kind:kind||'gate',label:label,interact:true};
+  if(action)ex.actionLabel=action;
+  m.exits.push(ex);rectT(m,x,y,w,h,'S');return ex;
+ }
+ function sign(m,tx,ty,text){
+  rectT(m,tx,ty,1,1,'S');
+  m.signs.push({x:tx*T+16,y:ty*T+16,z:0,zVis:0,homeZ:0,text:text});
+  addDecor(m,'signpost',tx+1,ty,1.1);
+ }
+ function pickup(m,id,kind,tx,ty,label,step){
+  var pk={id:id,kind:kind,x:tx*T+16,y:ty*T+16,z:0,label:label};
+  if(step)pk.step=step;
+  m.pickups.push(pk);return pk;
+ }
+ function finish(m){
+  m.npcs.concat(m.chests,m.signs).forEach(function(o){
+   o.z=tileHeightCenter(m,Math.floor(o.x/T),Math.floor(o.y/T),0);
+   o.zVis=o.z;o.homeZ=o.z;});
+  (m.decor||[]).forEach(function(dc){
+   dc.z=tileHeightCenter(m,dc.tx,dc.ty,0);dc.zVis=dc.z;});
+ }
+ var m,n;
+ /* ---- entrance: north gate of the castle-town district ---- */
+ m=MAPS.Area_Capital_District;
+ rectT(m,12,2,3,7,'S'); /* lane north to the station gate */
+ addDecor(m,'pillar',11,2,1.15);addDecor(m,'pillar',15,2,1.15);
+ gate(m,12,0,3,2,'Area_Train_Station_Royal',21,23,
+  '王都中央魔導駅','王都中央魔導駅へ進む');
+ sign(m,10,5,'【王都中央魔導駅】');
+ /* ---- Area_Train_Station_Royal: platform, concourse, train ---- */
+ m=base('Area_Train_Station_Royal','王都中央魔導駅','town',44,28,'.','town');
+ m.safe=true;m.tier=0;
+ scatter(m,'F',36,701,['.']);scatter(m,'g',80,702,['.']);
+ rectT(m,2,9,40,17,'S'); /* platform + concourse */
+ rectT(m,2,13,40,2,'o');
+ rectT(m,0,0,44,6,'X'); /* the train itself (drawn in scenery) */
+ rectT(m,0,6,44,3,'D');rectT(m,0,7,44,1,'k'); /* magic rails */
+ rectT(m,0,26,44,2,'X');rectT(m,0,0,2,28,'X');rectT(m,42,0,2,28,'X');
+ addHouse(m,4,18,9,6,'#e8dcc8','#4a5a7a','待合室');
+ addHouse(m,32,18,8,6,'#f2e2c4','#7a4a2e','切符売り場');
+ addDecor(m,'pillar',6,10,1.2);addDecor(m,'pillar',38,10,1.2);
+ addDecor(m,'banner',12,10,1.2);addDecor(m,'banner',33,10,1.2);
+ addDecor(m,'bench',16,15);addDecor(m,'bench',26,15);
+ addDecor(m,'bench',16,21);addDecor(m,'bench',26,21);
+ addDecor(m,'stall',36,22,1.1);
+ addDecor(m,'crates',39,14);addDecor(m,'barrels',40,15);
+ addDecor(m,'hedge',5,12,1.1);addDecor(m,'hedge',40,11,1.1);
+ m.chests=[{id:'act7_station1',x:40*T+16,y:24*T+16,loot:{gold:300}}];
+ m.lamps=[[8,12],[20,12],[34,12],[14,24],[30,24]];
+ sign(m,18,12,'【王都中央魔導駅】');
+ n=addNpc(m,24,11,'駅員','villager','#2a2a3a','#3a5a7a',[
+  '駅員「王都中央魔導駅へようこそ。魔導列車はホームの北側に停車中です」']);
+ n.stationary=true;
+ n=addNpc(m,17,17,'旅行者','villager','#5a4028','#7a4fc0',[
+  '旅行者「魔導列車に乗るのは初めてでね。汽笛の音が楽しみだよ」',
+  '旅行者「駅の待合室は暖かい。発車までここで休むとしよう」']);
+ n.roamS=true;
+ n=addNpc(m,30,17,'荷運びの商人','villager','#3a2e22','#4a6e9a',[
+  '商人「魔力レールは王室の魔導師が整備してるんだ。夜明けの軌道は眺めがいいらしい」']);
+ n.roamS=true;
+ n=addNpc(m,10,12,'王都の兵士','villager','#2a2a3a','#4a5a7a',[
+  '兵士「魔導駅の警備中だ。ホームの端には近づきすぎるなよ」']);
+ gate(m,28,7,3,2,'Area_Train_Carriage_01',4,12,
+  '展望客車','魔導列車に乗車する','lilithJoined',
+  '駅員「申し訳ありません。この列車は王室の手配で、三人そろってからの出発です。今は'+'謁見の間でリリスと国王の話を聞こう'+'」',
+  'door').trainBoard=true;
+ gate(m,20,26,3,2,'Area_Capital_District',13,4,
+  '城下地区・文書館','城下地区へ戻る');
+ finish(m);
+ /* ---- Area_Train_Carriage_01: observation car ---- */
+ m=base('Area_Train_Carriage_01','展望客車','town',44,24,'f','interior');
+ m.safe=true;m.tier=0;m.indoor=true;m.interior=true;
+ m.parentId='Area_Train_Station_Royal';
+ rectT(m,0,0,44,3,'X');rectT(m,0,21,44,3,'X');
+ rectT(m,0,0,2,24,'X');rectT(m,42,0,2,24,'X');
+ rectT(m,2,11,40,3,'c'); /* central carpet aisle */
+ rectT(m,2,9,40,1,'o');rectT(m,2,14,40,1,'o');
+ [6,12,18,24,30].forEach(function(x){addDecor(m,'iwindow',x,2,1.15)});
+ [9,21,33].forEach(function(x){addDecor(m,'iwindow',x,21,1.05)});
+ [8,14,20,26].forEach(function(x){
+  addDecor(m,'itable',x,6,1.1);addDecor(m,'itable',x,17,1.1);});
+ addDecor(m,'iplant',4,5);addDecor(m,'iplant',39,18);
+ addDecor(m,'ishelf',4,17);addDecor(m,'icounter',39,17);
+ addDecor(m,'sconce',16,3,1.1);addDecor(m,'sconce',28,3,1.1);
+ pickup(m,'trainSave','trainSave',6,9,'セーブポイントを使う');
+ pickup(m,'trainTalk','trainTalk',20,9,'車窓の席で話す');
+ n=addNpc(m,29,17,'乗客','villager','#8a6a4a','#a85a6e',[
+  '乗客「展望客車は眺めがいいのよ。夜明けの空が流れるのを見るのが好きでね」',
+  '乗客「屋根の上は風が強いから、昇降ハッチには近づかない方がいいわよ」']);
+ m.chests=[{id:'act7_car1',x:41*T+16,y:19*T+16,loot:{item:'ether',n:2}}];
+ m.lamps=[[10,10],[22,10],[34,10]];
+ sign(m,12,12,'【展望客車】');
+ gate(m,0,11,2,3,'Area_Frontier_Snowfield',6,17,
+  '忘却の雪原','扉を調べる','arrivedFrontier',
+  '車掌の声「走行中は扉を開けられません。展望客車でお過ごしください」',
+  'door').trainExit=true;
+ gate(m,42,11,2,3,'Area_Train_Carriage_02',4,12,
+  '魔導機関車','東の扉から魔導機関車へ',null,'','door');
+ addDecor(m,'hatch',37,4,1.2);
+ gate(m,36,4,3,2,'Area_Train_Roof',8,12,
+  '装甲屋根上','昇降ハッチを上る',null,'','stairs');
+ finish(m);
+ /* ---- Area_Train_Carriage_02: magic locomotive ---- */
+ m=base('Area_Train_Carriage_02','魔導機関車','dungeon',44,24,'D','interior');
+ m.safe=true;m.tier=0;m.indoor=true;m.interior=true;
+ m.parentId='Area_Train_Station_Royal';
+ rectT(m,0,0,44,3,'X');rectT(m,0,21,44,3,'X');
+ rectT(m,0,0,2,24,'X');rectT(m,42,0,2,24,'X');
+ rectT(m,2,11,40,3,'S'); /* walkway to the cab */
+ rectT(m,2,8,40,2,'o');rectT(m,2,14,40,2,'o');
+ rectT(m,12,7,24,1,'k');rectT(m,12,16,24,1,'k'); /* pipe runs */
+ rectT(m,36,4,6,7,'X');rectT(m,36,14,6,6,'X'); /* boiler blocks */
+ addDecor(m,'gear',38,6,1.5);addDecor(m,'gear',38,17,1.5);
+ addDecor(m,'crystal',34,5,1.3);addDecor(m,'crystal',34,18,1.3);
+ addDecor(m,'iforge',30,6,1.1);addDecor(m,'istove',30,17,1.1);
+ addDecor(m,'crates',5,6);addDecor(m,'barrels',6,17);
+ addDecor(m,'ishelf',10,5);addDecor(m,'irack',10,18);
+ addDecor(m,'ianvil',16,17);
+ addDecor(m,'sconce',20,3,1.1);addDecor(m,'sconce',28,3,1.1);
+ pickup(m,'trainSeal','trainValve',34,9,'魔力核の封印輪を回す',1);
+ pickup(m,'trainValve','trainValve',24,15,'圧力バルブを開く',2);
+ pickup(m,'trainLever','trainValve',38,12,'出力レバーを引く',3);
+ n=addNpc(m,18,10,'車掌','villager','#2a2a3a','#5a3a6e',[
+  '車掌「魔導機関車へようこそ。出力調整は順番が大事ですよ」']);
+ n.stationary=true;
+ m.chests=[{id:'act7_car2',x:5*T+16,y:20*T+16,loot:{item:'revive',n:1}}];
+ m.lamps=[[14,10],[26,10]];
+ sign(m,12,9,'【魔導機関車】');
+ gate(m,0,11,2,3,'Area_Train_Carriage_01',39,12,
+  '展望客車','西の扉から展望客車へ戻る',null,'','door');
+ finish(m);
+ /* ---- Area_Train_Roof: armoured roof, magic storm ---- */
+ m=base('Area_Train_Roof','装甲屋根上','field',48,24,'D','field');
+ m.safe=false;m.tier=2;
+ rectT(m,0,0,48,6,'y');rectT(m,0,18,48,6,'y'); /* sky / ground far below */
+ rectT(m,0,6,48,12,'D'); /* armoured deck */
+ for(var px=4;px<48;px+=6)rectT(m,px,6,1,12,'S');
+ rectT(m,0,6,2,12,'X');rectT(m,46,6,2,12,'X');
+ for(var fx=4;fx<=44;fx+=4){
+  addDecor(m,'woodfence',fx,6,1);
+  if(fx!==20&&fx!==36)addDecor(m,'woodfence',fx,17,1);
+ }
+ /* south rail gaps: stepping there drops back into the car */
+ m.trainFall={'21,17':1,'22,17':1,'37,17':1,'38,17':1};
+ addDecor(m,'crates',12,8);addDecor(m,'barrels',13,15);
+ addDecor(m,'gear',28,8,1.2);
+ addDecor(m,'crystal',18,7,1.2);addDecor(m,'crystal',30,16,1.2);
+ addDecor(m,'crystal',42,8,1.2);
+ addDecor(m,'banner',8,7,1.15);addDecor(m,'banner',40,16,1.15);
+ m.chests=[{id:'act7_roof1',x:44*T+16,y:15*T+16,loot:{gold:500}}];
+ m.lamps=[[16,10],[34,13]];
+ sign(m,6,9,'【装甲屋根上】');
+ addDecor(m,'hatch',3,12,1.2);
+ gate(m,2,11,2,3,'Area_Train_Carriage_01',37,7,
+  '展望客車','昇降ハッチを下りる',null,'','stairs');
+ finish(m);
+ /* ---- Area_Frontier_Snowfield: arrival, gate to the ruins ---- */
+ m=base('Area_Frontier_Snowfield','忘却の雪原','snow',48,34,'n','snow');
+ m.safe=false;m.tier=3;
+ scatter(m,'T',26,711,['n']);scatter(m,'r',14,712,['n']);
+ scatter(m,'i',20,713,['n']);
+ borderT(m,'T');
+ rectT(m,0,12,48,2,'D');rectT(m,0,12,48,1,'k'); /* magic rails */
+ rectT(m,2,14,14,8,'S'); /* arrival platform */
+ rectT(m,15,16,24,3,'S'); /* path east */
+ rectT(m,38,8,3,11,'S'); /* path north to the gate */
+ rectT(m,36,3,10,5,'X'); /* sealed ruins gate wall */
+ rectT(m,5,27,4,3,'n');rectT(m,42,27,4,3,'n');
+ addDecor(m,'castlegate',38,8,1.35);addDecor(m,'castlegate',44,8,1.35);
+ addDecor(m,'pillar',36,8,1.3);addDecor(m,'pillar',46,8,1.3);
+ addDecor(m,'crystal',36,10,1.25);addDecor(m,'crystal',45,10,1.25);
+ addDecor(m,'banner',37,11,1.2);addDecor(m,'banner',44,11,1.2);
+ addDecor(m,'pine',8,6,1.3);addDecor(m,'pine',18,8,1.3);
+ addDecor(m,'pine',28,24,1.3);addDecor(m,'pine',12,27,1.3);
+ addDecor(m,'mountains',24,5,1.5);addDecor(m,'rubble',34,15,1.15);
+ addDecor(m,'bench',10,20);addDecor(m,'crates',14,15);
+ m.spawns=[['snowwolf',30,10],['icebat',36,22],
+  ['snowwolf',24,27],['ghost',42,18]];
+ m.chests=[{id:'act7_snow1',x:44*T+16,y:28*T+16,loot:{item:'elixir',n:1}},
+  {id:'act7_snow2',x:6*T+16,y:28*T+16,loot:{gold:400}}];
+ m.lamps=[[6,14],[14,20],[24,15],[38,13]];
+ sign(m,8,15,'【忘却の雪原】');
+ n=addNpc(m,12,19,'雪原の見張り','villager','#2a2a3a','#4a5a7a',[
+  '見張り「忘却の雪原へようこそ。北東のゲートは雪に閉ざされたままだ」',
+  '見張り「雪原の魔物は足が速い。吹雪の音がしたら、ホームへ戻るんだぞ」']);
+ n.stationary=true;
+ n=addNpc(m,20,20,'旅の商人','villager','#5a4028','#7a4fc0',[
+  '商人「雪原の向こうの遺跡は、誰も入れたことがないらしい。ゲートが開く日は来るのかね」']);
+ n.roamS=true;
+ gate(m,0,16,2,3,'Area_Train_Carriage_01',4,12,
+  '展望客車','列車に戻る',null,'','door');
+ gate(m,40,6,3,2,'Area_Frontier_Snowfield',40,10,
+  '遺跡へのゲート','ゲートを調べる','act8Ready','',
+  'gate').act8Gate=true;
+ finish(m);
+}
+act7Pass();
 /* v51: on the confession street (Mod_Outside, before the summoning)
    there is no wall east of Mei any more: the leader can walk the
    whole street to its far east end. Only the east exit itself is
@@ -6518,6 +6747,7 @@ function objective(){
    ?'謁見の間で国王からリリス救出の任務を受けよう'
    :'砦ロア中庭でセレスの剣の修行を受けよう（下町南門から西へ）';
  if(G.flags.talkedToKing&&!G.flags.act5Cleared)return act5Objective();
+ var trainObj=trainObjective();if(trainObj)return trainObj; /* v97 Act 7 */
  if(G.flags.act5Cleared&&(!G.flags.lilithDelivered||!G.flags.lilithJoined||!G.flags.elder))
    return act5AfterObjective();
  if(!G.flags.elder)return G.mapId==='town'?'北の王宮別館でオルフェに会おう'
@@ -7250,8 +7480,8 @@ function act5AfterObjective(){
  if(!G.flags.lilithJoined)
    return '謁見の間で、リリスと国王の話を聞こう';
   if(id==='Area_Capital_Audience')
-   return '次元門を起動する手がかりを集めよう（魔法陣の残滓・次元観測記録・魔力の核）';
- return '元の世界（現代日本・部室）への次元門を起動する手がかりを集めよう';
+   return '謁見の間を出て、城下地区北の王都中央魔導駅へ向かおう';
+ return '王都中央魔導駅へ向かい、魔導列車に乗車しよう';
 }
 /* v84/v91 post-clear event: Lilith is escorted back to the
    capital, father and daughter reunite in the audience hall, she
@@ -7646,8 +7876,8 @@ function startLilithJoinMorning(){
   {name:'セレス',port:'celes',text:'セレス「専属守護護衛騎士長として、殿下をお守りします。……いえ、共に進みましょう」'},
   {name:'ソータ',port:'sota',text:'ソータ「よし！ リリスが仲間だ。次元門の手がかり、集めるぞ。俺のアオハルを取り戻すためにもな！」'},
   {name:'',text:alreadyJoined
-   ?'リリスは正式にパーティへ加わり直した！ キャラ切替でも操作できる。次の目的：次元門を起動する手がかりを集める。'
-   :'リリスがパーティに加入した！ キャラ切替でも操作できる。次の目的：次元門を起動する手がかりを集める。'}
+   ?'リリスは正式にパーティへ加わり直した！ キャラ切替でも操作できる。次の目的：王都中央魔導駅から魔導列車に乗り、手がかりの反応を追う。'
+   :'リリスがパーティに加入した！ キャラ切替でも操作できる。次の目的：王都中央魔導駅から魔導列車に乗り、手がかりの反応を追う。'}
  ],function(){
   G._lilithJoinActive=false;
   joinLilithNextDay();});
@@ -7751,6 +7981,249 @@ function act5Triggers(){
 /* HP 50%: Sota + Celes linked technique. It always leaves the
    boss standing (at least 1 HP) so the rescue is finished by
    the player's own next blow. */
+/* ============================================================
+   v97 Act 7 events: station intro, departure (whistle + magic
+   rail glow + passing scenery), carriage talk, locomotive
+   output adjustment in order, roof storm gusts / fall back
+   into the car, and the arrival sequence. Completing either
+   the output adjustment or the roof battle sets
+   arrivedFrontier and opens the carriage door onto the snow.
+   ============================================================ */
+function trainObjective(){
+ if(!G||!G.flags||!G.flags.lilithJoined)return null;
+ var f=G.flags,id=G.mapId;
+ var inTrain=['Area_Train_Station_Royal','Area_Train_Carriage_01',
+  'Area_Train_Carriage_02','Area_Train_Roof',
+  'Area_Frontier_Snowfield'].indexOf(id)>=0;
+ if(!inTrain&&f.elder)return null; /* legacy route keeps its objective */
+ if(f.arrivedFrontier){
+  if(id==='Area_Frontier_Snowfield')
+   return f.act8GateSeen
+    ?'雪原で手がかりを確かめよう（帰りは機関車の車掌へ）'
+    :'忘却の雪原・北東のゲート前へ向かおう';
+  if(id==='Area_Train_Carriage_01')return '西の扉から忘却の雪原へ出よう';
+  if(id==='Area_Train_Carriage_02'||id==='Area_Train_Roof')
+   return '展望客車へ戻り、西の扉から忘却の雪原へ出よう';
+  if(id==='Area_Train_Station_Royal')return 'ホームの魔導列車に乗車しよう';
+  if(f.act8GateSeen)return null;
+  return '城下地区北の王都中央魔導駅へ向かい、魔導列車に乗車しよう';
+ }
+ if(id==='Area_Train_Station_Royal')return 'ホームの魔導列車に乗車しよう';
+ if(id==='Area_Train_Carriage_01')
+  return f.trainTalkDone
+   ?'東の扉から魔導機関車へ進もう'
+   :'展望客車の車窓の席で、三人で話そう';
+ if(id==='Area_Train_Carriage_02'){
+  if(!f.trainConductorHeard)return '車掌に話しかけよう';
+  var step=f.trainValveStep||0;
+  if(step===0)return '魔力核の封印輪を回そう';
+  if(step===1)return '圧力バルブを開こう';
+  if(step===2)return '出力レバーを引こう';
+  return '展望客車へ戻ろう';
+ }
+ if(id==='Area_Train_Roof')
+  return '屋根上の魔物を退けよう（昇降ハッチから車内へ戻れる）';
+ if(id==='Area_Frontier_Snowfield')return '列車に戻ろう';
+ if(id==='Area_Capital_Audience')
+  return '謁見の間を出て、城下地区北の王都中央魔導駅へ向かおう';
+ if(id==='Area_Capital_Castle')
+  return '中庭を出て城下地区へ。北の王都中央魔導駅を目指そう';
+ if(id==='Area_Capital_District')
+  return '北の門から王都中央魔導駅へ進もう';
+ if(id==='Area_Capital_Market')
+  return '東の城下地区へ進み、北の王都中央魔導駅を目指そう';
+ if(id==='Area_Capital_NorthGarden'||id==='Area_Capital_SouthHarbor')
+  return '東の城下地区へ進み、北の王都中央魔導駅を目指そう';
+ if(id==='Area_AstelCity')
+  return '北の門から市場・城下を抜け、王都中央魔導駅へ向かおう';
+ return '王都アステル城下地区の北、王都中央魔導駅へ向かおう';
+}
+function startTrainArrival(source){
+ var f=G.flags;
+ if(f.arrivedFrontier)return;
+ f.arrivedFrontier=true;
+ sfx('whistle');G.shake=Math.max(G.shake,5);
+ var L=leader();
+ if(L)burst(L.x,L.y-30,'#8fe3ff',44,220,1.0,4.4,-50);
+ startDialogue([
+  {name:'',text:source==='roof'
+   ?'汽笛が雪原に響き、魔力レールの光がゆっくりと収まっていく。魔導列車は、忘却の雪原のホームへ滑り込んだ。'
+   :'出力が安定し、汽笛が雪原に響いた。魔力レールの光がゆっくりと収まり、魔導列車は忘却の雪原のホームへ滑り込んだ。'},
+  {name:'リリス',port:'lilith',text:'リリス「着きました。観測記録の反応は、北東のゲートの向こうからです。まずはゲート前まで行きましょう」'},
+  {name:'セレス',port:'celes',text:'セレス「雪原は魔物も多い。隊形を崩すなよ、ソータ。帰りたくなったら機関車の車掌に声をかけよう」'},
+  {name:'ソータ',port:'sota',text:'ソータ「雪、すげぇな……。よし、展望客車の西の扉から出よう」'}
+ ],function(){saveGame(false);toast(objective())});
+}
+function trainTalkEvent(){
+ var f=G.flags;
+ if(f.trainTalkDone){
+  startDialogue([
+   {name:'リリス',port:'lilith',text:'リリス「車窓の向こう、空の色が変わっていきます。もうすぐ雪の気配がしますね」'},
+   {name:'セレス',port:'celes',text:'セレス「機関車の出力調整か、屋根上の見張りか。どちらか済めば、到着も近いだろう」'}
+  ]);
+  return;
+ }
+ f.trainTalkDone=true;sfx('spirit');
+ startDialogue([
+  {name:'',text:'展望客車の車窓の席。夜明けの空と王都の灯りが、横へ横へと流れていく。'},
+  {name:'リリス',port:'lilith',text:'リリス「観測記録の針が、北を指して震えています。魔法陣の残滓か、魔力の核か……手がかりの一つが、雪原の先にあるはずです」'},
+  {name:'ソータ',port:'sota',text:'ソータ「列車に乗って手がかり集めか。異世界にも電車があるなんて、ちょっと安心するな」'},
+  {name:'セレス',port:'celes',text:'セレス「魔導列車だ。機関車の出力が乱れれば止まってしまう。車掌の手伝いも、私たちの仕事だぞ」'},
+  {name:'リリス',port:'lilith',text:'リリス「屋根の上は魔導嵐で荒れることもあります。無理はしないでくださいね、ソータ」'},
+  {name:'ソータ',port:'sota',text:'ソータ「任せろ。三人そろえば、雪原だろうと何だろうと進めるさ」'}
+ ],function(){saveGame(false);toast(objective())});
+}
+function trainValveEvent(pk){
+ var f=G.flags,step=f.trainValveStep||0;
+ var names=['魔力核の封印輪','圧力バルブ','出力レバー'];
+ if(f.trainOutputDone||step>=pk.step){
+  startDialogue([{name:names[pk.step-1],
+   text:names[pk.step-1]+'は調整済みだ。機関車の唸りは安定している。'}]);
+  return;
+ }
+ if(step!==pk.step-1){
+  sfx('cancel');G.shake=Math.max(G.shake,4);
+  startDialogue([
+   {name:'車掌の声',text:'車掌「順番が違います！ まず'+names[step]+'です。封印輪、圧力バルブ、出力レバーの順ですよ」'},
+   {name:'セレス',port:'celes',text:'セレス「焦るな、ソータ。次は'+names[step]+'だ」'}
+  ]);
+  return;
+ }
+ f.trainValveStep=step+1;
+ sfx(pk.step===3?'boss':'magic');
+ G.shake=Math.max(G.shake,pk.step===3?9:5);
+ burst(pk.x,pk.y-24,pk.step===1?'#c9a8ff':pk.step===2?'#ffd75e':'#8fe3ff',
+  42,220,0.9,4.4,-55);
+ if(pk.step===1){
+  startDialogue([
+   {name:'',text:'封印輪が重く回り、魔力核の光がゆっくりとほどけていく。'},
+   {name:'リリス',port:'lilith',text:'リリス「魔力の流れが整いました。次は圧力バルブを開いてください」'}
+  ],function(){saveGame(false);toast(objective())});
+ }else if(pk.step===2){
+  startDialogue([
+   {name:'',text:'圧力バルブが開き、蒸気と魔力の光が管を駆け抜けた。機関車の唸りが高くなる。'},
+   {name:'車掌の声',text:'車掌「いい圧力です！ 最後に出力レバーを引いてください」'}
+  ],function(){saveGame(false);toast(objective())});
+ }else{
+  f.trainOutputDone=true;
+  startDialogue([
+   {name:'',text:'出力レバーが深く沈み、魔導機関車が大きく震えた。魔力レールの光が前方へ伸び、列車は雪原へ向けて加速する。'},
+   {name:'ソータ',port:'sota',text:'ソータ「おおっ、速い！ これなら雪原まで一気に着くな」'},
+   {name:'セレス',port:'celes',text:'セレス「よくやった、ソータ。……ほら、窓の外。雪が舞い始めた」'}
+  ],function(){saveGame(false);
+   if(!f.arrivedFrontier)startTrainArrival('output');
+   else toast(objective())});
+ }
+}
+function talkConductor(n){
+ var f=G.flags;
+ if(f.arrivedFrontier){
+  startDialogue([
+   {name:'車掌',text:'車掌「忘却の雪原に到着しています。王都へ戻りますか？（帰りの列車）」',
+    choice:['王都へ戻る','まだここにいる'],
+    onChoice:function(sel){
+     if(sel!==0){
+      startDialogue([{name:'車掌',
+       text:'車掌「承知しました。雪原の探索が済んだら、また声をかけてください」'}]);
+      return;
+     }
+     sfx('whistle');
+     startDialogue([
+      {name:'',text:'汽笛が鳴り、魔力レールが光を帯びた。魔導列車は王都へ向けて走り出した。'}
+     ],function(){
+      G.fade={t:0,phase:'out',to:'Area_Train_Station_Royal',tx:24,ty:11};});
+    }}
+  ]);
+  return;
+ }
+ f.trainConductorHeard=true;
+ var step=f.trainValveStep||0;
+ var next=step===0?'まず魔力核の封印輪を回してください'
+  :step===1?'次は圧力バルブを開いてください'
+  :step===2?'最後に出力レバーを引いてください'
+  :'出力調整は完了しています';
+ startDialogue([
+  {name:'車掌',text:'車掌「魔導機関車の出力調整をお願いできますか。順番は、魔力核の封印輪、圧力バルブ、出力レバーです」'},
+  {name:'車掌',text:'車掌「'+next+'。展望客車の昇降ハッチから屋根上へも出られますが、魔導嵐の風に気をつけて」'},
+  {name:'セレス',port:'celes',text:'セレス「分かった。ソータ、順番を間違えるなよ」'}
+ ],function(){saveGame(false);toast(objective())});
+}
+function talkStationStaff(n){
+ var f=G.flags;
+ if(!f.lilithJoined){
+  startDialogue([
+   {name:'駅員',text:'駅員「この列車は王室の手配で、三人そろってからの出発です。今は'+objective()+'」'}
+  ]);
+  return;
+ }
+ if(f.arrivedFrontier){
+  startDialogue([
+   {name:'駅員',text:'駅員「お帰りなさいませ。雪原へ戻る列車も、ホームの北側から出発します」'}
+  ]);
+  return;
+ }
+ startDialogue([
+  {name:'駅員',text:'駅員「魔導列車はホームの北側に停車中です。展望客車へどうぞ。発車の汽笛をお楽しみに」'},
+  {name:'リリス',port:'lilith',text:'リリス「行きましょう、ソータ、セレス。手がかりの反応を追います」'}
+ ]);
+}
+function act7Triggers(dt){
+ if(!G.party.length||G.mode!=='play'||G.fade)return;
+ var f=G.flags,id=G.mapId,L=leader();
+ if(id==='Area_Train_Station_Royal'&&f.lilithJoined&&!f.trainIntroSeen){
+  f.trainIntroSeen=true;sfx('spirit');
+  startDialogue([
+   {name:'',text:'王都中央魔導駅。ホームの北側に、魔力レールの光をまとった列車が停車していた。'},
+   {name:'リリス',port:'lilith',text:'リリス「観測記録の反応は北、雪原の先です。魔法陣の残滓か、魔力の核か……魔導列車で向かいましょう」'},
+   {name:'セレス',port:'celes',text:'セレス「三人そろったな。ソータ、革の軽装備も剣も忘れていないか」'},
+   {name:'ソータ',port:'sota',text:'ソータ「空手も剣も準備万端だ。乗ろう、夜明けの軌道へ！」'}
+  ],function(){saveGame(false);toast(objective())});
+  return;
+ }
+ if(id==='Area_Train_Carriage_01'&&f.lilithJoined&&!f.trainDeparted){
+  f.boardedTrain=true;f.trainDeparted=true;
+  sfx('whistle');G.shake=Math.max(G.shake,6);
+  burst(L.x,L.y-30,'#8fe3ff',40,210,0.9,4.2,-45);
+  startDialogue([
+   {name:'',text:'第7幕「魔導列車・夜明けの軌道」。汽笛が鳴り、魔力レールが青白く発光した。列車はゆっくりと走り出す。'},
+   {name:'車掌の声',text:'車掌「発車します。展望客車では車窓の席とセーブポイントをご利用ください。東の扉の先が魔導機関車です」'},
+   {name:'リリス',port:'lilith',text:'リリス「動きましたね。車窓の席で、少し話しましょう」'},
+   {name:'セレス',port:'celes',text:'セレス「機関車の出力調整も、屋根上の見張りも任せろ。背中は私が守る」'}
+  ],function(){saveGame(false);toast(objective())});
+  return;
+ }
+ if(id==='Area_Train_Roof'&&f.boardedTrain&&!f.arrivedFrontier){
+  /* magic-storm gusts: telegraphed by sound, push the party
+     west and sideways; the south rail gaps drop you into the car */
+  G._trainGustT=(G._trainGustT||0)+dt;
+  var cycle=Math.floor(G._trainGustT/7),phase=G._trainGustT%7;
+  if(phase>=4.2&&phase<4.5&&G._trainGustCycle!==cycle){
+   G._trainGustCycle=cycle;sfx('wind');
+   toast('魔導嵐の突風が来る！ 足を踏ん張れ');
+  }
+  if(phase>=4.5&&phase<6.5){
+   var pushY=(cycle%2?52:-52)*dt,pushX=-92*dt;
+   G.party.forEach(function(h){
+    if(h.down||heroHidden(G.party.indexOf(h)))return;
+    moveEntity(h,pushX,pushY,13);});
+   if(Math.random()<0.7)
+    G.parts.push({x:L.x+rnd(60,220),y:L.y+rnd(-70,50),z:L.z,
+     vx:-420,vy:pushY/dt*0.6,t:0,life:0.4,
+     col:'rgba(210,240,255,0.85)',size:3.4,grav:0});
+  }
+  var m=M(),tx=Math.floor(L.x/T),ty=Math.floor(L.y/T);
+  if(m.trainFall&&m.trainFall[tx+','+ty]){
+   sfx('wind');G.shake=Math.max(G.shake,7);
+   enterMap('Area_Train_Carriage_01',37,7);
+   G.mode='dialogue';
+   startDialogue([
+    {name:'',text:'突風に煽られ、屋根の縁から滑り落ちた――昇降ハッチの脇の荷物に受け止められ、展望客車へ戻った。'},
+    {name:'セレス',port:'celes',text:'セレス「ソータ！ 無事か。屋根の縁には近づきすぎるな」'},
+    {name:'ソータ',port:'sota',text:'ソータ「いてて……。大丈夫、空手の受け身だ。もう一度行くなら、風の合間を狙う」'}
+   ],function(){saveGame(false);toast(objective())});
+  }
+ }
+}
 function startAct5Combo(e){
  e.act5ComboDone=true;e.aggro=true;e.atkState=null;e.stunT=1.2;
  e.vx=0;e.vy=0;
@@ -8937,7 +9410,12 @@ var WORLD_PINS={
  f_darkfort:{x:0.830,y:0.270,label:'四天王の黒鉄砦'},
  f_snowpeaks:{x:0.260,y:0.135,label:'極北の氷晶連峰'},
  f_temple:{x:0.375,y:0.275,label:'召喚の神殿跡'},
- f_isles:{x:0.775,y:0.845,label:'忘却の群島'}
+ f_isles:{x:0.775,y:0.845,label:'忘却の群島'},
+ Area_Train_Station_Royal:{x:0.326,y:0.352,label:'王都中央魔導駅'},
+ Area_Train_Carriage_01:{x:0.318,y:0.320,label:'展望客車'},
+ Area_Train_Carriage_02:{x:0.318,y:0.305,label:'魔導機関車'},
+ Area_Train_Roof:{x:0.310,y:0.288,label:'装甲屋根上'},
+ Area_Frontier_Snowfield:{x:0.292,y:0.238,label:'忘却の雪原'}
 };
 function destinationMapId(){
  if(!G.flags.summoned)return 'town';
@@ -8959,6 +9437,10 @@ function destinationMapId(){
     G.flags.royalMandate&&!G.flags.canEquipSword)
   return 'Area_FortressLoa';
  if(G.flags.talkedToKing&&!G.flags.act5Cleared)return act5Destination();
+ if(G.flags.lilithJoined&&!G.flags.elder&&!G.flags.arrivedFrontier)
+   return 'Area_Train_Station_Royal'; /* v97 Act 7 */
+ if(G.flags.lilithJoined&&!G.flags.elder&&G.flags.arrivedFrontier&&!G.flags.act8GateSeen)
+   return 'Area_Frontier_Snowfield';
  if(G.flags.act5Cleared&&(!G.flags.lilithDelivered||!G.flags.lilithJoined||!G.flags.elder))
    return 'Area_Capital_Castle';
  if(!G.flags.elder)return 'town';
@@ -9035,7 +9517,7 @@ function enterMap(id,tx,ty,quiet){
 function spawnEnemies(){
  var m=M();G.enemies=[];
  m.spawns.forEach(function(s){G.enemies.push(makeEnemy(s[0],s[1],s[2],m.tier))});
- var act1Map=['Area_SummonRuins','Area_AncientForest','Area_AstelOutskirts','Area_GreatPlain','Area_AstelGate','Area_AstelCity','Area_SouthGateFields','Area_GrasslandRoad','Area_FrontierWaste','Area_FortressLoa','Area_Forest_West','Area_Forest_Center','Area_Forest_North','Area_Forest_South','Area_Forest_East'].indexOf(G.mapId)>=0;
+ var act1Map=['Area_SummonRuins','Area_AncientForest','Area_AstelOutskirts','Area_GreatPlain','Area_AstelGate','Area_AstelCity','Area_SouthGateFields','Area_GrasslandRoad','Area_FrontierWaste','Area_FortressLoa','Area_Forest_West','Area_Forest_Center','Area_Forest_North','Area_Forest_South','Area_Forest_East','Area_Train_Station_Royal','Area_Train_Carriage_01','Area_Train_Carriage_02','Area_Train_Roof','Area_Frontier_Snowfield'].indexOf(G.mapId)>=0; /* v97: Act 7 maps keep authored spawns only */
  if(isNight()&&!m.safe&&!act1Map){
   var extra=m.theme==='forest'?['bat','ghost','bat']:m.theme==='snow'||m.theme==='cave'?['icebat','ghost']:['ghost','bat'];
   extra.forEach(function(t,i){G.enemies.push(makeEnemy(t,10+i*14,8+i*9,m.tier))});
@@ -9090,6 +9572,15 @@ function spawnEnemies(){
  if(G.mapId==='tower'&&!G.flags.finalboss&&chapterStage()>=7){
   var d=makeEnemy('bossDragon',22,6,3);d.aggro=false;G.enemies.push(d);
  }
+ /* v97 Act 7 roof battle (optional): storm fiends on the armoured
+    roof while the train runs; kills persist, so leaving through
+    the hatch and coming back never resets the count. */
+ if(G.mapId==='Area_Train_Roof'&&G.flags.boardedTrain&&
+    !G.flags.trainRoofDone&&!G.flags.arrivedFrontier){
+  var roofList=[['icebat',30,9],['ghost',36,14],['icebat',41,9],['shadowArcher',44,13]];
+  var roofLeft=roofList.slice(Math.min(4,G.flags.trainRoofKills||0));
+  roofLeft.forEach(function(pp){var w=makeEnemy(pp[0],pp[1],pp[2],2);
+   w.trainRoof=true;G.enemies.push(w)}); }
 }
 function updateCamera(snap){
  var L=leader();if(!L)return;var m=M();
@@ -9284,6 +9775,18 @@ function killEnemy(e){
  }
  if(e.swordTraining&&!G.flags.swordTrainingDone&&trainingLeft()<=0){
   completeSwordTraining();
+ }
+ if(e.trainRoof&&!G.flags.trainRoofDone){ /* v97 Act 7 */
+  G.flags.trainRoofKills=(G.flags.trainRoofKills||0)+1;
+  if(G.flags.trainRoofKills>=4){G.flags.trainRoofDone=true;sfx('chest');
+   startDialogue([
+    {name:'',text:'屋根上の魔物は嵐の中へ散っていった。魔導嵐の唸りが少しずつ弱まり、列車の速度が落ちていく。'},
+    {name:'セレス',port:'celes',text:'セレス「屋根は守り切った。ソータ、リリス、怪我はないか」'},
+    {name:'リリス',port:'lilith',text:'リリス「大丈夫です。……見てください、車窓の向こう。雪が、近づいてきます」'}
+   ],function(){saveGame(false);
+    if(!G.flags.arrivedFrontier)startTrainArrival('roof');
+    else toast(objective())});
+  }else toast('屋根上の魔物を退けた（'+G.flags.trainRoofKills+'/4）');
  }
 }
 function onBossDown(e){
@@ -9984,7 +10487,7 @@ function update(dt){
  updateCamera(false);
  updatePrologue(dt);
  meiExitCheck();
- act1Triggers();act3Triggers();act4Triggers();act5Triggers();
+ act1Triggers();act3Triggers();act4Triggers();act5Triggers();act7Triggers(dt); /* v97 */
  if(G.mode==='play'){checkExits();checkBossTriggers()}
  /* autosave every 45s */
  G.autoT=(G.autoT||0)+dt;
@@ -11081,7 +11584,7 @@ function interactTarget(){
   var cx=clamp(L.x,ex.x*T,(ex.x+ex.w)*T),cy=clamp(L.y,ex.y*T,(ex.y+ex.h)*T);
   var d=dist(L.x,L.y,cx,cy);
   if(d<(ex.building?72:(ex.reach||58))&&d<bd+40)best={kind:'gate',obj:{x:(ex.x+ex.w/2)*T,y:(ex.y+ex.h/2)*T,ex:ex},
-   label:exitChapterSealed(ex)?'封鎖された門を調べる':(ex.actionLabel||((ex.label||ex.to)+'への門を調べる'))}});
+   label:exitChapterSealed(ex)?'封鎖された門を調べる':(ex.trainExit&&!G.flags.arrivedFrontier?'扉を調べる':(ex.actionLabel||((ex.label||ex.to)+'への門を調べる')))}}); /* v97 */
  if(SELECTIONS_ENABLED&&G.mapId==='snowtown'){
   var bx=23*T+16,by=5*T+16;
   if(dist(L.x,L.y,bx,by)<92&&Math.abs((L.z||0)-1)<=0.75)
@@ -11091,6 +11594,21 @@ function interactTarget(){
 }
 function useGate(ex){
  var key=G.mapId+':('+ex.x+','+ex.y+')->'+ex.to;
+ if(ex.trainBoard&&!G.flags.lilithJoined){ /* v97: board only as a party of three */
+  startDialogue([
+   {name:'駅員',text:'駅員「申し訳ありません。この列車は王室の手配で、三人そろってからの出発です」'},
+   {name:'セレス',port:'celes',text:'セレス「今は'+objective()+'」'}
+  ]);return;}
+ if(ex.act8Gate){ /* v97: Act 8 connection point -- the gate itself stays shut */
+  if(G.transCd>0){toast('門の光が収まるまで少し待とう');return}
+  G.flags.act8GateSeen=true;sfx('magic');
+  burst((ex.x+ex.w/2)*T,(ex.y+ex.h)*T-10,'#8fe3ff',36,180,0.9,4,-40);
+  startDialogue([
+   {name:'',text:'遺跡へのゲートは、雪と薄い魔力の膜に閉ざされている。触れると、指先に冷たい痺れが走った。'},
+   {name:'リリス',port:'lilith',text:'リリス「観測記録の反応は、この先からです。でも今は、無理に開けようとしないでください。雪原の様子を確かめてからにしましょう」'},
+   {name:'ソータ',port:'sota',text:'ソータ「分かった。ここが次の入口だな。……よし、まずは雪原を見て回ろう」'}
+  ],function(){saveGame(false);toast(objective())});
+  return;}
  if(exitChapterSealed(ex)){
   portalLog('BLOCK chapter '+key);
   startDialogue([{name:'門',text:chapterSealMessage()}]);return;
@@ -11120,6 +11638,7 @@ function useGate(ex){
  }
  if(G.fade)return;
  portalLog('FIRE interact '+key+' spawn('+ex.tx+','+ex.ty+')');
+ if(ex.trainBoard)G.flags.boardedTrain=true; /* v97: boarding flag */
  sfx('decide');
  G.fade={t:0,phase:'out',to:ex.to,tx:ex.tx,ty:ex.ty};
 }
@@ -11304,6 +11823,9 @@ function doInteract(t){
   }
   return;
  }
+ if(t.kind==='trainTalk'){trainTalkEvent();return} /* v97 Act 7 */
+ if(t.kind==='trainSave'){sfx('save');openSaveSlots('save','play');return}
+ if(t.kind==='trainValve'){trainValveEvent(t.obj);return}
  if(t.kind==='swordTraining'){startSwordTraining();return}
  if(t.kind==='npc')talkNpc(t.obj);
 }
@@ -11459,6 +11981,8 @@ function talkNpc(n){
    function(){saveGame(false)});
   return;
  }
+ if(n.name==='車掌'){talkConductor(n);return} /* v97 Act 7 */
+ if(n.name==='駅員'){talkStationStaff(n);return}
  if(n.name==='国王'){
   if(G.flags.act5Cleared&&!G.flags.lilithDelivered){
    startLilithReunion();return;}
@@ -15933,8 +16457,196 @@ function drawCastleArt(camx,camy,now){
   ctx.textAlign='center';ctx.fillText('アステル城',x+w/2,y-h*0.66);
  }
 }
+/* v97 Act 7 scenery: the stopped train and glowing magic rails
+   at the station, dawn landscape streaming past the carriage
+   windows (horizontal scroll + depth poles), storm streaks and
+   passing ground on the roof, snowfall and the sealed gate
+   glow on the frontier snowfield. Draw-only. */
+function drawTrainScenery(m,camx,camy,now){
+ var id=m.id;
+ if(id!=='Area_Train_Station_Royal'&&id!=='Area_Train_Carriage_01'&&
+    id!=='Area_Train_Carriage_02'&&id!=='Area_Train_Roof'&&
+    id!=='Area_Frontier_Snowfield')return;
+ var f=G.flags||{},moving=!!(f.boardedTrain&&!f.arrivedFrontier);
+ var speed=moving?(id==='Area_Train_Roof'?270:175):0;
+ var off=speed?now*speed:0;
+ ctx.save();
+ function railGlow(y,alpha){
+  ctx.strokeStyle='rgba(70,80,110,0.9)';ctx.lineWidth=3.4;
+  ctx.beginPath();ctx.moveTo(-60,y);ctx.lineTo(W+60,y);ctx.stroke();
+  ctx.strokeStyle='rgba(140,225,255,'+alpha+')';ctx.lineWidth=1.8;
+  ctx.beginPath();ctx.moveTo(-60,y-1.6);ctx.lineTo(W+60,y-1.6);ctx.stroke();
+  for(var i=0;i<9;i++){
+   var gx=((i*173-(off*1.4)%173)+W+120)%(W+120)-60;
+   circle(gx,y-1.6,3.2,'rgba(190,245,255,'+(alpha+0.25)+')');}
+ }
+ function dawnBand(x,y,w,h,par){
+  var g=ctx.createLinearGradient(0,y,0,y+h);
+  g.addColorStop(0,'#26306e');g.addColorStop(0.55,'#7a5a9e');
+  g.addColorStop(0.82,'#e88a5a');g.addColorStop(1,'#ffd9a0');
+  ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
+  circle(x+w*0.78,y+h*0.72,h*0.16,'rgba(255,243,216,0.95)');
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+  var mo=(off*par)%220;
+  ctx.fillStyle='rgba(38,44,92,0.85)';
+  for(var i=-1;i<w/220+2;i++){
+   var mx=x+i*220-mo;
+   ctx.beginPath();ctx.moveTo(mx,y+h);
+   ctx.lineTo(mx+70,y+h*0.34);ctx.lineTo(mx+130,y+h*0.66);
+   ctx.lineTo(mx+180,y+h*0.44);ctx.lineTo(mx+220,y+h);
+   ctx.closePath();ctx.fill();}
+  var po=(off*(par+0.55))%150;
+  ctx.fillStyle='rgba(24,28,58,0.92)';
+  for(var j=-1;j<w/150+2;j++){
+   var px2=x+j*150-po;
+   ctx.fillRect(px2,y+h*0.30,5,h*0.70);
+   ctx.fillRect(px2-13,y+h*0.36,31,4);}
+  var to2=(off*(par+0.9))%96;
+  ctx.fillStyle='rgba(20,42,52,0.95)';
+  for(var k=-1;k<w/96+2;k++){
+   var tx2=x+k*96-to2;
+   ctx.beginPath();ctx.moveTo(tx2,y+h);
+   ctx.lineTo(tx2+13,y+h*0.58);ctx.lineTo(tx2+26,y+h);
+   ctx.closePath();ctx.fill();}
+  ctx.restore();
+ }
+ if(id==='Area_Train_Station_Royal'){
+  var bx=4*T-camx,by=0.55*T-camy,bw=36*T,bh=5.9*T;
+  if(bx+bw>-80&&bx<W+80){
+   var bg=ctx.createLinearGradient(0,by,0,by+bh);
+   bg.addColorStop(0,'#3a4a7a');bg.addColorStop(0.45,'#24365e');
+   bg.addColorStop(1,'#16223e');
+   ctx.fillStyle=bg;rr(bx,by,bw,bh,26);ctx.fill();
+   ctx.strokeStyle='rgba(255,215,94,0.85)';ctx.lineWidth=3;
+   rr(bx,by,bw,bh,26);ctx.stroke();
+   ctx.fillStyle='#101a30';rr(bx+10,by-12,bw-20,26,13);ctx.fill();
+   ctx.fillStyle='rgba(255,215,94,0.9)';
+   ctx.fillRect(bx+16,by+bh*0.62,bw-32,5);
+   for(var wi=0;wi<11;wi++){
+    var wx=bx+44+wi*(bw-110)/10;
+    var wg=ctx.createLinearGradient(0,by+34,0,by+92);
+    wg.addColorStop(0,'#ffe9b8');wg.addColorStop(1,'#e8a85a');
+    ctx.fillStyle=wg;rr(wx,by+34,52,58,9);ctx.fill();
+    ctx.strokeStyle='rgba(16,26,48,0.9)';ctx.lineWidth=3;
+    rr(wx,by+34,52,58,9);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(wx+26,by+34);ctx.lineTo(wx+26,by+92);ctx.stroke();}
+   /* boarding door, aligned with the portal */
+   var dx=28*T-camx;
+   ctx.fillStyle='#0e1830';rr(dx+4,by+26,3*T-8,bh-30,8);ctx.fill();
+   ctx.strokeStyle='rgba(140,225,255,0.95)';ctx.lineWidth=2.6;
+   rr(dx+4,by+26,3*T-8,bh-30,8);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(dx+1.5*T,by+26);
+   ctx.lineTo(dx+1.5*T,by+bh-4);ctx.stroke();
+   for(var ci=0;ci<5;ci++){
+    var cx2=bx+120+ci*(bw-240)/4;
+    circle(cx2,by+bh-26,13,'rgba(140,225,255,0.20)');
+    circle(cx2,by+bh-26,6.5,'rgba(190,245,255,0.9)');}
+   for(var wh=0;wh<9;wh++){
+    var hx=bx+70+wh*(bw-140)/8;
+    circle(hx,by+bh+8,17,'#10141f');
+    circle(hx,by+bh+8,7,'#5a6a8a');}
+   for(var st=0;st<6;st++){
+    var sf=((now*0.35+st/6)%1);
+    circle(bx+bw-90+sf*70,by-24-sf*54,10+sf*22,
+     'rgba(240,246,255,'+(0.30*(1-sf)).toFixed(3)+')');}
+  }
+  railGlow(6.75*T-camy,0.55+0.30*Math.sin(now*3.2));
+  railGlow(8.35*T-camy,0.45+0.25*Math.sin(now*3.2+1.4));
+ }else if(id==='Area_Train_Carriage_01'||id==='Area_Train_Carriage_02'){
+  var big=id==='Area_Train_Carriage_01';
+  for(var vx=4;vx<=38;vx+=6){
+   var wx2=vx*T-camx,wy=1.15*T-camy,ww=5*T,wh2=(big?2.5:2.1)*T;
+   if(wx2+ww<-40||wx2>W+40)continue;
+   dawnBand(wx2,wy,ww,wh2,big?0.55:0.45);
+   ctx.strokeStyle='rgba(255,215,94,0.9)';ctx.lineWidth=3.4;
+   rr(wx2,wy,ww,wh2,10);ctx.stroke();
+   ctx.strokeStyle='rgba(40,30,20,0.85)';ctx.lineWidth=2.4;
+   ctx.beginPath();ctx.moveTo(wx2+ww/2,wy);ctx.lineTo(wx2+ww/2,wy+wh2);
+   ctx.stroke();
+  }
+  if(moving){ /* light streaks sweeping the aisle */
+   ctx.fillStyle='rgba(255,230,190,0.10)';
+   for(var li=0;li<7;li++){
+    var lx=((li*211-(off*1.15)%211)+W+240)%(W+240)-120;
+    ctx.beginPath();
+    ctx.moveTo(lx,10.6*T-camy);ctx.lineTo(lx+120,10.6*T-camy);
+    ctx.lineTo(lx+70,14.4*T-camy);ctx.lineTo(lx-50,14.4*T-camy);
+    ctx.closePath();ctx.fill();}
+  }
+  if(!big){ /* pipe glow pulses toward the boiler */
+   [7.5,16.5].forEach(function(py){
+    var yy=py*T-camy;
+    ctx.strokeStyle='rgba(140,225,255,0.35)';ctx.lineWidth=2.2;
+    ctx.beginPath();ctx.moveTo(11*T-camx,yy);ctx.lineTo(36*T-camx,yy);ctx.stroke();
+    for(var pi=0;pi<6;pi++){
+     var gx2=11*T-camx+((pi*150+(moving?now*230:0))%(25*T));
+     circle(gx2,yy,3.4,'rgba(190,245,255,0.9)');}
+   });
+   var coreX=38.5*T-camx,coreY=12*T-camy;
+   circle(coreX,coreY,54,'rgba(150,110,255,'+(0.13+0.06*Math.sin(now*4))+')');
+  }
+ }else if(id==='Area_Train_Roof'){
+  dawnBand(-70,-camy,W+140,6*T,0.8);
+  var gy=18*T-camy;
+  var gg=ctx.createLinearGradient(0,gy,0,gy+6*T);
+  gg.addColorStop(0,'#8a6a8e');gg.addColorStop(0.4,'#4a5a8a');
+  gg.addColorStop(1,'#2c3a5e');
+  ctx.fillStyle=gg;ctx.fillRect(-70,gy,W+140,6*T);
+  ctx.save();ctx.beginPath();ctx.rect(-70,gy,W+140,6*T);ctx.clip();
+  var go=(off*1.25)%130;
+  ctx.fillStyle='rgba(18,30,48,0.9)';
+  for(var gi=-1;gi<W/130+2;gi++){
+   var gx3=gi*130-go;
+   ctx.beginPath();ctx.moveTo(gx3,gy+6*T);
+   ctx.lineTo(gx3+20,gy+2.2*T);ctx.lineTo(gx3+40,gy+6*T);
+   ctx.closePath();ctx.fill();
+   ctx.fillRect(gx3+78,gy+1.4*T,5,4.6*T);
+   ctx.fillRect(gx3+64,gy+1.9*T,33,4);}
+  ctx.restore();
+  railGlow(6.45*T-camy,0.6);
+  railGlow(17.55*T-camy,0.6);
+  if(moving){ /* storm streaks across the deck */
+   ctx.strokeStyle='rgba(220,245,255,0.55)';ctx.lineWidth=2.2;
+   ctx.lineCap='round';ctx.beginPath();
+   for(var si=0;si<16;si++){
+    var sx2=((si*173-(now*620)%173)+W+220)%(W+220)-110;
+    var sy2=6.6*T-camy+((si*67)%(10.6*T));
+    ctx.moveTo(sx2,sy2);ctx.lineTo(sx2-64,sy2+7);}
+   ctx.stroke();
+   if((now%7)>6.84){ /* lightning flash over the storm */
+    ctx.fillStyle='rgba(230,242,255,0.20)';
+    ctx.fillRect(-80,-80,W+160,H+160);
+    ctx.strokeStyle='rgba(255,255,230,0.95)';ctx.lineWidth=3.4;
+    ctx.beginPath();
+    var lx2=W*0.72,ly2=-10;
+    ctx.moveTo(lx2,ly2);
+    for(var seg=0;seg<5;seg++){lx2+=(seg%2?-26:18);ly2+=44;
+     ctx.lineTo(lx2,ly2);}
+    ctx.stroke();
+   }
+  }
+ }else if(id==='Area_Frontier_Snowfield'){
+  railGlow(12.45*T-camy,0.4);
+  railGlow(13.65*T-camy,0.32);
+  var gateX=41.5*T-camx,gateY=6.8*T-camy;
+  circle(gateX,gateY,86,'rgba(140,225,255,'+(0.10+0.05*Math.sin(now*2.6))+')');
+  ctx.strokeStyle='rgba(170,235,255,0.75)';ctx.lineWidth=2.6;
+  ctx.beginPath();ctx.ellipse(gateX,gateY,52,66,0,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,0.4)';ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.ellipse(gateX,gateY,38,52,0,0,Math.PI*2);ctx.stroke();
+  for(var fi=0;fi<90;fi++){ /* snowfall, screen space */
+   var fx2=((fi*97+now*(26+(fi%5)*9))%(W+90))-45;
+   var fy2=((fi*61+now*(44+(fi%4)*13))%(H+70))-35;
+   circle(fx2+Math.sin(now*1.7+fi)*9,fy2,1.4+(fi%3)*0.8,
+    'rgba(255,255,255,'+(0.45+(fi%4)*0.13).toFixed(2)+')');}
+ }
+ ctx.restore();
+}
 function drawWorld(now){
  var m=M(),camx=G.cam.x,camy=G.cam.y;
+ if(G.flags&&G.flags.boardedTrain&&!G.flags.arrivedFrontier&&
+    (m.id==='Area_Train_Carriage_01'||m.id==='Area_Train_Carriage_02'||m.id==='Area_Train_Roof')){
+  camx+=Math.sin(now*7)*1.6;camy+=Math.sin(now*9.3)*1.2; /* v97: running sway */}
  if(G.shake>0){camx+=rnd(-G.shake,G.shake);camy+=rnd(-G.shake,G.shake)}
  camx=Math.round(camx);camy=Math.round(camy); /* pixel snap */
  var cfg=hd2dScene(m);HD2D.cur=cfg;HD2D.sceneKey=cfg.key;
@@ -16024,6 +16736,7 @@ function drawWorld(now){
  hdLights(m,camx,camy,cfg,now,0);
  if(G._banquetScene&&m.id==='Area_Capital_Audience')
   drawBanquetTable(camx,camy,now); /* v96: long table + feast */
+ drawTrainScenery(m,camx,camy,now); /* v97 Act 7 passing scenery / rails */
  /* herbs sparkle */
  m.herbs.forEach(function(hb){if(G.herbs[hb.id])return;
   var sx=hb.x-camx,sy=hb.y-camy-(hb.z||0)*ELEV_PX;
@@ -16156,6 +16869,53 @@ function drawWorld(now){
    }
    return;
   }
+  if(pk.kind==='trainSave'||pk.kind==='trainTalk'||pk.kind==='trainValve'){ /* v97 Act 7 */
+   var tx7=pk.x-camx,ty7=pk.y-camy-(pk.z||0)*ELEV_PX;
+   var pulse7=0.5+0.5*Math.sin(now*4.2);
+   var done7=pk.kind==='trainValve'&&((G.flags.trainValveStep||0)>=pk.step||G.flags.trainOutputDone);
+   var next7=pk.kind==='trainValve'&&!done7&&(G.flags.trainValveStep||0)===pk.step-1;
+   circle(tx7,ty7-20-pulse7*3,22,done7?'rgba(150,160,180,0.16)':
+    next7?'rgba(255,215,94,'+(0.20+pulse7*0.18)+')':'rgba(140,220,255,'+(0.14+pulse7*0.12)+')');
+   if(pk.kind==='trainSave'){
+    ctx.fillStyle='#2e5aa8';rr(tx7-13,ty7-30-pulse7*3,26,32,4);ctx.fill();
+    ctx.fillStyle='#fff6e0';rr(tx7-9,ty7-26-pulse7*3,18,24,3);ctx.fill();
+    circle(tx7,ty7-16-pulse7*3,6,'#8fe3ff');circle(tx7,ty7-16-pulse7*3,2.6,'#ffffff');
+   }else if(pk.kind==='trainTalk'){
+    ctx.fillStyle='#5e4028';rr(tx7-20,ty7-34,40,30,4);ctx.fill();
+    var wg7=ctx.createLinearGradient(0,ty7-34,0,ty7-4);
+    wg7.addColorStop(0,'#2a3a7a');wg7.addColorStop(0.62,'#e88a5a');wg7.addColorStop(1,'#ffd9a0');
+    ctx.fillStyle=wg7;rr(tx7-16,ty7-30,32,22,3);ctx.fill();
+    circle(tx7+7,ty7-13,5,'#fff3d8');
+    ctx.strokeStyle='#5e4028';ctx.lineWidth=2.4;ctx.beginPath();
+    ctx.moveTo(tx7,ty7-30);ctx.lineTo(tx7,ty7-8);ctx.stroke();
+   }else if(pk.step===1){ /* sealing ring around the magic core */
+    circle(tx7,ty7-24,15,done7?'#6e7484':'#8a5ac8');
+    circle(tx7,ty7-24,9,done7?'#9aa2b2':'#c9a8ff');
+    if(!done7)circle(tx7,ty7-24,4+pulse7*2,'#ffffff');
+    ctx.strokeStyle=done7?'#7fe8a8':'#ffd75e';ctx.lineWidth=3.4;
+    ctx.beginPath();ctx.ellipse(tx7,ty7-24,21,9,0.45,0,Math.PI*2);ctx.stroke();
+   }else if(pk.step===2){ /* pressure valve wheel */
+    ctx.strokeStyle=done7?'#7fe8a8':'#e85a4a';ctx.lineWidth=4;ctx.lineCap='round';
+    ctx.beginPath();ctx.arc(tx7,ty7-24,14,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();
+    for(var vs7=0;vs7<4;vs7++){var va7=vs7*Math.PI/2+(done7?0.7:0.15);
+     ctx.moveTo(tx7,ty7-24);ctx.lineTo(tx7+Math.cos(va7)*14,ty7-24+Math.sin(va7)*14)}
+    ctx.stroke();circle(tx7,ty7-24,4,'#5a4632');
+    ctx.fillStyle='#5a6068';ctx.fillRect(tx7-3,ty7-10,6,10);
+   }else{ /* output lever */
+    ctx.fillStyle='#3a3a4a';rr(tx7-15,ty7-10,30,11,3);ctx.fill();
+    ctx.strokeStyle='#c8a86a';ctx.lineWidth=5;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(tx7,ty7-8);
+    ctx.lineTo(tx7+(done7?16:-14),ty7-34);ctx.stroke();
+    circle(tx7+(done7?16:-14),ty7-36,8,done7?'#7fe8a8':'#ffd75e');
+   }
+   var label7=pk.kind==='trainSave'?'セーブポイント':pk.kind==='trainTalk'?'車窓の席':
+    pk.step===1?'魔力核の封印輪':pk.step===2?'圧力バルブ':'出力レバー';
+   if(done7)label7+='（完了）';
+   ctx.fillStyle='#fff3d8';ctx.font='bold 12px sans-serif';ctx.textAlign='center';
+   ctx.fillText(label7,tx7,ty7+18);
+   return;
+  }
   if(pk.id==='diary'&&G.flags.pickedUpDiary)return;
   var sx=pk.x-camx,sy=pk.y-camy-(pk.z||0)*ELEV_PX;
   var gl2=0.5+0.5*Math.sin(now*4.2);
@@ -16188,7 +16948,7 @@ function drawWorld(now){
      drawn on Mod_* scenes or the epilogue schoolyard. */
   if(m.id.indexOf('Mod_')!==0&&m.id!=='school'){
    var icon={gate:'門',door:'扉',stairs:'段',road:'道',cave:'洞',port:'港',circle:'陣',bridge:'橋'}[ex.kind]||'道';
-   var label=exitChapterSealed(ex)?'封鎖中':icon+' '+(ex.label||ex.to);
+   var label=exitChapterSealed(ex)?'封鎖中':icon+' '+((ex.trainExit&&!G.flags.arrivedFrontier)?'車両の扉':(ex.label||ex.to)); /* v97 */
    ctx.font='bold 13px sans-serif';
    var lw=ctx.measureText(label).width+18;
    var lx=clamp(sx+sw/2,70,W-70);
@@ -18198,6 +18958,14 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
   companionsJoined:!!G.flags.companionsJoined,objective:objective(),
   fade:G.fade?G.fade.phase:null}},
  portalState:function(){return{cd:G.transCd,guard:G.portalGuard,latch:G.portalLatch,log:(G.portalLog||[]).slice(),debugOn:G.debugOn}},
+ act7State:function(){return{boardedTrain:!!G.flags.boardedTrain,
+  arrivedFrontier:!!G.flags.arrivedFrontier,trainDeparted:!!G.flags.trainDeparted,
+  trainTalkDone:!!G.flags.trainTalkDone,trainValveStep:G.flags.trainValveStep||0,
+  trainOutputDone:!!G.flags.trainOutputDone,trainRoofKills:G.flags.trainRoofKills||0,
+  trainRoofDone:!!G.flags.trainRoofDone,act8GateSeen:!!G.flags.act8GateSeen,
+  lilithJoined:!!G.flags.lilithJoined,mapId:G.mapId,objective:objective(),
+  party:G.party.map(function(h){return h.id}),available:availableHeroes()}},
+ act7Triggers:act7Triggers,trainObjective:trainObjective,
  toggleDungeonMap:toggleDungeonMap,toggleWorldMap:toggleWorldMap,toggleWorldZoom:toggleWorldZoom,destinationMapId:destinationMapId,currentRoom:currentRoom,roomVisited:roomVisited,applyDungeonState:applyDungeonState,
  heightAt:heightAt,findPath:findPath,canStand:canStand,moveEntity:moveEntity,
  updateNpcs:updateNpcs,npcRoam:npcRoam,npcSpotOk:npcSpotOk,
