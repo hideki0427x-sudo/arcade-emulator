@@ -138,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v107-20261228</span>
+  <span class="stamp">俺の青春を返せ。 v108-20261228</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v107-20261228',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v108-20261228',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -8341,12 +8341,22 @@ function updateTrainWaves(dt){
 
 function birdPostureAdd(e,amt,label){
  if(!e||e.dead||e.birdState==='grounded'||e.birdState==='takeoff')return;
- e.birdPosture=Math.min(100,(e.birdPosture||0)+amt);
+ /* v108: the boss was grounding far too often (three anti-air
+    hits, ~5s of flight). Gains are roughly halved at the call
+    sites, each grounding makes it harder to break again
+    (resistance grows 10% per fall, floored at 60% gain), and
+    posture slowly recovers in flight (birdKingAI) so stray
+    hits no longer add up forever. The grounded melee window
+    itself is unchanged. */
+ var resist=Math.max(0.6,1-0.1*(e.birdGroundCount||0));
+ e.birdPosture=Math.min(100,(e.birdPosture||0)+amt*resist);
+ e.birdPostureT=0;
  floatText(e.x,e.y-(e.birdAlt||90),(label||'体勢崩し')+' '+Math.round(e.birdPosture)+'%',
   '#a8ffc8',e.birdPosture>=70);
  if(e.birdPosture>=100){
   e.birdState='grounded';e.birdT=7.2;e.atkState=null;e.vx=0;e.vy=0;
-  e.stunT=0;G.shake=Math.max(G.shake,12);sfx('boss');
+  e.birdGroundCount=(e.birdGroundCount||0)+1;
+  e.stunT=0;e.stagger=0;G.shake=Math.max(G.shake,12);sfx('boss');
   burst(e.x,e.y-30,'#d8c8ff',54,280,0.9,4.6,120);
   burst(e.x,e.y-10,'#ffffff',30,210,0.8,4,90);
   floatText(e.x,e.y-70,'屋根上に落下！','#ffd75e',true);
@@ -8358,13 +8368,13 @@ function birdEvadeCredit(e,h){
  if(['diveWindup','dive','glide'].indexOf(e.birdState)<0)return;
  e.evadeCredited=true;
  floatText(h.x,h.y,'回避成功！','#8fe3ff',true);
- birdPostureAdd(e,22,'回避で体勢崩し');
+ birdPostureAdd(e,9,'回避で体勢崩し'); /* v108: was 22 */
 }
 function castAntiAir(h,isAI){
  var boss=birdKing();
  if(!h||h.down||G.mode!=='play'||!boss||(h.skillCd||0)>0)return false;
  if(h.mp<6){if(h===leader()){toast('MPが足りない！');sfx('cancel')}return false}
- h.skillCd=isAI?2.3:0.9;h.mp-=6;h.castT=0.4;
+ h.skillCd=isAI?2.8:1.5;h.mp-=6; /* v108: slower anti-air cadence */h.castT=0.4;
  h.face=angTo(h.x,h.y,boss.x,boss.y);h.dir=dirName(h.face);
  sfx('magic');sfx('wind');
  floatText(h.x,h.y,'対空魔法・スカイランス！','#a8ffc8',true);
@@ -10171,7 +10181,7 @@ function spawnEnemies(){
     G.flags.ceresDefendingCar1&&!G.flags.defeatedBirdKing){
   var bk=makeEnemy('bossBirdKing',34,12,2);
   bk.birdKing=true;bk.birdState='fly';bk.birdT=1.4;bk.birdAlt=118;
-  bk.birdPosture=0;bk.birdCycle=0;bk.evadeCredited=false;
+  bk.birdPosture=0;bk.birdPostureT=0;bk.birdGroundCount=0;bk.birdCycle=0;bk.evadeCredited=false;
   bk.face=Math.PI;bk.dir='left';bk.aggro=!!G.flags.birdKingIntroSeen;
   G.enemies.push(bk); }
 }
@@ -10292,7 +10302,7 @@ function damageEnemy(e,dmg,elem,srcX,srcY,knock,opts){
    return;
   }
   mul*=0.35;
-  birdPostureAdd(e,opts&&opts.antiAir?36:elem==='wind'?24:15,
+  birdPostureAdd(e,opts&&opts.antiAir?16:elem==='wind'?9:6, /* v108: was 36/24/15 */
    opts&&opts.antiAir?'対空魔法で体勢崩し':'魔法で体勢崩し');
  }else if(e.birdKing&&e.birdState==='grounded'&&!elem){
   mul*=1.35; /* v98: grounded -- Sota's melee combo window */
@@ -10316,7 +10326,10 @@ function damageEnemy(e,dmg,elem,srcX,srcY,knock,opts){
  }
  var final=Math.max(1,Math.round((dmg-e.def*0.7)*mul*rnd(0.88,1.14)*(crit?1.7:1)));
  e.hp-=final;e.flash=0.14;e.aggro=true;e.hitT=0.22;
- if(!guarded){e.stagger+=final/(e.boss?14:3.2);
+ /* v108: the bird king is exempt from the generic stagger stun --
+    its posture fall is its stun, and the 0.35s stagger pauses
+    were freezing the grounded timer, stretching every fall. */
+ if(!guarded&&!e.birdKing){e.stagger+=final/(e.boss?14:3.2);
   if(e.stagger>26){e.stagger=0;e.stunT=e.boss?0.35:0.85;
    floatText(e.x,e.y,'のけぞり！','#ffd75e');if(e.state==='windup')e.state='idle';}}
  if(crit||final>=70)G.hitstop=Math.max(G.hitstop,crit?0.05:0.035);
@@ -11834,6 +11847,13 @@ function birdKingAI(e,target,d,dt){
   floatText(e.x,e.y-(e.birdAlt||90),'アストロギアスが荒ぶった！','#ff8a7a',true);
   sfx('boss');}
  e.birdT-=dt;
+ /* v108: posture recovers while it flies -- after 3s without a
+    posture hit it regains 2.5%/s, so the party must keep the
+    pressure on instead of banking stray hits. */
+ if(e.birdState!=='grounded'&&e.birdState!=='takeoff'&&(e.birdPosture||0)>0){
+  e.birdPostureT=(e.birdPostureT||0)+dt;
+  if(e.birdPostureT>3)e.birdPosture=Math.max(0,e.birdPosture-2.5*dt);
+ }
  var deckY0=7.2*T,deckY1=16.8*T;
  function clampDeck(){
   e.x=clamp(e.x,4.5*T,43.5*T);e.y=clamp(e.y,deckY0,deckY1);
@@ -11862,7 +11882,7 @@ function birdKingAI(e,target,d,dt){
   if(Math.random()<dt*3)
    burst(e.x+rnd(-50,50),e.y-20,'#d8c8ff',5,120,0.5,3.4,80);
   if(e.birdT<=0){
-   e.birdState='takeoff';e.birdT=0.85;e.birdPosture=0;
+   e.birdState='takeoff';e.birdT=0.85;e.birdPosture=0;e.birdPostureT=0;e.stagger=0;
    floatText(e.x,e.y-80,'再び飛び立った！','#c8d4f5',true);sfx('wind');
   }
   return;
@@ -21792,7 +21812,7 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
   lilithJoined:!!G.flags.lilithJoined,mapId:G.mapId,objective:objective(),
   party:G.party.map(function(h){return h.id}),available:availableHeroes(),
   leader:G.leader,boss:bk?{hp:bk.hp,maxHp:bk.maxHp,state:bk.birdState,
-   posture:bk.birdPosture||0,alt:Math.round(bk.birdAlt||0),aggro:!!bk.aggro}:null}},
+   posture:bk.birdPosture||0,groundCount:bk.birdGroundCount||0,alt:Math.round(bk.birdAlt||0),aggro:!!bk.aggro}:null}},
  act7Triggers:act7Triggers,trainObjective:trainObjective,
  toggleDungeonMap:toggleDungeonMap,toggleWorldMap:toggleWorldMap,toggleWorldZoom:toggleWorldZoom,destinationMapId:destinationMapId,currentRoom:currentRoom,roomVisited:roomVisited,applyDungeonState:applyDungeonState,
  heightAt:heightAt,findPath:findPath,canStand:canStand,moveEntity:moveEntity,
