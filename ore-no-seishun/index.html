@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="俺の青春を返せ。">
+
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -138,7 +139,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v108-20261228</span>
+  <span class="stamp">俺の青春を返せ。 v109-20261228</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +191,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v108-20261228',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v109-20261228',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -6480,7 +6481,8 @@ function act7Pass(){
  addDecor(m,'iplant',4,5);addDecor(m,'iplant',39,18);
  addDecor(m,'ishelf',4,17);addDecor(m,'icounter',39,17);
  addDecor(m,'sconce',14,3,1.1);addDecor(m,'sconce',28,3,1.1);
- pickup(m,'trainSave','trainSave',6,9,'セーブポイントを使う');
+ /* v109: no save point in 5号車 -- the only train save point
+    is in 1号車, just before the roof boss. */
  pickup(m,'trainTalk','trainTalk',20,9,'ボックス席で話す');
  n=addNpc(m,8,17,'展望客車の乗客','villager','#8a6a4a','#a85a6e',[
   '乗客「5号車は最後尾の展望客車よ。雲海の上を走るみたいで、眺めが最高なの」']);
@@ -6545,7 +6547,7 @@ function act7Pass(){
  addDecor(m,'istove',37,17);addDecor(m,'ishelf',5,17);
  addDecor(m,'barrels',5,6);addDecor(m,'crates',32,18);
  addDecor(m,'sconce',16,3,1.1);addDecor(m,'sconce',28,3,1.1);
- pickup(m,'trainSaveCar3','trainSave',6,9,'セーブポイントを使う');
+ /* v109: no save point in 3号車 (see 5号車 note). */
  n=addNpc(m,38,9,'食堂車の乗客','villager','#3a2e22','#7a4fc0',[
   '乗客「食堂車の料理人が……あんな姿に。お願い、助けて……！」']);
  n.stationary=true;n.trainLook='merchant';
@@ -6616,6 +6618,7 @@ function act7Pass(){
  addDecor(m,'ishelf',10,5);addDecor(m,'irack',10,18);
  addDecor(m,'ianvil',16,17);
  addDecor(m,'sconce',20,3,1.1);addDecor(m,'sconce',28,3,1.1);
+ /* v109: the train's only save point, before the boss. */
  pickup(m,'trainSaveCar1','trainSave',29,9,'セーブポイントを使う');
  n=addNpc(m,26,10,'車掌','villager','#2a2a3a','#5a3a6e',[
   '車掌「1号車、運転室です。ここはまだ安全ですよ」']);
