@@ -138,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v98-20261228</span>
+  <span class="stamp">俺の青春を返せ。 v99-20261228</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v98-20261228',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v99-20261228',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -6746,14 +6746,29 @@ function objective(){
    ?'謁見の間で国王からリリス救出の任務を受けよう'
    :'砦ロア中庭でセレスの剣の修行を受けよう（下町南門から西へ）';
  if(G.flags.talkedToKing&&!G.flags.act5Cleared)return act5Objective();
- var trainObj=trainObjective();if(trainObj)return trainObj; /* v97 Act 7 */
- if(G.flags.act5Cleared&&(!G.flags.lilithDelivered||!G.flags.lilithJoined||!G.flags.elder))
+ /* v99: after Act 5 the next objective is Lilith's delivery /
+    joining, then the magic train (Act 7) and the snowfield
+    gate -- never the legacy Orphe -> Garud chain, even on
+    saves that already carry elder (Orphe met) from before
+    Act 5. That elder flag used to drop the train objective
+    and fall through to the Garud hunt after Lilith joined. */
+ if(G.flags.act5Cleared&&(!G.flags.lilithDelivered||!G.flags.lilithJoined))
    return act5AfterObjective();
+ var trainObj=trainObjective();if(trainObj)return trainObj; /* v97 Act 7 */
+ if(G.flags.act5Cleared)
+   return '王都中央魔導駅へ向かい、魔導列車に乗車しよう';
  if(!G.flags.elder)return G.mapId==='town'?'北の王宮別館でオルフェに会おう'
   :capitalMap()?'市場地区から下町へ戻り、南門・緑風の大草原・砦ロアを抜けて王宮別館でオルフェに会おう'
   :G.mapId==='Area_AstelCity'?'南門から緑風の大草原・砦ロアを抜け、王宮別館でオルフェに会おう'
   :'緑風の大草原の城門から王都へ入り、王宮別館でオルフェに会おう';
- if(!G.flags.midboss)return '四天王・獣将ガルドを倒そう（深緑の迷宮樹海）';
+ if(!G.flags.midboss){
+  /* v99: Garud is named only in its own chapter -- after the
+     audience and Orphe, before Act 5 begins. Outside that
+     window the objective is the audience, not Garud. */
+  if(G.flags.talkedToKing&&!G.flags.royalMandate&&
+     !G.flags.act5Cleared&&!G.flags.lilithRescued&&!G.flags.lilithJoined)
+   return '四天王・獣将ガルドを倒そう（深緑の迷宮樹海）';
+  return '王都アステルの城へ行き、国王に謁見しよう';}
  if(SELECTIONS_ENABLED&&G.classes.length<1)return '秘境・拳聖の里の祭壇でソータの型を選ぼう';
  if(!G.flags.flameboss)return '四天王・炎将イグナスを倒そう（終焉の灼熱火山・溶岩洞窟）';
  if(!G.flags.ship)return '港町カマルで飛空艇アステル号を手に入れよう';
@@ -8038,15 +8053,21 @@ function castAntiAir(h,isAI){
 function trainObjective(){
  if(!G||!G.flags||!G.flags.lilithJoined)return null;
  var f=G.flags,id=G.mapId;
- var inTrain=['Area_Train_Station_Royal','Area_Train_Carriage_01',
-  'Area_Train_Car1','Area_Train_Roof',
-  'Area_Frontier_Snowfield'].indexOf(id)>=0;
- if(!inTrain&&f.elder)return null; /* legacy route keeps its objective */
+ /* v99: Lilith joined after Act 5 means the train is next,
+    wherever the player stands and whatever legacy flags
+    (elder / midboss) the save carries. Only a joined Lilith
+    with no Act 5 / Act 7 progress at all is not on this route. */
+ if(!(f.act5Cleared||f.boardedTrain||f.arrivedFrontier||
+      f.ceresDefendingCar1))return null;
  if(f.ceresDefendingCar1&&f.defeatedBirdKing){
   if(id==='Area_Train_Roof')return '昇降ハッチから1号車へ戻り、セレスと合流しよう';
   if(id==='Area_Train_Car1')return 'セレスと合流しよう';
   return '1号車へ戻り、セレスと合流しよう';
  }
+ if(f.ceresDefendingCar1&&!f.defeatedBirdKing&&
+    id!=='Area_Train_Car1'&&id!=='Area_Train_Roof'&&
+    id!=='Area_Train_Carriage_01')
+  return '魔導列車へ戻り、1号車の天井ハッチから屋根上へ出よう';
  if(f.arrivedFrontier){
   if(id==='Area_Frontier_Snowfield')
    return f.act8GateSeen
@@ -8056,12 +8077,13 @@ function trainObjective(){
   if(id==='Area_Train_Car1'||id==='Area_Train_Roof')
    return '2号車へ戻り、西の扉から忘却の雪原へ出よう';
   if(id==='Area_Train_Station_Royal')return 'ホームの魔導列車に乗車しよう';
-  if(f.act8GateSeen)return null;
-  return '城下地区北の王都中央魔導駅へ向かい、魔導列車に乗車しよう';
+  return f.act8GateSeen
+   ?'王都中央魔導駅へ向かい、魔導列車から忘却の雪原のゲートへ戻ろう'
+   :'城下地区北の王都中央魔導駅へ向かい、魔導列車に乗車しよう';
  }
  if(id==='Area_Train_Station_Royal')return 'ホームの魔導列車に乗車しよう';
  if(id==='Area_Train_Carriage_01'){
-  if(f.ceresDefendingCar1)return '東の扉から1号車へ。セレスが扉を守っている';
+  if(f.ceresDefendingCar1)return '東の扉から1号車へ入り、天井ハッチから屋根上へ出よう';
   return f.trainTalkDone
    ?'東の扉から1号車（運転室）へ進もう'
    :'2号車の車窓の席で、三人で話そう';
@@ -9480,14 +9502,19 @@ function destinationMapId(){
     G.flags.royalMandate&&!G.flags.canEquipSword)
   return 'Area_FortressLoa';
  if(G.flags.talkedToKing&&!G.flags.act5Cleared)return act5Destination();
- if(G.flags.lilithJoined&&!G.flags.elder&&!G.flags.arrivedFrontier)
-   return 'Area_Train_Station_Royal'; /* v97 Act 7 */
- if(G.flags.lilithJoined&&!G.flags.elder&&G.flags.arrivedFrontier&&!G.flags.act8GateSeen)
-   return 'Area_Frontier_Snowfield';
- if(G.flags.act5Cleared&&(!G.flags.lilithDelivered||!G.flags.lilithJoined||!G.flags.elder))
+ /* v99: same priority as objective() -- a legacy elder flag
+    must not send the marker back to the Garud forest once
+    Act 5 is cleared and Lilith has joined. */
+ if(G.flags.act5Cleared&&(!G.flags.lilithDelivered||!G.flags.lilithJoined))
    return 'Area_Capital_Castle';
+ if(G.flags.lilithJoined&&G.flags.act5Cleared&&!G.flags.arrivedFrontier)
+   return 'Area_Train_Station_Royal'; /* v97 Act 7 */
+ if(G.flags.lilithJoined&&G.flags.act5Cleared&&G.flags.arrivedFrontier)
+   return 'Area_Frontier_Snowfield';
  if(!G.flags.elder)return 'town';
- if(!G.flags.midboss)return 'forest';
+ if(!G.flags.midboss)
+  return (G.flags.talkedToKing&&!G.flags.royalMandate&&
+    !G.flags.act5Cleared)?'forest':'Area_Capital_Castle';
  if(SELECTIONS_ENABLED&&G.classes.length<1)return 'shrine';
  if(!G.flags.flameboss)return 'field2';
  if(!G.flags.ship)return 'port';
@@ -12212,7 +12239,15 @@ function talkNpc(n){
  if(n.role==='elder'&&n.name!=='国王'){
   if(chapterStage()<1){
    startDialogue([{name:n.name,text:n.name+'「まずは'+objective()+'」'}]);return}
-  if(!G.flags.elder){
+  if(!G.flags.elder&&(G.flags.act5Cleared||G.flags.lilithJoined)){
+   /* v99: meeting Orphe only after Act 5 -- the next step is
+      the magic train, not the legacy Garud hunt. */
+   G.flags.elder=true;G.gold+=250;G.items.potion+=2;
+   startDialogue([
+    {name:'オルフェ',text:'オルフェ「リリス殿下のご帰還、聞き及んでおります。次元門の手がかりは、北の雪原の先ですね」'},
+    {name:'オルフェ',text:'オルフェ「'+objective()+'。旅の支度に、これをお持ちください」'}
+   ],function(){saveGame(false);toast(objective())});
+  }else if(!G.flags.elder){
    G.flags.elder=true;G.gold+=250;G.items.potion+=2;
    startDialogue([
     {name:'オルフェ',text:'オルフェ「古の拳聖さま、ようこそ。……いえ、ソータさん。帰還条件は魔王ゼノス討伐のみです」'},
@@ -19465,4 +19500,3 @@ if ('serviceWorker' in navigator) {
 </script>
 </body>
 </html>
-
