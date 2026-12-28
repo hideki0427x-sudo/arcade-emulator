@@ -138,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v99-20261228</span>
+  <span class="stamp">俺の青春を返せ。 v100-20261228</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v99-20261228',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v100-20261228',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -848,6 +848,11 @@ var TRACKS={
        64,0,0,0,71,0,67,0,69,0,64,0,62,0,0,0,61,0,0,0,64,0,61,0,64,0,0,0,0,0,0,0],
   bass:[40,0,0,0,0,0,47,0,38,0,0,0,0,0,45,0,36,0,0,0,0,0,43,0,37,0,0,0,0,0,44,0,
         40,0,0,0,0,0,47,0,38,0,0,0,0,0,45,0,37,0,0,0,0,0,44,0,40,0,0,0,0,0,0,0],drum:1},
+ train:{tempo:138,wave:'sawtooth',chords:[[50,53,57],[50,53,57],[48,51,55],[46,50,53]],
+  mel:[62,0,62,0,65,0,62,0,60,0,60,0,58,0,62,0,62,0,62,0,65,0,69,0,68,0,65,0,62,0,0,0,
+       62,0,62,0,65,0,62,0,60,0,63,0,62,0,58,0,57,0,57,0,60,0,62,0,58,0,57,0,50,0,0,0],
+  bass:[38,38,0,38,38,38,0,38,36,36,0,36,34,34,0,34,38,38,0,38,38,38,0,38,41,41,0,41,38,38,45,43,
+        38,38,0,38,38,38,0,38,36,36,0,36,34,34,0,34,33,33,0,33,36,36,0,36,34,34,0,34,38,0,38,0],drum:3},
  finalboss:{tempo:164,wave:'sawtooth',chords:[[49,52,56],[49,52,56],[46,49,53],[48,51,55]],
   mel:[73,73,76,73,69,0,73,0,76,0,73,69,73,0,0,0,73,73,76,78,76,73,69,0,68,0,73,0,0,0,0,0,
        70,70,73,70,65,0,70,0,73,0,70,65,70,0,0,0,72,72,75,79,75,72,73,0,73,0,0,0,0,0,0,0],
@@ -953,6 +958,14 @@ function sfx(name){
   noiseHit(t,0.5,0.26,700);noiseHit(t+0.12,1.0,0.20,2600);noiseHit(t+0.3,0.8,0.14,5200);
  }
  else if(name==='schoolbell'){schoolBell()}
+ else if(name==='scream'){ /* v100: distant scream from the next car */
+   tone(1240,t,0.55,'sawtooth',0.10,AU.sfxGain,620);
+   tone(1560,t+0.08,0.45,'sawtooth',0.07,AU.sfxGain,780);
+   noiseHit(t,0.4,0.08,2800)}
+ else if(name==='impact'){ /* v100: heavy thud against a carriage door */
+   tone(58,t,0.65,'sine',0.34,AU.sfxGain,34);
+   tone(116,t,0.4,'sawtooth',0.14,AU.sfxGain,58);
+   noiseHit(t,0.35,0.24,420);noiseHit(t+0.16,0.25,0.16,900)}
  else if(name==='cutin'){tone(98,t,0.5,'sawtooth',0.16,AU.sfxGain,196);noiseHit(t,0.3,0.14,900)}
 }
 
@@ -1593,6 +1606,8 @@ var ENEMY_DEFS={
  shadowArcher:{name:'影弓の狙撃手',hp:230,atk:32,def:8,exp:140,gold:200,spd:110,r:16,ai:'shadowArcher',col:'#173a3e',col2:'#0c2226'},
  abyssMage:{name:'深淵の魔導師',hp:260,atk:36,def:9,exp:170,gold:220,spd:86,r:17,ai:'abyssMage',col:'#2a2a6e',col2:'#161640'},
  ancientGuardian:{name:'古代守護巨像',hp:720,atk:34,def:14,exp:240,gold:320,spd:54,r:30,ai:'guardian',col:'#5e7a8a',col2:'#38505e'},
+ zombie:{name:'感染した乗客（ゾンビ）',hp:240,atk:34,def:6,exp:90,gold:70,spd:72,r:17,ai:'chase',kind:'skeleton',col:'#7a9a5a',col2:'#42562e'},
+ zombieBrute:{name:'巨躯の感染者（ゾンビ）',hp:520,atk:42,def:9,exp:170,gold:150,spd:58,r:24,ai:'slam',kind:'skeleton',col:'#6a8a4f',col2:'#36482a'},
  bossBirdKing:{name:'魔王軍四天王・巨大鳥型魔物',hp:3600,atk:58,def:12,exp:780,gold:1100,spd:158,r:46,ai:'birdKing',kind:'bat',col:'#4a3a6e',col2:'#241a3e',boss:true}
 };
 function makeEnemy(type,tx,ty,tier){
@@ -6247,26 +6262,38 @@ function act5Pass(){
 }
 act5Pass();
 /* ============================================================
-   v98 Act 7 「魔導列車・感染の軌道」. Explicit-portal areas,
-   adjacent links only, no edge warps:
-   Area_Capital_District (north gate) -> Area_Train_Station_Royal
-   -> Area_Train_Carriage_01 (2号車・展望客車: talk + save)
-   -> Area_Train_Car1 (1号車・先頭運転室: conductor, safe zone;
-   zombies press in from the 2号車 door and Celes leaves the
-   party to hold it, ceresDefendingCar1) -> ceiling hatch ->
-   Area_Train_Roof (Sota + Lilith only vs the giant bird of the
-   Four Heavenly Kings). Defeating it sets defeatedBirdKing +
-   act7Cleared + arrivedFrontier; descending back into Car1
-   reunites Celes (ceresDefendingCar1=false) and the 2号車 door
-   opens onto Area_Frontier_Snowfield (Act 8 connection point).
+   v100 Act 7 「魔導列車・感染の軌道」. Explicit-portal areas,
+   adjacent links only, no edge warps. Boarding spawns in the
+   rear car and the route runs forward:
+   Area_Train_Station_Royal -> Area_Train_Car5 (5号車・展望客車:
+   box-seat daily event, enjoyedTrainRide, then the outbreak --
+   scream + impact + tense BGM, zombies pour in from the 4号車
+   door, trainOutbreak) -> Area_Train_Car4 (4号車・一般客車:
+   infection vents + zombies) -> Area_Train_Car3 (3号車・食堂車:
+   zombies incl. a brute) -> Area_Train_Car2 (2号車・機関車:
+   the bird king peers through the side window; output valves
+   + zombies) -> Area_Train_Car1 (1号車・先頭運転室: conductor,
+   safe zone; zombies press in from the 2号車 door and Celes
+   leaves the party to hold it, ceresDefendingCar1) -> ceiling
+   hatch -> Area_Train_Roof (Sota + Lilith only vs the giant
+   bird of the Four Heavenly Kings). Each car's east door opens
+   only after its battle / work is done (trainCar5Cleared ..
+   trainCar2Cleared); west doors always lead back. Defeating
+   the bird sets defeatedBirdKing + act7Cleared +
+   arrivedFrontier; descending into Car1 reunites Celes and the
+   Car1 side door (or the Car5 west door) opens onto
+   Area_Frontier_Snowfield (Act 8 connection point).
    Every portal is interact+fade with the shared 1.5s cooldown
    and 4-tile arrival guard. Boarding needs Lilith in the party
    (lilithJoined). Signs carry place names only; no healing
    springs, no spirit / class selection here.
    Flags (all in G.flags, saved): boardedTrain, trainDeparted,
-   trainTalkDone, car1DefenseSeen, ceresDefendingCar1,
-   birdKingIntroSeen, defeatedBirdKing, act7Cleared,
-   arrivedFrontier, act8GateSeen, trainIntroSeen.
+   enjoyedTrainRide, trainOutbreak, trainTalkDone,
+   trainCar5Cleared, trainVentNorthClosed, trainVentSouthClosed,
+   trainCar4Cleared, trainCar3Cleared, trainBirdPeekSeen,
+   trainValve1/2/3, trainCar2Cleared, car1DefenseSeen,
+   ceresDefendingCar1, birdKingIntroSeen, defeatedBirdKing,
+   act7Cleared, arrivedFrontier, act8GateSeen, trainIntroSeen.
    ============================================================ */
 function act7Pass(){
  function base(id,name,bgm,w,h,tile,theme){
@@ -6296,6 +6323,18 @@ function act7Pass(){
    o.zVis=o.z;o.homeZ=o.z;});
   (m.decor||[]).forEach(function(dc){
    dc.z=tileHeightCenter(m,dc.tx,dc.ty,0);dc.zVis=dc.z;});
+ }
+ /* v100: shared carriage shell (44x24, central aisle y11-13,
+    west door = rear, east door = forward) */
+ function carriage(id,name,bgm,tile,safe){
+  var m=base(id,name,bgm,44,24,tile,'interior');
+  m.safe=!!safe;m.tier=2;m.indoor=true;m.interior=true;
+  m.parentId='Area_Train_Station_Royal';
+  rectT(m,0,0,44,3,'X');rectT(m,0,21,44,3,'X');
+  rectT(m,0,0,2,24,'X');rectT(m,42,0,2,24,'X');
+  rectT(m,2,11,40,3,'c'); /* central aisle */
+  rectT(m,2,9,40,1,'o');rectT(m,2,14,40,1,'o');
+  return m;
  }
  var m,n;
  /* ---- entrance: north gate of the castle-town district ---- */
@@ -6338,45 +6377,125 @@ function act7Pass(){
  n.roamS=true;
  n=addNpc(m,10,12,'王都の兵士','villager','#2a2a3a','#4a5a7a',[
   '兵士「魔導駅の警備中だ。ホームの端には近づきすぎるなよ」']);
- gate(m,28,7,3,2,'Area_Train_Carriage_01',4,12,
-  '2号車','魔導列車に乗車する','lilithJoined',
+ gate(m,28,7,3,2,'Area_Train_Car5',4,12,
+  '5号車','魔導列車に乗車する','lilithJoined',
   '駅員「申し訳ありません。この列車は王室の手配で、三人そろってからの出発です。今は'+'謁見の間でリリスと国王の話を聞こう'+'」',
   'door').trainBoard=true;
  gate(m,20,26,3,2,'Area_Capital_District',13,4,
   '城下地区・文書館','城下地区へ戻る');
  finish(m);
- /* ---- Area_Train_Carriage_01: observation car ---- */
- m=base('Area_Train_Carriage_01','2号車（展望客車）','town',44,24,'f','interior');
- m.safe=true;m.tier=0;m.indoor=true;m.interior=true;
- m.parentId='Area_Train_Station_Royal';
- rectT(m,0,0,44,3,'X');rectT(m,0,21,44,3,'X');
- rectT(m,0,0,2,24,'X');rectT(m,42,0,2,24,'X');
- rectT(m,2,11,40,3,'c'); /* central carpet aisle */
- rectT(m,2,9,40,1,'o');rectT(m,2,14,40,1,'o');
- [6,12,18,24,30].forEach(function(x){addDecor(m,'iwindow',x,2,1.15)});
- [9,21,33].forEach(function(x){addDecor(m,'iwindow',x,21,1.05)});
- [8,14,20,26].forEach(function(x){
+ /* ---- Area_Train_Car5: rear observation car (spawn) ---- */
+ m=carriage('Area_Train_Car5','5号車（展望客車）','town','f',false);
+ [5,11,17,23,29,35].forEach(function(x){addDecor(m,'iwindow',x,2,1.2)});
+ [8,20,32].forEach(function(x){addDecor(m,'iwindow',x,21,1.05)});
+ /* window box seat where the three sit for the daily event */
+ addDecor(m,'itable',19,7,1.15);addDecor(m,'itable',21,7,1.15);
+ addDecor(m,'bench',19,10);addDecor(m,'bench',21,10);
+ [7,13,27,33].forEach(function(x){
   addDecor(m,'itable',x,6,1.1);addDecor(m,'itable',x,17,1.1);});
  addDecor(m,'iplant',4,5);addDecor(m,'iplant',39,18);
  addDecor(m,'ishelf',4,17);addDecor(m,'icounter',39,17);
- addDecor(m,'sconce',16,3,1.1);addDecor(m,'sconce',28,3,1.1);
+ addDecor(m,'sconce',14,3,1.1);addDecor(m,'sconce',28,3,1.1);
  pickup(m,'trainSave','trainSave',6,9,'セーブポイントを使う');
- pickup(m,'trainTalk','trainTalk',20,9,'車窓の席で話す');
- n=addNpc(m,29,17,'乗客','villager','#8a6a4a','#a85a6e',[
-  '乗客「2号車は眺めがいいのよ。空の色が変わっていくのを見るのが好きでね」',
-  '乗客「さっきから後ろの車両の方で、変な物音がするの。気のせいかしら」']);
- m.chests=[{id:'act7_car1',x:41*T+16,y:19*T+16,loot:{item:'ether',n:2}}];
+ pickup(m,'trainTalk','trainTalk',20,9,'ボックス席で話す');
+ n=addNpc(m,8,17,'展望客車の乗客','villager','#8a6a4a','#a85a6e',[
+  '乗客「5号車は最後尾の展望客車よ。雲海の上を走るみたいで、眺めが最高なの」']);
+ n.stationary=true;
+ m.chests=[{id:'act7_car5',x:41*T+16,y:19*T+16,loot:{item:'ether',n:2}}];
  m.lamps=[[10,10],[22,10],[34,10]];
- sign(m,12,12,'【2号車】');
+ sign(m,12,12,'【5号車】');
  gate(m,0,11,2,3,'Area_Frontier_Snowfield',6,17,
   '忘却の雪原','扉を調べる','arrivedFrontier',
-  '車掌の声「走行中は扉を開けられません。2号車でお過ごしください」',
+  '車掌の声「走行中は扉を開けられません。5号車でお過ごしください」',
   'door').trainExit=true;
+ gate(m,42,11,2,3,'Area_Train_Car4',5,12,
+  '4号車','東の扉から4号車へ','trainCar5Cleared',
+  '扉の向こうからゾンビのうめき声がする。5号車に流れ込んだゾンビを倒してから進もう',
+  'door');
+ finish(m);
+ /* ---- Area_Train_Car4: general car, infection vents ---- */
+ m=carriage('Area_Train_Car4','4号車（一般客車）','train','f',false);
+ [6,12,18,24,30,36].forEach(function(x){addDecor(m,'iwindow',x,2,1.1)});
+ [9,21,33].forEach(function(x){addDecor(m,'iwindow',x,21,1.0)});
+ [8,14,20,26,32].forEach(function(x){
+  addDecor(m,'bench',x,6);addDecor(m,'bench',x,17);});
+ addDecor(m,'crates',5,17);addDecor(m,'barrels',39,6);
+ addDecor(m,'ishelf',39,17);addDecor(m,'iplant',4,6);
+ addDecor(m,'sconce',16,3,1.1);addDecor(m,'sconce',28,3,1.1);
+ pickup(m,'trainVentNorth','trainVent',22,5,
+  '北の感染源の換気弁を閉める').short='換気弁（北）';
+ pickup(m,'trainVentSouth','trainVent',22,18,
+  '南の感染源の換気弁を閉める').short='換気弁（南）';
+ n=addNpc(m,6,8,'一般客車の乗客','villager','#5a4028','#4a6e9a',[
+  '乗客「た、助けてくれ……！ 前の車両から変な胞子が流れてきて、みんなおかしくなっちまったんだ」']);
+ n.stationary=true;
+ m.chests=[{id:'act7_car4',x:5*T+16,y:19*T+16,loot:{item:'potion',n:3}}];
+ m.lamps=[[12,10],[24,10],[36,10]];
+ sign(m,12,12,'【4号車】');
+ gate(m,0,11,2,3,'Area_Train_Car5',39,12,
+  '5号車','西の扉から5号車へ戻る',null,'','door');
+ gate(m,42,11,2,3,'Area_Train_Car3',5,12,
+  '3号車','東の扉から3号車へ','trainCar4Cleared',
+  '胞子の膜が扉を塞いでいる。ゾンビを倒し、北と南の換気弁を閉めて感染源を止めよう',
+  'door');
+ finish(m);
+ /* ---- Area_Train_Car3: dining car ---- */
+ m=carriage('Area_Train_Car3','3号車（食堂車）','train','f',false);
+ [6,12,18,24,30,36].forEach(function(x){addDecor(m,'iwindow',x,2,1.1)});
+ [9,21,33].forEach(function(x){addDecor(m,'iwindow',x,21,1.0)});
+ [8,14,20,26].forEach(function(x){
+  addDecor(m,'itable',x,6,1.15);addDecor(m,'itable',x,17,1.15);});
+ addDecor(m,'icounter',36,6);addDecor(m,'icounter',38,6);
+ addDecor(m,'istove',37,17);addDecor(m,'ishelf',5,17);
+ addDecor(m,'barrels',5,6);addDecor(m,'crates',32,18);
+ addDecor(m,'sconce',16,3,1.1);addDecor(m,'sconce',28,3,1.1);
+ pickup(m,'trainSaveCar3','trainSave',6,9,'セーブポイントを使う');
+ n=addNpc(m,38,9,'食堂車の乗客','villager','#3a2e22','#7a4fc0',[
+  '乗客「食堂車の料理人が……あんな姿に。お願い、助けて……！」']);
+ n.stationary=true;
+ m.chests=[{id:'act7_car3',x:41*T+16,y:19*T+16,loot:{item:'elixir',n:1}}];
+ m.lamps=[[12,10],[24,10],[36,10]];
+ sign(m,12,12,'【3号車】');
+ gate(m,0,11,2,3,'Area_Train_Car4',39,12,
+  '4号車','西の扉から4号車へ戻る',null,'','door');
+ gate(m,42,11,2,3,'Area_Train_Car2',5,12,
+  '2号車','東の扉から2号車へ','trainCar3Cleared',
+  '食堂車のゾンビが扉の前に立ちはだかっている。全て倒してから進もう',
+  'door');
+ finish(m);
+ /* ---- Area_Train_Car2: locomotive / engine car ---- */
+ m=carriage('Area_Train_Car2','2号車（機関車）','train','D',false);
+ rectT(m,2,8,40,1,'o');rectT(m,2,15,40,1,'o');
+ rectT(m,10,6,26,1,'k');rectT(m,10,17,26,1,'k'); /* pipe runs */
+ rectT(m,37,4,3,6,'X');rectT(m,37,14,3,6,'X'); /* boiler blocks */
+ [7,15,23,31].forEach(function(x){addDecor(m,'iwindow',x,2,1.0)});
+ addDecor(m,'gear',38,6,1.5);addDecor(m,'gear',38,17,1.5);
+ addDecor(m,'crystal',34,18,1.3);addDecor(m,'crystal',31,18,1.3);
+ addDecor(m,'iforge',28,6,1.1);addDecor(m,'istove',28,17,1.1);
+ addDecor(m,'crates',5,6);addDecor(m,'barrels',6,17);
+ addDecor(m,'ianvil',16,17);addDecor(m,'irack',10,5);
+ addDecor(m,'sconce',18,3,1.1);addDecor(m,'sconce',26,3,1.1);
+ pickup(m,'trainValve1','trainValve',14,5,
+  '北の出力弁を調整する').short='出力弁（北）';
+ pickup(m,'trainValve2','trainValve',14,18,
+  '南の出力弁を調整する').short='出力弁（南）';
+ pickup(m,'trainValve3','trainValve',33,12,
+  '東の出力弁を調整する').short='出力弁（東）';
+ n=addNpc(m,8,9,'機関士','villager','#2a2a3a','#8a5a2e',[
+  '機関士「出力が暴れてる！ 北・南・東の出力弁を全部調整してくれ。俺はここで圧力計を見てる」']);
+ n.stationary=true;
+ m.chests=[{id:'act7_car2',x:5*T+16,y:20*T+16,loot:{item:'revive',n:1}}];
+ m.lamps=[[14,10],[26,10]];
+ sign(m,12,12,'【2号車】');
+ gate(m,0,11,2,3,'Area_Train_Car3',39,12,
+  '3号車','西の扉から3号車へ戻る',null,'','door');
  gate(m,42,11,2,3,'Area_Train_Car1',7,12,
-  '1号車','東の扉から1号車へ',null,'','door');
+  '1号車','東の扉から1号車へ','trainCar2Cleared',
+  '機関車の出力が暴れて扉が開かない。ゾンビを倒し、3つの出力弁を調整しよう',
+  'door');
  finish(m);
  /* ---- Area_Train_Car1: head car / cab, safe zone ---- */
- m=base('Area_Train_Car1','1号車（運転室）','town',44,24,'D','interior');
+ m=base('Area_Train_Car1','1号車（運転室）','train',44,24,'D','interior');
  m.safe=true;m.tier=0;m.indoor=true;m.interior=true;
  m.parentId='Area_Train_Station_Royal';
  rectT(m,0,0,44,3,'X');rectT(m,0,21,44,3,'X');
@@ -6396,11 +6515,14 @@ function act7Pass(){
  n=addNpc(m,26,10,'車掌','villager','#2a2a3a','#5a3a6e',[
   '車掌「1号車、運転室です。ここはまだ安全ですよ」']);
  n.stationary=true;
- m.chests=[{id:'act7_car2',x:5*T+16,y:20*T+16,loot:{item:'revive',n:1}}];
+ m.chests=[{id:'act7_car1cab',x:5*T+16,y:20*T+16,loot:{item:'revive',n:1}}];
  m.lamps=[[14,10],[26,10]];
  sign(m,12,9,'【1号車】');
- gate(m,0,11,2,3,'Area_Train_Carriage_01',39,12,
+ gate(m,0,11,2,3,'Area_Train_Car2',39,12,
   '2号車','西の扉から2号車へ戻る',null,'','door');
+ gate(m,20,21,3,2,'Area_Frontier_Snowfield',6,17,
+  '忘却の雪原','降車口を調べる','arrivedFrontier',
+  '車掌の声「走行中は降車口を開けられません」','door').trainExit=true;
  addDecor(m,'hatch',35,4,1.2);
  gate(m,34,4,3,2,'Area_Train_Roof',8,12,
   '車両屋根上','天井ハッチを調べる',null,'','stairs');
@@ -6461,8 +6583,8 @@ function act7Pass(){
  n=addNpc(m,20,20,'旅の商人','villager','#5a4028','#7a4fc0',[
   '商人「雪原の向こうの遺跡は、誰も入れたことがないらしい。ゲートが開く日は来るのかね」']);
  n.roamS=true;
- gate(m,0,16,2,3,'Area_Train_Carriage_01',4,12,
-  '2号車','列車に戻る',null,'','door');
+ gate(m,0,16,2,3,'Area_Train_Car1',21,17,
+  '1号車','列車に戻る',null,'','door');
  gate(m,40,6,3,2,'Area_Frontier_Snowfield',40,10,
   '遺跡へのゲート','ゲートを調べる','act8Ready','',
   'gate').act8Gate=true;
@@ -8000,10 +8122,12 @@ function act5Triggers(){
    boss standing (at least 1 HP) so the rescue is finished by
    the player's own next blow. */
 /* ============================================================
-   v98 Act 7 events: station intro, departure (whistle + magic
-   rail glow), carriage talk, the Car1 defence event (zombies
-   from the 2号車 door; Celes leaves the party to hold it),
-   the roof boss (Sota + Lilith only), arrival and reunion.
+   v100 Act 7 events: station intro, Car5 box-seat daily event
+   (enjoyedTrainRide) -> outbreak (trainOutbreak), per-car
+   battles / vents / valves, the bird king peeking through the
+   Car2 side window, the Car1 defence event (Celes leaves the
+   party to hold the door), the roof boss (Sota + Lilith only),
+   arrival and reunion.
    ============================================================ */
 function placeCelesDefense(){
  var c=heroById('celes');if(!c)return;
@@ -8012,6 +8136,31 @@ function placeCelesDefense(){
 }
 function birdKing(){
  return G.enemies.find(function(e){return e.birdKing&&!e.dead})||null;
+}
+/* v100: authored zombie packs per carriage. Spawned once per
+   entry while the car is uncleared; cleared cars stay cleared
+   (flags), so backtracking is always safe. */
+function spawnTrainZombies(car){
+ var packs={
+  car5:[['zombie',38,10,'感染した乗客（ゾンビ）'],
+        ['zombie',39,12,'感染した乗客（ゾンビ）'],
+        ['zombie',38,14,'感染した乗客（ゾンビ）']],
+  car4:[['zombie',14,8,'感染した乗客（ゾンビ）'],
+        ['zombie',24,16,'感染した乗客（ゾンビ）'],
+        ['zombie',32,9,'感染した乗客（ゾンビ）'],
+        ['zombie',37,13,'感染した乗客（ゾンビ）']],
+  car3:[['zombie',16,8,'感染した乗客（ゾンビ）'],
+        ['zombie',24,16,'感染した給仕（ゾンビ）'],
+        ['zombieBrute',31,12,'食堂車の料理人（ゾンビ）']],
+  car2:[['zombie',18,16,'機関士（ゾンビ）'],
+        ['zombie',32,8,'機関士（ゾンビ）']]
+ }[car]||[];
+ packs.forEach(function(pk){
+  var e=makeEnemy(pk[0],pk[1],pk[2],2);
+  e.name=pk[3];e.trainCar=car;e.aggro=true;
+  e.face=Math.PI;e.dir='left';
+  G.enemies.push(e);
+ });
 }
 function birdPostureAdd(e,amt,label){
  if(!e||e.dead||e.birdState==='grounded'||e.birdState==='takeoff')return;
@@ -8050,6 +8199,147 @@ function castAntiAir(h,isAI){
  burst(h.x+Math.cos(a)*28,h.y-18,'#a8ffc8',14,150,0.4,3.4,-30);
  return true;
 }
+/* v100 helpers: remaining work in each carriage */
+function trainZombiesLeft(car){
+ return G.enemies.filter(function(e){return e.trainCar===car&&!e.dead}).length;
+}
+function trainVentsLeft(){
+ var f=G.flags;
+ return (f.trainVentNorthClosed?0:1)+(f.trainVentSouthClosed?0:1);
+}
+function trainValvesLeft(){
+ var f=G.flags;
+ return (f.trainValve1?0:1)+(f.trainValve2?0:1)+(f.trainValve3?0:1);
+}
+function trainTrackFor(id){
+ /* v100: calm town music for the daily ride, tense train music
+    from the outbreak until arrival; roof boss keeps boss music */
+ var f=G&&G.flags;if(!f)return null;
+ if(id==='Area_Train_Roof'&&f.ceresDefendingCar1&&!f.defeatedBirdKing)
+  return 'boss';
+ if(f.arrivedFrontier){
+  if(id==='Area_Train_Car1'||id==='Area_Train_Car5'||
+     id==='Area_Train_Car4'||id==='Area_Train_Car3'||
+     id==='Area_Train_Car2')return 'town';
+  return null;
+ }
+ if(f.trainOutbreak&&(id==='Area_Train_Car5'||id==='Area_Train_Car4'||
+    id==='Area_Train_Car3'||id==='Area_Train_Car2'||
+    id==='Area_Train_Car1'))return 'train';
+ return null;
+}
+/* v100: a car's east door opens only when its battle / work is
+   done. Called from killEnemy, vent/valve interactions and
+   act7Triggers (so a legacy flag state can never soft-lock). */
+function checkTrainCarClear(car,quiet){
+ var f=G.flags;
+ if(car==='car5'&&f.trainOutbreak&&!f.trainCar5Cleared&&
+    trainZombiesLeft('car5')<=0){
+  f.trainCar5Cleared=true;sfx('chest');
+  if(!quiet)startDialogue([
+   {name:'セレス',port:'celes',text:'セレス「5号車は確保した。だが感染は前方へ広がっている。4号車へ進むぞ」'},
+   {name:'リリス',port:'lilith',text:'リリス「車掌さんのいる1号車まで、車両を一つずつ取り戻しましょう」'},
+   {name:'ソータ',port:'sota',text:'ソータ「ああ。さっきの景色の続きは、全部片付けてからだな！」'}
+  ],function(){saveGame(false);toast(objective())});
+  return true;
+ }
+ if(car==='car4'&&!f.trainCar4Cleared&&trainZombiesLeft('car4')<=0&&
+    trainVentsLeft()<=0){
+  f.trainCar4Cleared=true;sfx('chest');
+  if(!quiet)startDialogue([
+   {name:'',text:'換気弁が閉じ、緑の胞子の流れが止まった。4号車の空気が少しずつ澄んでいく。'},
+   {name:'リリス',port:'lilith',text:'リリス「感染源は止めました。次は3号車、食堂車です」'},
+   {name:'ソータ',port:'sota',text:'ソータ「よし、前へ進もう。乗客をこれ以上増やさせないぞ」'}
+  ],function(){saveGame(false);toast(objective())});
+  return true;
+ }
+ if(car==='car3'&&!f.trainCar3Cleared&&trainZombiesLeft('car3')<=0){
+  f.trainCar3Cleared=true;sfx('chest');
+  if(!quiet)startDialogue([
+   {name:'セレス',port:'celes',text:'セレス「食堂車も確保した。残るは2号車の機関車と、1号車の運転室だ」'},
+   {name:'ソータ',port:'sota',text:'ソータ「機関車の出力も暴れてるみたいだな。急ごう」'}
+  ],function(){saveGame(false);toast(objective())});
+  return true;
+ }
+ if(car==='car2'&&!f.trainCar2Cleared&&trainZombiesLeft('car2')<=0&&
+    trainValvesLeft()<=0){
+  f.trainCar2Cleared=true;sfx('chest');G.shake=Math.max(G.shake,5);
+  if(!quiet)startDialogue([
+   {name:'',text:'3つの出力弁がそろい、機関車の唸りが安定した。魔力レールの光が一定のリズムを取り戻す。'},
+   {name:'機関士',text:'機関士「出力安定！ ありがとう。東の扉の先が1号車、車掌のいる運転室だ」'},
+   {name:'リリス',port:'lilith',text:'リリス「行きましょう。車掌さんを守らなければ」'}
+  ],function(){saveGame(false);toast(objective())});
+  return true;
+ }
+ return false;
+}
+function trainVentEvent(pk){
+ var f=G.flags,key=pk.id==='trainVentNorth'
+  ?'trainVentNorthClosed':'trainVentSouthClosed';
+ var side=pk.id==='trainVentNorth'?'北':'南';
+ if(f[key]){
+  startDialogue([{name:'換気弁',text:side+'の換気弁は閉じている。胞子の流れは止まっている。'}]);
+  return;
+ }
+ f[key]=true;sfx('boss');G.shake=Math.max(G.shake,6);
+ burst(pk.x,pk.y-18,'#a8ffc8',36,190,0.8,4,-40);
+ var left=trainVentsLeft(),z=trainZombiesLeft('car4');
+ startDialogue([
+  {name:'',text:side+'の換気弁を回し切った。シューッと音を立てて、緑の胞子の噴出が止まった！'},
+  {name:'セレス',port:'celes',text:'セレス「'+(left>0
+   ?'残る換気弁はあと'+left+'つだ。感染源を完全に止めるぞ'
+   :'両方の換気弁を閉めた。あとはゾンビを倒し切るだけだ')+'」'}
+ ],function(){
+  if(!checkTrainCarClear('car4')){saveGame(false);toast(objective())}});
+}
+function trainValveEvent(pk){
+ var f=G.flags,key=pk.id; /* trainValve1/2/3 */
+ var side=key==='trainValve1'?'北':key==='trainValve2'?'南':'東';
+ if(f[key]){
+  startDialogue([{name:'出力弁',text:side+'の出力弁は調整済みだ。魔力の流れは安定している。'}]);
+  return;
+ }
+ f[key]=true;sfx('magic');G.shake=Math.max(G.shake,5);
+ burst(pk.x,pk.y-18,'#8fe3ff',36,190,0.8,4,-40);
+ var left=trainValvesLeft();
+ startDialogue([
+  {name:'',text:side+'の出力弁を調整した。機関車の唸りが一段落ち着き、配管の光が整っていく。'},
+  {name:'リリス',port:'lilith',text:'リリス「'+(left>0
+   ?'出力弁はあと'+left+'つです。ゾンビにも気をつけてください'
+   :'3つの出力弁がそろいました。あとはゾンビを倒し切るだけです')+'」'}
+ ],function(){
+  if(!checkTrainCarClear('car2')){saveGame(false);toast(objective())}});
+}
+function trainNpcTalk(n){
+ var f=G.flags;
+ if(n.name==='展望客車の乗客'){
+  startDialogue([{name:'乗客',text:f.arrivedFrontier
+   ?'乗客「雪原に着いたのね。あなたたちのおかげで、無事に旅を終えられそうよ」'
+   :f.trainOutbreak
+   ?'乗客「こ、怖かった……。前の車両のみんなは大丈夫かしら。お願い、助けてあげて」'
+   :'乗客「5号車は最後尾の展望客車よ。雲海の上を走るみたいで、眺めが最高なの」'}]);
+  return true;
+ }
+ if(n.name==='一般客車の乗客'){
+  startDialogue([{name:'乗客',text:f.trainCar4Cleared
+   ?'乗客「胞子が止まった……！ ありがとう。俺はここで、他の乗客を看てるよ」'
+   :'乗客「北と南の換気弁を閉めてくれ！ あの胞子を止めないと、感染が広がっちまう」'}]);
+  return true;
+ }
+ if(n.name==='食堂車の乗客'){
+  startDialogue([{name:'乗客',text:f.trainCar3Cleared
+   ?'乗客「助かった……。食堂車は私たちで片付けます。1号車の車掌さんを頼みます」'
+   :'乗客「食堂車の料理人が……あんな姿に。お願い、助けて……！」'}]);
+  return true;
+ }
+ if(n.name==='機関士'){
+  startDialogue([{name:'機関士',text:f.trainCar2Cleared
+   ?'機関士「出力は安定してる。東の1号車へ急いでくれ。車掌が心配だ」'
+   :'機関士「出力が暴れてる！ 北・南・東の出力弁を全部調整してくれ。さっき脇窓の外に、でかい鳥の影も見えたんだ……」'}]);
+  return true;
+ }
+ return false;
+}
 function trainObjective(){
  if(!G||!G.flags||!G.flags.lilithJoined)return null;
  var f=G.flags,id=G.mapId;
@@ -8062,43 +8352,66 @@ function trainObjective(){
  if(f.ceresDefendingCar1&&f.defeatedBirdKing){
   if(id==='Area_Train_Roof')return '昇降ハッチから1号車へ戻り、セレスと合流しよう';
   if(id==='Area_Train_Car1')return 'セレスと合流しよう';
-  return '1号車へ戻り、セレスと合流しよう';
+  return '前方車両を進み、1号車へ戻ってセレスと合流しよう';
  }
- if(f.ceresDefendingCar1&&!f.defeatedBirdKing&&
-    id!=='Area_Train_Car1'&&id!=='Area_Train_Roof'&&
-    id!=='Area_Train_Carriage_01')
+ if(f.ceresDefendingCar1&&!f.defeatedBirdKing){
+  if(id==='Area_Train_Car1')
+   return '天井ハッチを調べ、ソータとリリスで屋根上へ出よう';
+  if(id==='Area_Train_Roof'){
+   var boss=birdKing();
+   if(boss&&boss.birdState==='grounded')
+    return '落下中！ ソータの近接コンボで一気に削ろう';
+   if(boss)return 'リリスの対空魔法とソータのステップ回避で体勢を崩そう';
+   return '昇降ハッチから1号車へ戻ろう';
+  }
+  if(id.indexOf('Area_Train_Car')===0)
+   return '前方車両を進み、1号車の天井ハッチから屋根上へ出よう';
   return '魔導列車へ戻り、1号車の天井ハッチから屋根上へ出よう';
+ }
  if(f.arrivedFrontier){
   if(id==='Area_Frontier_Snowfield')
    return f.act8GateSeen
     ?'雪原で手がかりを確かめよう（帰りは1号車の車掌へ）'
     :'忘却の雪原・北東のゲート前へ向かおう';
-  if(id==='Area_Train_Carriage_01')return '西の扉から忘却の雪原へ出よう';
-  if(id==='Area_Train_Car1'||id==='Area_Train_Roof')
-   return '2号車へ戻り、西の扉から忘却の雪原へ出よう';
+  if(id==='Area_Train_Car1')return '南の降車口から忘却の雪原へ出よう';
+  if(id==='Area_Train_Car5')return '西の扉から忘却の雪原へ出よう';
+  if(id==='Area_Train_Car4')return '5号車へ戻り、西の扉から忘却の雪原へ出よう';
+  if(id==='Area_Train_Car3'||id==='Area_Train_Car2'||
+     id==='Area_Train_Roof')
+   return '1号車へ進み、南の降車口から忘却の雪原へ出よう';
   if(id==='Area_Train_Station_Royal')return 'ホームの魔導列車に乗車しよう';
   return f.act8GateSeen
    ?'王都中央魔導駅へ向かい、魔導列車から忘却の雪原のゲートへ戻ろう'
    :'城下地区北の王都中央魔導駅へ向かい、魔導列車に乗車しよう';
  }
  if(id==='Area_Train_Station_Royal')return 'ホームの魔導列車に乗車しよう';
- if(id==='Area_Train_Carriage_01'){
-  if(f.ceresDefendingCar1)return '東の扉から1号車へ入り、天井ハッチから屋根上へ出よう';
-  return f.trainTalkDone
-   ?'東の扉から1号車（運転室）へ進もう'
-   :'2号車の車窓の席で、三人で話そう';
+ if(id==='Area_Train_Car5'){
+  if(!f.enjoyedTrainRide||!f.trainOutbreak)
+   return '5号車のボックス席で、三人で景色を楽しもう';
+  if(!f.trainCar5Cleared)
+   return '5号車に流れ込んだゾンビを倒そう（残り'+trainZombiesLeft('car5')+'体）';
+  return '東の扉から4号車（一般客車）へ進もう';
  }
- if(id==='Area_Train_Car1')
-  return f.ceresDefendingCar1
-   ?'天井ハッチを調べ、ソータとリリスで屋根上へ出よう'
-   :'車掌に話しかけよう';
- if(id==='Area_Train_Roof'){
-  var boss=birdKing();
-  if(boss&&boss.birdState==='grounded')
-   return '落下中！ ソータの近接コンボで一気に削ろう';
-  if(boss)return 'リリスの対空魔法とソータのステップ回避で体勢を崩そう';
-  return '昇降ハッチから1号車へ戻ろう';
+ if(id==='Area_Train_Car4'){
+  if(f.trainCar4Cleared)return '東の扉から3号車（食堂車）へ進もう';
+  var parts4=[];
+  if(trainZombiesLeft('car4')>0)parts4.push('ゾンビ残り'+trainZombiesLeft('car4')+'体');
+  if(trainVentsLeft()>0)parts4.push('換気弁あと'+trainVentsLeft()+'つ');
+  return '4号車の感染を止めよう（'+parts4.join('・')+'）';
  }
+ if(id==='Area_Train_Car3'){
+  if(f.trainCar3Cleared)return '東の扉から2号車（機関車）へ進もう';
+  return '食堂車のゾンビを倒そう（残り'+trainZombiesLeft('car3')+'体）';
+ }
+ if(id==='Area_Train_Car2'){
+  if(f.trainCar2Cleared)return '東の扉から1号車（運転室）へ進もう';
+  var parts2=[];
+  if(trainZombiesLeft('car2')>0)parts2.push('ゾンビ残り'+trainZombiesLeft('car2')+'体');
+  if(trainValvesLeft()>0)parts2.push('出力弁あと'+trainValvesLeft()+'つ');
+  return '機関車の出力を安定させよう（'+parts2.join('・')+'）';
+ }
+ if(id==='Area_Train_Car1')return '車掌に話しかけよう';
+ if(id==='Area_Train_Roof')return '昇降ハッチから1号車へ戻ろう';
  if(id==='Area_Frontier_Snowfield')return '列車に戻ろう';
  if(id==='Area_Capital_Audience')
   return '謁見の間を出て、城下地区北の王都中央魔導駅へ向かおう';
@@ -8123,22 +8436,25 @@ function trainTalkEvent(){
   ]);
   return;
  }
- if(f.trainTalkDone){
+ if(f.arrivedFrontier){
   startDialogue([
-   {name:'リリス',port:'lilith',text:'リリス「車窓の向こう、空の色が変わっていきます。もうすぐ雪の気配がしますね」'},
-   {name:'セレス',port:'celes',text:'セレス「東の1号車、運転室の車掌にも挨拶しておこう。列車の要だ」'}
+   {name:'リリス',port:'lilith',text:'リリス「雪原に着きましたね。あの雲海の景色、また三人で見たいです」'},
+   {name:'セレス',port:'celes',text:'セレス「ああ。今度は、最後まで穏やかな旅にしよう」'}
   ]);
   return;
  }
- f.trainTalkDone=true;sfx('spirit');
+ if(f.trainOutbreak){
+  startDialogue([
+   {name:'リリス',port:'lilith',text:'リリス「さっきまで、あんなに穏やかだったのに……。前方車両の皆さんを助けましょう」'},
+   {name:'セレス',port:'celes',text:'セレス「感傷は後だ。東の扉から前へ進むぞ、ソータ」'},
+   {name:'ソータ',port:'sota',text:'ソータ「分かってる。景色の続きは、全部片付けてからだ」'}
+  ]);
+  return;
+ }
  startDialogue([
-  {name:'',text:'2号車の車窓の席。空と王都の灯りが、横へ横へと流れていく。'},
-  {name:'リリス',port:'lilith',text:'リリス「観測記録の針が、北を指して震えています。魔法陣の残滓か、魔力の核か……手がかりの一つが、雪原の先にあるはずです」'},
-  {name:'ソータ',port:'sota',text:'ソータ「列車に乗って手がかり集めか。異世界にも電車があるなんて、ちょっと安心するな」'},
-  {name:'セレス',port:'celes',text:'セレス「魔導列車だ。先頭の1号車が運転室で、車掌がいる。挨拶がてら、様子を見に行こう」'},
-  {name:'リリス',port:'lilith',text:'リリス「……後ろの車両から、かすかに物音がします。気のせいだとよいのですが」'},
-  {name:'ソータ',port:'sota',text:'ソータ「任せろ。三人そろえば、雪原だろうと何だろうと進めるさ」'}
- ],function(){saveGame(false);toast(objective())});
+  {name:'リリス',port:'lilith',text:'リリス「雲海と魔力レール……。本当に、空を走っているみたいです」'},
+  {name:'セレス',port:'celes',text:'セレス「……悪くない眺めだな、ソータ」'}
+ ]);
 }
 function talkConductor(n){
  var f=G.flags;
@@ -8188,13 +8504,37 @@ function talkStationStaff(n){
   return;
  }
  startDialogue([
-  {name:'駅員',text:'駅員「魔導列車はホームの北側に停車中です。2号車へどうぞ。発車の汽笛をお楽しみに」'},
+  {name:'駅員',text:'駅員「魔導列車はホームの北側に停車中です。最後尾の5号車、展望客車へどうぞ。発車の汽笛をお楽しみに」'},
   {name:'リリス',port:'lilith',text:'リリス「行きましょう、ソータ、セレス。手がかりの反応を追います」'}
  ]);
+}
+/* v100 phase 2: scream + impact from 4号車, tense BGM, zombies
+   pour through the east connecting door into Car5. */
+function trainOutbreakEvent(){
+ var f=G.flags;
+ if(f.trainOutbreak)return;
+ f.trainOutbreak=true;G.camFocus=null;
+ sfx('scream');sfx('impact');setTrack('train');
+ G.shake=Math.max(G.shake,14);
+ burst(41*T,12*T,'#a8ffc8',44,230,0.9,4.4,60);
+ spawnTrainZombies('car5');
+ startDialogue([
+  {name:'',text:'――その時だった。前方の4号車から悲鳴と、重い衝撃音が響いた！'},
+  {name:'リリス',port:'lilith',text:'リリス「きゃっ……！？ 何ですか、今の音は……！」'},
+  {name:'セレス',port:'celes',text:'セレス「ソータ、リリス、下がれ！ 東の接続ドアが――」'},
+  {name:'',text:'ドアが押し開けられ、緑の胞子をまとったゾンビが5号車へ流れ込んできた！'},
+  {name:'ソータ',port:'sota',text:'ソータ「乗客がゾンビに……！？ セレス、リリス、戦うぞ！ 前の車両の人たちを助けるんだ！」'}
+ ],function(){saveGame(false);toast(objective())});
 }
 function act7Triggers(dt){
  if(!G.party.length||G.mode!=='play'||G.fade)return;
  var f=G.flags,id=G.mapId,L=leader();
+ if(G._birdPeekT>0)G._birdPeekT=Math.max(0,G._birdPeekT-dt);
+ /* soft-lock guard: re-derive each car's clear state */
+ if(id==='Area_Train_Car5')checkTrainCarClear('car5',true);
+ else if(id==='Area_Train_Car4')checkTrainCarClear('car4',true);
+ else if(id==='Area_Train_Car3')checkTrainCarClear('car3',true);
+ else if(id==='Area_Train_Car2')checkTrainCarClear('car2',true);
  if(id==='Area_Train_Station_Royal'&&f.lilithJoined&&!f.trainIntroSeen){
   f.trainIntroSeen=true;sfx('spirit');
   startDialogue([
@@ -8205,16 +8545,55 @@ function act7Triggers(dt){
   ],function(){saveGame(false);toast(objective())});
   return;
  }
- if(id==='Area_Train_Carriage_01'&&f.lilithJoined&&!f.trainDeparted){
+ /* v100 phase 1: boarding spawns in Car5 (rear observation car);
+    the three sit at the window box seat and enjoy the ride --
+    cloud sea, glowing magic rails, Lilith leaning on Sota's
+    shoulder and a blushing Celes squeezing in -- before the
+    outbreak. No combat in this phase. */
+ if(id==='Area_Train_Car5'&&f.lilithJoined&&!f.enjoyedTrainRide&&
+    !f.trainOutbreak&&!f.arrivedFrontier&&!f.ceresDefendingCar1){
   f.boardedTrain=true;f.trainDeparted=true;
+  f.enjoyedTrainRide=true;f.trainTalkDone=true;
+  var sota=heroById('sota'),celes=heroById('celes'),lilith=heroById('lilith');
+  if(sota){sota.x=20*T+16;sota.y=10*T+6;sota.dir='up';sota.face=-Math.PI/2;sota.moving=false}
+  if(lilith){lilith.x=20*T+52;lilith.y=10*T+6;lilith.dir='up';lilith.face=-Math.PI/2;lilith.moving=false}
+  if(celes){celes.x=20*T-20;celes.y=10*T+6;celes.dir='up';celes.face=-Math.PI/2;celes.moving=false}
+  G.camFocus={x:20.5*T,y:8.2*T}; /* frame the cloud-sea window */
+  updateCamera(1);
   sfx('whistle');G.shake=Math.max(G.shake,6);
   burst(L.x,L.y-30,'#8fe3ff',40,210,0.9,4.2,-45);
   startDialogue([
    {name:'',text:'第7幕「魔導列車・感染の軌道」。汽笛が鳴り、魔力レールが青白く発光した。列車はゆっくりと走り出す。'},
-   {name:'車掌の声',text:'車掌「発車します。2号車では車窓の席とセーブポイントをご利用ください。東の扉の先が1号車、運転室です」'},
-   {name:'リリス',port:'lilith',text:'リリス「動きましたね。車窓の席で、少し話しましょう」'},
-   {name:'セレス',port:'celes',text:'セレス「1号車の車掌にも挨拶しておこう。背中は私が守る」'}
-  ],function(){saveGame(false);toast(objective())});
+   {name:'車掌の声',text:'車掌「発車します。最後尾の5号車は展望客車です。窓際のボックス席で、どうぞごゆっくり」'},
+   {name:'',text:'三人は窓際のボックス席に並んで座った。窓の外では雲海が流れ、魔力レールの光の帯が空へ伸びていく。'},
+   {name:'リリス',port:'lilith',text:'リリス「わあ……！ 雲の海の上を走っているみたいです。魔力レールが、星屑みたいに光って……」'},
+   {name:'ソータ',port:'sota',text:'ソータ「すげぇ……。異世界の列車、想像以上だな。日本の電車とは大違いだ」'},
+   {name:'リリス',port:'lilith',text:'リリス「ねえ、ソータ。もう少し、くっついてもいいですか……？」'},
+   {name:'',text:'リリスがそっと蒼太の肩に寄り添った。銀の髪が、蒼太の頬をくすぐる。'},
+   {name:'ソータ',port:'sota',text:'ソータ「お、おう……。あ、ありがとう……じゃなくて、いいぞ……」'},
+   {name:'セレス',port:'celes',text:'セレス「……む。私も、景色が見たい。ソータ、少し詰めろ」'},
+   {name:'',text:'セレスが頬を赤らめながら、反対側から割り込むように座った。両側から挟まれて、蒼太は身動きが取れない。'},
+   {name:'リリス',port:'lilith',text:'リリス「ふふ。セレスも、素直じゃないですね」'},
+   {name:'セレス',port:'celes',text:'セレス「な、何を言うか。私はただ、護衛として近くにいるだけだ……」'},
+   {name:'ソータ',port:'sota',text:'ソータ「……なんだか、こういう時間も悪くないな。三人で、ただ景色を眺めるってのも」'}
+  ],function(){trainOutbreakEvent()});
+  return;
+ }
+ /* v100 Car2: the bird king peers through the side window */
+ if(id==='Area_Train_Car2'&&f.lilithJoined&&f.trainOutbreak&&
+    !f.trainBirdPeekSeen&&!f.trainCar2Cleared&&
+    !f.defeatedBirdKing&&!f.arrivedFrontier){
+  f.trainBirdPeekSeen=true;G._birdPeekT=9;
+  G.camFocus={x:19.5*T,y:9.5*T};updateCamera(1); /* frame the eye */
+  sfx('impact');sfx('boss');G.shake=Math.max(G.shake,10);
+  burst(23*T,3*T,'#d8c8ff',36,200,0.8,4,60);
+  startDialogue([
+   {name:'',text:'2号車、機関車。配管の唸りと魔力の光の中、脇窓の外を巨大な影が横切った――！'},
+   {name:'リリス',port:'lilith',text:'リリス「窓の外……！ 大きな目が、こちらを覗いています……！」'},
+   {name:'セレス',port:'celes',text:'セレス「魔王軍四天王の巨大鳥だ。列車に張り付いて、様子をうかがっている」'},
+   {name:'ソータ',port:'sota',text:'ソータ「くそ、出力も暴れてるし、ゾンビまでいる。まずは機関車を安定させるぞ！」'},
+   {name:'機関士',text:'機関士「北・南・東の出力弁を全部調整してくれ！ 俺は圧力計から目が離せないんだ」'}
+  ],function(){G.camFocus=null;saveGame(false);toast(objective())});
   return;
  }
  /* 1号車到達: zombies press in from the 2号車 door; Celes
@@ -8251,14 +8630,14 @@ function act7Triggers(dt){
    cel2.x=clamp(L.x-44,3*T,40*T);cel2.y=L.y+10;cel2.z=0;cel2.zVis=0;
    cel2.dir='right';cel2.face=0;}
   refreshControlLabels(true);
-  sfx('whistle');sfx('heal');
+  sfx('whistle');sfx('heal');setTrack('town');
   burst(L.x,L.y-30,'#a8ffc8',40,200,0.9,4.2,-50);
   startDialogue([
    {name:'',text:'列車は減速し、次の目的地の駅へ滑り込んだ。1号車の扉は、最後まで破られなかった。'},
    {name:'車掌',text:'車掌「セレス様のおかげで、運転室は無事でした。本当にありがとうございました」'},
    {name:'セレス',port:'celes',text:'セレス「守り切ったぞ、ソータ、リリス。……屋根の上も、よくやった」'},
    {name:'リリス',port:'lilith',text:'リリス「セレス……！ 無事でよかった」'},
-   {name:'ソータ',port:'sota',text:'ソータ「三人そろったな。よし、2号車の西の扉から、忘却の雪原へ出よう！」'}
+   {name:'ソータ',port:'sota',text:'ソータ「三人そろったな。よし、南の降車口から、忘却の雪原へ出よう！」'}
   ],function(){saveGame(false);toast(objective())});
   return;
  }
@@ -9477,7 +9856,10 @@ var WORLD_PINS={
  f_temple:{x:0.375,y:0.275,label:'召喚の神殿跡'},
  f_isles:{x:0.775,y:0.845,label:'忘却の群島'},
  Area_Train_Station_Royal:{x:0.326,y:0.352,label:'王都中央魔導駅'},
- Area_Train_Carriage_01:{x:0.318,y:0.320,label:'2号車'},
+ Area_Train_Car5:{x:0.326,y:0.336,label:'5号車'},
+ Area_Train_Car4:{x:0.322,y:0.328,label:'4号車'},
+ Area_Train_Car3:{x:0.320,y:0.320,label:'3号車'},
+ Area_Train_Car2:{x:0.318,y:0.312,label:'2号車'},
  Area_Train_Car1:{x:0.318,y:0.305,label:'1号車'},
  Area_Train_Roof:{x:0.310,y:0.288,label:'車両屋根上'},
  Area_Frontier_Snowfield:{x:0.292,y:0.238,label:'忘却の雪原'}
@@ -9580,7 +9962,7 @@ function enterMap(id,tx,ty,quiet){
  G.flags.visited=G.flags.visited||{};G.flags.visited[id]=true;
  spawnEnemies();
  if(!quiet){toast(m.name);sfx('decide')}
- setTrack(m.bgm);
+ setTrack(trainTrackFor(id)||m.bgm); /* v100 */
  updateCamera(1);
  prologueOnEnter(id);refreshControlLabels(true);
  if(G.mode==='play'||G.mode==='dialogue')saveGame(false);
@@ -9588,7 +9970,7 @@ function enterMap(id,tx,ty,quiet){
 function spawnEnemies(){
  var m=M();G.enemies=[];
  m.spawns.forEach(function(s){G.enemies.push(makeEnemy(s[0],s[1],s[2],m.tier))});
- var act1Map=['Area_SummonRuins','Area_AncientForest','Area_AstelOutskirts','Area_GreatPlain','Area_AstelGate','Area_AstelCity','Area_SouthGateFields','Area_GrasslandRoad','Area_FrontierWaste','Area_FortressLoa','Area_Forest_West','Area_Forest_Center','Area_Forest_North','Area_Forest_South','Area_Forest_East','Area_Train_Station_Royal','Area_Train_Carriage_01','Area_Train_Car1','Area_Train_Roof','Area_Frontier_Snowfield'].indexOf(G.mapId)>=0; /* v97: Act 7 maps keep authored spawns only */
+ var act1Map=['Area_SummonRuins','Area_AncientForest','Area_AstelOutskirts','Area_GreatPlain','Area_AstelGate','Area_AstelCity','Area_SouthGateFields','Area_GrasslandRoad','Area_FrontierWaste','Area_FortressLoa','Area_Forest_West','Area_Forest_Center','Area_Forest_North','Area_Forest_South','Area_Forest_East','Area_Train_Station_Royal','Area_Train_Car5','Area_Train_Car4','Area_Train_Car3','Area_Train_Car2','Area_Train_Car1','Area_Train_Roof','Area_Frontier_Snowfield'].indexOf(G.mapId)>=0; /* v97: Act 7 maps keep authored spawns only */
  if(isNight()&&!m.safe&&!act1Map){
   var extra=m.theme==='forest'?['bat','ghost','bat']:m.theme==='snow'||m.theme==='cave'?['icebat','ghost']:['ghost','bat'];
   extra.forEach(function(t,i){G.enemies.push(makeEnemy(t,10+i*14,8+i*9,m.tier))});
@@ -9642,6 +10024,18 @@ function spawnEnemies(){
   bb.face=Math.PI/2;bb.dir='down';G.enemies.push(bb); }
  if(G.mapId==='tower'&&!G.flags.finalboss&&chapterStage()>=7){
   var d=makeEnemy('bossDragon',22,6,3);d.aggro=false;G.enemies.push(d);
+ }
+ /* v100 Act 7 carriage zombies (authored packs, cleared cars
+    stay cleared so the way back is always safe) */
+ if(G.flags.trainOutbreak&&!G.flags.arrivedFrontier){
+  if(G.mapId==='Area_Train_Car5'&&!G.flags.trainCar5Cleared)
+   spawnTrainZombies('car5');
+  else if(G.mapId==='Area_Train_Car4'&&!G.flags.trainCar4Cleared)
+   spawnTrainZombies('car4');
+  else if(G.mapId==='Area_Train_Car3'&&!G.flags.trainCar3Cleared)
+   spawnTrainZombies('car3');
+  else if(G.mapId==='Area_Train_Car2'&&!G.flags.trainCar2Cleared)
+   spawnTrainZombies('car2');
  }
  /* v98 Act 7 roof boss: the giant bird of the Four Heavenly
     Kings, fought by Sota + Lilith while Celes holds Car1.
@@ -9865,6 +10259,7 @@ function killEnemy(e){
  if(e.swordTraining&&!G.flags.swordTrainingDone&&trainingLeft()<=0){
   completeSwordTraining();
  }
+ if(e.trainCar)checkTrainCarClear(e.trainCar); /* v100 */
 }
 function onBossDown(e){
  G.boss=null;setTrack(M().bgm);
@@ -12139,7 +12534,9 @@ function doInteract(t){
   }
   return;
  }
- if(t.kind==='trainTalk'){trainTalkEvent();return} /* v98 Act 7 */
+ if(t.kind==='trainTalk'){trainTalkEvent();return} /* v100 Act 7 */
+ if(t.kind==='trainVent'){trainVentEvent(t.obj);return}
+ if(t.kind==='trainValve'){trainValveEvent(t.obj);return}
  if(t.kind==='trainSave'){sfx('save');openSaveSlots('save','play');return}
  if(t.kind==='swordTraining'){startSwordTraining();return}
  if(t.kind==='npc')talkNpc(t.obj);
@@ -12304,6 +12701,7 @@ function talkNpc(n){
    function(){saveGame(false)});
   return;
  }
+ if(trainNpcTalk(n))return; /* v100 Act 7 carriage NPCs */
  if(n.name==='車掌'){talkConductor(n);return} /* v98 Act 7 */
  if(n.name==='駅員'){talkStationStaff(n);return}
  if(n.name==='国王'){
@@ -12544,6 +12942,11 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
   var legacyPos=!!legacyModern[data.mapId];
   /* v98: the old locomotive map is now 1号車 (Area_Train_Car1) */
   if(data.mapId==='Area_Train_Carriage_02')data.mapId='Area_Train_Car1';
+  /* v100: the old 2号車 observation car is now the rear 5号車;
+     a save standing in it resumes in Car5 and plays the new
+     box-seat -> outbreak intro unless it is already past it. */
+  var legacyCarriage=data.mapId==='Area_Train_Carriage_01';
+  if(legacyCarriage)data.mapId='Area_Train_Car5';
   G.mapId=legacyModern[data.mapId]||(MAPS[data.mapId]?data.mapId:'town');
   /* v55: solo Act 2 saves left in the old grassland / fortress move
      onto the new Act 2 road (corresponding area, safe arrival). */
@@ -12562,6 +12965,27 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
    G.flags.act7Cleared=true;
   if(G.flags.defeatedBirdKing){G.flags.act7Cleared=true;
    G.flags.arrivedFrontier=true;}
+  /* v100 save compatibility: saves already defending Car1, on
+     the roof, arrived, or standing in Car1+ keep their progress
+     -- every earlier carriage counts as cleared so the way
+     forward and back is open. A save in the old observation car
+     (now Car5) before the defence instead plays the new intro
+     and fights forward through the new carriages. */
+  if(G.flags.ceresDefendingCar1||G.flags.car1DefenseSeen||
+     G.flags.defeatedBirdKing||G.flags.arrivedFrontier||
+     G.mapId==='Area_Train_Car1'||G.mapId==='Area_Train_Roof'||
+     G.mapId==='Area_Frontier_Snowfield'){
+   G.flags.boardedTrain=true;G.flags.trainDeparted=true;
+   G.flags.enjoyedTrainRide=true;G.flags.trainOutbreak=true;
+   G.flags.trainTalkDone=true;
+   G.flags.trainCar5Cleared=true;
+   G.flags.trainVentNorthClosed=true;
+   G.flags.trainVentSouthClosed=true;
+   G.flags.trainCar4Cleared=true;G.flags.trainCar3Cleared=true;
+   G.flags.trainBirdPeekSeen=true;
+   G.flags.trainValve1=true;G.flags.trainValve2=true;
+   G.flags.trainValve3=true;G.flags.trainCar2Cleared=true;
+  }
   /* v17 Act 1: legacy saves already past the summoning (anywhere
      outside the three Act 1 areas) get the Act 1 flags completed,
      so they continue exactly where they were. */
@@ -12670,7 +13094,7 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
     var fb={Mod_Classroom:[12,14],Mod_Hallway:[10,15],Mod_Stairs:[16,24],Mod_Rooftop:[6,15],Mod_Campus:[22,20],Mod_Dojo:[16,15],Mod_Outside:[6,16],school:[18,16],town:[22,17],field1:[4,17],forest:[10,42],shrine:[19,20],field2:[6,24],
      port:[23,20],snowtown:[22,20],snowfield:[4,18],icecave:[32,42],ruins:[32,42],tower:[22,36],
      f_grassland:[14,27],f_fortress:[34,20],f_forestvillage:[24,26],f_portisles:[12,20],f_sea:[12,27],
-     Area_SummonRuins:[20,18],Area_AncientForest:[8,7],Area_AstelOutskirts:[10,17],Area_GreatPlain:[6,4],Area_AstelGate:[5,28],Area_AstelCity:[20,16],Area_SouthGateFields:[6,6],Area_GrasslandRoad:[6,4],Area_FrontierWaste:[5,32],Area_FortressLoa:[10,29],Area_Forest_West:[5,18],Area_Forest_Center:[24,18],Area_Forest_North:[27,34],Area_Forest_South:[27,4],Area_Forest_East:[5,18],Area_Capital_Gate:[6,17],Area_Capital_Market:[6,17],Area_Capital_NorthGarden:[10,29],Area_Capital_SouthHarbor:[10,5],Area_Capital_District:[6,17],Area_Capital_Castle:[6,17],Area_Capital_Audience:[18,22],Area_Train_Station_Royal:[24,11],Area_Train_Carriage_01:[6,12],Area_Train_Car1:[10,12],Area_Train_Roof:[8,12],Area_Frontier_Snowfield:[6,17],Area_Ruins_Entrance:[6,16],Area_Ruins_NorthTower:[24,28],Area_Ruins_SouthPrison:[24,5],Area_Ruins_Courtyard:[6,16],Area_Ruins_Altar:[6,16],Loa_Courtyard:[29,20],f_gate:[32,18],f_skyruins:[24,16],f_desertcity:[16,20],f_reddesert:[18,24],f_darkfort:[22,26],
+     Area_SummonRuins:[20,18],Area_AncientForest:[8,7],Area_AstelOutskirts:[10,17],Area_GreatPlain:[6,4],Area_AstelGate:[5,28],Area_AstelCity:[20,16],Area_SouthGateFields:[6,6],Area_GrasslandRoad:[6,4],Area_FrontierWaste:[5,32],Area_FortressLoa:[10,29],Area_Forest_West:[5,18],Area_Forest_Center:[24,18],Area_Forest_North:[27,34],Area_Forest_South:[27,4],Area_Forest_East:[5,18],Area_Capital_Gate:[6,17],Area_Capital_Market:[6,17],Area_Capital_NorthGarden:[10,29],Area_Capital_SouthHarbor:[10,5],Area_Capital_District:[6,17],Area_Capital_Castle:[6,17],Area_Capital_Audience:[18,22],Area_Train_Station_Royal:[24,11],Area_Train_Car5:[6,12],Area_Train_Car4:[6,12],Area_Train_Car3:[6,12],Area_Train_Car2:[6,12],Area_Train_Car1:[10,12],Area_Train_Roof:[8,12],Area_Frontier_Snowfield:[6,17],Area_Ruins_Entrance:[6,16],Area_Ruins_NorthTower:[24,28],Area_Ruins_SouthPrison:[24,5],Area_Ruins_Courtyard:[6,16],Area_Ruins_Altar:[6,16],Loa_Courtyard:[29,20],f_gate:[32,18],f_skyruins:[24,16],f_desertcity:[16,20],f_reddesert:[18,24],f_darkfort:[22,26],
      f_snowpeaks:[24,24],f_temple:[32,16],f_isles:[32,18]}[G.mapId]||[10,10];
     if(act2Remap)fb=act2Remap;
     else if(m.entrance)fb=m.entrance;
@@ -12682,7 +13106,7 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
   G.finalIntro=!!G.flags.finalboss;
   normalizeLeader();
   if(G.mapId==='Area_Train_Car1'&&ceresDefending())placeCelesDefense(); /* v98 */
-  markRoomVisited();spawnEnemies();G.mode='play';G.transCd=1.5;setPortalGuard('LOAD');setTrack(m.bgm);updateCamera(1);
+  markRoomVisited();spawnEnemies();G.mode='play';G.transCd=1.5;setPortalGuard('LOAD');setTrack(trainTrackFor(G.mapId)||m.bgm);updateCamera(1);
   if(!G.flags.meiName)G.flags.meiName=MEI_NAME;
   if(!G.flags.summoned)prologueOnEnter(G.mapId,true);
   toast(saveSlotLabel(slot||0)+'から再開：'+m.name);sfx('save');
@@ -16911,9 +17335,10 @@ var TRAIN_ZOMBIES=[0,1,2,3].map(function(i){
 });
 function drawTrainScenery(m,camx,camy,now){
  var id=m.id;
- if(id!=='Area_Train_Station_Royal'&&id!=='Area_Train_Carriage_01'&&
-    id!=='Area_Train_Car1'&&id!=='Area_Train_Roof'&&
-    id!=='Area_Frontier_Snowfield')return;
+ if(id!=='Area_Train_Station_Royal'&&id!=='Area_Train_Car5'&&
+    id!=='Area_Train_Car4'&&id!=='Area_Train_Car3'&&
+    id!=='Area_Train_Car2'&&id!=='Area_Train_Car1'&&
+    id!=='Area_Train_Roof'&&id!=='Area_Frontier_Snowfield')return;
  var f=G.flags||{},moving=!!(f.boardedTrain&&!f.arrivedFrontier);
  var speed=moving?(id==='Area_Train_Roof'?270:175):0;
  var off=speed?now*speed:0;
@@ -16999,12 +17424,30 @@ function drawTrainScenery(m,camx,camy,now){
   }
   railGlow(6.75*T-camy,0.55+0.30*Math.sin(now*3.2));
   railGlow(8.35*T-camy,0.45+0.25*Math.sin(now*3.2+1.4));
- }else if(id==='Area_Train_Carriage_01'||id==='Area_Train_Car1'){
-  var big=id==='Area_Train_Carriage_01';
+ }else if(id.indexOf('Area_Train_Car')===0){
+  var big=id==='Area_Train_Car5';
+  var engine=id==='Area_Train_Car2'||id==='Area_Train_Car1';
   for(var vx=4;vx<=38;vx+=6){
-   var wx2=vx*T-camx,wy=1.15*T-camy,ww=5*T,wh2=(big?2.5:2.1)*T;
+   var wx2=vx*T-camx,wy=1.15*T-camy,ww=5*T,
+       wh2=(big?2.5:engine?2.1:2.3)*T;
    if(wx2+ww<-40||wx2>W+40)continue;
    dawnBand(wx2,wy,ww,wh2,big?0.55:0.45);
+   if(big){ /* v100: cloud sea + glowing magic rails below */
+    ctx.save();ctx.beginPath();ctx.rect(wx2,wy,ww,wh2);ctx.clip();
+    for(var cli=0;cli<6;cli++){
+     var clx=wx2+(((cli*83-(off*0.85)%83)+ww+90)%(ww+90))-45;
+     var cly=wy+wh2*0.66+(cli%3)*wh2*0.11;
+     ctx.fillStyle='rgba(255,244,230,0.88)';
+     ctx.beginPath();ctx.ellipse(clx,cly,42,11,0,0,Math.PI*2);ctx.fill();
+     ctx.beginPath();ctx.ellipse(clx+26,cly+4,30,8,0,0,Math.PI*2);ctx.fill();}
+    ctx.strokeStyle='rgba(140,225,255,0.95)';ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.moveTo(wx2,wy+wh2*0.90);
+    ctx.lineTo(wx2+ww,wy+wh2*0.90);ctx.stroke();
+    for(var rli=0;rli<5;rli++){
+     var rlx=wx2+(((rli*47-(off*1.5)%47)+ww+50)%(ww+50))-25;
+     circle(rlx,wy+wh2*0.90,3,'rgba(200,250,255,0.95)');}
+    ctx.restore();
+   }
    ctx.strokeStyle='rgba(255,215,94,0.9)';ctx.lineWidth=3.4;
    rr(wx2,wy,ww,wh2,10);ctx.stroke();
    ctx.strokeStyle='rgba(40,30,20,0.85)';ctx.lineWidth=2.4;
@@ -17020,7 +17463,7 @@ function drawTrainScenery(m,camx,camy,now){
     ctx.lineTo(lx+70,14.4*T-camy);ctx.lineTo(lx-50,14.4*T-camy);
     ctx.closePath();ctx.fill();}
   }
-  if(!big){ /* pipe glow pulses toward the boiler */
+  if(engine){ /* pipe glow pulses toward the boiler */
    [7.5,16.5].forEach(function(py){
     var yy=py*T-camy;
     ctx.strokeStyle='rgba(140,225,255,0.35)';ctx.lineWidth=2.2;
@@ -17031,6 +17474,46 @@ function drawTrainScenery(m,camx,camy,now){
    });
    var coreX=38.5*T-camx,coreY=12*T-camy;
    circle(coreX,coreY,54,'rgba(150,110,255,'+(0.13+0.06*Math.sin(now*4))+')');
+  }
+  if(id==='Area_Train_Car4'&&f.trainOutbreak&&!f.trainCar4Cleared){
+   /* v100: drifting infection spores until the vents are shut */
+   for(var spi=0;spi<42;spi++){
+    var spx=((spi*97+now*(18+(spi%4)*7))%(W+80))-40;
+    var spy=((spi*61+now*(12+(spi%3)*6))%(H+60))-30;
+    circle(spx+Math.sin(now*1.9+spi)*8,spy,2+(spi%3)*1.2,
+     'rgba(150,230,140,'+(0.28+(spi%4)*0.10).toFixed(2)+')');}
+  }
+  if(id==='Area_Train_Car3'){
+   /* v100: warm dining-car steam */
+   for(var sti2=0;sti2<16;sti2++){
+    var stx=((sti2*131+now*22)%(W+90))-45;
+    var sty=9.5*T-camy+Math.sin(now*1.4+sti2*1.7)*14;
+    circle(stx,sty,7+(sti2%3)*3,'rgba(255,238,210,0.13)');}
+  }
+  if(id==='Area_Train_Car2'&&(G._birdPeekT>0)){
+   /* v100: the bird king's eye fills the side window */
+   var eyeX=20.5*T-camx,eyeY=2.35*T-camy;
+   ctx.fillStyle='rgba(20,14,34,0.92)';
+   ctx.beginPath();ctx.ellipse(eyeX,eyeY,86,44,0,0,Math.PI*2);ctx.fill();
+   for(var fei=0;fei<7;fei++){
+    ctx.save();ctx.translate(eyeX-70+fei*23,eyeY-30);
+    ctx.rotate(-0.5+fei*0.16);
+    ctx.fillStyle='rgba(42,32,74,0.95)';
+    ctx.beginPath();ctx.ellipse(0,-26,9,34,0,0,Math.PI*2);ctx.fill();
+    ctx.restore();}
+   circle(eyeX,eyeY,27,'#f2b83c');
+   circle(eyeX,eyeY,20,'#c47a1e');
+   ctx.fillStyle='#14101f';
+   ctx.beginPath();ctx.ellipse(eyeX,eyeY,6,17,0,0,Math.PI*2);ctx.fill();
+   circle(eyeX-8,eyeY-9,5,'rgba(255,255,255,0.9)');
+   ctx.font='bold 13px sans-serif';ctx.textAlign='center';
+   var pl='四天王が脇窓から覗いている！';
+   var pw=ctx.measureText(pl).width+18;
+   ctx.fillStyle='rgba(30,16,44,0.85)';
+   rr(eyeX-pw/2,eyeY+48,pw,21,10);ctx.fill();
+   ctx.strokeStyle='rgba(216,200,255,0.85)';ctx.lineWidth=1.2;
+   rr(eyeX-pw/2,eyeY+48,pw,21,10);ctx.stroke();
+   ctx.fillStyle='#f0e8ff';ctx.fillText(pl,eyeX,eyeY+63);
   }
   if(id==='Area_Train_Car1'&&f.ceresDefendingCar1&&!f.defeatedBirdKing){
    /* v98: zombies pressing in from the 2号車 door while Celes
@@ -17132,7 +17615,7 @@ function drawTrainScenery(m,camx,camy,now){
 function drawWorld(now){
  var m=M(),camx=G.cam.x,camy=G.cam.y;
  if(G.flags&&G.flags.boardedTrain&&!G.flags.arrivedFrontier&&
-    (m.id==='Area_Train_Carriage_01'||m.id==='Area_Train_Car1'||m.id==='Area_Train_Roof')){
+    (m.id.indexOf('Area_Train_Car')===0||m.id==='Area_Train_Roof')){
   camx+=Math.sin(now*7)*1.6;camy+=Math.sin(now*9.3)*1.2; /* v97: running sway */}
  if(G.shake>0){camx+=rnd(-G.shake,G.shake);camy+=rnd(-G.shake,G.shake)}
  camx=Math.round(camx);camy=Math.round(camy); /* pixel snap */
@@ -17356,7 +17839,8 @@ function drawWorld(now){
    }
    return;
   }
-  if(pk.kind==='trainSave'||pk.kind==='trainTalk'){ /* v98 Act 7 */
+  if(pk.kind==='trainSave'||pk.kind==='trainTalk'||
+     pk.kind==='trainVent'||pk.kind==='trainValve'){ /* v100 Act 7 */
    var tx7=pk.x-camx,ty7=pk.y-camy-(pk.z||0)*ELEV_PX;
    var pulse7=0.5+0.5*Math.sin(now*4.2);
    circle(tx7,ty7-20-pulse7*3,22,'rgba(140,220,255,'+(0.14+pulse7*0.12)+')');
@@ -17364,6 +17848,26 @@ function drawWorld(now){
     ctx.fillStyle='#2e5aa8';rr(tx7-13,ty7-30-pulse7*3,26,32,4);ctx.fill();
     ctx.fillStyle='#fff6e0';rr(tx7-9,ty7-26-pulse7*3,18,24,3);ctx.fill();
     circle(tx7,ty7-16-pulse7*3,6,'#8fe3ff');circle(tx7,ty7-16-pulse7*3,2.6,'#ffffff');
+   }else if(pk.kind==='trainVent'||pk.kind==='trainValve'){
+    /* v100: hand-wheel valve; green spore glow while a vent is
+       open, blue magic glow while an output valve is unadjusted,
+       calm gold once done */
+    var done7=pk.kind==='trainVent'
+     ?!!G.flags[pk.id==='trainVentNorth'
+        ?'trainVentNorthClosed':'trainVentSouthClosed']
+     :!!G.flags[pk.id];
+    var wheelCol=done7?'#ffd75e'
+     :pk.kind==='trainVent'?'#7fe86a':'#8fe3ff';
+    ctx.strokeStyle=wheelCol;ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(tx7,ty7-20-pulse7*3,15,0,Math.PI*2);ctx.stroke();
+    ctx.lineWidth=3;
+    for(var wi7=0;wi7<3;wi7++){
+     var wa7=now*(done7?0.2:1.1)+wi7*Math.PI*2/3;
+     ctx.beginPath();ctx.moveTo(tx7,ty7-20-pulse7*3);
+     ctx.lineTo(tx7+Math.cos(wa7)*15,ty7-20-pulse7*3+Math.sin(wa7)*15);
+     ctx.stroke();}
+    circle(tx7,ty7-20-pulse7*3,4.5,wheelCol);
+    ctx.fillStyle='#3a2e22';ctx.fillRect(tx7-3,ty7-6,6,10);
    }else if(pk.kind==='trainTalk'){
     ctx.fillStyle='#5e4028';rr(tx7-20,ty7-34,40,30,4);ctx.fill();
     var wg7=ctx.createLinearGradient(0,ty7-34,0,ty7-4);
@@ -17373,7 +17877,8 @@ function drawWorld(now){
     ctx.strokeStyle='#5e4028';ctx.lineWidth=2.4;ctx.beginPath();
     ctx.moveTo(tx7,ty7-30);ctx.lineTo(tx7,ty7-8);ctx.stroke();
    }
-   var label7=pk.kind==='trainSave'?'セーブポイント':'車窓の席';
+   var label7=pk.kind==='trainSave'?'セーブポイント'
+    :pk.kind==='trainTalk'?'ボックス席':(pk.short||'弁');
    ctx.fillStyle='#fff3d8';ctx.font='bold 12px sans-serif';ctx.textAlign='center';
    ctx.fillText(label7,tx7,ty7+18);
    return;
@@ -19439,6 +19944,20 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  portalState:function(){return{cd:G.transCd,guard:G.portalGuard,latch:G.portalLatch,log:(G.portalLog||[]).slice(),debugOn:G.debugOn}},
  act7State:function(){var bk=birdKing();return{boardedTrain:!!G.flags.boardedTrain,
   arrivedFrontier:!!G.flags.arrivedFrontier,trainDeparted:!!G.flags.trainDeparted,
+  enjoyedTrainRide:!!G.flags.enjoyedTrainRide,
+  trainOutbreak:!!G.flags.trainOutbreak,
+  trainCar5Cleared:!!G.flags.trainCar5Cleared,
+  trainVentNorthClosed:!!G.flags.trainVentNorthClosed,
+  trainVentSouthClosed:!!G.flags.trainVentSouthClosed,
+  trainCar4Cleared:!!G.flags.trainCar4Cleared,
+  trainCar3Cleared:!!G.flags.trainCar3Cleared,
+  trainBirdPeekSeen:!!G.flags.trainBirdPeekSeen,
+  trainValve1:!!G.flags.trainValve1,trainValve2:!!G.flags.trainValve2,
+  trainValve3:!!G.flags.trainValve3,
+  trainCar2Cleared:!!G.flags.trainCar2Cleared,
+  trainZombies:G.enemies.filter(function(e){return e.trainCar&&!e.dead})
+   .map(function(e){return e.trainCar}),
+  track:AU.track,
   trainTalkDone:!!G.flags.trainTalkDone,car1DefenseSeen:!!G.flags.car1DefenseSeen,
   ceresDefendingCar1:!!G.flags.ceresDefendingCar1,
   birdKingIntroSeen:!!G.flags.birdKingIntroSeen,
