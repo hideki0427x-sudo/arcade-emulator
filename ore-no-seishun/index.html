@@ -139,7 +139,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v95-20261228</span>
+  <span class="stamp">俺の青春を返せ。 v96-20261228</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -191,7 +191,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v95-20261228',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v96-20261228',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -7345,7 +7345,6 @@ function startLilithPersuasion(){
   floatText(celes.x,celes.y,'セレスは膝をついた','#cfe6ff',true);}
  sfx('decide');setTrack('town');
  startDialogue([
-  {name:'',text:'思い出の映像が消え、現実の謁見の間に戻った。ソータの叫びの余韻が残る中、リリスは一歩前に出て、玉座の国王を見上げた。'},
   {name:'リリス',port:'lilith',text:'リリス「父上。お願いがあります。私を、ソータとセレスと共に旅へ行かせてください。次元門の手がかりは、私がいなければ読み解けません」'},
   {name:'国王',text:'国王「ならぬ！ 攫われたばかりの娘を、また魔物の渦中へ送り出せるか。お前は城に残り、観測記録だけを渡せばよい」'},
   {name:'リリス',port:'lilith',text:'リリス「それでは足りません。魔法陣の残滓も、門を安定させる魔力の核も、現場で測らなければ分からないのです。私が城に隠れていては、ソータを元の世界へ帰すことも、この国を守ることもできません」'},
@@ -7435,11 +7434,176 @@ function startGuardianCeremony(){
   G._lilithJoinActive=false;
   startGuardianBanquet();});
 }
+/* v96: the victory banquet is staged in the audience hall itself --
+   a long vertical table down the centre carpet, loaded with food,
+   and a crowd of soldiers and townsfolk seated and standing around
+   it, the king still on his throne at the head. It exists only for
+   the banquet dialogue: stageBanquetScene(false) clears the scene
+   and the camera focus, so the next morning the hall is back to
+   normal with nothing left to block the way. The guests are drawn
+   crowd figures (no nameplates, not talkable NPCs), reusing the
+   field sprite sheets; closing the game mid-banquet resumes the
+   stage and re-stages the scene. */
+function banquetGuests(){
+ if(banquetGuests._list)return banquetGuests._list;
+ var list=[];
+ function add(x,y,kind,dir){
+  var n={x:x,y:y,dir:dir,walk:(x+y)%6,moving:false,
+   name:'街の人',role:'villager',hair:'#4a3421',cloth:'#7a5a8a',
+   phase:(x*0.37+y*0.61)%6.28};
+  if(kind==='soldier'){n.name='王宮の門番';n.hair='#2a2a3a';n.cloth='#4a5a7a'}
+  else if(kind==='woman'){n.name='街のおばさん';n.hair='#6a4a2a';n.cloth='#a85a6a'}
+  else if(kind==='child'){n.name='街の少女';n.hair='#3a2a1a';n.cloth='#e8a0b8'}
+  else if(kind==='maid'){n.name='宮廷の侍女';n.role='inn';n.hair='#e8dcc8';n.cloth='#7a4fc0'}
+  else if(kind==='priest'){n.name='神官';n.role='priest';n.hair='#d8d8e0';n.cloth='#e8e4da'}
+  else if(kind==='merchant'){n.name='市場の店主';n.role='shop';n.hair='#5a4028';n.cloth='#3f7a5a'}
+  list.push(n);}
+ /* seated along the long table (the party takes the north seats) */
+ add(458,428,'soldier','right');add(458,508,'woman','right');
+ add(458,588,'man','right');
+ add(694,508,'soldier','left');add(694,588,'maid','left');
+ /* standing rows behind the seats */
+ add(372,308,'soldier','right');add(372,388,'man','right');
+ add(372,468,'woman','right');add(372,548,'merchant','right');
+ add(372,628,'soldier','right');
+ add(780,308,'man','left');add(780,388,'soldier','left');
+ add(780,468,'maid','left');add(780,548,'woman','left');
+ add(780,628,'priest','left');
+ /* townsfolk groups filling both wings of the hall */
+ add(300,360,'woman','down');add(300,540,'man','down');
+ add(852,360,'man','down');add(852,540,'woman','down');
+ add(196,452,'child','down');add(196,552,'woman','down');
+ add(956,452,'man','down');add(956,552,'child','down');
+ /* soldiers flanking the dais, below the throne guards */
+ add(320,258,'soldier','down');add(832,258,'soldier','down');
+ banquetGuests._list=list;return list;
+}
+function stageBanquetScene(on){
+ if(on&&G.mapId!=='Area_Capital_Audience')return;
+ G._banquetScene=!!on;
+ if(!on){G.camFocus=null;return}
+ function seat(h,x,y,dir,face){
+  if(!h||h.down)return;
+  h.x=x;h.y=y;h.z=0;h.zVis=0;h.dir=dir;h.face=face;h.moving=false;}
+ seat(heroById('celes'),458,348,'right',0);
+ seat(heroById('sota'),694,348,'left',Math.PI);
+ seat(heroById('lilith'),694,428,'left',Math.PI);
+ /* frame throne, table and crowd together (zoomed out in drawWorld) */
+ act3CamTo(576,360,true);
+}
+/* v96: the banquet table -- one long vertical table on the centre
+   carpet, cream cloth and red runner, plates and goblets at every
+   seat, and roast, fruit, bread and cake down the middle, candles
+   flickering between them. Drawn under the people, like furniture. */
+function drawBanquetTable(camx,camy,now){
+ var cx=576-camx,top=258-camy,bot=664-camy,w=112;
+ function roast(x,y,sc){
+  ellipse(x,y+4*sc,35*sc,17*sc,'#c9a24a');
+  ellipse(x,y+3*sc,32*sc,15*sc,'#e8dcc0');
+  for(var i=0;i<8;i++){var a=i/8*Math.PI*2;
+   circle(x+Math.cos(a)*28*sc,y+3*sc+Math.sin(a)*12*sc,4.4*sc,
+    i%2?'#4a8a3a':'#c43c34');}
+  ellipse(x,y-3*sc,26*sc,16*sc,'#a85a28');
+  ellipse(x-7*sc,y-9*sc,15*sc,8*sc,'#c97e3a');
+  ctx.strokeStyle='#f3e6cf';ctx.lineWidth=3.4*sc;ctx.lineCap='round';
+  ctx.beginPath();
+  ctx.moveTo(x-20*sc,y+6*sc);ctx.lineTo(x-30*sc,y+13*sc);
+  ctx.moveTo(x+20*sc,y+6*sc);ctx.lineTo(x+30*sc,y+13*sc);ctx.stroke();
+  circle(x-31*sc,y+14*sc,4*sc,'#fff8ea');
+  circle(x+31*sc,y+14*sc,4*sc,'#fff8ea');
+  ellipse(x-19*sc,y+5*sc,8*sc,6*sc,'#8a4a20');
+  ellipse(x+19*sc,y+5*sc,8*sc,6*sc,'#8a4a20');}
+ function fruitBowl(x,y){
+  ellipse(x,y+8,28,12,'#33507a');
+  ellipse(x,y+2,28,10,'#c9a24a');
+  ellipse(x,y+1,25,8,'#4a6a9a');
+  circle(x-15,y-6,9,'#c43c34');circle(x+14,y-6,9,'#e88a2a');
+  circle(x-2,y-11,9.5,'#e8c53a');circle(x-8,y-3,7,'#7ab648');
+  circle(x+7,y-3,7,'#c43c34');
+  for(var i=0;i<6;i++)
+   circle(x+22+(i%2)*7,y+2+Math.floor(i/2)*7,4,'#7a4a9a');
+  ellipse(x-3,y-19,6,3,'#4a8a3a');}
+ function breadBasket(x,y){
+  ctx.fillStyle='#8a5f33';ctx.beginPath();
+  ctx.moveTo(x-29,y-2);ctx.lineTo(x+29,y-2);
+  ctx.lineTo(x+23,y+15);ctx.lineTo(x-23,y+15);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(70,44,20,0.65)';ctx.lineWidth=2;
+  for(var i=-2;i<=2;i++){ctx.beginPath();
+   ctx.moveTo(x+i*11,y-1);ctx.lineTo(x+i*9,y+14);ctx.stroke();}
+  ctx.beginPath();ctx.moveTo(x-27,y+6);ctx.lineTo(x+27,y+6);ctx.stroke();
+  [[-16,-8,-0.35],[2,-12,0.1],[17,-7,0.4]].forEach(function(b){
+   ctx.save();ctx.translate(x+b[0],y+b[1]);ctx.rotate(b[2]);
+   ellipse(0,0,16,9,'#d9a45c');ellipse(-3,-3,10,4.6,'#eec27e');
+   ctx.strokeStyle='#b57e38';ctx.lineWidth=2;
+   [-7,0,7].forEach(function(o){ctx.beginPath();
+    ctx.moveTo(o-3,-4);ctx.lineTo(o+2,3);ctx.stroke();});
+   ctx.restore();});}
+ function cake(x,y){
+  ellipse(x,y+11,30,11,'#c9a24a');
+  ellipse(x,y+10,27,9.5,'#e8dcc0');
+  ctx.fillStyle='#f2c9d4';ctx.fillRect(x-24,y-4,48,13);
+  ellipse(x,y+9,24,8,'#e8a8bc');
+  ellipse(x,y-4,24,9,'#fff5f8');
+  ellipse(x,y-6,17,6.4,'#f7dbe4');
+  [[-14,-7],[0,-10],[14,-7],[-7,-3],[8,-3]].forEach(function(b){
+   circle(x+b[0],y+b[1],4.4,'#c43c34');
+   circle(x+b[0]-1.4,y+b[1]-1.6,1.5,'#ffb8c8');});
+  ellipse(x,y-13,5,2.6,'#4a8a3a');}
+ function goblet(x,y){
+  ctx.strokeStyle='#c9a24a';ctx.lineWidth=2.4;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x,y+2);ctx.lineTo(x,y+11);ctx.stroke();
+  ellipse(x,y+12,6,2.4,'#c9a24a');
+  ctx.fillStyle='#e8c53a';ctx.beginPath();
+  ctx.moveTo(x-7,y-9);ctx.lineTo(x+7,y-9);
+  ctx.lineTo(x+4.4,y+3);ctx.lineTo(x-4.4,y+3);ctx.closePath();ctx.fill();
+  ellipse(x,y-9,7,2.6,'#8a2432');}
+ function candle(x,y){
+  var fl=0.82+0.18*Math.sin(now*11+x*0.7+y);
+  circle(x,y-17,13*fl,'rgba(255,196,110,0.20)');
+  ellipse(x,y+7,8,3,'#c9a24a');
+  ctx.fillStyle='#fff3d8';ctx.fillRect(x-3.4,y-9,6.8,15);
+  ellipse(x,y-14,3.4*fl,6.4*fl,'#ffb84a');
+  ellipse(x,y-13,1.7*fl,3.6*fl,'#fff3b0');}
+ ctx.save();
+ /* shadow, south apron and legs */
+ ctx.fillStyle='rgba(20,10,6,0.35)';
+ rr(cx-w/2+7,top+11,w,bot-top,14);ctx.fill();
+ ctx.fillStyle='#4a2e18';rr(cx-w/2+4,bot-14,w-8,24,8);ctx.fill();
+ ctx.fillStyle='#3a2412';
+ ctx.fillRect(cx-w/2+10,bot+4,10,12);ctx.fillRect(cx+w/2-20,bot+4,10,12);
+ /* wooden frame, cream cloth, red runner with gold trim */
+ ctx.fillStyle='#6b4423';rr(cx-w/2,top,w,bot-top,14);ctx.fill();
+ ctx.fillStyle='#f3e6cf';rr(cx-w/2+7,top+7,w-14,bot-top-14,10);ctx.fill();
+ ctx.fillStyle='rgba(160,120,80,0.20)';
+ for(var fy=top+36;fy<bot-22;fy+=40)ctx.fillRect(cx-w/2+9,fy,w-18,3);
+ ctx.fillStyle='#9e2434';ctx.fillRect(cx-23,top+10,46,bot-top-20);
+ ctx.fillStyle='#c9a24a';
+ ctx.fillRect(cx-25.4,top+10,2.4,bot-top-20);
+ ctx.fillRect(cx+23,top+10,2.4,bot-top-20);
+ /* a plate and goblet at every seat, candle on the runner */
+ [348,428,508,588].forEach(function(ry,ri){
+  var y=ry-camy;
+  [-28,28].forEach(function(ox,oi){
+   ellipse(cx+ox,y,18,12,'#c9a24a');
+   ellipse(cx+ox,y-1,15,9.6,'#fff8ea');
+   if((ri+oi)%2===0){circle(cx+ox-4,y-2,5,'#c97e3a');
+    circle(cx+ox+5,y-1,4.2,'#7ab648');circle(cx+ox+1,y+3,3.6,'#c43c34');}
+   goblet(cx+ox+(ox<0?-15:15),y-25);});
+  candle(cx,y-4);});
+ /* the feast down the middle */
+ roast(cx,308-camy,1);
+ fruitBowl(cx,388-camy);
+ breadBasket(cx,468-camy);
+ cake(cx,548-camy);
+ roast(cx,628-camy,0.88);
+ ctx.restore();
+}
 function startGuardianBanquet(){
  var f=G.flags;
  if(!f.lilithDelivered||f.lilithJoinCeremonyDone||G._lilithJoinActive)return;
  f.sotaAdventurer=true; /* v92: dressed before the ceremony */
  lilithJoinStageStart('banquet');
+ stageBanquetScene(true); /* v96: crowd + long table in the hall */
  G.time=20.6; /* banquet night */
  sfx('chest');setTrack('town');
  G.party.forEach(function(h){
@@ -7456,11 +7620,13 @@ function startGuardianBanquet(){
   {name:'',text:'宴は夜更けまで続き、三人はアステル城で一夜を過ごした。'}
  ],function(){
   G._lilithJoinActive=false;
+  stageBanquetScene(false); /* v96: banquet over, hall back to normal */
   startLilithJoinMorning();});
 }
 function startLilithJoinMorning(){
  var f=G.flags;
  if(!f.lilithDelivered||f.lilithJoinCeremonyDone||G._lilithJoinActive)return;
+ stageBanquetScene(false); /* v96: no crowd or table left behind */
  f.sotaAdventurer=true; /* v92: dressed before the ceremony */
  var alreadyJoined=!!f.lilithJoined;
  if(f.lilithJoinStage!=='morning'){
@@ -15780,7 +15946,7 @@ function drawWorld(now){
   if(!ce.dead&&dist(ce.x,ce.y,Lcam.x,Lcam.y)<330){combat=true;break}
  }
  if(Lcam&&Lcam.atkAnim>0)combat=true;
- var zoomTarget=combat?0.94:G.mode==='dialogue'?1.045:1.03;
+ var zoomTarget=G._banquetScene?0.84:combat?0.94:G.mode==='dialogue'?1.045:1.03; /* v96: banquet wide shot */
  HD2D.zoom+=(zoomTarget-HD2D.zoom)*0.055;
  if(Math.abs(zoomTarget-HD2D.zoom)<0.001)HD2D.zoom=zoomTarget;
  /* rooftop: sky illustration underlay, screen-space, rearmost */
@@ -15856,6 +16022,8 @@ function drawWorld(now){
  hdFarFog(cfg);
  hdLongShadows(m,camx,camy,cfg);
  hdLights(m,camx,camy,cfg,now,0);
+ if(G._banquetScene&&m.id==='Area_Capital_Audience')
+  drawBanquetTable(camx,camy,now); /* v96: long table + feast */
  /* herbs sparkle */
  m.herbs.forEach(function(hb){if(G.herbs[hb.id])return;
   var sx=hb.x-camx,sy=hb.y-camy-(hb.z||0)*ELEV_PX;
@@ -16087,6 +16255,8 @@ function drawWorld(now){
  if(SELECTIONS_ENABLED)m.spirits.forEach(function(sp){drawables.push({y:sp.y-(sp.z||0)*ELEV_PX,kind:'spirit',obj:sp})});
  if(chapterStage()>=3)m.docks.forEach(function(dk){drawables.push({y:dk.y-(dk.z||0)*ELEV_PX,kind:'dock',obj:dk})});
  m.npcs.forEach(function(n){if(loaNpcVisible(n))drawables.push({y:n.y-zVisOf(n)*ELEV_PX,kind:'npc',obj:n})});
+ if(G._banquetScene&&m.id==='Area_Capital_Audience')
+  banquetGuests().forEach(function(n){drawables.push({y:n.y,kind:'guest',obj:n})}); /* v96: banquet crowd */
  G.enemies.forEach(function(e){drawables.push({y:e.y-zVisOf(e)*ELEV_PX,kind:'enemy',obj:e})});
  G.party.forEach(function(h,i){if(i>0&&(m.theme==='modern'||soloAct1())||heroHidden(i))return;
   drawables.push({y:h.y-zVisOf(h)*ELEV_PX,kind:'hero',obj:h})});
@@ -16154,6 +16324,21 @@ function drawWorld(now){
     ctx.fillStyle='#7a4a10';ctx.font='bold 16px sans-serif';
     ctx.fillText('!',bangX,bangY+6);
    }
+  }
+  else if(dr.kind==='guest'){var gn=dr.obj,
+   gbob=Math.sin(now*2.3+gn.phase)*2.4; /* v96: banquet crowd */
+   hdRim(gn.x-camx,gn.y-camy+gbob,104);
+   if(!drawNpcSprite(gn,gn.x-camx,gn.y-camy+gbob,104))
+    drawPerson(gn.x-camx,gn.y-camy+gbob,{hair:gn.hair,hair2:gn.hair,
+     skin:'#f2c49b',cloth:gn.cloth,cloth2:'#4a4038',accent:'#ffd75e',
+     eye:'#2a1c10',dir:gn.dir,walk:gn.walk,moving:false,weapon:null,
+     atkAnim:0,scale:1.1,female:gn.name.indexOf('おばさん')>=0||
+      gn.name.indexOf('少女')>=0||gn.role==='inn'});
+   if(gn.phase>4.6){ctx.font='bold 17px sans-serif';
+    ctx.textAlign='center';
+    ctx.fillStyle='rgba(255,215,94,'+
+     (0.55+0.35*Math.sin(now*3+gn.phase)).toFixed(3)+')';
+    ctx.fillText('♪',gn.x-camx+25,gn.y-camy-102+gbob*2);}
   }
   else if(dr.kind==='enemy'){
    hdRim(dr.obj.x-camx,dr.obj.y-camy-zVisOf(dr.obj)*ELEV_PX,dr.obj.r*2.5);
