@@ -12,7 +12,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="俺の青春を返せ。">
-
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -139,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v118-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v119-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -191,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v118-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v119-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -7398,14 +7397,14 @@ function startAct9TrainTalk(done){
  G._cut9={kind:'trainTalk',t:0,lastI:-1,shake:0};
  setTrack('town');sfx('whistle');
  startDialogue([
-  {name:'',text:'魔導列車の客室。窓の外を雪原が流れ、三人は向かい合って座り、王都アステルの地図を広げた。'},
+  {name:'',text:'魔導列車の展望客車。行きと同じ窓際のボックス席に並んで座り、三人は王都アステルの守りを話し合った。'},
   {name:'セレス',port:'celes',text:'セレス「通達では魔物は三方向だ。王都の空、正門、市街地。まとまって動けば、どこかが落ちる。戦線を分けるぞ」'},
   {name:'リリス',port:'lilith',text:'リリス「空は私が引き受けます。城壁の上から飛行魔物を撃ち落とします。対空魔法なら、群れをまとめて止められます」'},
   {name:'ソータ',port:'sota',text:'ソータ「じゃあ俺は市街地だ。逃げ遅れた市民を救出しながら、大通りを中央広場へ進む」'},
   {name:'セレス',port:'celes',text:'セレス「私は王城正門を守る。地上部隊を門の前で食い止める。……三人とも、持ち場を守り切ったら中央広場で合流だ」'},
   {name:'リリス',port:'lilith',text:'リリス「父上も、市民の皆さんも待ってます。絶対に、王都を落とさせません」'},
   {name:'ソータ',port:'sota',text:'ソータ「ああ。アステルは俺たちの帰る場所だ。……行くぞ、二人とも」'},
-  {name:'',text:'窓の外の雪が、灰と火の粉に変わり始めた。王都アステルが近づいている。'}
+  {name:'',text:'窓の外を流れる雲海の向こうに、灰色の煙が立ち上っていた。王都アステルが近づいている。'}
  ],function(){
   G.flags.act9TrainTalkSeen=true;saveGame(false);
   if(done)done();
@@ -7440,9 +7439,7 @@ function updateAct9Cutscene(dt){
   if(c.kind==='arrival'&&c.lastI===0){c.shake=4;sfx('impact');}
   else if(c.kind==='arrival'&&c.lastI===4)sfx('decide');
   else if(c.kind==='trainTalk'&&c.lastI===7)sfx('boss');
-   if(c.kind==='trainTalk'){drawAct9TrainTalk(now);}
- else if(c.kind==='arrival'){drawAct9Arrival(now);}
- else if(c.kind==='demon'){
+  else if(c.kind==='demon'){
    if(c.lastI===1){c.shake=15;G.shake=Math.max(G.shake,12);sfx('boss');}
    else if(c.lastI===2){c.shake=5;sfx('fire');}
    else if(c.lastI===3){c.shake=7;sfx('zombie');}
@@ -24221,91 +24218,65 @@ function act9SceneProgress(){
   clamp(d.chars/line.text.length,0,1):0;
  return clamp((d.i+frac)/d.lines.length,0,1);
 }
-/* v118: inside the running magic train -- the three around a map */
+/* v119: the strategy talk happens inside the same carriage as the
+   outbound trip -- Area_Train_Car5 (5号車・展望客車) exactly as it
+   looked at the start of Act 7, before any zombies: the three in
+   the window box seat, the painted cloud-sea panorama and glowing
+   magic rail scrolling past, passengers still aboard. No map, no
+   photo-like still, and never the king's throne room. The real
+   map is borrowed for this one draw and every borrowed field is
+   restored afterwards, so the save and the current area (snow
+   station / castle wall) are untouched. */
 function drawAct9TrainTalk(now){
- var c=G._cut9,prog=act9SceneProgress(),spk=act9SpeakerId();
- ctx.save();
- ctx.translate(Math.sin(now*7)*1.6,Math.sin(now*9.3)*1.1);
- var wall=ctx.createLinearGradient(0,0,0,H);
- wall.addColorStop(0,'#4a3226');wall.addColorStop(0.55,'#6e4a30');
- wall.addColorStop(1,'#3a281e');
- ctx.fillStyle=wall;ctx.fillRect(-8,-8,W+16,H+16);
- /* ceiling beams and hanging lamps */
- ctx.fillStyle='#2e1f16';ctx.fillRect(-8,-8,W+16,44);
- [180,480,780].forEach(function(lx){
-  ctx.strokeStyle='#1e140e';ctx.lineWidth=3;
-  ctx.beginPath();ctx.moveTo(lx,34);ctx.lineTo(lx,58);ctx.stroke();
-  circle(lx,66,9,'rgba(255,205,110,0.95)');
-  circle(lx,66,30,'rgba(255,180,80,0.20)');
- });
- /* three windows: snow country scrolling past, turning to ash */
- [92,372,652].forEach(function(wx,wi){
-  var wy=52,ww=216,wh=196;
-  ctx.save();rr(wx,wy,ww,wh,26);ctx.clip();
-  var sky=ctx.createLinearGradient(0,wy,0,wy+wh);
-  if(prog<0.55){
-   sky.addColorStop(0,'#8fb6d8');sky.addColorStop(0.6,'#cfdde8');
-   sky.addColorStop(1,'#eef2f4');
-  }else{
-   sky.addColorStop(0,'#5e2430');sky.addColorStop(0.6,'#a8503a');
-   sky.addColorStop(1,'#d88a50');
+ var spk=act9SpeakerId();
+ var save={mapId:G.mapId,camX:G.cam.x,camY:G.cam.y,
+  camFocus:G.camFocus,leader:G.leader,enemies:G.enemies,
+  projs:G.projs,parts:G.parts,floats:G.floats,tele:G.tele,
+  shake:G.shake,boarded:G.flags.boardedTrain,
+  arrived:G.flags.arrivedFrontier,heroes:[]};
+ G.party.forEach(function(h){
+  save.heroes.push({h:h,x:h.x,y:h.y,dir:h.dir,face:h.face,
+   moving:h.moving,walk:h.walk,atkAnim:h.atkAnim,castT:h.castT,
+   charging:h.charging,guarding:h.guarding,invuln:h.invuln,
+   down:h.down});});
+ try{
+  G.mapId='Area_Train_Car5';
+  /* nobody fights in here: no enemies, shots or damage numbers */
+  G.enemies=[];G.projs=[];G.parts=[];G.floats=[];G.tele=[];
+  G.shake=0;
+  /* running train, like the outbound opening: the panorama
+     scrolls and the carriage sways (drawWorld keys both off
+     these two flags) */
+  G.flags.boardedTrain=true;G.flags.arrivedFrontier=false;
+  function seat(h,x){
+   if(!h)return;
+   h.x=x;h.y=10*T+6;h.dir='up';h.face=-Math.PI/2;
+   h.moving=false;h.atkAnim=0;h.castT=0;h.charging=false;
+   h.guarding=false;h.invuln=0;h.down=false;
   }
-  ctx.fillStyle=sky;ctx.fillRect(wx,wy,ww,wh);
-  var off=(now*150+wi*70)%240;
-  ctx.fillStyle=prog<0.55?'rgba(90,120,150,0.75)':
-   'rgba(60,30,34,0.8)';
-  for(var mi=-1;mi<3;mi++){
-   var mx=wx+mi*240-off;
-   ctx.beginPath();
-   ctx.moveTo(mx,wy+wh);ctx.lineTo(mx+70,wy+62);
-   ctx.lineTo(mx+140,wy+wh);ctx.closePath();ctx.fill();
-   ctx.beginPath();
-   ctx.moveTo(mx+110,wy+wh);ctx.lineTo(mx+180,wy+92);
-   ctx.lineTo(mx+240,wy+wh);ctx.closePath();ctx.fill();
-  }
-  ctx.fillStyle=prog<0.55?'rgba(255,255,255,0.9)':
-   'rgba(255,170,90,0.85)';
-  for(var pi=0;pi<26;pi++){
-   var px=wx+((hash2(pi,wi*7+3)*ww-now*190)%ww+ww)%ww;
-   var py=wy+((hash2(pi,wi*7+9)*wh+now*46)%wh);
-   circle(px,py,1.8,'rgba(255,255,255,0.0)');
-   ctx.fillStyle=prog<0.55?'rgba(255,255,255,0.9)':
-    'rgba(255,170,90,0.85)';
-   ctx.beginPath();ctx.arc(px,py,1.8,0,Math.PI*2);ctx.fill();
-  }
-  ctx.restore();
-  ctx.strokeStyle='#2e1f16';ctx.lineWidth=10;
-  rr(wx,wy,ww,wh,26);ctx.stroke();
-  ctx.strokeStyle='rgba(255,205,140,0.55)';ctx.lineWidth=2.4;
-  rr(wx+6,wy+6,ww-12,wh-12,21);ctx.stroke();
- });
- /* bench seats and floor */
- ctx.fillStyle='#33241a';ctx.fillRect(-8,398,W+16,H-398);
- ctx.fillStyle='#5e2434';
- rr(120,318,720,66,16);ctx.fill();
- ctx.strokeStyle='#c8a24a';ctx.lineWidth=2.4;
- rr(120,318,720,66,16);ctx.stroke();
- /* the three around the table, speaker lit */
- drawAct9Hero('celes',292,388,208,'down',false,now,spk==='celes');
- drawAct9Hero('lilith',480,380,196,'down',false,now,spk==='lilith');
- drawAct9Hero('sota',668,388,208,'down',false,now,spk==='sota');
- /* table with the capital map and three front markers */
- ctx.fillStyle='#4a3220';rr(330,332,300,58,10);ctx.fill();
- ctx.strokeStyle='#c8a24a';ctx.lineWidth=2.4;
- rr(330,332,300,58,10);ctx.stroke();
- ctx.fillStyle='#e8dcc0';rr(392,340,176,42,4);ctx.fill();
- ctx.strokeStyle='rgba(110,80,50,0.7)';ctx.lineWidth=1.6;
- ctx.beginPath();
- ctx.moveTo(404,372);ctx.quadraticCurveTo(480,348,556,368);
- ctx.moveTo(420,378);ctx.lineTo(452,346);
- ctx.moveTo(540,378);ctx.lineTo(512,346);ctx.stroke();
- circle(452,354,6,'#b07fe8');circle(512,354,6,'#6ec8ff');
- circle(482,370,6,'#ff8a5e');
- var vg=ctx.createRadialGradient(W/2,H/2,H*0.42,W/2,H/2,H*0.95);
- vg.addColorStop(0,'rgba(20,10,6,0)');
- vg.addColorStop(1,'rgba(20,10,6,0.38)');
- ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
- ctx.restore();
+  /* same box-seat staging as Act 7's first scene */
+  seat(heroById('celes'),20*T-20);
+  seat(heroById('sota'),20*T+16);
+  seat(heroById('lilith'),20*T+52);
+  /* the marker over the leader's head follows the speaker */
+  for(var i=0;i<G.party.length;i++)
+   if(G.party[i].id===(spk||'sota'))G.leader=i;
+  G.camFocus={x:20.5*T,y:8.2*T}; /* frame the cloud-sea window */
+  updateCamera(1);
+  drawWorld(now);
+ }finally{
+  G.mapId=save.mapId;G.cam.x=save.camX;G.cam.y=save.camY;
+  G.camFocus=save.camFocus;G.leader=save.leader;
+  G.enemies=save.enemies;G.projs=save.projs;G.parts=save.parts;
+  G.floats=save.floats;G.tele=save.tele;G.shake=save.shake;
+  G.flags.boardedTrain=save.boarded;
+  G.flags.arrivedFrontier=save.arrived;
+  save.heroes.forEach(function(sv){
+   var h=sv.h;h.x=sv.x;h.y=sv.y;h.dir=sv.dir;h.face=sv.face;
+   h.moving=sv.moving;h.walk=sv.walk;h.atkAnim=sv.atkAnim;
+   h.castT=sv.castT;h.charging=sv.charging;
+   h.guarding=sv.guarding;h.invuln=sv.invuln;h.down=sv.down;});
+ }
 }
 /* v118: arrival in the capital -- the three split to their fronts,
    Lilith climbs the stairs to the wall */
@@ -24397,6 +24368,10 @@ function drawAct9Arrival(now){
 }
 function drawAct9Cutscene(now){
  var c=G._cut9;if(!c)return;
+ /* v119: the train talk and the arrival have their own scenes;
+    they must never fall through to the king's throne room */
+ if(c.kind==='trainTalk'){drawAct9TrainTalk(now);return}
+ if(c.kind==='arrival'){drawAct9Arrival(now);return}
  ctx.save();
  ctx.imageSmoothingEnabled=true;
  if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';
