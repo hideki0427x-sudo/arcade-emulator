@@ -138,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v130-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v131-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v130-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v131-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -864,7 +864,8 @@ var AU={ctx:null,master:null,musicGain:null,sfxGain:null,on:true,track:null,step
  sotaStreetEl:null,sotaStreetFade:null,sotaStreetReset:false,
  sotaStreetFailed:false,
  titleEl:null,titleFade:null,titleReset:false,titleFailed:false,
- silenced:false};
+ returnTrainEl:null,returnTrainFade:null,returnTrainReset:false,
+ returnTrainFailed:false,silenced:false};
 function audioInit(){
  if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();syncFileBgms();return}
  var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
@@ -878,7 +879,7 @@ function audioInit(){
  AU.timer=setInterval(musicTick,80);
  modernBgmEl();trainBgmEl();trainZombieBgmEl();fieldBgmEl();
  lilithWallBgmEl();celesGateBgmEl();sotaStreetBgmEl();titleBgmEl();
- snowFieldBgmEl();
+ snowFieldBgmEl();returnTrainBgmEl();
  /* warm supplied BGM */
  syncFileBgms();
 }
@@ -978,15 +979,17 @@ function setTrack(name){
  if(AU.track==='sotaStreetBattle'&&name!=='sotaStreetBattle')
   AU.sotaStreetReset=true;
  if(AU.track==='title'&&name!=='title')AU.titleReset=true;
+ if(AU.track==='returnTrainRide'&&name!=='returnTrainRide')
+  AU.returnTrainReset=true;
  AU.track=name;AU.step=0;
  if(AU.ctx)AU.nextT=Math.max(AU.nextT,AU.ctx.currentTime+0.05);
  syncFileBgms();
 }
-/* v123/v124/v125/v126/v127/v128/v129/v130: user-supplied recordings replace
+/* v123/v124/v125/v126/v127/v128/v129/v130/v131: user-supplied recordings replace
    generated BGM:
    assets/modern-bgm.mp3 for the modern era ('evening' track),
-   assets/train-bgm.mp3 inside the train before the zombies appear
-   and again after arrival / on the return ride ('trainRide'), and
+   assets/train-bgm.mp3 inside the outbound train before the
+   zombies appear and again after arrival ('trainRide'), and
    assets/train-zombie-bgm.mp3 inside the train from the outbreak
    until arrival ('trainZombie'), and assets/field-bgm.mp3 on the
    other-world field ('field' track: grassland, plains, roads,
@@ -1004,7 +1007,11 @@ function setTrack(name){
    assets/snow-field-bgm.mp3 on the Act 8 snow fields only
    ('snowField' track: Area_Frontier_Snowfield,
    Area_Snow_Plains_Wide, Area_Ice_Maze (v130) and
-   Area_Snow_Climb). All loop end to
+   Area_Snow_Climb), and assets/return-train-bgm.mp3 (v131) only
+   for the Act 9 return ride from the snow station to the capital
+   ('returnTrainRide': boarding after the conductor's report,
+   through the strategy talk and the arrival split-up, until the
+   castle-wall defence track takes over). All loop end to
    end. The snow station, the summit boss
    arena and its boss track, town, port, the generated 'snow'
    music elsewhere, dungeon, cave, roof-boss, Karna and all
@@ -1029,6 +1036,8 @@ var SOTA_STREET_BGM_SRC='assets/sota-street-bgm.mp3',
 var TITLE_BGM_SRC='assets/title-bgm.mp3',TITLE_BGM_VOL=0.6;
 var SNOW_FIELD_BGM_SRC='assets/snow-field-bgm.mp3',
  SNOW_FIELD_BGM_VOL=0.6;
+var RETURN_TRAIN_BGM_SRC='assets/return-train-bgm.mp3',
+ RETURN_TRAIN_BGM_VOL=0.6;
 var FILE_BGMS={
  modern:{src:MODERN_BGM_SRC,vol:MODERN_BGM_VOL,track:'evening'},
  train:{src:TRAIN_BGM_SRC,vol:TRAIN_BGM_VOL,track:'trainRide'},
@@ -1043,7 +1052,9 @@ var FILE_BGMS={
   track:'sotaStreetBattle'},
  title:{src:TITLE_BGM_SRC,vol:TITLE_BGM_VOL,track:'title'},
  snowField:{src:SNOW_FIELD_BGM_SRC,vol:SNOW_FIELD_BGM_VOL,
-  track:'snowField'}};
+  track:'snowField'},
+ returnTrain:{src:RETURN_TRAIN_BGM_SRC,vol:RETURN_TRAIN_BGM_VOL,
+  track:'returnTrainRide'}};
 function fileBgmEl(kind){
  var cfg=FILE_BGMS[kind],key=kind+'El';
  if(!AU[key]){
@@ -1074,6 +1085,7 @@ function celesGateBgmEl(){return fileBgmEl('celesGate')}
 function sotaStreetBgmEl(){return fileBgmEl('sotaStreet')}
 function titleBgmEl(){return fileBgmEl('title')}
 function snowFieldBgmEl(){return fileBgmEl('snowField')}
+function returnTrainBgmEl(){return fileBgmEl('returnTrain')}
 function fadeFileBgmTo(kind,target,sec,done){
  var el=AU[kind+'El'];if(!el){if(done)done();return}
  if(AU[kind+'Fade']){clearInterval(AU[kind+'Fade']);AU[kind+'Fade']=null}
@@ -1120,10 +1132,11 @@ function syncCelesGateBgm(){syncFileBgm('celesGate')}
 function syncSotaStreetBgm(){syncFileBgm('sotaStreet')}
 function syncTitleBgm(){syncFileBgm('title')}
 function syncSnowFieldBgm(){syncFileBgm('snowField')}
+function syncReturnTrainBgm(){syncFileBgm('returnTrain')}
 function syncFileBgms(){syncModernBgm();syncTrainBgm();
  syncTrainZombieBgm();syncFieldBgm();syncLilithWallBgm();
  syncCelesGateBgm();syncSotaStreetBgm();syncTitleBgm();
- syncSnowFieldBgm()}
+ syncSnowFieldBgm();syncReturnTrainBgm()}
 function musicTick(){
  if(!AU.ctx||!AU.on||!AU.track||document.hidden)return;
  if(AU.track==='evening'&&!AU.modernFailed)return; /* v123: recording instead */
@@ -1135,8 +1148,10 @@ function musicTick(){
  if(AU.track==='sotaStreetBattle'&&!AU.sotaStreetFailed)return;
  if(AU.track==='title'&&!AU.titleFailed)return; /* v128: recording instead */
  if(AU.track==='snowField'&&!AU.snowFieldFailed)return; /* v129 */
+ if(AU.track==='returnTrainRide'&&!AU.returnTrainFailed)return;
  /* File-load fallbacks are the generated tracks used before v126. */
- var tr=TRACKS[AU.track==='trainRide'?'town':
+ var tr=TRACKS[AU.track==='trainRide'||
+  AU.track==='returnTrainRide'?'town':
   AU.track==='snowField'?'snow':
   AU.track==='trainZombie'?'train':
   AU.track==='lilithWallBattle'||AU.track==='celesGateBattle'||
@@ -1318,7 +1333,7 @@ function stopAmbient(fade){
 function silenceAll(fade){
  AU.silenced=true;
  ['modern','train','trainZombie','field','lilithWall','celesGate',
-   'sotaStreet','title','snowField']
+   'sotaStreet','title','snowField','returnTrain']
    .forEach(function(kind){
   var el=AU[kind+'El'];
   if(el&&!el.paused)
@@ -7608,7 +7623,7 @@ function markAct9IntroScenesSeen(){
 }
 function startAct9TrainTalk(done){
  G._cut9={kind:'trainTalk',t:0,lastI:-1,shake:0};
- setTrack('trainRide');sfx('whistle');
+ setTrack('returnTrainRide'); /* v131: return ride */sfx('whistle');
  startDialogue([
   {name:'',text:'魔導列車の展望客車。行きと同じ窓際のボックス席に並んで座り、三人は王都アステルの守りを話し合った。'},
   {name:'セレス',port:'celes',text:'セレス「通達では魔物は三方向だ。王都の空、正門、市街地。まとまって動けば、どこかが落ちる。戦線を分けるぞ」'},
@@ -7625,7 +7640,7 @@ function startAct9TrainTalk(done){
 }
 function startAct9Arrival(done){
  G._cut9={kind:'arrival',t:0,lastI:-1,shake:0};
- setTrack('dungeon');sfx('whistle');
+ setTrack('returnTrainRide'); /* v131: until defence */sfx('whistle');
  startDialogue([
   {name:'',text:'魔導列車は王都中央魔導駅に滑り込んだ。行きと同じ駅前なのに、灰と煙が低くよどみ、警鐘の音まで重く沈んでいた。'},
   {name:'セレス',port:'celes',text:'セレス「着いたぞ。作戦どおりだ。私とリリスは城の方へ向かう。私は王城正門を、一歩も退かず守り抜く」'},
@@ -7692,7 +7707,7 @@ function boardAct9Train(){
   if(f.wallHp===undefined)f.wallHp=1000;
   if(f.gateHp===undefined)f.gateHp=1000;
  }
- healPartyFull();sfx('whistle');
+ healPartyFull();setTrack('returnTrainRide');sfx('whistle');
  var dest=act9FrontDestination();
  if(act9NeedsIntroScenes()){
   /* v118: train talk -> arrival split-up -> Lilith reaches the
@@ -11264,9 +11279,9 @@ function sotaStreetBattleTrackFor(id){
  return 'sotaStreetBattle';
 }
 function trainTrackFor(id){
- /* v124: inside the train, the normal supplied recording plays
-    before the zombies appear and after arrival (including the
-    return strategy talk); from the outbreak until arrival the
+ /* v124/v131: inside the outbound train, the normal supplied
+    recording plays before the zombies appear and after arrival;
+    from the outbreak until arrival the
     zombie recording takes over. Only the roof boss keeps its boss
     music. Station / outside music is unchanged. */
  var f=G&&G.flags;if(!f)return null;
@@ -27149,6 +27164,12 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
    currentTime:el?el.currentTime:0,duration:el?el.duration:0,
    track:AU.track,silenced:AU.silenced,
    failed:!!AU.snowFieldFailed}},
+ returnTrainBgm:function(){var el=AU.returnTrainEl;
+  return{src:RETURN_TRAIN_BGM_SRC,loop:el?el.loop:true,
+   paused:el?el.paused:true,volume:el?el.volume:0,
+   currentTime:el?el.currentTime:0,duration:el?el.duration:0,
+   track:AU.track,silenced:AU.silenced,
+   failed:!!AU.returnTrainFailed}},
  warp:function(map,tx,ty){enterMap(map,tx,ty);G.mode='play'},
  pressA:pressA,pressB:pressB,releaseA:releaseA,dirPress:dirPress,
  newGame:newGame,chooseClass:chooseClass,ringOptions:ringOptions,castRing:castRing,
