@@ -138,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v132-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v133-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v132-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v133-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -865,7 +865,9 @@ var AU={ctx:null,master:null,musicGain:null,sfxGain:null,on:true,track:null,step
  sotaStreetFailed:false,
  titleEl:null,titleFade:null,titleReset:false,titleFailed:false,
  returnTrainEl:null,returnTrainFade:null,returnTrainReset:false,
- returnTrainFailed:false,silenced:false};
+ returnTrainFailed:false,
+ townEl:null,townFade:null,townReset:false,townFailed:false,
+ silenced:false};
 function audioInit(){
  if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();syncFileBgms();return}
  var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
@@ -880,6 +882,7 @@ function audioInit(){
  modernBgmEl();trainBgmEl();trainZombieBgmEl();fieldBgmEl();
  lilithWallBgmEl();celesGateBgmEl();sotaStreetBgmEl();titleBgmEl();
  snowFieldBgmEl();returnTrainBgmEl();shitennoBossBgmEl();
+ townBgmEl();
  /* warm supplied BGM */
  syncFileBgms();
 }
@@ -987,7 +990,7 @@ function setTrack(name){
  if(AU.ctx)AU.nextT=Math.max(AU.nextT,AU.ctx.currentTime+0.05);
  syncFileBgms();
 }
-/* v123/v124/v125/v126/v127/v128/v129/v130/v131/v132: user-supplied recordings replace
+/* v123/v124/v125/v126/v127/v128/v129/v130/v131/v132/v133: user-supplied recordings replace
    generated BGM:
    assets/modern-bgm.mp3 for the modern era ('evening' track),
    assets/train-bgm.mp3 inside the outbound train before the
@@ -1017,13 +1020,19 @@ function setTrack(name){
    assets/shitenno-boss-bgm.mp3 (v132) only for the four
    Shitenno boss battles ('shitennoBossBattle': Astrogias on the
    train roof, Grumm on the snow summit, Karna in the central
-   plaza, and Necron when that battle is implemented). All loop
-   end to end. The snow station, town, port, the generated
+   plaza, and Necron when that battle is implemented), and
+   assets/town-bgm.mp3 (v133) for the ordinary other-world towns
+   ('townBgm' track: the capital districts and downtown, the old
+   capital map, the castle grounds, the desert city Rabat and
+   the forest village, plus the interiors of their buildings, so
+   the music carries on indoors). All loop
+   end to end. The snow station, the royal station, the audience
+   chamber and castle events (generated 'town'), port, the generated
    'snow' music elsewhere, dungeon, cave, Baal, the large
    wyvern, the dragonewt, the Act 9 defence recordings and all
-   other boss / mid-boss music are unchanged. The field and snow-field
-   recordings pause where they are when a boss, station
-   or town track takes over and resume on return,
+   other boss / mid-boss music are unchanged. The field, snow-field
+   and town recordings pause where they are when a boss, station
+   or another track takes over and resume on return,
    instead of restarting. Silence rules:
    silenceAll() fades a recording out and pauses it, restoreMusic()
    brings it back only while its track is current, and leaving its
@@ -1046,6 +1055,7 @@ var RETURN_TRAIN_BGM_SRC='assets/return-train-bgm.mp3',
  RETURN_TRAIN_BGM_VOL=0.6;
 var SHITENNO_BOSS_BGM_SRC='assets/shitenno-boss-bgm.mp3',
  SHITENNO_BOSS_BGM_VOL=0.6;
+var TOWN_BGM_SRC='assets/town-bgm.mp3',TOWN_BGM_VOL=0.6;
 var FILE_BGMS={
  modern:{src:MODERN_BGM_SRC,vol:MODERN_BGM_VOL,track:'evening'},
  train:{src:TRAIN_BGM_SRC,vol:TRAIN_BGM_VOL,track:'trainRide'},
@@ -1064,7 +1074,8 @@ var FILE_BGMS={
  returnTrain:{src:RETURN_TRAIN_BGM_SRC,vol:RETURN_TRAIN_BGM_VOL,
   track:'returnTrainRide'},
  shitennoBoss:{src:SHITENNO_BOSS_BGM_SRC,vol:SHITENNO_BOSS_BGM_VOL,
-  track:'shitennoBossBattle'}};
+  track:'shitennoBossBattle'},
+ town:{src:TOWN_BGM_SRC,vol:TOWN_BGM_VOL,track:'townBgm'}};
 function fileBgmEl(kind){
  var cfg=FILE_BGMS[kind],key=kind+'El';
  if(!AU[key]){
@@ -1097,6 +1108,7 @@ function titleBgmEl(){return fileBgmEl('title')}
 function snowFieldBgmEl(){return fileBgmEl('snowField')}
 function returnTrainBgmEl(){return fileBgmEl('returnTrain')}
 function shitennoBossBgmEl(){return fileBgmEl('shitennoBoss')}
+function townBgmEl(){return fileBgmEl('town')}
 function fadeFileBgmTo(kind,target,sec,done){
  var el=AU[kind+'El'];if(!el){if(done)done();return}
  if(AU[kind+'Fade']){clearInterval(AU[kind+'Fade']);AU[kind+'Fade']=null}
@@ -1145,10 +1157,12 @@ function syncTitleBgm(){syncFileBgm('title')}
 function syncSnowFieldBgm(){syncFileBgm('snowField')}
 function syncReturnTrainBgm(){syncFileBgm('returnTrain')}
 function syncShitennoBossBgm(){syncFileBgm('shitennoBoss')}
+function syncTownBgm(){syncFileBgm('town')}
 function syncFileBgms(){syncModernBgm();syncTrainBgm();
  syncTrainZombieBgm();syncFieldBgm();syncLilithWallBgm();
  syncCelesGateBgm();syncSotaStreetBgm();syncTitleBgm();
- syncSnowFieldBgm();syncReturnTrainBgm();syncShitennoBossBgm()}
+ syncSnowFieldBgm();syncReturnTrainBgm();syncShitennoBossBgm();
+ syncTownBgm()}
 function musicTick(){
  if(!AU.ctx||!AU.on||!AU.track||document.hidden)return;
  if(AU.track==='evening'&&!AU.modernFailed)return; /* v123: recording instead */
@@ -1162,9 +1176,10 @@ function musicTick(){
  if(AU.track==='snowField'&&!AU.snowFieldFailed)return; /* v129 */
  if(AU.track==='returnTrainRide'&&!AU.returnTrainFailed)return;
  if(AU.track==='shitennoBossBattle'&&!AU.shitennoBossFailed)return;
+ if(AU.track==='townBgm'&&!AU.townFailed)return; /* v133 */
  /* File-load fallbacks are the generated tracks used before v126. */
  var tr=TRACKS[AU.track==='trainRide'||
-  AU.track==='returnTrainRide'?'town':
+  AU.track==='returnTrainRide'||AU.track==='townBgm'?'town':
   AU.track==='snowField'?'snow':
   AU.track==='trainZombie'?'train':
   AU.track==='lilithWallBattle'||AU.track==='celesGateBattle'||
@@ -1347,7 +1362,7 @@ function stopAmbient(fade){
 function silenceAll(fade){
  AU.silenced=true;
  ['modern','train','trainZombie','field','lilithWall','celesGate',
-   'sotaStreet','title','snowField','returnTrain','shitennoBoss']
+   'sotaStreet','title','snowField','returnTrain','shitennoBoss','town']
    .forEach(function(kind){
   var el=AU[kind+'El'];
   if(el&&!el.paused)
@@ -2092,7 +2107,7 @@ function carvePath(m,x,y,w,h,c){rectT(m,x,y,w,h,c)}
 var MAPS={};
 function buildMaps(){
  /* ---- Town: アストラ ---- */
- var m=MapDef('town','王都アステル','town',46,32,'.','town');m.safe=true;fillMap(m);
+ var m=MapDef('town','王都アステル','townBgm',46,32,'.','town');m.safe=true;fillMap(m);
  borderT(m,'T');
  pathH(m,15,0,45);pathV(m,21,0,31);
  rectT(m,18,13,10,7,'S'); /* plaza */
@@ -2169,7 +2184,7 @@ function buildMaps(){
  MAPS.forest=m;
 
  /* ---- Shrine ---- */
- m=MapDef('shrine','秘境・拳聖の里','town',38,28,'S','shrine');m.safe=true;fillMap(m);
+ m=MapDef('shrine','秘境・拳聖の里','townBgm',38,28,'S','shrine');m.safe=true;fillMap(m);
  borderT(m,'P');
  rectT(m,3,3,32,22,'S');pathV(m,17,4,27,'c');rectT(m,13,3,12,7,'c');
  rectT(m,5,6,6,5,'W');rectT(m,27,6,6,5,'W');
@@ -3122,7 +3137,7 @@ function buildFieldMaps(){
   addExit(m,61,14,2,3,'f_snowpeaks',6,26,'ship','雪道は吹雪に閉ざされている。飛空艇アステル号を手に入れてから進もう。');
  });
  /* 8. 秘境・拳聖の里（森の里と神社） */
- fieldMap('f_forestvillage','秘境・拳聖の里','town','forest',1,[
+ fieldMap('f_forestvillage','秘境・拳聖の里','townBgm','forest',1,[
   ['r',1,1,62,34],
   ['R',0,0,64,4],['E',28,6,10,7],['E',8,8,7,5],
   ['R',17,18,6,4],['R',22,20,5,4],['R',6,26,6,4],['R',52,3,9,6],
@@ -3253,7 +3268,7 @@ function buildFieldMaps(){
   addExit(m,48,31,4,2,'f_sea',49,7);
  });
  /* 4. 砂塵都市ラバト */
- fieldMap('f_desertcity','砂塵都市ラバト','town','waste',3,[
+ fieldMap('f_desertcity','砂塵都市ラバト','townBgm','waste',3,[
   ['r',1,1,62,34],
   ['R',7,9,24,15],['R',8,8,12,8],['E',38,7,8,6],['E',34,20,4,4],
   ['E',48,14,6,5],['R',54,4,10,8],['E',48,29,7,3.5],
@@ -4443,7 +4458,7 @@ function act1Pass(){
   {tile:'S',pillars:[[32,15],[32,20]],pillarScale:1.6});
 
  /* ---- Area_AstelCity: downtown, tavern, canal, south gate ---- */
- m=base('Area_AstelCity','王都アステル・下町','town','town',40,32);
+ m=base('Area_AstelCity','王都アステル・下町','townBgm','town',40,32);
  m.safe=true;
  scatter(m,'F',40,91,['.']);scatter(m,'g',70,92,['.']);scatter(m,'T',10,93,['.']);
  /* castle wall behind the north terrace and around the town */
@@ -5031,7 +5046,8 @@ function interiorPass(){
   m.npcs.push(n);return n;
  }
  function baseMap(id,name,parent,w,h){
-  var bgm=(parent.bgm==='town'||parent.bgm==='port'||parent.bgm==='snow')?parent.bgm:'town';
+  var bgm=(parent.bgm==='town'||parent.bgm==='townBgm'||
+   parent.bgm==='port'||parent.bgm==='snow')?parent.bgm:'town';
   var m=MapDef(id,name,bgm,w,h,'f','interior');
   m.safe=true;m.indoor=true;m.interior=true;m.parentId=parent.id;
   fillMap(m);ensureElev(m);m.fallSet={};m.pickups=[];
@@ -5338,7 +5354,7 @@ function act4Pass(){
  }
  var m,n;
  /* ---- Area_Capital_Gate: outskirts, aqueduct, main gate ---- */
- m=base('Area_Capital_Gate','王都アステル・正門','town',48,34);
+ m=base('Area_Capital_Gate','王都アステル・正門','townBgm',48,34);
  scatter(m,'F',40,401,['.']);scatter(m,'g',120,402,['.']);
  scatter(m,'T',20,403,['.']);
  rectT(m,2,22,16,10,'a');scatter(m,'r',10,404,['a']);
@@ -5379,7 +5395,7 @@ function act4Pass(){
   {pillars:[[44,15],[44,18]],action:'市場広場へ進む'});
  finish(m);
  /* ---- Area_Capital_Market: fountain plaza, forge, inn ---- */
- m=base('Area_Capital_Market','王都アステル・市場広場','town',48,34);
+ m=base('Area_Capital_Market','王都アステル・市場広場','townBgm',48,34);
  scatter(m,'F',30,411,['.']);scatter(m,'g',80,412,['.']);
  scatter(m,'T',14,413,['.']);
  rectT(m,14,10,20,14,'o');rectT(m,2,15,44,4,'S');rectT(m,22,2,4,30,'S');
@@ -5430,7 +5446,7 @@ function act4Pass(){
  sign(m,9,30,'【王都アステル・下町】');
  finish(m);
  /* ---- Area_Capital_NorthGarden: temple garden terrace ---- */
- m=base('Area_Capital_NorthGarden','王都アステル・神殿庭園','town',48,34);
+ m=base('Area_Capital_NorthGarden','王都アステル・神殿庭園','townBgm',48,34);
  scatter(m,'F',120,421,['.']);scatter(m,'g',160,422,['.']);
  scatter(m,'T',30,423,['.']);
  rectT(m,6,24,36,3,'S');pathV(m,9,10,30);pathV(m,38,10,30);
@@ -5505,7 +5521,7 @@ function act4Pass(){
   {pillars:[[42,5],[45,5]],action:'城下地区へ進む'});
  finish(m);
  /* ---- Area_Capital_District: canal, houses, archive ---- */
- m=base('Area_Capital_District','王都アステル・城下地区','town',48,34);
+ m=base('Area_Capital_District','王都アステル・城下地区','townBgm',48,34);
  scatter(m,'F',40,441,['.']);scatter(m,'g',90,442,['.']);
  scatter(m,'T',16,443,['.']);
  rectT(m,2,15,44,4,'S');rectT(m,22,2,4,30,'S');
@@ -5553,7 +5569,7 @@ function act4Pass(){
     its central gate is a real portal into the audience hall).
     Layout follows the capital plan: the castle stands at the far
     east, ringed by the river, entered over the west bridge. ---- */
- m=base('Area_Capital_Castle','アステル城','town',44,34);
+ m=base('Area_Capital_Castle','アステル城','townBgm',44,34);
  scatter(m,'F',50,451,['.']);scatter(m,'g',90,452,['.']);
  scatter(m,'T',18,453,['.']);
  rectT(m,2,15,40,4,'S');rectT(m,26,12,4,22,'S');
@@ -27218,6 +27234,12 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
    currentTime:el?el.currentTime:0,duration:el?el.duration:0,
    track:AU.track,silenced:AU.silenced,
    failed:!!AU.shitennoBossFailed}},
+ townBgm:function(){var el=AU.townEl;
+  return{src:TOWN_BGM_SRC,loop:el?el.loop:true,
+   paused:el?el.paused:true,volume:el?el.volume:0,
+   currentTime:el?el.currentTime:0,duration:el?el.duration:0,
+   track:AU.track,silenced:AU.silenced,
+   failed:!!AU.townFailed}},
  warp:function(map,tx,ty){enterMap(map,tx,ty);G.mode='play'},
  pressA:pressA,pressB:pressB,releaseA:releaseA,dirPress:dirPress,
  newGame:newGame,chooseClass:chooseClass,ringOptions:ringOptions,castRing:castRing,
