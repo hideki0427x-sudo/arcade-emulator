@@ -134,7 +134,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v160-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v162-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -186,7 +186,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v160-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v162-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -7807,7 +7807,10 @@ var SKY155_IMG={};
   castle:'sky155_castle.webp',
   enemyFront:'sky155_enemy_front.webp',
   enemyBack:'sky155_enemy_back.webp',
-  player:'sky155_player.webp',
+  player:'sky161_player.webp', /* v161: true rear view */
+  playerFrames:'sky161_player_frames.webp', /* v161 flap */
+  playerLeft:'sky155_player.webp', /* v161: supplied diagonal */
+  playerRightFrames:'sky161_player_right_frames.webp',
   island:'sky156_sabato_island.webp'}; /* v156 */
  for(var k in srcs){var im=new Image();
   im.src='assets/sprites/'+srcs[k];SKY155_IMG[k]=im;}
@@ -8028,14 +8031,21 @@ function startRoaTakeoff(){
  if(G.mapId!=='Loa_Barracks'&&G.mapId!=='Area_Roa_Barracks')return;
  G._act10Flow='barracks';
  G.leader=0;refreshControlLabels(true);
- startDialogue([
+ /* v161: after a sky defeat the rider sends them up again */
+ var takeoffLines=G.flags.skyDefeatedOnce?[
+  {name:'竜騎兵',text:'竜騎兵「ワイバーンの傷は癒えた。鞍も整えてある。……今度こそ、空路を切り開いてこい」'},
+  {name:'セレス',port:'celes',text:'セレス「体当たりの時だけ翼が通る。ぶつかるだけでは、こちらのワイバーンが傷つく。タイミングを合わせろ」'},
+  {name:'ソータ',port:'sota',text:'ソータ「ああ。今度は落とされない。……行くぞ、サバト城へ再挑戦だ！」'},
+  {name:'',text:'三人は戦用ワイバーンに騎乗した。翼が大きく羽ばたき、ロアの砦を離陸した。'}
+ ]:[
   {name:'ソータ',port:'sota',text:'ソータ「陛下の勅命だ。海路は封鎖された。戦用ワイバーンで、空からサバトへ向かう」'},
   {name:'竜騎兵',text:'竜騎兵「勅命、承知した。鞍は三人乗り、整えてある。手綱はソータ、お前が取れ。屋上の竜舎へ上がれ」'},
   {name:'セレス',port:'celes',text:'セレス「空では体当たりが全てだ。スティックでワイバーンを操り、Aボタンで体当たりを叩き込め」'},
   {name:'リリス',port:'lilith',text:'リリス「サバトへ向かう魔物は後ろ姿で飛んでいます。追いついて、翼をぶつけて落としてください。迎撃に来る魔物は正面から迫ります」'},
   {name:'ソータ',port:'sota',text:'ソータ「後ろ姿も正面も、体当たりで落とす。……行くぞ。サバト城が見えたら、戦闘開始だ」'},
   {name:'',text:'三人は戦用ワイバーンに騎乗した。翼が大きく羽ばたき、ロアの砦を離陸した。'}
- ],function(){
+ ];
+ startDialogue(takeoffLines,function(){
   healPartyFull();saveGame(false);
   G._act10Flow=null;queueAct10('sky');
   toast(objective());
@@ -8048,6 +8058,25 @@ function startSabatoSky(){
   G.leader=0;refreshControlLabels(true);
   setTrack('boss');saveGame(false);
   startSkyBattle(true);
+ });
+}
+function startSkyDefeatReturn(){
+ /* v161: losing the aerial battle sends the party back to the
+    Roa barracks (Loa_Barracks, beside the dragon rider at
+    22,11). sabatoAirCleared stays false, so act10Stage() is
+    'barracks' again and talking to the rider re-flies the
+    sky route from the start. */
+ if(G._act10Flow)return;
+ G._act10Flow='skyDefeat';
+ G.flags.skyDefeatedOnce=true;
+ G.flags.leakedToSabato=0;
+ G.flags.sabatoLeakGroundDefeated=0;
+ act10Fade('Loa_Barracks',20,11,function(){
+  G.leader=0;refreshControlLabels(true);
+  healPartyFull();
+  G._act10Flow=null;
+  saveGame(false);
+  toast('ロア兵舎に戻った。竜騎兵に話しかけて再挑戦しよう');
  });
 }
 function startSabatoGate(){
@@ -8091,6 +8120,7 @@ function act10Triggers(dt){
   else if(next==='barracks')startRoaTakeoff();
   else if(next==='sky')startSabatoSky();
   else if(next==='gate')startSabatoGate();
+  else if(next==='skyDefeat')startSkyDefeatReturn(); /* v161 */
   return;
  }
  if(G.mapId==='Scene_Sabato_SkyRoute'){
@@ -8117,18 +8147,18 @@ function startSkyBattle(intro){
  G._act10Flow=null;
  G.flags.leakedToSabato=0; /* v155: this flight's leaks */
  G.flags.sabatoLeakGroundDefeated=0;
- G._sky={t:0,px:W/2,py:H-118,vx:0,vy:0,hp:100,maxHp:100,
+ G._sky={t:0,px:W/2,py:H-118,vx:0,vy:0,hp:140,maxHp:140, /* v162: eased ally HP (was 100) */
   dashT:0,dashCd:0,dashVx:0,dashVy:-1,invuln:0,spawnT:0.4,
   spawned:0,kills:0,leakedToSabato:0,total:12,enemies:[],
   floats:[],parts:[],scroll:0,streakScroll:0,journey:0.04,
-  phase:'battle',phaseT:0,hintT:6,shake:0,flash:0,
+  phase:'battle',phaseT:0,hintT:6,shake:0,flash:0,face:'up',
    hitstop:0,rings:[]}; /* v153/v155 */
  refreshControlLabels(true);
  if(intro){
   startDialogue([
    {name:'',text:'雲海を抜け、サバト島の南岸が見えた。海岸の古代遺跡、赤砂漠とオアシス、帰還門と砂塵都市ラバトを越えた先に、瘴気をまとうサバト城がそびえている。その空域を、魔物の群れが塞いでいる。'},
    {name:'ソータ',port:'sota',text:'ソータ「見えた、サバト城だ！ 城壁で戦ったガーゴイルに灰鳥、ワイバーンまでいる。スティックで操って、Aで体当たりだ。後ろ姿は追って落とす、正面は突っ込んで落とす！」'},
-   {name:'セレス',port:'celes',text:'セレス「体当たりの時だけ翼が通る。ぶつかるだけでは、こちらのワイバーンが傷つく。後ろ姿の増援を城へ逃がせば、降下後の地上戦に残る。タイミングを合わせろ」'}
+   {name:'セレス',port:'celes',text:'セレス「体当たりの時だけ翼が通る。ぶつかるだけでは、こちらのワイバーンが傷つく。後ろ姿の増援を城へ逃がせば、降下後の地上戦に残る。撃墜すればワイバーンも少し息を吹き返す。タイミングを合わせろ」'}
   ],function(){saveGame(false);toast(objective());});
  }
 }
@@ -8244,6 +8274,14 @@ function updateSky(dt){
    if(G._act10Pending)act10Triggers(dt);
    return;
  }
+ if(sk.phase==='down'){
+  /* v161: defeated -- sink back toward Roa while the 1.5s
+     scene cooldown runs, then return to the barracks */
+  sk.py=Math.min(H-64,sk.py+30*dt);
+  updateSkyEnemies(sk,dt,true);
+  if(G._act10Pending)act10Triggers(dt);
+  return;
+ }
  if(sk.phase!=='battle')return;
  /* steering: stick / keys, screen directions as drawn */
  var mx=G.stick.x,my=G.stick.y;
@@ -8264,6 +8302,12 @@ function updateSky(dt){
  sk.vx+=(wantX-sk.vx)*blend;sk.vy+=(wantY-sk.vy)*blend;
  sk.px=clamp(sk.px+sk.vx*dt,86,W-86);
  sk.py=clamp(sk.py+sk.vy*dt,118,H-64);
+ /* v161: facing by lateral speed, with hysteresis -- left
+    shows the supplied diagonal, right the new right-facing
+    flap frames, otherwise the true rear view */
+ if(sk.vx<-90)sk.face='left';
+ else if(sk.vx>90)sk.face='right';
+ else if(Math.abs(sk.vx)<35)sk.face='up';
  /* spawning */
  var alive=sk.enemies.filter(function(e){
   return e.state==='fly';}).length;
@@ -8298,25 +8342,36 @@ function updateSky(dt){
      e.fallT=0;e.fallAlpha=1;e.fallShrink=1;
      e.fallVy=26;e.rot=rnd(-0.5,0.5);
     sk.kills++;sfx('die');
+    /* v162: a kill lets the wyvern catch its breath (+5 HP) */
+    var skyHeal=Math.min(5,sk.maxHp-sk.hp);
+    if(skyHeal>0){sk.hp+=skyHeal;
+     skyFloat(sk.px,sk.py-96,'HP +'+skyHeal,'#a8ffc8');}
     skyFloat(e.x,e.y-56,'撃墜！ '+sk.kills+'/'+sk.total,'#ffd75e');
    }else{
     e.x+=sk.dashVx*70;e.y+=sk.dashVy*54;
     skyFloat(e.x,e.y-56,'体当たり命中！ あと一撃','#a8ffc8');
    }
   }else if(sk.invuln<=0){
-   sk.hp-=e.kind==='wyvern'?16:e.kind==='demon'?15:
-    e.kind==='gargoyle'?13:9;
-   sk.invuln=1.0;sk.flash=0.7;e.hitCd=0.9;
+   /* v162: contact damage eased (was 16/15/13/9) and a
+      longer grace period, so one brush no longer snowballs */
+   var skyDmg=e.kind==='wyvern'?9:e.kind==='demon'?8:
+    e.kind==='gargoyle'?7:5;
+   sk.hp-=skyDmg;
+   sk.invuln=1.4;sk.flash=0.7;e.hitCd=0.9;
    sfx('hurt');sk.shake=Math.max(sk.shake,9);
    e.x+=dx>0?64:-64;e.y+=dy>0?40:-40;
-   skyFloat(sk.px,sk.py-92,'ぶつかった！ Aで体当たりだ','#ff8a7a');
+   skyFloat(sk.px,sk.py-92,'ぶつかった！ -'+skyDmg+'　Aで体当たりだ','#ff8a7a');
    if(sk.hp<=0){
+    /* v161: defeat -- no in-place restart. The party retreats
+       to the Roa barracks and re-challenges by talking to
+       the dragon rider again. */
     sk.hp=0;sk.phase='down';
+    G.flags.skyDefeatedOnce=true;
     startDialogue([
-     {name:'セレス',port:'celes',text:'セレス「ワイバーンが限界だ。一度高度を下げて立て直す。……もう一度、空路を切り開くぞ」'},
-     {name:'ソータ',port:'sota',text:'ソータ「すまない、相棒。次は体当たりのタイミングを外さない」'}
-    ],function(){startSkyBattle(false);
-     toast('スティック：移動／A：体当たり');});
+     {name:'セレス',port:'celes',text:'セレス「ワイバーンが限界だ。このままでは墜ちる。ロア兵舎まで退いて、傷を癒やすぞ」'},
+     {name:'ソータ',port:'sota',text:'ソータ「くそっ……すまない、相棒。ロアに戻って立て直したら、竜騎兵に声をかけて、もう一度飛ぶ」'},
+     {name:'',text:'空中戦に敗れた。三人は傷ついたワイバーンとともに、ロア兵舎へ帰還した。'}
+    ],function(){queueAct10('skyDefeat');});
    }
   }
  });
@@ -8556,6 +8611,32 @@ function drawSky155Centered(key,x,y,w,h,alpha,rot,sx,sy){
  if('imageSmoothingQuality' in ctx)
   ctx.imageSmoothingQuality='high';
  ctx.drawImage(im,-w/2,-h/2,w,h);
+ ctx.restore();return true;
+}
+function drawSkyPlayerFrame(key,now,x,y,w,alpha,rot,dashing){
+ /* v161: ridden wyvern flap cycle -- 4 rear-view frames
+    (wings up / half / level / down) in one row of 848x715
+    cells, body axis and head height aligned across frames,
+    ping-ponged with a cross-fade inbetween like the enemy
+    back-view sheet. */
+ var im=SKY155_IMG[key];
+ if(!skyArtReady(im))return false;
+ var cw=im.naturalWidth/4,ch=im.naturalHeight,h=w*ch/cw;
+ var seq=[0,1,2,3,2,1],rate=dashing?0.09:0.13;
+ var pos=(now/rate)%6,i=Math.floor(pos),frac=pos-i;
+ ctx.save();
+ ctx.translate(x,y);if(rot)ctx.rotate(rot);
+ ctx.imageSmoothingEnabled=true;
+ if('imageSmoothingQuality' in ctx)
+  ctx.imageSmoothingQuality='high';
+ function cell(col,a){
+  if(a<=0.01)return;
+  ctx.save();ctx.globalAlpha*=alpha*a;
+  ctx.drawImage(im,col*cw,0,cw,ch,-w/2,-h/2,w,h);
+  ctx.restore();
+ }
+ cell(seq[i],1);
+ cell(seq[(i+1)%6],frac*0.85);
  ctx.restore();return true;
 }
 function drawSky155Effect(x,y,size,alpha,rot){
@@ -8962,10 +9043,30 @@ function drawSkyRoute(now){
   var flap=1+Math.sin(now*7.4)*0.045;
   var pAlpha=(sk.invuln>0&&sk.dashT<=0&&
    Math.floor(now*14)%2===0)?0.55:1;
-  if(!drawSky155Centered('player',sk.px,sk.py+bobY-16,
-    pW,pImgH,pAlpha,
-    clamp(sk.vx*0.00042,-0.15,0.15)+
-     (sk.dashT>0?clamp(sk.dashVx*0.05,-0.05,0.05):0),
+  var pRot=clamp(sk.vx*0.00042,-0.15,0.15)+
+   (sk.dashT>0?clamp(sk.dashVx*0.05,-0.05,0.05):0);
+  /* v161: facing art -- left: supplied diagonal illustration;
+     right: new right-facing flap frames; up: true rear-view
+     flap frames. Single rear illustration / old sheet remain
+     as fallbacks. */
+  var drewPlayer=false;
+  if(sk.face==='left'){
+   drewPlayer=drawSky155Centered('playerLeft',sk.px,
+    sk.py+bobY-16,pW,pW/sky155Ratio('playerLeft',1.386),
+    pAlpha,pRot,(2-flap)*(sk.dashT>0?1.025:1),flap);
+  }else if(sk.face==='right'){
+   drewPlayer=drawSkyPlayerFrame('playerRightFrames',now,
+    sk.px,sk.py+bobY-24,
+    380*(0.94+pAlt*0.08)*(sk.dashT>0?1.06:1),pAlpha,
+    pRot*0.6,sk.dashT>0);
+  }
+  if(!drewPlayer)
+   drewPlayer=drawSkyPlayerFrame('playerFrames',now,sk.px,
+    sk.py+bobY-30,
+    380*(0.94+pAlt*0.08)*(sk.dashT>0?1.06:1),pAlpha,pRot,
+    sk.dashT>0);
+  if(!drewPlayer&&!drawSky155Centered('player',sk.px,
+    sk.py+bobY-16,pW,pImgH,pAlpha,pRot,
     (2-flap)*(sk.dashT>0?1.025:1),flap)){
    ctx.globalAlpha=pAlpha;
    if(!drawSkyBackCell(1,0,sk.px,sk.py+bobY,pH,undefined,
@@ -9045,7 +9146,7 @@ function drawSkyRoute(now){
   ctx.textAlign='left';
   ctx.fillText('戦用ワイバーン',28,33);
   bar(28,42,224,12,sk.hp/sk.maxHp,
-   sk.hp>30?'#5ed86a':'#ff5e5e');
+   sk.hp>sk.maxHp*0.3?'#5ed86a':'#ff5e5e'); /* v162 */
   ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';
   ctx.fillText(Math.ceil(sk.hp)+'/'+sk.maxHp,32,52);
   ctx.fillStyle='rgba(12,18,44,0.88)';
@@ -9099,7 +9200,9 @@ function act9Objective(){
     if(G.mapId==='Scene_Sabato_SkyRoute')
      return '体当たりで魔物を落とし、サバト城への空路を切り開こう（A：体当たり）';
     if(G.mapId==='Loa_Barracks'||G.mapId==='Area_Roa_Barracks')
-     return '兵舎の竜騎兵に話しかけ、戦用ワイバーンに騎乗しよう';
+     return f.skyDefeatedOnce? /* v161 */
+      '竜騎兵に話しかけて、空中戦に再挑戦しよう':
+      '兵舎の竜騎兵に話しかけ、戦用ワイバーンに騎乗しよう';
     if(G.mapId==='Loa_Courtyard')
      return '西の階段から兵舎へ入り、竜騎兵に話しかけよう';
     if(G.mapId==='Area_FortressLoa')
