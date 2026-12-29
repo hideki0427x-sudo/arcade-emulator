@@ -138,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v151-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v152-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v151-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v152-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -7841,8 +7841,8 @@ function act10Pass(){
   '門番「王都防衛の報せ、城中が沸いている」']);
  n=addNpc(m,10,18,'宮廷の侍女','villager','#e8dcc8','#7a4fc0',[
   '侍女「市民の皆さんが、広場で無事を喜んでいます」']);
- gate(m,17,24,'Area_Capital_Castle',28,14,'アステル城・中庭',
-  '中庭へ出る');
+ gate(m,17,24,3,1,'Area_Capital_Castle',28,14,'アステル城・中庭',
+  '中庭へ出る'); /* v152: walk out on foot, no warp to Roa */
  finish(m);
  /* ---- Area_Roa_Barracks: the war wyvern is kept here ---- */
  m=base('Area_Roa_Barracks','聖騎士の砦・ロア 兵舎','town',
@@ -7869,6 +7869,17 @@ function act10Pass(){
  gate(m,25,18,3,1,'Loa_Courtyard',4,17,'中庭・訓練場',
   '階段を下りて中庭へ');
  finish(m);
+ /* v152: the same dragon rider waits in the walk-in barracks
+    (Loa_Barracks, reached on foot via the courtyard). Talking
+    to him -- and only that -- starts the wyvern takeoff. */
+ var lb=MAPS.Loa_Barracks;
+ if(lb){
+  n=addNpc(lb,22,11,'竜騎兵','villager','#3a3a44','#5a6e8a',[
+   '竜騎兵「戦用ワイバーンは屋上の竜舎で休ませている。陛下の勅命がなければ、誰にも出せん」',
+   '竜騎兵「空では体当たりが全てだ。翼をぶつけて落とせ」']);
+  n.stationary=true;
+  n.z=tileHeightCenter(lb,22,11,0);n.zVis=n.z;n.homeZ=n.z;
+ }
  /* ---- Scene_Sabato_SkyRoute: vertical-angle aerial battle ---- */
  m=base('Scene_Sabato_SkyRoute','サバト島への空路','boss',
   30,20,'S','town');
@@ -7943,15 +7954,17 @@ function startKarnaReport(){
     {name:'国王',text:'国王「……やはりか。サバト島の城から、救難の狼煙が上がったとの報せが届いている。城門は封じられ、中の様子は分からん」'},
     {name:'国王',text:'国王「海路は魔物の群れに封鎖され、船は一隻も出せん。陸路もない。残る道は、空だけだ」'},
     {name:'国王',text:'国王「勅命である。ロアの兵舎にいるワイバーンを連れて、空からサバトへ向かえ。戦用ワイバーンの使用を許可する」'},
-    {name:'セレス',port:'celes',text:'セレス「承知しました。ロアの兵舎へ向かい、ワイバーンでサバト島へ飛びます」'},
+    {name:'セレス',port:'celes',text:'セレス「承知しました。王都からロアまでは徒歩で向かい、兵舎の竜騎兵に声をかけてワイバーンでサバト島へ飛びます」'},
     {name:'リリス',port:'lilith',text:'リリス「サバトの人たちを、見捨てません。必ず城へ辿り着きます」'},
     {name:'ソータ',port:'sota',text:'ソータ「カルナの時間稼ぎに乗ってやるつもりはない。急ごう、二人とも」'},
-    {name:'',text:'国王の勅命を受けた。全員のHP・MPが全回復した。ロアの兵舎へ向かう。'}
+    {name:'',text:'国王の勅命を受けた。全員のHP・MPが全回復した。王都からロアまでは自力で歩く。南門から緑風の大草原・前線の荒野を抜け、ロア兵舎の竜騎兵に話しかけよう。'}
    ],function(){
     G.flags.reportedKarnaToKing=true;
     G.flags.wyvernPermitGranted=true;
     healPartyFull();saveGame(false);
-    G._act10Flow=null;queueAct10('barracks');
+    /* v152: no warp. The party walks Astel -> Roa on the old
+       road; only talking to the barracks soldier takes off. */
+    G._act10Flow=null;
     toast(objective());
    });
   });
@@ -7971,38 +7984,25 @@ function startKarnaReport(){
  ],function(){G._act10Flow=null;go();});
 }
 function startRoaTakeoff(){
- if(G._act10Flow)return;
+ /* v152: called only from talking to the dragon rider in the
+    Roa barracks (Loa_Barracks / Area_Roa_Barracks). No warp
+    brings the party here -- they walked from Astel. */
+ if(G._act10Flow||act10Stage()!=='barracks')return;
+ if(G.mapId!=='Loa_Barracks'&&G.mapId!=='Area_Roa_Barracks')return;
  G._act10Flow='barracks';
- var go=function(){
-  act10Fade('Area_Roa_Barracks',15,14,function(){
-   G.leader=0;refreshControlLabels(true);
-   setTrack('town');saveGame(false);
-   startDialogue([
-    {name:'',text:'聖騎士の砦・ロア、兵舎。屋上の竜舎から、低いうなり声が響いていた。'},
-    {name:'竜騎兵',text:'竜騎兵「陛下の勅命、承知した。戦用ワイバーンの鞍は三人乗り、整えてある。手綱はソータ、お前が取れ」'},
-    {name:'セレス',port:'celes',text:'セレス「空では体当たりが全てだ。スティックでワイバーンを操り、Aボタンで体当たりを叩き込め」'},
-    {name:'リリス',port:'lilith',text:'リリス「サバトへ向かう魔物は後ろ姿で飛んでいます。追いついて、翼をぶつけて落としてください。迎撃に来る魔物は正面から迫ります」'},
-    {name:'ソータ',port:'sota',text:'ソータ「後ろ姿も正面も、体当たりで落とす。……行くぞ。サバト城が見えたら、戦闘開始だ」'},
-    {name:'',text:'三人は戦用ワイバーンに騎乗した。翼が大きく羽ばたき、ロアの砦を離陸した。'}
-   ],function(){
-    healPartyFull();saveGame(false);
-    G._act10Flow=null;queueAct10('sky');
-    toast(objective());
-   });
-  });
- };
- if(G.mapId==='Area_Roa_Barracks'){
-  G._act10Flow=null;go();return;
- }
- if(G.flags.reportedKarnaToKing&&
-    G.mapId!=='Area_Astel_ThroneRoom'){
-  /* old-save rescue past the report: straight to the barracks */
-  startDialogue([
-   {name:'セレス',port:'celes',text:'セレス「勅命は受けた。ロアの兵舎のワイバーンで、空からサバトへ向かうぞ」'}
-  ],function(){G._act10Flow=null;go();});
-  return;
- }
- go();
+ G.leader=0;refreshControlLabels(true);
+ startDialogue([
+  {name:'ソータ',port:'sota',text:'ソータ「陛下の勅命だ。海路は封鎖された。戦用ワイバーンで、空からサバトへ向かう」'},
+  {name:'竜騎兵',text:'竜騎兵「勅命、承知した。鞍は三人乗り、整えてある。手綱はソータ、お前が取れ。屋上の竜舎へ上がれ」'},
+  {name:'セレス',port:'celes',text:'セレス「空では体当たりが全てだ。スティックでワイバーンを操り、Aボタンで体当たりを叩き込め」'},
+  {name:'リリス',port:'lilith',text:'リリス「サバトへ向かう魔物は後ろ姿で飛んでいます。追いついて、翼をぶつけて落としてください。迎撃に来る魔物は正面から迫ります」'},
+  {name:'ソータ',port:'sota',text:'ソータ「後ろ姿も正面も、体当たりで落とす。……行くぞ。サバト城が見えたら、戦闘開始だ」'},
+  {name:'',text:'三人は戦用ワイバーンに騎乗した。翼が大きく羽ばたき、ロアの砦を離陸した。'}
+ ],function(){
+  healPartyFull();saveGame(false);
+  G._act10Flow=null;queueAct10('sky');
+  toast(objective());
+ });
 }
 function startSabatoSky(){
  if(G._act10Flow)return;
@@ -8055,7 +8055,8 @@ function act10Triggers(dt){
  /* rescue: a save past Karna but before the next scene is
     walked forward from wherever it stands */
  if(stage==='report')queueAct10('report');
- else if(stage==='barracks')queueAct10('barracks');
+ /* v152: stage 'barracks' waits -- walk Astel -> Roa on foot
+    and talk to the barracks soldier; nothing auto-fires. */
  else if(stage==='gate')queueAct10('gate');
 }
 /* ---- Scene_Sabato_SkyRoute: vertical-angle aerial battle ----
@@ -8477,10 +8478,26 @@ function act9Objective(){
   if(f.act9Cleared){
    if(!f.reportedKarnaToKing||!f.wyvernPermitGranted)
     return 'まず王様の玉座の間へ戻り、王都防衛とカルナ撃破を報告しよう';
-   if(!f.sabatoAirCleared)
-    return G.mapId==='Scene_Sabato_SkyRoute'
-     ?'体当たりで魔物を落とし、サバト城への空路を切り開こう（A：体当たり）'
-     :'ロアの兵舎の戦用ワイバーンに騎乗し、空からサバトへ向かおう';
+   if(!f.sabatoAirCleared){
+    /* v152: Astel -> Roa on foot, then talk to the soldier */
+    if(G.mapId==='Scene_Sabato_SkyRoute')
+     return '体当たりで魔物を落とし、サバト城への空路を切り開こう（A：体当たり）';
+    if(G.mapId==='Loa_Barracks'||G.mapId==='Area_Roa_Barracks')
+     return '兵舎の竜騎兵に話しかけ、戦用ワイバーンに騎乗しよう';
+    if(G.mapId==='Loa_Courtyard')
+     return '西の階段から兵舎へ入り、竜騎兵に話しかけよう';
+    if(G.mapId==='Area_FortressLoa')
+     return '城門から中庭へ入り、西の兵舎で竜騎兵に話しかけよう';
+    if(G.mapId==='Area_FrontierWaste')
+     return '前線の荒野を抜け、聖騎士の砦・ロアの兵舎へ向かおう（徒歩）';
+    if(G.mapId==='Area_GrasslandRoad')
+     return '緑風の大草原を抜け、前線の荒野から砦ロアの兵舎へ向かおう（徒歩）';
+    if(G.mapId==='Area_SouthGateFields')
+     return '東の石橋を渡り、大草原・荒野を抜けて砦ロアの兵舎へ向かおう（徒歩）';
+    if(G.mapId==='Area_AstelCity')
+     return '南門を出て、大草原・荒野を抜け、砦ロアの兵舎へ向かおう（徒歩）';
+    return '王都を出て南門から大草原・荒野を抜け、砦ロアの兵舎へ向かおう（徒歩）';
+   }
    return 'サバト城前で城門と城下の様子を確かめよう';
   }
  if(!f.lilithWallCleared){
@@ -18288,6 +18305,16 @@ function talkNpc(n){
   startDialogue([
    {name:'門番',text:'門番「南門は開けてある。緑風の大草原を抜けて、聖騎士の砦・ロアへ向かいな」'}]);
   return;
+ }
+ if(n.name==='竜騎兵'){
+  /* v152: takeoff only by talking to him, permit in hand */
+  if(act10Stage()==='barracks'){startRoaTakeoff();return;}
+  if(G.flags.sabatoAirCleared){
+   startDialogue([{name:'竜騎兵',
+    text:'竜騎兵「空路を切り開いたか。ワイバーンは竜舎で休ませてある」'}]);
+   return;
+  }
+  startDialogue(npcDialogueLines(n));return;
  }
  if(n.role==='loaRest'){
   startDialogue([{name:n.name,
