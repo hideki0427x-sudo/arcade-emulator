@@ -128,17 +128,13 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <meta name="theme-color" content="#0b1026">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="俺の青春を返せ。">
 </head>
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v153-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v154-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +186,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v153-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v154-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -7788,6 +7784,12 @@ var SKY_CASTLE_IMG=new Image();
 SKY_CASTLE_IMG.src='assets/sky-castle.webp';
 var SKY_CLOUD_IMG=new Image();
 SKY_CLOUD_IMG.src='assets/sky-cloud.webp';
+/* v154: new back-view flap frames for the sky route -- 4 cols x
+   3 rows of 600x600 cells (row0 wyvern, row1 ash bird, row2
+   gargoyle; wings up / half / level / down), painted to match
+   the Lilith wall-defense designs. Local asset only. */
+var SKY_BACK_FRAMES_IMG=new Image();
+SKY_BACK_FRAMES_IMG.src='assets/sprites/sky_back_frames.webp';
 function skyArtReady(img){
  return !!(img&&img.complete&&img.naturalWidth);
 }
@@ -8090,7 +8092,7 @@ function startSkyBattle(intro){
  if(intro){
   startDialogue([
    {name:'',text:'雲海の上。遥か前方に、サバト城の影が見え始めた。その空域を、魔物の群れが塞いでいる。'},
-   {name:'ソータ',port:'sota',text:'ソータ「見えた、サバト城だ！ スティックで操って、Aで体当たりだ。後ろ姿は追って落とす、正面は突っ込んで落とす！」'},
+   {name:'ソータ',port:'sota',text:'ソータ「見えた、サバト城だ！ 城壁で戦ったガーゴイルに灰鳥、ワイバーンまでいる。スティックで操って、Aで体当たりだ。後ろ姿は追って落とす、正面は突っ込んで落とす！」'},
    {name:'セレス',port:'celes',text:'セレス「体当たりの時だけ翼が通る。ぶつかるだけでは、こちらのワイバーンが傷つく。タイミングを合わせろ」'}
   ],function(){saveGame(false);toast(objective());});
  }
@@ -8122,14 +8124,24 @@ function skyFloat(x,y,text,col){
 }
 function spawnSkyEnemy(sk){
  var n=sk.spawned;
- /* opening: three back-view flyers ahead; then mixed */
- var back=n<3||n%2===0;
- var gargoyle=n>=5&&n%3===2;
- var e={kind:gargoyle?'gargoyle':'bird',
+ /* v154: the Lilith wall-defense flyers reused whole -- ash
+    bird, gargoyle and the big wyvern, 4 of each over the 12,
+    half back-view heading for Sabato, half front-view
+    interceptors. Opening trio is all three from behind. */
+ var sched=[['bird','back'],['gargoyle','back'],
+  ['wyvern','back'],['bird','front'],['bird','back'],
+  ['gargoyle','front'],['gargoyle','back'],['wyvern','front'],
+  ['wyvern','back'],['bird','front'],['gargoyle','front'],
+  ['wyvern','front']];
+ var kind=sched[n%sched.length][0],
+     back=sched[n%sched.length][1]==='back';
+ var hpMax=kind==='bird'?1:2;
+ var e={kind:kind,
   dir:back?'back':'front',
   x:rnd(150,W-150),y:back?rnd(120,250):-70,
-  vx:0,vy:back?-rnd(38,58):rnd(105,140),
-  hp:gargoyle?2:1,state:'fly',fallVy:0,rot:0,flash:0,
+  vx:0,vy:back?-rnd(38,58):
+   kind==='wyvern'?rnd(88,112):rnd(105,140),
+  hp:hpMax,maxHp:hpMax,state:'fly',fallVy:0,rot:0,flash:0,
   seed:rnd(0,9),hitCd:0,baseX:0,
    /* v153 pseudo-perspective: drawScale grows as the enemy
       nears the camera plane, alt drives the offset shadow,
@@ -8210,7 +8222,7 @@ function updateSky(dt){
  sk.enemies.forEach(function(e){
   if(e.state!=='fly'||e.hitCd>0)return;
   var dx=e.x-sk.px,dy=(e.y-6)-(sk.py-14);
-  var rr2=(e.kind==='gargoyle'?86:74)*
+  var rr2=(e.kind==='wyvern'?98:e.kind==='gargoyle'?86:74)*
     (0.62+0.38*(e.drawScale||1)); /* v153 depth-sized */
   if(dx*dx+dy*dy>rr2*rr2)return;
    if(sk.dashT>0){
@@ -8237,7 +8249,7 @@ function updateSky(dt){
     skyFloat(e.x,e.y-56,'体当たり命中！ あと一撃','#a8ffc8');
    }
   }else if(sk.invuln<=0){
-   sk.hp-=e.kind==='gargoyle'?13:9;
+   sk.hp-=e.kind==='wyvern'?16:e.kind==='gargoyle'?13:9;
    sk.invuln=1.0;sk.flash=0.7;e.hitCd=0.9;
    sfx('hurt');sk.shake=Math.max(sk.shake,9);
    e.x+=dx>0?64:-64;e.y+=dy>0?40:-40;
@@ -8305,7 +8317,7 @@ function updateSkyEnemies(sk,dt,onlyFalling){
    if(phase==='approach'){
     e.y+=e.vy*dt;
     e.x+=clamp(sk.px-e.x,-1,1)*Math.min(Math.abs(sk.px-e.x),
-     (e.kind==='gargoyle'?40:56)*dt);
+     (e.kind==='wyvern'?32:e.kind==='gargoyle'?40:56)*dt);
     if(e.y>26&&e.y<176&&Math.abs(e.x-sk.px)<320){
      e.rushPhase='warn';e.rushT=0.55;e.lockX=sk.px;
     }
@@ -8322,7 +8334,7 @@ function updateSkyEnemies(sk,dt,onlyFalling){
     }
    }else{ /* rush */
     e.rushT-=dt;
-    e.y+=(e.kind==='gargoyle'?440:515)*dt;
+    e.y+=(e.kind==='wyvern'?395:e.kind==='gargoyle'?440:515)*dt;
     e.x+=e.rushVx*dt;
     if(e.y>H+86){
      e.y=-80;e.x=rnd(140,W-140);
@@ -8357,12 +8369,55 @@ function drawSkyBackCell(col,row,x,y,h,alpha,rot,warpY,warpX){
  ctx.drawImage(SKY_BACK_IMG,col*cw,row*ch,cw,ch,-w/2,-h/2,w,h);
  ctx.restore();return true;
 }
+function drawSkyBackFrame(e,x,y,h,alpha,rot,now){
+ /* v154: back view from the new 4-frame flap sheet (wings up /
+    half / level / down, ping-ponged with a cross-fade
+    inbetween). Row per kind; anchor puts the body centre on
+    (x,y) since each cell is baseline-aligned. */
+ if(!skyArtReady(SKY_BACK_FRAMES_IMG))return false;
+ var row=e.kind==='wyvern'?0:e.kind==='gargoyle'?2:1;
+ var anchor=e.kind==='wyvern'?0.54:e.kind==='gargoyle'?0.58:0.62;
+ var rate=e.kind==='bird'?0.085:e.kind==='gargoyle'?0.115:0.13;
+ if(e.fallingToAbyss)rate*=0.55; /* frantic flap while falling */
+ var seq=[0,1,2,3,2,1];
+ var pos=(now/rate+e.seed)%6,i=Math.floor(pos),frac=pos-i;
+ ctx.save();
+ ctx.translate(x,y);if(rot)ctx.rotate(rot);
+ ctx.imageSmoothingEnabled=true;
+ if('imageSmoothingQuality' in ctx)
+  ctx.imageSmoothingQuality='high';
+ function cell(col,a){
+  if(a<=0.01)return;
+  ctx.save();ctx.globalAlpha*=alpha*a;
+  ctx.drawImage(SKY_BACK_FRAMES_IMG,col*600,row*600,600,600,
+   -h/2,-h*anchor,h,h);
+  ctx.restore();
+ }
+ cell(seq[i],1);
+ cell(seq[(i+1)%6],frac*0.85);
+ ctx.restore();return true;
+}
 function drawSkyFront(e,x,y,h,now){
- /* front view only: the Act 9 front-facing sheets */
+ /* front view only: the Act 9 (Lilith part) front-facing
+    sheets reused as-is -- gargoyle, ash bird and wyvern */
  var pose;
- if(e.kind==='gargoyle'){
+ if(e.kind==='wyvern'){
+  /* v154: flap cycle from the wall wyvern sheet; mouth-open
+     poses while it locks on, dive poses on the rush */
+  var wcyc=[0,1,2,3,4,3,2,1];
+  pose=e.rushPhase==='warn'?5+Math.floor(now/0.18+e.seed)%2:
+   e.rushPhase==='rush'?11+Math.floor(now/0.16+e.seed)%2:
+   wcyc[Math.floor(now/0.12+e.seed)%8];
+  var wfake={sx:e.seed*43,_poseCur:pose,_posePrev:pose,_poseT:0,
+   flash:e.flash,stunT:0,wyvernState:'falling',
+    wyvernFallOffY:999,wyvernFallAlpha:0};
+  drawAct9Sheet(wfake,'wyvern',420,340,pose,x,y+h/2,h,1,now,0,0);
+ }else if(e.kind==='gargoyle'){
   var cyc=[0,1,2,3,4,3,2,1];
-  pose=cyc[Math.floor(now/0.11+e.seed)%8];
+  /* claws-forward dive poses while it locks on / rushes */
+  pose=e.rushPhase==='warn'?5:
+   e.rushPhase==='rush'?6+Math.floor(now/0.14+e.seed)%3:
+   cyc[Math.floor(now/0.11+e.seed)%8];
   var fake={sx:e.seed*37,_poseCur:pose,_posePrev:pose,_poseT:0,
    flash:e.flash,stunT:0,wyvernState:'falling',
     wyvernFallOffY:999,wyvernFallAlpha:0}; /* v153: no ground
@@ -8522,14 +8577,16 @@ function drawSkyRoute(now){
   sk.enemies.slice().sort(function(a,b){
    return (a.drawScale||1)-(b.drawScale||1);})
    .forEach(function(e){
-    var baseH=e.kind==='gargoyle'?176:156;
+    var baseH=e.kind==='wyvern'?215:
+     e.kind==='gargoyle'?190:170; /* v154: three kinds */
     var h=baseH*(e.drawScale||1);
     if(e.fallingToAbyss)
      h*=e.fallShrink===undefined?1:e.fallShrink;
     var alpha=e.fallingToAbyss?
      clamp(e.fallAlpha===undefined?1:e.fallAlpha,0,1):1;
-    var w=h*(e.dir==='back'?704/587:
-     (e.kind==='gargoyle'?360/340:520/413));
+    var w=e.dir==='back'?h:
+     h*(e.kind==='wyvern'?420/340:
+      e.kind==='gargoyle'?360/340:520/413); /* v154 */
     drawSkyOffsetShadow(e.x,e.y,w,e.alt,alpha);
     /* rush telegraph: contracting crimson ring, converging
        lines and a warning mark while it locks on */
@@ -8569,13 +8626,19 @@ function drawSkyRoute(now){
      ctx.restore();
     }
     if(e.dir==='back'){
-     var row=e.kind==='gargoyle'?2:1;
-     var col=Math.floor(now/0.16+e.seed)%2;
-     var flapE=1+Math.sin(now*8.2+e.seed*3)*0.04;
-     if(!drawSkyBackCell(col,row,e.x,e.y,h,alpha,
-       e.fallingToAbyss?e.rot:Math.sin(now*2+e.seed)*0.04,
-       flapE,2-flapE))
-      circle(e.x,e.y,34*(e.drawScale||1),'#2a2438');
+     /* v154: new back-view flap frames; the old 2-frame
+        sheet stays as the loading fallback */
+     if(!drawSkyBackFrame(e,e.x,e.y,h,alpha,
+       e.fallingToAbyss?e.rot:Math.sin(now*2+e.seed)*0.04,now)){
+      var row=e.kind==='wyvern'?0:e.kind==='gargoyle'?2:1;
+      var col=e.kind==='wyvern'?0:
+       Math.floor(now/0.16+e.seed)%2;
+      var flapE=1+Math.sin(now*8.2+e.seed*3)*0.04;
+      if(!drawSkyBackCell(col,row,e.x,e.y,h,alpha,
+        e.fallingToAbyss?e.rot:Math.sin(now*2+e.seed)*0.04,
+        flapE,2-flapE))
+       circle(e.x,e.y,34*(e.drawScale||1),'#2a2438');
+     }
     }else{
      ctx.save();
      if(e.fallingToAbyss){
@@ -8593,7 +8656,7 @@ function drawSkyRoute(now){
     }
     if(e.state==='fly'&&e.hp>1){
      var bw=68*(e.drawScale||1);
-     bar(e.x-bw/2,e.y-h/2-16,bw,8,e.hp/2,'#ff8a5e');
+     bar(e.x-bw/2,e.y-h/2-16,bw,8,e.hp/(e.maxHp||2),'#ff8a5e');
     }
    });
   /* impact shock rings */
