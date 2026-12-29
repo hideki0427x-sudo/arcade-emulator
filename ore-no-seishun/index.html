@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v175-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v176-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v175-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v176-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -507,6 +507,15 @@ var STAND_ART={};
 ['sota','celes','lilith'].forEach(function(k){
  var img=new Image();img.src='assets/stand-'+k+'.webp';
  STAND_ART[k]=img;});
+/* v176: Sota in his school uniform (supplied illustration, cut out
+   from its slate backdrop like the other standing art). Shown large
+   on the LEFT half whenever he speaks while still in the uniform --
+   the modern prologue / epilogue and the other world before the
+   adventurer outfit (sotaAdvOn() false). The adventurer Sota keeps
+   his existing right-half stand; Celes / Lilith are unchanged. */
+(function(){var img=new Image();
+ img.src='assets/stand-sota-uniform.webp';
+ STAND_ART.sotaUniform=img;})();
 function standArtReady(k){
  var im=STAND_ART[k];return !!(im&&im.complete&&im.naturalWidth);}
 /* Opening still (user-supplied, used as-is, v20): Sota asleep at his
@@ -31893,13 +31902,16 @@ function drawTrainTalkStand(now,spk){
     where the slide state lives on G._standFx instead of a cutscene */
  var c=G._cut9||(G._standFx=G._standFx||{});
  if(!spk){c.standSpk=null;return} /* v149: no speaker, no stand */
- if(!standArtReady(spk))return;
+ /* v176: uniform Sota uses the school-uniform illustration on the
+    left half; adventurer Sota keeps the right half (v135) */
+ var artKey=(spk==='sota'&&!sotaAdvOn())?'sotaUniform':spk;
+ if(!standArtReady(artKey))return;
  /* v135: fixed side per character, no left/right flipping */
- c.standSide=(spk==='lilith')?'left':'right';
- if(c.standSpk!==spk){
-  c.standSpk=spk;c.standAt=now;
+ c.standSide=(spk==='lilith'||artKey==='sotaUniform')?'left':'right';
+ if(c.standSpk!==artKey){
+  c.standSpk=artKey;c.standAt=now;
  }
- var img=STAND_ART[spk];
+ var img=STAND_ART[artKey];
  var t=clamp((now-(c.standAt||now))/0.38,0,1);
  var ease=1-Math.pow(1-t,3);
  /* v150: a left-half stand in plain field dialogue (not a
@@ -32104,6 +32116,15 @@ function drawStagnantStationAir(now,tSplit){
    dialogue box instead. */
 function drawAct9FieldStand(now,front){
  if(G.mode!=='dialogue'||!G.dialogue||G._cut9)return;
+ /* v176: in every field dialogue, uniform Sota's own line shows
+    the school-uniform illustration large on the left half (front
+    pass, after the HUD, like Lilith's left stand). Other speakers
+    and narration show nothing; adventurer Sota is unchanged. */
+ var spk0=act9SpeakerId();
+ if(spk0==='sota'&&!sotaAdvOn()){
+  if(front)drawTrainTalkStand(now,spk0);
+  return;
+ }
  var id=G.mapId;
  if(id!=='Area_Astel_CastleGate'&&id!=='Area_Astel_Burning'&&
     id!=='Area_Astel_Wall_AA'&&!act9InteriorId(id)&&
