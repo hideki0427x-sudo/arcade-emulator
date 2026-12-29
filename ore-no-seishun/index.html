@@ -138,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v137-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v138-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v137-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v138-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -7637,6 +7637,9 @@ function startDemonCastleCutscene(){
 function startKingCutscene(){
  if(G._cut9||G.flags.kingReportSeen)return;
  G._cut9={kind:'king',t:0,lastI:-1,shake:0};
+ /* v138: the king report fades in from black (the Lilith wall
+    scene fades out into it; a resumed save fades in the same) */
+ G.fade={t:0,phase:'in',dur:0.65,hold:true};
  setTrack('town');
  startDialogue([
   {name:'',text:'アステル城、謁見の間。国王は玉座に座ったまま、帰還したリリスを迎えた。'},
@@ -13136,7 +13139,7 @@ function enterMap(id,tx,ty,quiet){
  G.grummWaves=[];G.karnaWaves=[];G._pendingGate=null;
  G._wallActiveWave=0;G._gateActiveWave=0;G._wallDelay=0;G._gateDelay=0;
  G._gateToStreet=false;G._wallVibe=0;G._grummRoar=false;applyAct8State();applyAct9State(); /* v111/v115 */
- G.act3Cine=null;G.birdFall=null;G.camFocus=null;
+ G.act3Cine=null;G.birdFall=null;G.wyvernFall=null;G.camFocus=null;
  /* v44: falling leaves are outdoor-only — leaves blown in from
     outside never appear indoors (classroom / hallway / stairs /
     dojo and other-world building interiors, all m.indoor) */
@@ -13299,6 +13302,7 @@ function startDialogue(lines,cb){
  if(G.mode==='play'||G.mode==='title')G.mode='dialogue';
 }
 function advanceDialogue(){
+ if(G.fade&&G.fade.hold)return; /* v138: fade-in/out lock */
  var d=G.dialogue;if(!d)return;
  var line=d.lines[d.i];
  if(d.chars<line.text.length){d.chars=line.text.length;return}
@@ -13604,6 +13608,85 @@ function finishBirdFall(c){
   {name:'ソータ',port:'sota',text:'ソータ「セレスが扉を守ってくれたからだ。1号車へ戻って、合流しよう」'}
  ],function(){saveGame(false);toast(objective())});
 }
+/* v138: the large wyvern's defeat on the castle wall. Instead of
+   vanishing into the victory dialogue, it hangs for a beat beating
+   its wings ever more weakly, then falls straight down -- screen
+   x never moves -- accelerating past the bottom of the frame into
+   the ash smoke below the wall. Only once it is gone do the flags,
+   rewards and Lilith's closing line follow: her standing
+   illustration large on the left half (the v135 fixed side) over
+   the wall field, then a fade out into the king report, which
+   fades in. Input is locked exactly like the bird fall (mode
+   'dialogue' with no dialogue yet); the dead boss stays in
+   G.enemies for the duration because the enemy update, which
+   filters the dead out, never runs during the cine. */
+function startWyvernFall(e){
+ e.wyvernState='falling';e.aggro=false;e.atkState=null;
+ e.vx=0;e.vy=0;e.wyvernFallOffY=0;e.wyvernFallPhase=0;
+ e.wyvernFallRate=13;e.wyvernFallAmp=1;
+ G.enemies.forEach(function(o){
+  if(o!==e&&o.wallWave&&!o.dead){o.dead=true;
+   burst(o.x,o.y,'#ffb84a',26,190,0.8,4,60)}});
+ G.projs=G.projs.filter(function(pr){return pr.from==='hero'});
+ G.tele=[];G.hitstop=0;
+ G.mode='dialogue';
+ G.wyvernFall={t:0,boss:e,step:0};
+ G.party.forEach(function(h){if(h.down)return;h.moving=false;
+  h.charging=false;h.guarding=false;h.charge=0;
+  h.face=angTo(h.x,h.y,e.x,e.y);h.dir=dirName(h.face);});
+ sfx('boss');G.shake=Math.max(G.shake,9);
+ burst(e.x,e.y,'#ffb84a',52,270,1.0,4.4,60);
+ floatText(e.x,e.y,'灰燼の大型ワイバーン、墜ちる！','#ffd8a8',true);
+}
+function updateWyvernFall(dt){
+ var c=G.wyvernFall;if(!c)return;
+ c.t+=dt;var e=c.boss,t=c.t;
+ e.flash=Math.max(0,(e.flash||0)-dt);
+ if(G.shake>0)G.shake=Math.max(0,G.shake-dt*30);
+ /* Lilith stands and watches it go */
+ G.party.forEach(function(h){if(h.down)return;h.moving=false;
+  h.atkAnim=Math.max(0,h.atkAnim-dt);
+  h.hurtT=Math.max(0,h.hurtT-dt);h.castT=Math.max(0,h.castT-dt);
+  h.face=angTo(h.x,h.y,e.x,e.y);h.dir=dirName(h.face);});
+ /* wingbeats: frantic at first, then failing as it drops */
+ var weaken=clamp(t/2.3,0,1);
+ e.wyvernFallRate=13-11*weaken*weaken;
+ e.wyvernFallAmp=1-0.8*weaken;
+ e.wyvernFallPhase+=dt*e.wyvernFallRate;
+ /* 0-0.65s: it hangs, shuddering, sinking only a little;
+    then straight down, accelerating, off the bottom.
+    World x/y never change, so the screen x is fixed. */
+ if(t<0.65){
+  e.wyvernFallOffY=t/0.65*14+Math.sin(t*34)*2.5;
+ }else{
+  var p=clamp((t-0.65)/2.0,0,1);
+  e.wyvernFallOffY=14+880*Math.pow(p,2.2);
+ }
+ if(c.step===0&&t>=0.65){c.step=1;sfx('scream');sfx('wind');
+  G.shake=Math.max(G.shake,5);}
+ if(t>=2.85)finishWyvernFall(c);
+}
+function finishWyvernFall(c){
+ var e=c.boss;
+ G.wyvernFall=null;
+ G.flags.defeatedWyvern=true;G.flags.lilithWallCleared=true;
+ G.flags.front_lilith='cleared';G.flags.wallWaveCleared=4;
+ G.gold+=1800;gainExp(1500);
+ saveGame(false);
+ /* Lilith closes her front: standing illustration on the left
+    half over the wall field, then fade out to the king */
+ G._cut9={kind:'lilithWallEnd',t:0,lastI:-1,shake:0};
+ startDialogue([
+  {name:'',text:'灰燼の大型ワイバーンは真下へ墜ちていき、城壁の下の灰煙に消えた。空を覆っていた編隊も、散り散りに退いていく。'},
+  {name:'リリス',port:'lilith',text:'リリス「城壁は守った…！ お父様のところへ急がなきゃ」'},
+  {name:'',text:'ゴールド+1800、経験値+1500。'}
+ ],function(){
+  G.transCd=Math.max(G.transCd,1.5);saveGame(false);
+  G.mode='dialogue'; /* lock input through the fade */
+  G.fade={t:0,phase:'out',dur:0.65,hold:true,cutOnly:true,
+   after:function(){G._cut9=null;startKingCutscene();}};
+ });
+}
 function onBossDown(e){
  G.boss=null;setTrack(M().bgm);
  if(e.grummKing){ /* v111 Act 8 clear */
@@ -13625,22 +13708,7 @@ function onBossDown(e){
    startDemonCastleCutscene();});
   return;
  }
- if(e.wyvernKing){
-  G.flags.defeatedWyvern=true;G.flags.lilithWallCleared=true;
-  G.flags.front_lilith='cleared';G.flags.wallWaveCleared=4;
-  G.enemies.forEach(function(o){
-   if(o!==e&&o.wallWave)o.dead=true});
-  G.projs=G.projs.filter(function(pr){return pr.from==='hero'});
-  G.gold+=1800;gainExp(1500);
-  saveGame(false);
-  startDialogue([
-   {name:'',text:'灰燼の大型ワイバーンは城壁の外へ墜ち、炎の翼が灰になって崩れた。空を覆っていた編隊も、散り散りに退いていく。'},
-   {name:'リリス',text:'リリス「……城壁、守り切った。あとは王様に報告して……セレスとソータの戦線を確認しなきゃ」'},
-   {name:'',text:'ゴールド+1800、経験値+1500。'}
-  ],function(){G.transCd=Math.max(G.transCd,1.5);
-   saveGame(false);startKingCutscene();},true);
-  return;
- }
+ if(e.wyvernKing){startWyvernFall(e);return} /* v138 */
  if(e.dragonewtKing){
   G.flags.defeatedDragonewt=true;G.flags.celesGateCleared=true;
   G.flags.front_celes='cleared';G.flags.gateWaveCleared=3;
@@ -14281,13 +14349,15 @@ function update(dt){
  G.menuCd=Math.max(0,G.menuCd-dt);
  if(G.toastT>0)G.toastT-=dt;
  G.saveFlash=Math.max(0,G.saveFlash-dt);
- if(G.dialogue){var line=G.dialogue.lines[G.dialogue.i];
+ if(G.dialogue&&!(G.fade&&G.fade.hold)){
+  var line=G.dialogue.lines[G.dialogue.i];
   if(line&&G.dialogue.chars<line.text.length)G.dialogue.chars=Math.min(line.text.length,G.dialogue.chars+dt*46);}
  if(G._cut9)updateAct9Cutscene(dt);
  if(G.cutin){G.cutin.t+=dt;if(G.cutin.t>0.95)G.cutin=null}
  if(G.act3Cine){updateAct3Cine(dt);
   updateParts(dt*(G.act3Cine&&G.act3Cine.slow?0.25:1));return}
  if(G.birdFall){updateBirdFall(dt);updateParts(dt);return} /* v110 */
+ if(G.wyvernFall){updateWyvernFall(dt);updateParts(dt);return} /* v138 */
  if(G.mode==='opening'){updateOpening(dt);updateParts(dt);return}
  if(G.mode==='cine'){updateCine(dt);updateParts(dt);return}
  if(G.mode==='ending'){G.endingT+=dt;updateParts(dt);return}
@@ -14301,12 +14371,17 @@ function update(dt){
  }
  if(G.fade){
   G.fade.t+=dt;
-  if(G.fade.phase==='out'&&G.fade.t>=0.35){
-   var fd=G.fade;enterMap(fd.to,fd.tx,fd.ty);
+  var fdur=G.fade.dur||0.35;
+  if(G.fade.phase==='out'&&G.fade.t>=fdur){
+   var fd=G.fade;
+   /* v138: cutOnly fades swap cutscenes in place (Lilith wall
+      end -> king report) without entering another map */
+   if(!fd.cutOnly)enterMap(fd.to,fd.tx,fd.ty);
    if(fd.after)fd.after();
-   G.fade={t:0,phase:'in'};
+   if(!G.fade||G.fade===fd)
+    G.fade={t:0,phase:'in',dur:fdur,hold:fd.hold};
    if(G.mode!=='dialogue')G.mode='play';
-  }else if(G.fade.phase==='in'&&G.fade.t>=0.35)G.fade=null;
+  }else if(G.fade.phase==='in'&&G.fade.t>=fdur)G.fade=null;
   updateParts(dt);return;
  }
  if(G.mode!=='play'){updateParts(dt);return}
@@ -19549,6 +19624,17 @@ function drawEnemy(e,sx,sy,now){
  }
 }
 
+/* v138: one fade overlay for map fades and cutscene fades alike
+   (the cutscene branch already called drawFade, undefined until
+   now); dur defaults to the classic 0.35s map fade */
+function drawFade(){
+ if(!G.fade)return;
+ var fdur=G.fade.dur||0.35;
+ var fa=G.fade.phase==='out'?clamp(G.fade.t/fdur,0,1)
+  :1-clamp(G.fade.t/fdur,0,1);
+ ctx.fillStyle='rgba(4,6,18,'+fa.toFixed(3)+')';
+ ctx.fillRect(0,0,W,H);
+}
 /* ---------------- Rendering: scene ---------------- */
 function render(now){
  ctx.setTransform(HD2D.rs,0,0,HD2D.rs,0,0);
@@ -19649,11 +19735,7 @@ function render(now){
   ctx.fillStyle=cu.col;ctx.fillText(cu.name,W/2+60,H/2+30);
   ctx.restore();
  }
- if(G.fade){
-  var fa=G.fade.phase==='out'?clamp(G.fade.t/0.35,0,1)
-   :1-clamp(G.fade.t/0.35,0,1);
-  ctx.fillStyle='rgba(4,6,18,'+fa.toFixed(3)+')';ctx.fillRect(0,0,W,H);
- }
+ if(G.fade)drawFade();
  if(G.toastT>0&&G.mode!=='dialogue'&&G.mode!=='dmap'&&G.mode!=='wmap')drawToast();
 }
 function drawToast(){
@@ -23467,7 +23549,8 @@ function drawVerticalWorldItems(proj,now){
    items.push({wx:82*T,kind:'flamewall',obj:{tx:82,y0:3,y1:20}});
  }
  G.enemies.forEach(function(e){
-  if(!e.dead)items.push({wx:e.x,kind:'enemy',obj:e});});
+  if(!e.dead||(G.wyvernFall&&G.wyvernFall.boss===e)) /* v138 */
+   items.push({wx:e.x,kind:'enemy',obj:e});});
  G.party.forEach(function(h,i){
   if(heroHidden(i))return;
   items.push({wx:h.x,kind:'hero',obj:h});});
@@ -23591,7 +23674,7 @@ function drawVerticalWorldItems(proj,now){
    if(e.alt)hdSoftShadow(p6.x,p6.y+6*p6.k,e.r*1.6*p6.k,12*p6.k,0.5);
    if(e.grummKing)drawGrumm(e,p6.x,p6.y,now,p6.k);
    else if(e.karnaKing)drawKarna(e,p6.x,p6.y,now,p6.k);
-   else if(e.wyvernKing)drawWyvern(e,p6.x,p6.y-altY,now,p6.k);
+   else if(e.wyvernKing)drawWyvern(e,p6.x,p6.y-altY+(e.wyvernFallOffY||0),now,p6.k); /* v138: straight down */
  else if(e.dragonewtKing)drawDragonewt(e,p6.x,p6.y,now,p6.k);
    else if(e.type==='gargoyle')drawGargoyle(e,p6.x,p6.y-altY,now,p6.k);
    else if(e.type==='ashBird')drawAshBird(e,p6.x,p6.y-altY,now,p6.k);
@@ -24025,10 +24108,12 @@ function drawAct9Sheet(e,artKey,cw,ch,pose,sx,sy,h,k,now,bob,lean,cols){
  sx=clamp(sx,w/2+6,W-w/2-6);
  var flapPh=now*(artKey==='wyvern'?7.2:artKey==='ashBird'?10.5:9.0)
   +(e.sx||0)*0.01;
- var defY=flyArt?1+Math.sin(flapPh)*0.035:
+ /* v138: a falling wyvern's wing warp weakens with its flap */
+ var flapAmp=e.wyvernFallAmp===undefined?1:e.wyvernFallAmp;
+ var defY=flyArt?1+Math.sin(flapPh)*0.035*flapAmp:
   1+Math.sin(now*2.6+(e.sx||0)*0.01)*0.012;
- var defX=flyArt?1-Math.sin(flapPh)*0.022:1;
- var defR=flyArt?Math.sin(flapPh*0.5)*0.02:0;
+ var defX=flyArt?1-Math.sin(flapPh)*0.022*flapAmp:1;
+ var defR=flyArt?Math.sin(flapPh*0.5)*0.02*flapAmp:0;
  function drawPose(p,alpha,warp){
   if(!act9ArtReady(artKey))return;
   var col=p%cols,row=Math.floor(p/cols);
@@ -24046,7 +24131,11 @@ function drawAct9Sheet(e,artKey,cw,ch,pose,sx,sy,h,k,now,bob,lean,cols){
   if('filter' in ctx)ctx.filter='none';
   ctx.restore();
  }
- hdSoftShadow(sx,sy+7*k,w*0.34,26*k,0.5);
+ /* v138: the shadow stays on the wall as the wyvern drops away */
+ if(e.wyvernState==='falling')
+  hdSoftShadow(sx,sy-(e.wyvernFallOffY||0)+7*k,w*0.34,26*k,
+   0.5*(1-clamp((e.wyvernFallOffY||0)/320,0,1)));
+ else hdSoftShadow(sx,sy+7*k,w*0.34,26*k,0.5);
  if(fade<1&&e._posePrev!==pose)
   drawPose(e._posePrev,1-fade,-(1-fade));
  drawPose(pose,fade<1?Math.max(fade,0.25):1,
@@ -24288,11 +24377,16 @@ function drawWyvern(e,sx,sy,now,k){
  else if(st==='gustWind')pose=seq(3,[0,1]);
  else if(st==='gust')pose=[17,18,19,18][Math.floor(elapsed/0.22)%4];
  else if(st==='summonWind')pose=seq(0,[2,3]);
+ else if(st==='falling'){ /* v138: flap phase/rate from the fall */
+  var fcyc=[0,1,2,3,4,3,2,1];
+  pose=fcyc[Math.floor(e.wyvernFallPhase||0)%8];
+ }
  else if(st==='downRec')
   pose=[24,13,24,14][Math.floor(now/0.4)%4];
  else{var rcyc=[0,1,2,3,4,3,2,1];
   pose=rcyc[Math.floor(now/0.10)%8];}
- var bob=st==='idle'?Math.sin(now*2.6)*5*k:
+ var bob=st==='falling'?Math.sin(now*30)*2*k*(e.wyvernFallAmp||0):
+  st==='idle'?Math.sin(now*2.6)*5*k:
   st==='gust'?Math.sin(now*13)*3*k:
   st==='breath'?Math.sin(now*15)*2*k:
   st==='breathWind'?-prog*4*k:
@@ -24302,8 +24396,24 @@ function drawWyvern(e,sx,sy,now,k){
  if(st==='dive')
   drawRushStreaks(sx,sy,540*k*rush,438*k*rush,now,k,prog);
  drawAct9Sheet(e,'wyvern',420,340,pose,sx,sy,438*k*rush,k,now,bob,
+  st==='falling'?0: /* v138: no lean -- straight down */
   st==='dive'?-0.05:st==='breath'?Math.sin(now*12)*0.018:
   Math.sin(now*1.8)*0.012);
+ if(st==='falling'&&(e.wyvernFallOffY||0)>30){
+  /* ash and embers streaming upward past the falling body */
+  ctx.save();ctx.lineCap='round';
+  for(var fi3=0;fi3<22;fi3++){
+   var fx3=sx+(hash2(fi3,91)-0.5)*360*k;
+   var fph=(hash2(fi3,92)+now*(0.9+hash2(fi3,93)*0.9))%1;
+   var fy3=sy-40*k-fph*330*k;
+   ctx.strokeStyle=fi3%3?'rgba(220,205,190,'+(0.34*(1-fph)).toFixed(3)+')'
+    :'rgba(255,150,60,'+(0.5*(1-fph)).toFixed(3)+')';
+   ctx.lineWidth=Math.max(1,2.4*k);
+   ctx.beginPath();ctx.moveTo(fx3,fy3);
+   ctx.lineTo(fx3,fy3+(26+hash2(fi3,94)*44)*k);ctx.stroke();
+  }
+  ctx.restore();
+ }
  drawWyvernBreathFx(e,sx,sy,now,k,bob,prog,elapsed);
  if(e.wyvernEnraged&&!e.dead){
   var eg=0.6+0.4*Math.sin(now*9);
@@ -25067,6 +25177,8 @@ function drawAct9Cutscene(now){
     they must never fall through to the king's throne room */
  if(c.kind==='trainTalk'){drawAct9TrainTalk(now);return}
  if(c.kind==='arrival'){drawAct9Arrival(now);return}
+ if(c.kind==='lilithWallEnd'){ /* v138: wall field + Lilith left */
+  drawWorld(now);drawTrainTalkStand(now,'lilith');return}
  ctx.save();
  ctx.imageSmoothingEnabled=true;
  if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';
@@ -27637,6 +27749,12 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
    defeatedKarnaKing:!!f.defeatedKarnaKing,
    act9Cleared:!!f.act9Cleared,
    cutscene:G._cut9?G._cut9.kind:null,
+   wyvernFall:G.wyvernFall?{t:+G.wyvernFall.t.toFixed(2),
+    offY:Math.round(G.wyvernFall.boss.wyvernFallOffY||0),
+    flapRate:+(G.wyvernFall.boss.wyvernFallRate||0).toFixed(1),
+    x:Math.round(G.wyvernFall.boss.x),
+    y:Math.round(G.wyvernFall.boss.y)}:null,
+   fade:G.fade?{phase:G.fade.phase,t:+G.fade.t.toFixed(2)}:null,
    leader:leader()?leader().id:null,
    party:G.party.map(function(h){return h.id}),
    available:availableHeroes(),
