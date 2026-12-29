@@ -134,7 +134,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v156-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v157-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -186,7 +186,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v156-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v157-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -3688,7 +3688,7 @@ function geoPass(){
  m.npcs.forEach(function(n){
   if(n.name==='道具屋のナギ')n.name='島の道具屋ミオ';
   if(n.name==='宿屋のシズク')n.name='宿屋のルカ';});
- rewire(m,2,22,'port',23,26);
+ rewire(m,2,22,'port',23,20) /* v157: was 23,26 in the sea */;
  rewire(m,60,25,'f_isles',6,18,'ship','忘却の群島へは飛空艇アステル号で渡ろう。');
  rewire(m,30,3,'f_sea',36,25,'ship','星輝の内海へは飛空艇アステル号で渡ろう。');
  sign(m,'【南の島々】');
@@ -5522,7 +5522,7 @@ function act4Pass(){
   {pillars:[[3,15],[3,18]],action:'正門へ戻る'});
  gate(m,23,0,'Area_Capital_NorthGarden',10,29,'神殿庭園',
   {pillars:[[21,2],[26,2]],action:'神殿庭園へ進む'});
- gate(m,23,32,'Area_Capital_SouthHarbor',10,5,'港湾',
+ gate(m,23,32,'Area_Capital_SouthHarbor',9,9,'港湾' /* v157: was 10,5 inside the warehouse */,
   {pillars:[[21,31],[26,31]],action:'港湾へ進む'});
  gate(m,45,16,'Area_Capital_District',6,17,'城下地区・文書館',
   {pillars:[[44,15],[44,18]],action:'城下地区へ進む'});
@@ -5645,7 +5645,7 @@ function act4Pass(){
   {pillars:[[3,15],[3,18]],action:'市場広場へ戻る'});
  gate(m,23,0,'Area_Capital_NorthGarden',40,29,'神殿庭園',
   {pillars:[[21,2],[26,2]],action:'神殿庭園へ進む'});
- gate(m,23,32,'Area_Capital_SouthHarbor',40,5,'港湾',
+ gate(m,23,32,'Area_Capital_SouthHarbor',38,9,'港湾' /* v157: was 40,5 inside a house */,
   {pillars:[[21,31],[26,31]],action:'港湾へ進む'});
  gate(m,45,16,'Area_Capital_Castle',6,17,'アステル城',
   {pillars:[[44,15],[44,18]],action:'アステル城へ進む'});
@@ -9105,6 +9105,20 @@ function act9Objective(){
      return '緑風の大草原を抜け、前線の荒野から砦ロアの兵舎へ向かおう（徒歩）';
     if(G.mapId==='Area_SouthGateFields')
      return '東の石橋を渡り、大草原・荒野を抜けて砦ロアの兵舎へ向かおう（徒歩）';
+    if(G.mapId==='Area_Capital_SouthHarbor')
+     return '港湾は行き止まりだ。北西の門から市場地区へ戻り、下町の南門を目指そう';
+    if(G.mapId==='Area_Capital_Market')
+     return '南西の門から下町へ戻り、南門を出て砦ロアの兵舎へ向かおう（徒歩）';
+    if(G.mapId==='Area_Capital_District')
+     return '西の市場地区を抜け、下町の南門から砦ロアの兵舎へ向かおう（徒歩）';
+    if(G.mapId==='Area_Capital_Castle'||
+       G.mapId==='Area_Astel_ThroneRoom'||
+       G.mapId==='Area_Capital_Audience')
+     return '城を出て西へ。市場地区から下町へ戻り、南門を目指そう';
+    if(G.mapId==='Area_Capital_NorthGarden')
+     return '南の市場地区へ戻り、下町の南門を目指そう';
+    if(G.mapId==='Area_Capital_Gate')
+     return '東の市場地区を抜け、下町の南門を目指そう';
     if(G.mapId==='Area_AstelCity')
      return '南門を出て、大草原・荒野を抜け、砦ロアの兵舎へ向かおう（徒歩）';
     return '王都を出て南門から大草原・荒野を抜け、砦ロアの兵舎へ向かおう（徒歩）';
@@ -15571,9 +15585,39 @@ function toggleDungeonMap(){
   markRoomVisited();G.mode='dmap';sfx('decide');
  }else if(G.mode==='play')openWorldMap();
 }
+/* v157: a spawn/save tile that is solid with every neighbour solid
+   (inside a house, in the sea) can never be walked out of -- the
+   party is invisible inside the building and movement is blocked
+   in all directions. Relocate to the nearest standable tile.
+   Door/counter 'Q' arrival tiles are left alone: leading-edge
+   collision lets the party walk straight out of those. */
+function safeSpawnTile(m,tx,ty){
+ if(!m||tx<0||ty<0||tx>=m.w||ty>=m.h)return[tx,ty];
+ function solidAt(x,y){return x<0||y<0||x>=m.w||y>=m.h||
+  isSolid(m,x*T+16,y*T+22)}
+ if(!solidAt(tx,ty))return[tx,ty];
+ /* door/counter tiles are intentional arrival spots */
+ if(m.tiles[ty]&&m.tiles[ty][tx]==='Q')return[tx,ty];
+ function onExit(x,y){return (m.exits||[]).some(function(ex){
+  return x>=ex.x&&x<ex.x+(ex.w||1)&&y>=ex.y&&y<ex.y+(ex.h||1)})}
+ var fallback=null;
+ for(var r=1;r<=14;r++)
+  for(var dy=-r;dy<=r;dy++)for(var dx=-r;dx<=r;dx++){
+   if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
+   var nx=tx+dx,ny=ty+dy;
+   if(nx<1||ny<1||nx>=m.w-1||ny>=m.h-1||solidAt(nx,ny))continue;
+   var free=(!solidAt(nx+1,ny))+(!solidAt(nx-1,ny))+
+    (!solidAt(nx,ny+1))+(!solidAt(nx,ny-1));
+   if(free<2)continue;
+   if(!onExit(nx,ny))return[nx,ny];
+   if(!fallback)fallback=[nx,ny];
+  }
+ return fallback||[tx,ty];
+}
 function enterMap(id,tx,ty,quiet){
  var prevMapId=G.mapId; /* v150: flyover clock continuity */
  G.mapId=id;var m=M();
+ var safeSpawn=safeSpawnTile(m,tx,ty);tx=safeSpawn[0];ty=safeSpawn[1]; /* v157 */
  normalizeLeader();
  /* v32: revised Act 1 stays in the same night; no morning jump.
     v65: the controlled character arrives on the spawn tile itself
@@ -19528,13 +19572,22 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
     var fb={Mod_Classroom:[12,14],Mod_Hallway:[10,15],Mod_Stairs:[16,24],Mod_Rooftop:[6,15],Mod_Campus:[22,20],Mod_Dojo:[16,15],Mod_Outside:[6,16],school:[18,16],town:[22,17],field1:[4,17],forest:[10,42],shrine:[19,20],field2:[6,24],
      port:[23,20],snowtown:[22,20],snowfield:[4,18],icecave:[32,42],ruins:[32,42],tower:[22,36],
      f_grassland:[14,27],f_fortress:[34,20],f_forestvillage:[24,26],f_portisles:[12,20],f_sea:[12,27],
-     Area_SummonRuins:[20,18],Area_AncientForest:[8,7],Area_AstelOutskirts:[10,17],Area_GreatPlain:[6,4],Area_AstelGate:[5,28],Area_AstelCity:[20,16],Area_SouthGateFields:[6,6],Area_GrasslandRoad:[6,4],Area_FrontierWaste:[5,32],Area_FortressLoa:[10,29],Area_Forest_West:[5,18],Area_Forest_Center:[24,18],Area_Forest_North:[27,34],Area_Forest_South:[27,4],Area_Forest_East:[5,18],Area_Capital_Gate:[6,17],Area_Capital_Market:[6,17],Area_Capital_NorthGarden:[10,29],Area_Capital_SouthHarbor:[10,5],Area_Capital_District:[6,17],Area_Capital_Castle:[6,17],Area_Capital_Audience:[18,22],Area_Train_Station_Royal:[24,11],Area_Train_Car5:[6,12],Area_Train_Car4:[6,12],Area_Train_Car3:[6,12],Area_Train_Car2:[6,12],Area_Train_Car1:[10,12],Area_Train_Roof:[8,12],Area_Frontier_Snowfield:[6,17],Area_Snow_Station:[6,16],Area_Snow_Plains_Wide:[4,26],Area_Ice_Maze:[4,24],Area_Snow_Climb:[4,12],Area_Snow_Summit:[8,12],Area_Astel_Wall_AA:[8,12],Area_Astel_CastleGate:[10,12],Area_Astel_Burning:[5,12],Area_Astel_ThroneRoom:[18,20],Area_Roa_Barracks:[15,15],Scene_Sabato_SkyRoute:[15,16],Area_Sabato_Gate:[20,20],Area_Ruins_Entrance:[6,16],Area_Ruins_NorthTower:[24,28],Area_Ruins_SouthPrison:[24,5],Area_Ruins_Courtyard:[6,16],Area_Ruins_Altar:[6,16],Loa_Courtyard:[29,20],f_gate:[32,18],f_skyruins:[24,16],f_desertcity:[16,20],f_reddesert:[18,24],f_darkfort:[22,26],
+     Area_SummonRuins:[20,18],Area_AncientForest:[8,7],Area_AstelOutskirts:[10,17],Area_GreatPlain:[6,4],Area_AstelGate:[5,28],Area_AstelCity:[20,16],Area_SouthGateFields:[6,6],Area_GrasslandRoad:[6,4],Area_FrontierWaste:[5,32],Area_FortressLoa:[10,29],Area_Forest_West:[5,18],Area_Forest_Center:[24,18],Area_Forest_North:[27,34],Area_Forest_South:[27,4],Area_Forest_East:[5,18],Area_Capital_Gate:[6,17],Area_Capital_Market:[6,17],Area_Capital_NorthGarden:[10,29],Area_Capital_SouthHarbor:[9,9],Area_Capital_District:[6,17],Area_Capital_Castle:[6,17],Area_Capital_Audience:[18,22],Area_Train_Station_Royal:[24,11],Area_Train_Car5:[6,12],Area_Train_Car4:[6,12],Area_Train_Car3:[6,12],Area_Train_Car2:[6,12],Area_Train_Car1:[10,12],Area_Train_Roof:[8,12],Area_Frontier_Snowfield:[6,17],Area_Snow_Station:[6,16],Area_Snow_Plains_Wide:[4,26],Area_Ice_Maze:[4,24],Area_Snow_Climb:[4,12],Area_Snow_Summit:[8,12],Area_Astel_Wall_AA:[8,12],Area_Astel_CastleGate:[10,12],Area_Astel_Burning:[5,12],Area_Astel_ThroneRoom:[18,20],Area_Roa_Barracks:[15,15],Scene_Sabato_SkyRoute:[15,16],Area_Sabato_Gate:[20,20],Area_Ruins_Entrance:[6,16],Area_Ruins_NorthTower:[24,28],Area_Ruins_SouthPrison:[24,5],Area_Ruins_Courtyard:[6,16],Area_Ruins_Altar:[6,16],Loa_Courtyard:[29,20],f_gate:[32,18],f_skyruins:[24,16],f_desertcity:[16,20],f_reddesert:[18,24],f_darkfort:[22,26],
      f_snowpeaks:[24,24],f_temple:[32,16],f_isles:[32,18]}[G.mapId]||[10,10];
     if(act2Remap)fb=act2Remap;
     else if(m.entrance)fb=m.entrance;
     h.x=fb[0]*T+16+(i===G.leader?0:i<G.leader?-30:30);h.y=fb[1]*T+22+(i===G.leader?0:10);}
    /* v5 saves have no height: derive it from the terrain underfoot */
    h.z=heightAt(m,h.x,h.y,undefined);h.zVis=h.z;h.fallT=0;h.path=null;h.navT=0;});
+  /* v157: rescue a save left trapped inside a building / in the
+     sea (e.g. the v156 Harbor house) onto the nearest safe tile */
+  G.party.forEach(function(h){
+   var stx=Math.floor(h.x/T),sty=Math.floor(h.y/T);
+   var safe=safeSpawnTile(m,stx,sty);
+   if(safe[0]!==stx||safe[1]!==sty){
+    h.x=safe[0]*T+16;h.y=safe[1]*T+22;
+    h.z=heightAt(m,h.x,h.y,undefined);h.zVis=h.z;
+    h.dir='down';h.face=Math.PI/2;h.moving=false;}});
   if(gateReunionRescue){G.leader=0;
    G.party.forEach(function(h,i){
     h.x=5*T+16+(i===0?0:i===1?-36:36);
