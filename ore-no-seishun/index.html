@@ -138,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v145-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v146-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -156,7 +156,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
   <button class="abtn" id="btnB" type="button"><span class="big">B</span><small>リング</small></button>
   <button class="abtn" id="btnA" type="button"><span class="big">A</span><small>攻撃・決定</small></button>
  </div></div>
- <div id="hint">横画面にすると大きく遊べます<br>切替ボタン（Vキー／1・2）でソータ⇄セレスの操作キャラ変更、他はAI自動操作　A：攻撃・決定（長押しで集中→そのキャラの必殺）／特技ボタン：ソータは蹴り、セレスは盾突き／B：操作キャラの技リング／ステップ：回避（長押しでダッシュ）／ガード：長押しで防御／金色の枠がポータル</div>
+ <div id="hint">横画面にすると大きく遊べます<br>切替ボタン（Vキー／1・2）でソータ⇄セレスの操作キャラ変更、他はAI自動操作　A：攻撃・決定（長押しで集中→そのキャラの必殺）／特技ボタン：ソータは蹴り、セレスは盾突き、リリスは対空・精霊魔法／B：操作キャラの技リング／ステップ：回避（長押しでダッシュ）／ガード：長押しで防御／金色の枠がポータル</div>
 </div>
 <div id="confessVideoWrap" hidden>
  <video id="confessVideo" playsinline webkit-playsinline preload="none"></video>
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v145-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v146-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -655,8 +655,11 @@ function drawHeroSprite(h,x,y,height){
   sheet=h.id==='sota'?(h.atkKind==='front'?'sota_maegeri':
    h.atkKind==='round'?'sota_mawashigeri':sword?'sota_sword':'sota_atk'):h.id+'_atk';
   col=atkFrame(1-h.atkAnim/(h.atkDur||0.22));
- }else if(h.castT>0&&h.id==='celes'){
-  sheet='celes_atk';col=atkFrame(1-h.castT/0.4);
+ }else if(h.castT>0&&(h.id==='celes'||h.id==='lilith')){
+  /* v146: casting shows that hero's own sheet -- Celes's sword
+     swing, Lilith's staff-raising spirit-magic frames (4 dirs:
+     down=front, left/right=true side, up=back). Never a kick. */
+  sheet=h.id+'_atk';col=atkFrame(1-h.castT/0.45);
  }else if(h.charging){sheet=sword?'sota_sword':h.id+'_atk';col=1}
  else if(h.moving){col=Math.floor(h.walk*1.02+4)%8}
  else if(sword){sheet='sota_sword';col=0}
@@ -8885,6 +8888,16 @@ function act9Triggers(dt){
   }
  }
 }
+/* v146: a column of light rising from Lilith's staff tip as the
+   anti-air lance leaves for the sky -- the cast reads as magic
+   aimed upward, matching the button's name. */
+function skyPillarFx(h,col){
+ for(var i=0;i<16;i++)G.parts.push({x:h.x+rnd(-9,9),y:h.y-30-i*7,
+  z:h.z,vx:rnd(-14,14),vy:rnd(-190,-120),t:i*0.016,life:0.5,
+  col:i%3?'#ffffff':col,size:i%3?3:4.4,grav:0});
+ G.parts.push({ring:true,x:h.x,y:h.y-6,z:h.z,r:52,col:col,
+  t:0,life:0.36,vx:0,vy:0,size:1});
+}
 /* ---- wall anti-air: gargoyles dive, ash birds cross and shoot ---- */
 function castWallAntiAir(h,isAI){
  var target=null,bd=1e9;
@@ -8901,7 +8914,7 @@ function castWallAntiAir(h,isAI){
   if(h===leader()&&!isAI){toast('MPが足りない！');sfx('cancel')}
   return false;
  }
- h.skillCd=isAI?2.8:1.35;h.mp-=6;h.castT=0.4;
+ h.skillCd=isAI?2.8:1.35;h.mp-=6;h.castT=0.45;h.atkKind=null;h.kickChainT=0;h.kickQueued=false;
  h.face=angTo(h.x,h.y,target.x,target.y);h.dir=dirName(h.face);
  sfx('magic');sfx('wind');
  floatText(h.x,h.y,'対空魔法・スカイランス！','#a8ffc8',true);
@@ -8909,8 +8922,9 @@ function castWallAntiAir(h,isAI){
  G.projs.push({x:h.x+Math.cos(a)*22,y:h.y-18+Math.sin(a)*22,z:h.z,
   vx:Math.cos(a)*580,vy:Math.sin(a)*580,from:'hero',
   dmg:heroMag(h)*1.7,elem:'wind',col:'#a8ffc8',r:11,life:1.6,
-  src:h,antiAir:true,homing:target});
- burst(h.x+Math.cos(a)*28,h.y-18,'#a8ffc8',14,150,0.4,3.4,-30);
+  src:h,antiAir:true,skyLance:true,yOff:-58,homing:target});
+ burst(h.x+Math.cos(a)*28,h.y-52,'#a8ffc8',14,150,0.4,3.4,-30);
+ skyPillarFx(h,'#a8ffc8');
  return true;
 }
 function wallFlyerAI(e,target,d,dt){
@@ -11864,7 +11878,7 @@ function castAntiAir(h,isAI){
  var boss=birdKing();
  if(!h||h.down||G.mode!=='play'||!boss||(h.skillCd||0)>0)return false;
  if(h.mp<6){if(h===leader()){toast('MPが足りない！');sfx('cancel')}return false}
- h.skillCd=isAI?2.8:1.5;h.mp-=6; /* v108: slower anti-air cadence */h.castT=0.4;
+ h.skillCd=isAI?2.8:1.5;h.mp-=6; /* v108: slower anti-air cadence */h.castT=0.45;h.atkKind=null;h.kickChainT=0;h.kickQueued=false;
  h.face=angTo(h.x,h.y,boss.x,boss.y);h.dir=dirName(h.face);
  sfx('magic');sfx('wind');
  floatText(h.x,h.y,'対空魔法・スカイランス！','#a8ffc8',true);
@@ -11872,8 +11886,9 @@ function castAntiAir(h,isAI){
  G.projs.push({x:h.x+Math.cos(a)*22,y:h.y-18+Math.sin(a)*22,z:h.z,
   vx:Math.cos(a)*560,vy:Math.sin(a)*560,from:'hero',
   dmg:heroMag(h)*1.55,elem:'wind',col:'#a8ffc8',r:11,life:1.5,
-  src:h,antiAir:true,homing:boss});
- burst(h.x+Math.cos(a)*28,h.y-18,'#a8ffc8',14,150,0.4,3.4,-30);
+  src:h,antiAir:true,skyLance:true,yOff:-58,homing:boss});
+ burst(h.x+Math.cos(a)*28,h.y-52,'#a8ffc8',14,150,0.4,3.4,-30);
+ skyPillarFx(h,'#a8ffc8');
  return true;
 }
 /* v100 helper: zombies still standing in a carriage */
@@ -14570,7 +14585,10 @@ function heroAttack(h,isAI){
    button = roundhouse kick (mawashigeri, wider arc, stronger, longer
    recovery). Ring kicks reuse the same sheets. */
 function heroKick(h,kind){
- if(!h||h.down||G.mode!=='play')return false;
+ /* v146: foot techniques belong to Sota alone. Celes fights with
+    sword and shield, Lilith with her staff and spirit magic --
+    no path (button, queue, AI, ring) may kick with them. */
+ if(!h||h.id!=='sota'||h.down||G.mode!=='play')return false;
  var round=kind==='round';
  if(round){
   if(!(h.kickChainT>0||h.kickT<=0))return false;
@@ -14636,7 +14654,7 @@ function heroLilithQuick(h,isAI){
  var low=G.party.some(function(p2,pi){return !p2.down&&!heroHidden(pi)&&p2.hp<heroMaxHp(p2)*0.78});
  var mag=heroMag(h);
  if(low&&h.mp>=8){
-  h.skillCd=0.85;h.mp-=8;h.castT=0.4;sfx('heal');
+  h.skillCd=0.85;h.mp-=8;h.castT=0.45;h.atkKind=null;h.kickChainT=0;h.kickQueued=false;sfx('heal');
   
   G.party.forEach(function(p2,pi){if(!p2.down&&!heroHidden(pi)){
    var amt=Math.round(52+mag*1.1);
@@ -14646,7 +14664,9 @@ function heroLilithQuick(h,isAI){
   return true;
  }
  if(h.mp<6){if(h===leader()){toast('MPが足りない！');sfx('cancel')}return false}
- h.skillCd=0.85;h.mp-=6;h.castT=0.4;
+ h.skillCd=0.85;h.mp-=6;h.castT=0.45;h.atkKind=null;h.kickChainT=0;h.kickQueued=false;
+ var qt=nearestEnemy(h.x,h.y,460);
+ if(qt){h.face=angTo(h.x,h.y,qt.x,qt.y);h.dir=dirName(h.face)}
  
  if(G.spirits.fire){
   sfx('fire');var t2=nearestEnemy(h.x,h.y,420);
@@ -14832,7 +14852,9 @@ function castRing(opt){
  if(opt.mp>0&&h.mp<opt.mp){toast(displayName(h)+'の'+(h.id==='sota'?'気力':'MP')+'が足りない！');sfx('cancel');return false}
  if(opt.id==='potion'&&G.items.potion<=0){toast('薬草がない');sfx('cancel');return false}
  if(opt.id==='ether'&&G.items.ether<=0){toast('精霊の雫がない');sfx('cancel');return false}
- h.mp-=opt.mp;h.castT=0.4;G.mode='play';
+ if((opt.id==='frontkick'||opt.id==='roundkick')&&h.id!=='sota'){
+  toast('足技はソータだけの技だ');sfx('cancel');return false}
+ h.mp-=opt.mp;h.castT=0.45;h.atkKind=null;h.kickChainT=0;h.kickQueued=false;G.mode='play';
  var mag=heroMag(h);
  if(opt.id==='antiair'){
   h.mp+=opt.mp; /* castAntiAir charges its own MP */
@@ -15102,7 +15124,7 @@ function update(dt){
   h.kickT=Math.max(0,(h.kickT||0)-dt);h.stepT=Math.max(0,(h.stepT||0)-dt);
   h.kickChainT=Math.max(0,(h.kickChainT||0)-dt);
   if(h.kickChainT<=0)h.kickQueued=false;
-  if(h.kickQueued&&h.kickChainT>0&&h.atkAnim<=0.14&&G.mode==='play'){
+  if(h.id==='sota'&&h.kickQueued&&h.kickChainT>0&&h.atkAnim<=0.14&&G.mode==='play'){
    h.kickQueued=false;heroKick(h,'round');}
   h.stepCd=Math.max(0,(h.stepCd||0)-dt);h.guardAge=(h.guardAge===undefined?9:h.guardAge)+dt; /* v116: 0 is a fresh just-guard, not unset */
   h.skillCd=Math.max(0,(h.skillCd||0)-dt);h.aiSkillCd=Math.max(0,(h.aiSkillCd||0)-dt);
@@ -16135,6 +16157,7 @@ function updateProjectiles(dt){
    p.vy+=(Math.sin(ha)*hs-p.vy)*Math.min(1,dt*7);
   }
   p.x+=p.vx*dt;p.y+=p.vy*dt;
+  if(p.skyLance)p.yOff=Math.max(-138,(p.yOff||-58)-dt*170); /* v146: rises into the sky */
   if(Math.random()<0.75)G.parts.push({x:p.x,y:p.y+(p.yOff||0),z:p.z||0,vx:rnd(-16,16),vy:rnd(-16,16),
    t:0,life:0.32,col:p.col,size:p.wave?6:3.6,grav:0});
   if(p.life<=0)return false;
@@ -26781,6 +26804,17 @@ function drawWorld(now){
    ctx.lineTo(-13.5,1.4);ctx.closePath();ctx.fill();
    ctx.restore();return}
   var py2=sy+(p.yOff||0); /* v142: breath fireballs at mouth height */
+  if(p.skyLance){ /* v146: Lilith's anti-air lance, tip toward the flyer */
+   hdGlowAt(sx,py2,44,[168,255,200],0.7,true);
+   ctx.save();ctx.translate(sx,py2);ctx.rotate(Math.atan2(p.vy,p.vx));
+   ctx.lineCap='round';
+   ctx.strokeStyle='rgba(120,240,180,0.85)';ctx.lineWidth=7;
+   ctx.beginPath();ctx.moveTo(-30,0);ctx.lineTo(8,0);ctx.stroke();
+   ctx.strokeStyle='#eafff2';ctx.lineWidth=3;
+   ctx.beginPath();ctx.moveTo(-30,0);ctx.lineTo(14,0);ctx.stroke();
+   ctx.fillStyle='#ffffff';ctx.beginPath();
+   ctx.moveTo(14,-5);ctx.lineTo(28,0);ctx.lineTo(14,5);ctx.closePath();ctx.fill();
+   ctx.restore();return}
   hdGlowAt(sx,py2,p.r*2.7,hdHexRgb(p.col),0.55);
   circle(sx,py2,p.r*0.72,p.col);circle(sx-p.r*0.2,py2-p.r*0.2,p.r*0.34,'#ffffff');
  });
@@ -28132,13 +28166,18 @@ function pressB(){
  if(G.mode==='cine'){advanceCine();return}
 }
 function pressSwitch(){ /* skill button, per controlled character:
-   Sota kicks (tap=front, again/hold=roundhouse), Celes shield-bashes */
+   Sota kicks (tap=front, again/hold=roundhouse), Celes shield-bashes,
+   Lilith casts -- anti-air Sky Lance on the castle wall / against a
+   flying boss, otherwise heal-first spirit magic (v146: she used to
+   fall through into Sota's front/roundhouse kicks here) */
  audioInit();
  if(G.mode==='opening'){advanceOpening();return}
  if(G.mode==='cine'){advanceCine();return}
  if(G.mode!=='play')return;
  var L=leader();if(!L)return;
  if(L.id==='celes'){heroShieldBash(L);return}
+ if(L.id==='lilith'){G.kickHeld=false;G.kickHoldT=0;heroLilithQuick(L,false);return}
+ if(L.id!=='sota')return;
  G.kickHeld=true;G.kickHoldT=0;
  if(L.kickChainT>0){
   if(L.atkAnim<=0.14)heroKick(L,'round');else L.kickQueued=true;
