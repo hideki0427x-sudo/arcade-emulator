@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v174-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v175-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v174-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v175-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -373,7 +373,16 @@ var SPR_DATA={
 'npc_karate_m':'assets/sprites/v171-be07ff701fb7.webp',
 'npc_karate_f':'assets/sprites/v171-93b625fc2b3d.webp'};
 Object.keys(SPR_DATA).forEach(function(k){var img=new Image();img.src=SPR_DATA[k];SPR[k]=img;});
-/* v92: Sota's other-world adventurer outfit (brown leather armour with
+/* v175: Sota's adventurer sheets redrawn from the supplied sample
+   (centre figure: spiky brown hair, big red scarf, navy tunic, brown
+   leather vest and crossed belts, arm guards, dark trousers, brown
+   boots, sword on his back, dagger at his hip) at the same 4-head
+   proportions -- walk 8 / punch 6 / front kick 6 / round kick 6 /
+   sword 6, 4 rows down/left/right/up, same 512x256 cell and feet.
+   New filenames (sota_adv175_*) so no cached copy of the old
+   small-headed sheets can survive; the old sota_adv_* files are
+   deleted and nothing references them.
+   v92: Sota's other-world adventurer outfit (brown leather armour with
    crossed belts, olive scarf/cape, waist pouch, knee guards, boots --
    the user-supplied audience-hall key art), worn from just before
    Celes's appointment ceremony on. The five sheets are the uniform
@@ -387,7 +396,7 @@ Object.keys(SPR_DATA).forEach(function(k){var img=new Image();img.src=SPR_DATA[k
    or in a single-file copy without the assets -- sotaSheet() falls
    back to the uniform sheet, so Sota never vanishes. */
 ['walk','atk','maegeri','mawashigeri','sword'].forEach(function(k){
- var img=new Image();img.src='assets/sprites/sota_adv_'+k+'.webp';
+ var img=new Image();img.src='assets/sprites/sota_adv175_'+k+'.webp';
  SPR['sota_adv_'+k]=img;});
 /* v165: King Sabato's own walk sheet (gold crown, silver beard,
    purple-and-crimson royal robe, ermine mantle, jeweled scepter;
