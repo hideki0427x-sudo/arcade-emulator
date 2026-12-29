@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v184-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v185-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v184-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v185-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -31786,12 +31786,16 @@ function act9SpeakerId(){
     `port` can never put a hero on screen during another line.
     v181: the one exception is a gate refusal message, whose name
     tag is '門' while the words are Celes's own ('セレス「...」');
-    her / Lilith's own quoted line still counts as their line. */
+    her / Lilith's own quoted line still counts as their line.
+    v185: Sota's own quoted line counts the same way, so no line
+    of his (uniform or adventurer) can miss its stand. */
  var spkId=({'ソータ':'sota','蒼太':'sota','セレス':'celes',
   'リリス':'lilith','芽衣':'mei','白石芽衣':'mei'})[line.name];
  if(spkId)return spkId;
  if(line.text&&line.text.indexOf('セレス「')===0)return 'celes';
  if(line.text&&line.text.indexOf('リリス「')===0)return 'lilith';
+ if(line.text&&(line.text.indexOf('ソータ「')===0||
+  line.text.indexOf('蒼太「')===0))return 'sota'; /* v185 */
  return null;
 }
 function act9SceneProgress(){
@@ -32139,12 +32143,21 @@ function drawAct9FieldStand(now,front){
     every one of their own lines in field dialogue, on every map,
     not only on the listed Act 9 / Sabato maps above -- same size,
     side and pass as their existing presentation there (Celes
-    behind the HUD, Lilith in the front pass). Adventurer Sota and
-    everyone else keep the listed-map rule exactly as before; on an
+    behind the HUD, Lilith in the front pass). v185: adventurer
+    Sota -- after Lilith's rescue, back before the king, dressed
+    out of the school uniform into the adventurer outfit
+    (sotaAdvOn()) -- likewise stands on every one of his own
+    lines in field dialogue, on every map, in the adventurer
+    illustration (stand-sota) large on the RIGHT half, same size,
+    side and behind-the-HUD pass as his existing listed-map
+    presentation; uniform Sota already returned above with the
+    uniform illustration, and the modern era keeps that. Everyone
+    else keeps the listed-map rule exactly as before; on an
     unlisted map their line (or narration) also clears the slide
-    state, so Celes / Lilith slide in afresh when they next speak,
+    state, so the heroes slide in afresh when they next speak,
     just as they already did after another speaker on a listed map. */
- if(!listed&&spk0!=='celes'&&spk0!=='lilith'){
+ if(!listed&&spk0!=='celes'&&spk0!=='lilith'&&
+    !(spk0==='sota'&&sotaAdvOn())){ /* v185 */
   if(G._standFx)G._standFx.standSpk=null;
   return;
  }
@@ -32162,10 +32175,13 @@ function drawAct9Cutscene(now){
  if(c.kind==='trainTalk'){drawAct9TrainTalk(now);return}
  if(c.kind==='arrival'){ /* v181: Celes right half / Lilith left
     half stand on their own lines here too, as in the train talk;
-    narration and Sota keep the staged sprites alone */
+    v185: adventurer Sota's own line likewise gets his adventurer
+    illustration large on the right half; narration alone keeps
+    the staged sprites by themselves */
   drawAct9Arrival(now);
   var aspk=act9SpeakerId();
-  if(aspk==='celes'||aspk==='lilith')drawTrainTalkStand(now,aspk);
+  if(aspk==='celes'||aspk==='lilith'||aspk==='sota')
+   drawTrainTalkStand(now,aspk);
   return}
  if(c.kind==='lilithWallEnd'){ /* v149: wall field; Lilith's stand
     only on her own line, never over the narration around it */
