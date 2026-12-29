@@ -134,7 +134,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v164-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v165-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -186,7 +186,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v164-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v165-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -351,6 +351,15 @@ Object.keys(SPR_DATA).forEach(function(k){var img=new Image();img.src=SPR_DATA[k
 ['walk','atk','maegeri','mawashigeri','sword'].forEach(function(k){
  var img=new Image();img.src='assets/sprites/sota_adv_'+k+'.webp';
  SPR['sota_adv_'+k]=img;});
+/* v165: King Sabato's own walk sheet (gold crown, silver beard,
+   purple-and-crimson royal robe, ermine mantle, jeweled scepter;
+   4 rows down/left/right/up x 4 frames, 512x256 cell, feet at
+   bottom centre) -- he no longer borrows the townsman sheet.
+   Same-origin asset like the adventurer sheets; until it loads
+   npcSprite falls back to the elder sheet, never a commoner. */
+(function(){var img=new Image();
+ img.src='assets/sprites/npc_sabato_king.webp';
+ SPR['npc_sabato_king']=img;})();
 /* v85: the king seated on his throne (user-supplied key art:
    white hair and beard, gold crown, red royal robe, white ermine
    fur collar), drawn as one seated field sprite in the audience
@@ -747,12 +756,15 @@ function npcSprite(n){
  if(n.role==='mei')return 'npc_mei';
  if(n.role==='senpai')return '';
  if(n.name==='国王')return ''; /* v85: seated on the throne, no walk sheet */
+ if(n.name==='サバト王'||n.sabatoKind==='king') /* v165 */
+  return spriteReady('npc_sabato_king')?'npc_sabato_king':'npc_elder';
  if(n.role==='elder'||n.role==='sensei')return 'npc_elder';
  if(n.role==='shop')return 'npc_shopkeeper';
  if(n.role==='inn')return 'npc_innkeeper';
  if(n.role==='priest'||n.role==='priest2')return 'npc_priest';
  if(n.role==='transfer'||n.name==='セレス')return 'celes_walk';
- if(n.name.indexOf('門番')>=0)return 'npc_guard';
+ if(n.name.indexOf('門番')>=0||n.name.indexOf('近衛兵')>=0||
+    n.name.indexOf('兵士')>=0)return 'npc_guard'; /* v165 */
  if(n.name.indexOf('少女')>=0||n.name.indexOf('少年')>=0||n.name.indexOf('後輩')>=0)return 'npc_child';
  if(n.name.indexOf('ハンナ')>=0)return 'npc_townswoman'; /* v147 */
  if(n.name.indexOf('おばあさん')>=0||n.name.indexOf('おばさん')>=0||n.name.indexOf('老婆')>=0||n.name.indexOf('占い師')>=0||
@@ -7954,10 +7966,10 @@ function act10Pass(){
  sign(m,18,18,'【サバト城前】');
   n=addNpc(m,15,14,'サバトの門番','villager','#2a2a3a','#4a4a6e',[
   '門番「……王都の勅命で、空から来たのか。城門の封印は内側から砕け、今なら開く」',
-   '門番「中では王様と住人がゾンビに囲まれている。倒れた者は、数秒でゾンビとして起き上がる。急いでくれ」']);
+   '門番「城下町では住人が、城内では王様と兵士がゾンビに囲まれている。倒れた者は、数秒でゾンビとして起き上がる。急いでくれ」']);
  n.stationary=true;
  n=addNpc(m,24,14,'負傷した兵士','villager','#5a4632','#6e5a4a',[
-  '兵士「空の魔物を落としてくれて助かった。城下町では、まだ王様と住人が戦っている」']);
+  '兵士「空の魔物を落としてくれて助かった。王様と兵士は城内で、住人は城下町で、まだ戦っている」']);
  n.stationary=true;
  finish(m);
   /* v164: Act 10 ground route. The sealed gate opens into the
@@ -8018,13 +8030,6 @@ function act10Pass(){
   m.chests=[{id:'act10_castle1',x:42*T+16,y:27*T+16,
    loot:{item:'elixir',n:1}}];
   sign(m,21,26,'【サバト城・城下町】');
-  survivor(m,'castleKing',24,9,'サバト王','king','#e8e4da','#7a2432',[
-   'サバト王「アステルの使者か。……礼は後だ。城下の者を、まず守ってくれ」',
-   'サバト王「倒れた者は、しばらくしてゾンビとして起き上がる。倒れる前に、ゾンビを止めよ」']);
-  survivor(m,'castleGuard1',20,11,'門番ガレス','soldier','#2a2a3a','#4a5a7a',[
-   '門番ガレス「陛下の前は俺が守る。あんたらは横と背後を頼む」']);
-  survivor(m,'castleGuard2',28,11,'門番ロルド','soldier','#3a3a44','#5a6e8a',[
-   '門番ロルド「倒れた仲間が起き上がって襲ってくる。……迷うな、止めてくれ」']);
   survivor(m,'castleWoman',15,19,'おばさんミラ','woman','#6e4a2e','#8a5a7a',[
    'おばさんミラ「家の中にも、まだ人がいるはずなのに……。お願い、ここを安全にして」']);
   survivor(m,'castleGirl',32,19,'少女セナ','woman','#3a2a3a','#7a6ec0',[
@@ -8035,12 +8040,64 @@ function act10Pass(){
    '老婆マグ「砂漠の向こう、古代遺跡の先にオアシスがある。逃げた者は、そっちを目指したはずだ」']);
   survivor(m,'castleBoy',24,23,'少年レン','child','#2a3a4a','#4a7a8a',[
    '少年レン「ゾンビ、こっちを見てる……。ぼく、逃げるから、やっつけて」']);
+  /* v165: the castle itself is enterable -- the king and his
+     soldiers are besieged inside, not standing in the town */
+  gate(m,22,4,4,2,'Area_Sabato_Castle',22,27,'サバト城・城内',
+   '城の扉を開けて城内へ入る');
   gate(m,22,29,4,2,'Area_Sabato_Gate',20,9,'サバト城前',
    '城門を出て城前へ戻る');
   var desertGate=gate(m,45,14,2,4,'Area_Sabato_Desert',4,16,
    'サバト砂漠','東門から砂漠へ進む');
-  desertGate.req='sabatoRoyalsRescued';
-  desertGate.msg='東門は内側から固く閉ざされている。まず城下町のゾンビを倒し、サバト王と住人を救出しよう。';
+  desertGate.req='sabatoCastleRouteCleared';
+  desertGate.msg='東門は内側から固く閉ざされている。城下町の住人と、城内のサバト王・兵士を救出してから進もう。';
+  finish(m);
+  /* ---- Area_Sabato_Castle: rescue the king and his soldiers ---- */
+  m=base('Area_Sabato_Castle','サバト城・城内','dungeon',
+   44,32,'f','interior');
+  m.safe=false;m.tier=5;m.interior=true;m.indoor=true;
+  m.parentId='Area_Sabato_CastleTown';m.entrance=[22,27];
+  rectT(m,0,0,44,32,'f');
+  rectT(m,0,0,44,3,'X');rectT(m,0,30,44,2,'X');
+  rectT(m,0,0,2,32,'X');rectT(m,42,0,2,32,'X');
+  rectT(m,14,3,16,5,'c'); /* dais before the throne */
+  rectT(m,21,3,3,3,'K'); /* throne footprint, never walked through */
+  rectT(m,20,8,4,21,'c'); /* red carpet down the great hall */
+  rectT(m,8,15,28,2,'c');
+  rectT(m,12,8,1,7,'X');rectT(m,12,17,1,7,'X'); /* west chamber wall, door gap y15-16 */
+  rectT(m,31,8,1,7,'X');rectT(m,31,17,1,7,'X'); /* east chamber wall */
+  addDecor(m,'statue',15,5,1.35);addDecor(m,'statue',28,5,1.35);
+  addDecor(m,'banner',17,4,1.3);addDecor(m,'banner',26,4,1.3);
+  addDecor(m,'banner',6,10,1.2);addDecor(m,'banner',37,10,1.2);
+  addDecor(m,'pillar',16,11,1.35);addDecor(m,'pillar',27,11,1.35);
+  addDecor(m,'pillar',16,21,1.35);addDecor(m,'pillar',27,21,1.35);
+  addDecor(m,'pillar',6,18,1.25);addDecor(m,'pillar',37,18,1.25);
+  addDecor(m,'brazier',18,8,1.15);addDecor(m,'brazier',25,8,1.15);
+  addDecor(m,'brazier',18,26,1.1);addDecor(m,'brazier',25,26,1.1);
+  m.decor.forEach(function(dc){
+   if(dc.kind==='brazier')dc.alwaysLit=true;});
+  addDecor(m,'fallenstatue',7,24,1.2);
+  addDecor(m,'rubble',35,25,1.05);addDecor(m,'rubble',17,17,0.95);
+  addDecor(m,'crates',37,7,0.95);addDecor(m,'barrels',5,7,0.95);
+  addDecor(m,'sarcophagus',38,21,1.15);
+  m.lamps=[[8,8],[35,8],[8,22],[35,22]];
+  pickup(m,'sabatoCastleInteriorSave','trainSave',6,27,
+   'セーブポイントを使う');
+  m.chests=[{id:'act10_castle_interior1',x:5*T+16,y:11*T+16,
+   loot:{gold:1800}}];
+  sign(m,17,26,'【サバト城・城内】');
+  survivor(m,'castleKing',22,8,'サバト王','king','#e8e4da','#5a2a72',[
+   'サバト王「アステルの使者か。……礼は後だ。城内の兵士と、城下の者を守ってくれ」',
+   'サバト王「倒れた者は、しばらくしてゾンビとして起き上がる。倒れる前に、ゾンビを止めよ」']);
+  survivor(m,'castleGuard1',18,10,'門番ガレス','soldier','#2a2a3a','#4a5a7a',[
+   '門番ガレス「陛下の前は俺が守る。あんたらは横と背後を頼む」']);
+  survivor(m,'castleGuard2',26,10,'門番ロルド','soldier','#3a3a44','#5a6e8a',[
+   '門番ロルド「倒れた仲間が起き上がって襲ってくる。……迷うな、止めてくれ」']);
+  survivor(m,'castleGuard3',15,16,'近衛兵セイン','soldier','#2a2a3a','#5a4a7a',[
+   '近衛兵セイン「西の控えの間からもゾンビが来る。玉座への道は、ここで止める」']);
+  survivor(m,'castleGuard4',29,16,'近衛兵ドルク','soldier','#3a2a2a','#4a6e7a',[
+   '近衛兵ドルク「陛下を城の外へは出せん。ここが最後の砦だ。力を貸してくれ」']);
+  gate(m,20,29,4,2,'Area_Sabato_CastleTown',24,8,
+   'サバト城・城下町','城の扉から城下町へ出る');
   finish(m);
   /* ---- Area_Sabato_Desert: find the scattered survivors ---- */
   m=base('Area_Sabato_Desert','サバト砂漠','field',
@@ -8323,17 +8380,17 @@ function startSabatoGate(){
   var gateLines=[
    {name:'',text:'空路を切り開き、ワイバーンはサバト城前の広場へ降下した。城門の向こうから、戦いの声とゾンビの唸りが聞こえる。'},
    {name:'セレス',port:'celes',text:'セレス「サバト城前だ。封印は内側から砕けている。城門を開けて、城下町へ入るぞ」'},
-   {name:'リリス',port:'lilith',text:'リリス「王様と住人が、ゾンビに囲まれています。倒れた者は、数秒でゾンビとして起き上がります」'}];
+   {name:'リリス',port:'lilith',text:'リリス「城下町では住人が、城内では王様と兵士がゾンビに囲まれています。倒れた者は、数秒でゾンビとして起き上がります」'}];
   if(leaked>0){
    gateLines.push({name:'セレス',port:'celes',
     text:'セレス「空で城へ逃れた魔物が'+leaked+'体、城門前に残っている。地上のゾンビの群れも、それだけ厚くなっているはずだ」'});
    gateLines.push({name:'ソータ',port:'sota',
-    text:'ソータ「逃がした分は、ここで取り返す。第10幕だ。城門前の魔物を倒すか、そのまま城下町へ急いで王様を救おう」'});
+    text:'ソータ「逃がした分は、ここで取り返す。第10幕だ。城門前の魔物を倒すか、そのまま城下町へ急いで住人と王様を救おう」'});
   }else{
    gateLines.push({name:'ソータ',port:'sota',
-    text:'ソータ「空の魔物は一匹も城へ通さなかった。第10幕だな。城門を開けて、王様と住人を救いに行こう。……行くぞ」'});
+    text:'ソータ「空の魔物は一匹も城へ通さなかった。第10幕だな。城門を開けて、住人と、城内の王様を救いに行こう。……行くぞ」'});
   }
-  gateLines.push({name:'',text:'第10幕開始。サバト城前に到着した。城門から城下町へ入り、王と住人を救出しよう。'});
+  gateLines.push({name:'',text:'第10幕開始。サバト城前に到着した。城門から城下町へ入り、住人と、城内の王・兵士を救出しよう。'});
   startDialogue(gateLines,function(){
    G._act10Flow=null;saveGame(false);toast(objective());
   });
@@ -8344,8 +8401,8 @@ function startSabatoGate(){
    seconds later they rise as zombie units and hunt the remaining
    survivors first. Zombies that leaked through the sky battle
    (leakedToSabato) thicken every pack on the ground. */
-var SABATO_GROUND_MAPS=['Area_Sabato_CastleTown','Area_Sabato_Desert',
- 'Area_Sabato_Ruins_Dungeon','Area_Sabato_Oasis'];
+var SABATO_GROUND_MAPS=['Area_Sabato_CastleTown','Area_Sabato_Castle',
+ 'Area_Sabato_Desert','Area_Sabato_Ruins_Dungeon','Area_Sabato_Oasis']; /* v165 */
 function sabatoGroundId(id){
  return SABATO_GROUND_MAPS.indexOf(id||G.mapId)>=0;
 }
@@ -8369,7 +8426,8 @@ function sabatoZombiesLeft(){
 }
 function sabatoPhaseCleared(id){
  var f=G.flags;
- if(id==='Area_Sabato_CastleTown')return !!f.sabatoRoyalsRescued;
+ if(id==='Area_Sabato_CastleTown')return !!f.sabatoTownCleared; /* v165 */
+ if(id==='Area_Sabato_Castle')return !!f.sabatoRoyalsRescued;
  if(id==='Area_Sabato_Desert')return !!f.desertCleared;
  if(id==='Area_Sabato_Ruins_Dungeon')return !!f.oasisTrailFound;
  if(id==='Area_Sabato_Oasis')return !!f.defeatedNecron;
@@ -8440,9 +8498,13 @@ function spawnSabatoGround(){
  var leaked=sabatoLeakCount();
  var packs={
   Area_Sabato_CastleTown:{
-   base:[[17,8],[31,8],[24,13],[10,13],[12,20],[38,13],
-    [36,20],[18,24],[30,24]],
+   base:[[17,10],[31,10],[10,14],[38,14],[15,21],[33,21],[24,24]],
    extra:[[15,10],[33,10],[11,24],[37,24],[21,18],[27,18]],
+   extraN:Math.ceil(leaked/3)},
+  Area_Sabato_Castle:{ /* v165: the siege inside the castle */
+   base:[[22,14],[16,20],[28,20],[8,12],[36,12],[8,24],
+    [36,24],[22,24]],
+   extra:[[18,16],[26,16],[6,18],[38,18],[22,18]],
    extraN:Math.ceil(leaked/2)},
   Area_Sabato_Desert:{
    base:[[10,16],[18,14],[23,18],[31,15],[36,20],[45,11],
@@ -8634,10 +8696,17 @@ function sabatoIntroIfNeeded(){
  if(id==='Area_Sabato_CastleTown'&&!f.sabatoCastleTownSeen){
   flag='sabatoCastleTownSeen';
   lines=[
-   {name:'',text:'城門の封印が砕け、三人は城下町へ踏み込んだ。広場では、サバト王と兵士、住人がゾンビに囲まれている。'},
-   {name:'セレス',port:'celes',text:'セレス「王と住人を守るぞ。倒れた者は、数秒でゾンビとして起き上がり、生存者を襲う」'},
-   {name:'リリス',port:'lilith',text:'リリス「ゾンビは生存者を優先して狙います。兵士は戦えますが、住人は逃げるだけです」'},
-   {name:'ソータ',port:'sota',text:'ソータ「一人も見捨てない。ゾンビを全部止めて、王様を救出する」'}];
+   {name:'',text:'城門の封印が砕け、三人は城下町へ踏み込んだ。広場では住人がゾンビに囲まれ、北の城からは戦いの声が響いている。'},
+   {name:'セレス',port:'celes',text:'セレス「サバト王と兵士は城内で戦っている。まず城下の住人を守るぞ。倒れた者は、数秒でゾンビとして起き上がり、生存者を襲う」'},
+   {name:'リリス',port:'lilith',text:'リリス「ゾンビは生存者を優先して狙います。住人は逃げるだけです。城下町を安全にしたら、北の城へ入りましょう」'},
+   {name:'ソータ',port:'sota',text:'ソータ「一人も見捨てない。住人を守って、城内の王様と兵士も救出する」'}];
+ }else if(id==='Area_Sabato_Castle'&&!f.sabatoCastleSeen){
+  flag='sabatoCastleSeen';
+  lines=[
+   {name:'',text:'城の扉を開けると、大広間は戦場だった。玉座の前でサバト王と兵士が背中合わせに立ち、ゾンビの群れに囲まれている。'},
+   {name:'セレス',port:'celes',text:'セレス「王と兵士を守るぞ。兵士は戦えるが、倒れれば数秒でゾンビとして起き上がる」'},
+   {name:'リリス',port:'lilith',text:'リリス「控えの間からもゾンビが入ってきます。王様のそばを離れないでください」'},
+   {name:'ソータ',port:'sota',text:'ソータ「王様、兵士のみんな、もう少し持ちこたえてくれ。ここで全部止める」'}];
  }else if(id==='Area_Sabato_Desert'&&!f.sabatoDesertSeen){
   flag='sabatoDesertSeen';
   lines=[
@@ -8667,10 +8736,40 @@ function sabatoIntroIfNeeded(){
  });
  return true;
 }
+
+function sabatoCastleRouteCheck(){
+ var f=G.flags;
+ if(f.sabatoTownCleared&&f.sabatoRoyalsRescued)
+  f.sabatoCastleRouteCleared=true;
+ return !!f.sabatoCastleRouteCleared;
+}
 function sabatoPhaseClearCheck(){
  var f=G.flags,id=G.mapId;
  if(G.dialogue||G.fade||sabatoPhaseCleared(id))return;
  if(id==='Area_Sabato_CastleTown'){
+  if(sabatoZombiesLeft()>0||sabatoDownNpcs().length>0)return;
+  f.sabatoAirCleared=true;f.act10Started=true;
+  f.sabatoTownCleared=true;
+  f.sabatoTownSurvivorsSaved=sabatoAliveNpcs().length;
+  sabatoRecordDeadNpcs();sfx('spirit');
+  G.party.forEach(function(h){
+   if(!h.down)h.hp=Math.min(heroMaxHp(h),
+    h.hp+Math.round(heroMaxHp(h)*0.25))});
+  var routeOpen=sabatoCastleRouteCheck();
+  startDialogue(routeOpen?[
+   {name:'',text:'城下町のゾンビはすべて倒れた。住人'+f.sabatoTownSurvivorsSaved+'人が、家の陰から姿を現した。'},
+   {name:'セレス',port:'celes',text:'セレス「城下町も城内も安全だ。東門を開けるぞ」'},
+   {name:'ソータ',port:'sota',text:'ソータ「王様も住人も無事だ。東門から砂漠へ、生き残りのみんなを助けに行こう」'},
+   {name:'',text:'城下町の生存者'+f.sabatoTownSurvivorsSaved+'人を救出した。東門から砂漠へ進める。'}]:[
+   {name:'',text:'城下町のゾンビはすべて倒れた。住人'+f.sabatoTownSurvivorsSaved+'人が、家の陰から姿を現した。'},
+   {name:'リリス',port:'lilith',text:'リリス「城下町は安全になりました。でも、城の中ではまだ王様と兵士が戦っています」'},
+   {name:'セレス',port:'celes',text:'セレス「北の城へ入るぞ。王と兵士を救い出せば、東門も開く」'},
+   {name:'ソータ',port:'sota',text:'ソータ「急ごう。王様、もう少しだけ持ちこたえてくれ」'},
+   {name:'',text:'城下町の生存者'+f.sabatoTownSurvivorsSaved+'人を救出した。北の城へ入り、サバト王と兵士を救出しよう。'}],
+   function(){saveGame(false);toast(objective())});
+  return;
+ }
+ if(id==='Area_Sabato_Castle'){
   if(sabatoZombiesLeft()>0||sabatoDownNpcs().length>0)return;
   var king=sabatoNpcs().filter(function(n){
    return n.sabatoId==='castleKing'})[0];
@@ -8679,7 +8778,7 @@ function sabatoPhaseClearCheck(){
     G._sabatoFailShown=true;
     startDialogue([
      {name:'セレス',port:'celes',text:'セレス「……王を守り切れなかった。このままでは東門も開かない」'},
-     {name:'リリス',port:'lilith',text:'リリス「一度城前へ戻って、体勢を整えましょう。城下町へ入り直せば、救出をやり直せます」'},
+     {name:'リリス',port:'lilith',text:'リリス「一度城下町へ戻って、体勢を整えましょう。城内へ入り直せば、救出をやり直せます」'},
      {name:'ソータ',port:'sota',text:'ソータ「くそっ……。次は、王様のそばを離れない」'}],
      function(){toast(objective())});
    }
@@ -8692,13 +8791,20 @@ function sabatoPhaseClearCheck(){
   G.party.forEach(function(h){
    if(!h.down)h.hp=Math.min(heroMaxHp(h),
     h.hp+Math.round(heroMaxHp(h)*0.35))});
-  startDialogue([
-   {name:'サバト王',text:'サバト王「助かった。城下町は、そなたらのおかげで持ちこたえた」'},
-   {name:'サバト王',text:'サバト王「逃げ延びた者は、東の砂漠から古代遺跡を抜け、オアシスを目指した。屍将ネクロンは、その先にいる」'},
-   {name:'セレス',port:'celes',text:'セレス「東門を開けます。砂漠の生存者を救い、遺跡の痕跡を追いましょう」'},
-   {name:'ソータ',port:'sota',text:'ソータ「王様、ここは任せてください。俺たちはオアシスへ向かいます」'},
-   {name:'',text:'サバト王と城下町の生存者'+f.sabatoCastleSurvivorsSaved+'人を救出した。東門から砂漠へ進める。'}],
-   function(){saveGame(false);toast(objective())});
+  var routeOpen2=sabatoCastleRouteCheck();
+  var lines=[
+   {name:'サバト王',text:'サバト王「助かった。城は、そなたらのおかげで持ちこたえた」'},
+   {name:'サバト王',text:'サバト王「逃げ延びた者は、東の砂漠から古代遺跡を抜け、オアシスを目指した。屍将ネクロンは、その先にいる」'}];
+  if(routeOpen2){
+   lines.push({name:'セレス',port:'celes',text:'セレス「東門を開けます。砂漠の生存者を救い、遺跡の痕跡を追いましょう」'});
+   lines.push({name:'ソータ',port:'sota',text:'ソータ「王様、城下町もここも任せてください。俺たちはオアシスへ向かいます」'});
+   lines.push({name:'',text:'サバト王と城内の生存者'+f.sabatoCastleSurvivorsSaved+'人を救出した。城下町の東門から砂漠へ進める。'});
+  }else{
+   lines.push({name:'リリス',port:'lilith',text:'リリス「城下町では、まだ住人がゾンビに囲まれています」'});
+   lines.push({name:'ソータ',port:'sota',text:'ソータ「王様は無事だ。次は城下町のみんなを助けよう」'});
+   lines.push({name:'',text:'サバト王と城内の生存者'+f.sabatoCastleSurvivorsSaved+'人を救出した。城下町へ戻り、住人を救出しよう。'});
+  }
+  startDialogue(lines,function(){saveGame(false);toast(objective())});
   return;
  }
  if(id==='Area_Sabato_Desert'){
@@ -8716,6 +8822,7 @@ function sabatoPhaseClearCheck(){
    function(){saveGame(false);toast(objective())});
  }
 }
+
 function necronKing(){
  return G.enemies.filter(function(e){
   return e.necronKing&&!e.dead})[0]||null;
@@ -8925,17 +9032,24 @@ function act10GroundObjective(){
   return '砂漠の生存者を守り、ゾンビをすべて倒そう（生存者'+
    sabatoAliveNpcs().length+'人・ゾンビ残り'+
    sabatoZombiesLeft()+'体）';
- if(f.sabatoRoyalsRescued)
+ if(f.sabatoCastleRouteCleared)
   return id==='Area_Sabato_CastleTown'?
    '東門から砂漠へ進み、生き残りの住人を救出しよう':
    'サバト城・城下町の東門から、砂漠へ進もう';
- if(id==='Area_Sabato_CastleTown'){
+ if(id==='Area_Sabato_Castle'){
   var king=sabatoNpcs().filter(function(n){
    return n.sabatoId==='castleKing'})[0];
   if(king&&king.sabatoState!=='alive'&&
      sabatoZombiesLeft()<=0&&sabatoDownNpcs().length<=0)
-   return '王を守り切れなかった。城前へ戻ってから城下町へ入り直し、救出をやり直そう';
-  return 'サバト王と住人を守り、城下町のゾンビをすべて倒そう（生存者'+
+   return '王を守り切れなかった。城下町へ戻ってから城内へ入り直し、救出をやり直そう';
+  return 'サバト王と兵士を守り、城内のゾンビをすべて倒そう（生存者'+
+   sabatoAliveNpcs().length+'人・ゾンビ残り'+
+   sabatoZombiesLeft()+'体）';
+ }
+ if(id==='Area_Sabato_CastleTown'){
+  if(f.sabatoTownCleared)
+   return '北の城へ入り、サバト王と兵士を救出しよう';
+  return '城下町の住人を守り、ゾンビをすべて倒そう。サバト王と兵士は北の城の中で戦っている（生存者'+
    sabatoAliveNpcs().length+'人・ゾンビ残り'+
    sabatoZombiesLeft()+'体）';
  }
@@ -8943,15 +9057,20 @@ function act10GroundObjective(){
   (f.sabatoLeakGroundDefeated||0));
  if(id==='Area_Sabato_Gate')
   return leakRemain>0?
-   '城門前の魔物（残り'+leakRemain+'体）を倒すか、城門から城下町へ急いで王と住人を救出しよう':
-   '城門を開けて城下町へ入り、サバト王と住人を救出しよう';
- return 'サバト城・城下町へ向かい、王と住人を救出しよう';
+   '城門前の魔物（残り'+leakRemain+'体）を倒すか、城門から城下町へ急いで住人と、城内の王・兵士を救出しよう':
+   '城門を開けて城下町へ入り、住人と、城内のサバト王・兵士を救出しよう';
+ if(f.sabatoRoyalsRescued&&!f.sabatoTownCleared)
+  return 'サバト城・城下町へ戻り、住人を救出しよう';
+ if(f.sabatoTownCleared&&!f.sabatoRoyalsRescued)
+  return 'サバト城・城下町の北の城へ入り、サバト王と兵士を救出しよう';
+ return 'サバト城・城下町へ向かい、住人と、城内の王・兵士を救出しよう';
 }
+
 function talkSabatoNpc(n){
  var f=G.flags,lines=null;
  if(n.sabatoId==='castleKing'&&f.sabatoRoyalsRescued){
   lines=[
-   {name:'サバト王',text:'サバト王「城下町は落ち着いた。砂漠と遺跡の先、オアシスの者たちを頼む」'},
+   {name:'サバト王',text:'サバト王「城も城下町も落ち着いた。砂漠と遺跡の先、オアシスの者たちを頼む」'},
    {name:'セレス',port:'celes',text:'セレス「承知しました。屍将ネクロンを止め、帰還の門の手がかりを持ち帰ります」'}];
  }else if(sabatoPhaseCleared(G.mapId)){
   lines=[{name:n.name,text:n.lines&&n.lines[0]?
@@ -9172,6 +9291,8 @@ function sabatoDebugState(){
   sabatoAirCleared:!!G.flags.sabatoAirCleared,
   act10Started:!!G.flags.act10Started,
   sabatoRoyalsRescued:!!G.flags.sabatoRoyalsRescued,
+  sabatoTownCleared:!!G.flags.sabatoTownCleared, /* v165 */
+  sabatoCastleRouteCleared:!!G.flags.sabatoCastleRouteCleared,
   desertSurvivorsSaved:G.flags.desertSurvivorsSaved||0,
   desertCleared:!!G.flags.desertCleared,
   oasisTrailFound:!!G.flags.oasisTrailFound,
@@ -16873,7 +16994,7 @@ function enterMap(id,tx,ty,quiet){
 function spawnEnemies(){
  var m=M();G.enemies=[];
  m.spawns.forEach(function(s){G.enemies.push(makeEnemy(s[0],s[1],s[2],m.tier))});
- var act1Map=['Area_SummonRuins','Area_AncientForest','Area_AstelOutskirts','Area_GreatPlain','Area_AstelGate','Area_AstelCity','Area_SouthGateFields','Area_GrasslandRoad','Area_FrontierWaste','Area_FortressLoa','Area_Forest_West','Area_Forest_Center','Area_Forest_North','Area_Forest_South','Area_Forest_East','Area_Train_Station_Royal','Area_Train_Car5','Area_Train_Car4','Area_Train_Car3','Area_Train_Car2','Area_Train_Car1','Area_Train_Roof','Area_Frontier_Snowfield','Area_Snow_Station','Area_Snow_Plains_Wide','Area_Ice_Maze','Area_Snow_Climb','Area_Snow_Summit','Area_Astel_Wall_AA','Area_Astel_CastleGate','Area_Astel_Burning','Scene_Sabato_SkyRoute','Area_Sabato_Gate','Area_Sabato_CastleTown','Area_Sabato_Desert','Area_Sabato_Ruins_Dungeon','Area_Sabato_Oasis'].indexOf(G.mapId)>=0; /* v97/v111/v151: authored spawns only */
+ var act1Map=['Area_SummonRuins','Area_AncientForest','Area_AstelOutskirts','Area_GreatPlain','Area_AstelGate','Area_AstelCity','Area_SouthGateFields','Area_GrasslandRoad','Area_FrontierWaste','Area_FortressLoa','Area_Forest_West','Area_Forest_Center','Area_Forest_North','Area_Forest_South','Area_Forest_East','Area_Train_Station_Royal','Area_Train_Car5','Area_Train_Car4','Area_Train_Car3','Area_Train_Car2','Area_Train_Car1','Area_Train_Roof','Area_Frontier_Snowfield','Area_Snow_Station','Area_Snow_Plains_Wide','Area_Ice_Maze','Area_Snow_Climb','Area_Snow_Summit','Area_Astel_Wall_AA','Area_Astel_CastleGate','Area_Astel_Burning','Scene_Sabato_SkyRoute','Area_Sabato_Gate','Area_Sabato_CastleTown','Area_Sabato_Castle','Area_Sabato_Desert','Area_Sabato_Ruins_Dungeon','Area_Sabato_Oasis'].indexOf(G.mapId)>=0; /* v97/v111/v151: authored spawns only */
  if(isNight()&&!m.safe&&!act1Map){
   var extra=m.theme==='forest'?['bat','ghost','bat']:m.theme==='snow'||m.theme==='cave'?['icebat','ghost']:['ghost','bat'];
   extra.forEach(function(t,i){G.enemies.push(makeEnemy(t,10+i*14,8+i*9,m.tier))});
@@ -20713,6 +20834,15 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
   G.flags.streetZone3Cleared=true;}
  if(G.flags.sabatoAirCleared)G.flags.act10Started=true; /* v151 */
  if(G.mapId==='Area_Sabato_Gate')G.flags.sabatoGateSeen=true;
+ /* v165: a v164 save that already rescued the king in the town
+    counts both the town and the castle as rescued, so the east
+    gate stays open and nobody replays the siege */
+ if(G.flags.sabatoRoyalsRescued||G.flags.desertCleared||
+    G.flags.oasisTrailFound||G.flags.defeatedNecron||
+    G.flags.act10Cleared){
+  G.flags.sabatoTownCleared=true;
+  G.flags.sabatoCastleRouteCleared=true;
+ }
  /* v164 Act 10 ground save compatibility */
  if(sabatoGroundId(G.mapId)||G.flags.sabatoRoyalsRescued||
     G.flags.desertCleared||G.flags.oasisTrailFound||
@@ -30472,20 +30602,13 @@ function drawWorld(now){
     if(sabatoDown){ctx.translate(n.x-camx,nsy);
      ctx.rotate(-1.28);ctx.translate(-(n.x-camx),-nsy);}
    }
-   if(!drawNpcSprite(n,n.x-camx,nsy,110))
+   if(!drawNpcSprite(n,n.x-camx,nsy,n.sabatoKind==='king'?116:110)) /* v165 */
     drawPerson(n.x-camx,nsy,{hair:n.hair,hair2:n.hair,skin:'#f2c49b',
      cloth:n.cloth,cloth2:n.role==='senpai'?'#e8e2d4':'#4a4038',
      accent:n.role==='senpai'?'#26355e':'#ffd75e',eye:'#2a1c10',dir:n.dir,
      walk:n.walk,moving:!!n.moving,weapon:null,atkAnim:0,scale:n.role==='senpai'?1.52:1.16,
      female:n.role==='mei'||n.look==='student_f'||n.look==='karate_f'||['ルル','マリア','ピノ','ミレイア','シズク','ナギ','ユキ','？？？'].some(function(s){return n.name.indexOf(s)>=0})});
    if(sabatoDown||(n.sabatoHurtT||0)>0)ctx.restore();
-   if(n.sabatoKind==='king'&&n.sabatoState==='alive'){
-    ctx.fillStyle='#c8a83a';ctx.beginPath();
-    ctx.moveTo(n.x-camx-15,nsy-104);ctx.lineTo(n.x-camx-10,nsy-120);
-    ctx.lineTo(n.x-camx-3,nsy-108);ctx.lineTo(n.x-camx+2,nsy-124);
-    ctx.lineTo(n.x-camx+8,nsy-108);ctx.lineTo(n.x-camx+14,nsy-120);
-    ctx.lineTo(n.x-camx+16,nsy-104);ctx.closePath();ctx.fill();
-   }
    if(n.citizenId&&!G.flags[n.citizenId+'Rescued']){ /* v144 */
     var cb2=Math.sin(now*4.4)*3;
     circle(n.x-camx,nsy-140+cb2,11,'#ffd75e');
@@ -30495,7 +30618,7 @@ function drawWorld(now){
    }
    ctx.font='bold 13px sans-serif';ctx.textAlign='center';
    var nw=ctx.measureText(n.name).width+16;
-   var nameY=n.name==='国王'?nsy+40:nsy-118; /* v85: nameplate at the throne base */
+   var nameY=n.name==='国王'?nsy+40:n.sabatoKind==='king'?nsy-124:nsy-118; /* v85/v165 */
    ctx.fillStyle='rgba(10,16,40,0.62)';rr(n.x-camx-nw/2,nameY,nw,20,10);ctx.fill();
    ctx.fillStyle='#fff3d8';ctx.fillText(n.name,n.x-camx,nameY+14);
    if(n.sabatoId&&!sabatoPhaseCleared(G.mapId)){ /* v164 */
@@ -30993,6 +31116,7 @@ function drawDialogue(now){
   '高坂先輩':spriteReady('npc_kosaka')?'npc_kosaka':'npc_townsman',
   '大輔':spriteReady('npc_daisuke')?'npc_daisuke':'npc_townsman',
   'オルフェ':'npc_elder','宮廷魔導師オルフェ':'npc_elder','師範':'npc_teacher','国王':'king',
+   'サバト王':'npc_sabato_king', /* v165 */
   '神官ミレイア':'npc_priest','神官ユキノ':'npc_priest',
   '船長マーロ':'npc_townsman','ゴード':'npc_townsman','狩人ゴード':'npc_townsman',
   '道具屋のルル':'npc_shopkeeper','道具屋のナギ':'npc_shopkeeper','道具屋のフロスト':'npc_shopkeeper',
