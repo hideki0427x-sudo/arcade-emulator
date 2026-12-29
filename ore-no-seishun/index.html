@@ -5,13 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-<meta name="theme-color" content="#0b1026">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="俺の青春を返せ。">
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -134,11 +127,18 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
  #rescueWrap.show #rescueImg,#rescueNext{animation:none}
 }
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<meta name="theme-color" content="#0b1026">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="俺の青春を返せ。">
 </head>
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v152-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v153-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v152-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v153-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -7779,6 +7779,18 @@ act9Pass();
    ============================================================ */
 var SKY_BACK_IMG=new Image();
 SKY_BACK_IMG.src='assets/sprites/sky_back.webp'; /* local asset */
+/* v153: high-resolution illustration layers for the pseudo-3D
+   (2.5D) sky route -- sea plate, Sabato castle silhouette and
+   painterly cloud banks, all local assets, zero external refs. */
+var SKY_SEA_IMG=new Image();
+SKY_SEA_IMG.src='assets/sky-sea.webp';
+var SKY_CASTLE_IMG=new Image();
+SKY_CASTLE_IMG.src='assets/sky-castle.webp';
+var SKY_CLOUD_IMG=new Image();
+SKY_CLOUD_IMG.src='assets/sky-cloud.webp';
+function skyArtReady(img){
+ return !!(img&&img.complete&&img.naturalWidth);
+}
 function skyBackReady(){
  return !!(SKY_BACK_IMG.complete&&SKY_BACK_IMG.naturalWidth);
 }
@@ -8072,7 +8084,8 @@ function startSkyBattle(intro){
  G._sky={t:0,px:W/2,py:H-118,vx:0,vy:0,hp:100,maxHp:100,
   dashT:0,dashCd:0,dashVx:0,dashVy:-1,invuln:0,spawnT:0.4,
   spawned:0,kills:0,total:12,enemies:[],floats:[],parts:[],
-  scroll:0,phase:'battle',phaseT:0,hintT:6,shake:0,flash:0};
+  scroll:0,phase:'battle',phaseT:0,hintT:6,shake:0,flash:0,
+   hitstop:0,rings:[]}; /* v153 */
  refreshControlLabels(true);
  if(intro){
   startDialogue([
@@ -8085,6 +8098,7 @@ function startSkyBattle(intro){
 function skyDash(){
  var sk=G._sky;
  if(!sk||sk.phase!=='battle'||G.mode!=='play')return false;
+ if(sk.hitstop>0)return false; /* v153: frozen impact frame */
  if(sk.dashCd>0)return false;
  var mx=G.stick.x,my=G.stick.y;
  var kx=(G.keys.right?1:0)-(G.keys.left?1:0),
@@ -8116,13 +8130,27 @@ function spawnSkyEnemy(sk){
   x:rnd(150,W-150),y:back?rnd(120,250):-70,
   vx:0,vy:back?-rnd(38,58):rnd(105,140),
   hp:gargoyle?2:1,state:'fly',fallVy:0,rot:0,flash:0,
-  seed:rnd(0,9),hitCd:0,baseX:0};
+  seed:rnd(0,9),hitCd:0,baseX:0,
+   /* v153 pseudo-perspective: drawScale grows as the enemy
+      nears the camera plane, alt drives the offset shadow,
+      front enemies telegraph (warn) then rush, and the
+      defeated fall into the abyss shrinking and fading. */
+   drawScale:back?0.54:0.50,alt:back?0.78:0.85,
+   rushPhase:'approach',rushT:0,lockX:0,rushVx:0,
+   fallingToAbyss:false,fallT:0,fallAlpha:1,fallShrink:1};
  e.baseX=e.x;
  sk.enemies.push(e);sk.spawned++;
 }
 function updateSky(dt){
  var sk=G._sky;if(!sk)return;
  G.transCd=Math.max(0,G.transCd-dt);
+ /* v153: ram hitstop -- the whole sky freezes for a beat
+    while the camera shake keeps juddering. */
+ if(sk.hitstop>0){
+  sk.hitstop-=dt;
+  sk.shake=Math.max(0,sk.shake-dt*16);
+  return;
+ }
  G.playTime+=dt;
  sk.t+=dt;sk.scroll+=dt*(sk.phase==='clear'?150:95);
  sk.shake=Math.max(0,sk.shake-dt*30);
@@ -8133,19 +8161,22 @@ function updateSky(dt){
  sk.parts=sk.parts.filter(function(pt){
   pt.t+=dt;pt.x+=pt.vx*dt;pt.y+=pt.vy*dt+120*dt;
   return pt.t<pt.life;});
+ sk.rings=(sk.rings||[]).filter(function(rg){
+  rg.t+=dt;return rg.t<0.38;}); /* v153 impact rings */
  sk.floats=sk.floats.filter(function(fl){
   fl.t+=dt;fl.y-=34*dt;return fl.t<1.15;});
  if(sk.phase==='clear'){
   sk.phaseT+=dt;
   sk.py+=clamp(300-sk.py,-1,1)*Math.min(Math.abs(300-sk.py),70*dt);
   sk.px+=clamp(W/2-sk.px,-1,1)*Math.min(Math.abs(W/2-sk.px),90*dt);
-  updateSkyEnemies(sk,dt,true);
-  if(sk.phaseT>=1.7&&!G._act10Pending&&!G._act10Flow){
-   G._sky=null;refreshControlLabels(true);
-   queueAct10('gate');G._act10Delay=0.1;
-   act10Triggers(0.2);
-  }
-  return;
+   updateSkyEnemies(sk,dt,true);
+   /* v153: the descent transition also waits out the full
+      1.5s scene cooldown (queueAct10), wyvern gliding on
+      toward the castle while it counts down. */
+   if(sk.phaseT>=1.7&&!G._act10Pending&&!G._act10Flow)
+    queueAct10('gate');
+   if(G._act10Pending)act10Triggers(dt);
+   return;
  }
  if(sk.phase!=='battle')return;
  /* steering: stick / keys, screen directions as drawn */
@@ -8179,17 +8210,26 @@ function updateSky(dt){
  sk.enemies.forEach(function(e){
   if(e.state!=='fly'||e.hitCd>0)return;
   var dx=e.x-sk.px,dy=(e.y-6)-(sk.py-14);
-  var rr2=e.kind==='gargoyle'?86:74;
+  var rr2=(e.kind==='gargoyle'?86:74)*
+    (0.62+0.38*(e.drawScale||1)); /* v153 depth-sized */
   if(dx*dx+dy*dy>rr2*rr2)return;
-  if(sk.dashT>0){
-   e.hp--;e.flash=0.22;e.hitCd=0.55;
-   sfx('impact');sk.shake=Math.max(sk.shake,7);
+   if(sk.dashT>0){
+    /* v153: ram impact -- short hitstop, camera shake and
+       an expanding shock ring; a kill stops longer. */
+    sk.hitstop=Math.max(sk.hitstop,e.hp<=1?0.11:0.07);
+    G.hitstop=Math.max(G.hitstop,sk.hitstop);
+    sk.shake=Math.max(sk.shake,e.hp<=1?13:9);
+    sk.rings.push({x:e.x,y:e.y,t:0});
+    e.hp--;e.flash=0.22;e.hitCd=0.55;
+    sfx('impact');
    for(var i=0;i<22;i++)
     sk.parts.push({x:e.x+rnd(-34,34),y:e.y+rnd(-26,26),
      vx:rnd(-190,190),vy:rnd(-120,190),t:0,life:rnd(0.3,0.6),
      col:i%3?'#ffb84a':'#fff3d8',size:rnd(2,4.4)});
-   if(e.hp<=0){
-    e.state='fall';e.fallVy=30;e.rot=rnd(-0.5,0.5);
+    if(e.hp<=0){
+     e.state='fall';e.fallingToAbyss=true; /* v153 */
+     e.fallT=0;e.fallAlpha=1;e.fallShrink=1;
+     e.fallVy=26;e.rot=rnd(-0.5,0.5);
     sk.kills++;sfx('die');
     skyFloat(e.x,e.y-56,'撃墜！ '+sk.kills+'/'+sk.total,'#ffd75e');
    }else{
@@ -8224,43 +8264,93 @@ function updateSkyEnemies(sk,dt,onlyFalling){
  sk.enemies=sk.enemies.filter(function(e){
   e.flash=Math.max(0,e.flash-dt);
   e.hitCd=Math.max(0,e.hitCd-dt);
-  if(e.state==='fall'){
-   /* defeated: straight down, out of the frame */
-   e.fallVy+=620*dt;e.y+=e.fallVy*dt;
-   e.x+=Math.sin(sk.t*3+e.seed)*22*dt;
-   e.rot+=dt*1.4;
+  if(e.fallingToAbyss||e.state==='fall'){
+   /* v153: defeated -- fall straight down out of the frame,
+      shrinking and fading into the abyss below. */
+   e.fallingToAbyss=true;e.fallT=(e.fallT||0)+dt;
+   e.fallVy+=680*dt;e.y+=e.fallVy*dt;
+   e.x+=Math.sin(sk.t*2.6+e.seed)*26*dt;
+   e.rot+=dt*1.5;
+   e.fallShrink=clamp(1-e.fallT*0.52,0.20,1);
+   e.fallAlpha=clamp(1.12-e.fallT*0.72,0,1);
+   e.alt=clamp((e.alt===undefined?0.5:e.alt)-dt*0.35,0,1);
    if(Math.random()<0.7)
     sk.parts.push({x:e.x+rnd(-24,24),y:e.y-30,
      vx:rnd(-30,30),vy:-rnd(60,150),t:0,life:0.5,
      col:'rgba(160,150,150,0.8)',size:rnd(2.4,4.6)});
-   return e.y<H+130;
+   return e.y<H+110&&e.fallAlpha>0.02;
   }
   if(onlyFalling)return true;
   if(e.dir==='back'){
    /* ahead of the party, flying for Sabato; it weaves and
-      holds its altitude near the castle so it can be caught */
+      holds its altitude near the castle so it can be caught.
+      v153: as the wyvern closes in, the back-view enemy
+      scales up (pseudo-perspective approach). */
    e.y+=e.vy*dt;
-   if(e.y<132)e.y=132+Math.sin(sk.t*1.7+e.seed)*10;
-   e.x=e.baseX+Math.sin(sk.t*0.9+e.seed)*66;
-   e.x=clamp(e.x,80,W-80);
+   if(e.y<126)e.y=126+Math.sin(sk.t*1.7+e.seed)*10;
+   e.x=clamp(e.baseX+Math.sin(sk.t*0.9+e.seed)*66,80,W-80);
+   var dx=e.x-sk.px,dy=e.y-sk.py;
+   var prox=clamp(1-Math.sqrt(dx*dx+dy*dy)/540,0,1);
+   prox=prox*prox*(3-2*prox);
+   e.drawScale=lerp(e.drawScale||0.54,lerp(0.54,1.22,prox),
+    Math.min(1,dt*3.2));
+   e.alt=lerp(e.alt===undefined?0.7:e.alt,
+    clamp(0.80-prox*0.36,0.30,0.85),Math.min(1,dt*2));
   }else{
-   /* interceptor: head-on, down the frame; if it slips past
-      it climbs and comes again -- never a soft-lock */
-   e.y+=e.vy*dt;
-   e.x+=clamp(sk.px-e.x,-1,1)*Math.min(Math.abs(sk.px-e.x),
-    (e.kind==='gargoyle'?42:58)*dt);
-   if(e.y>H+80){e.y=-80;e.x=rnd(140,W-140);}
+   /* v153 front-view interceptor: approach, telegraph
+      (warn: it hangs, locks on and pulses), then rushes
+      head-on growing fast; if it slips past it climbs and
+      comes again -- never a soft-lock. */
+   var phase=e.rushPhase||'approach';
+   if(phase==='approach'){
+    e.y+=e.vy*dt;
+    e.x+=clamp(sk.px-e.x,-1,1)*Math.min(Math.abs(sk.px-e.x),
+     (e.kind==='gargoyle'?40:56)*dt);
+    if(e.y>26&&e.y<176&&Math.abs(e.x-sk.px)<320){
+     e.rushPhase='warn';e.rushT=0.55;e.lockX=sk.px;
+    }
+    if(e.y>H+86){
+     e.y=-80;e.x=rnd(140,W-140);e.drawScale=0.50;e.alt=0.85;
+    }
+   }else if(phase==='warn'){
+    e.rushT-=dt;e.y+=34*dt;
+    e.x+=(e.lockX-e.x)*Math.min(1,dt*1.4);
+    if(e.rushT<=0){
+     e.rushPhase='rush';e.rushT=0.9;
+     e.rushVx=clamp((e.lockX-e.x)*1.7,-260,260);
+     sfx('dash');
+    }
+   }else{ /* rush */
+    e.rushT-=dt;
+    e.y+=(e.kind==='gargoyle'?440:515)*dt;
+    e.x+=e.rushVx*dt;
+    if(e.y>H+86){
+     e.y=-80;e.x=rnd(140,W-140);
+     e.rushPhase='approach';e.drawScale=0.50;e.alt=0.85;
+    }
+   }
+   var depth=clamp((e.y+70)/(H+40),0,1);
+   var ft=lerp(0.50,1.38,depth*depth*(3-2*depth));
+   if(e.rushPhase==='warn')
+    ft*=1+Math.sin(sk.t*26+e.seed)*0.045;
+   if(e.rushPhase==='rush')ft*=1.14;
+   e.drawScale=lerp(e.drawScale||0.50,ft,
+    Math.min(1,dt*(e.rushPhase==='rush'?7:3.5)));
+   var altT=e.rushPhase==='rush'?0.22:
+    e.rushPhase==='warn'?0.55:clamp(0.85-depth*0.4,0.35,0.85);
+   e.alt=lerp(e.alt===undefined?0.8:e.alt,altT,
+    Math.min(1,dt*3));
   }
   return true;
  });
 }
-function drawSkyBackCell(col,row,x,y,h,alpha,rot,warpY){
+function drawSkyBackCell(col,row,x,y,h,alpha,rot,warpY,warpX){
  if(!skyBackReady())return false;
  var cw=704,ch=587,w=h*cw/ch;
  ctx.save();
  if(alpha!==undefined)ctx.globalAlpha*=alpha;
  ctx.translate(x,y);if(rot)ctx.rotate(rot);
- if(warpY)ctx.scale(1,warpY);
+ if(warpY||warpX)ctx.scale(warpX||1,warpY||1);
  ctx.imageSmoothingEnabled=true;
  if('imageSmoothingQuality' in ctx)
   ctx.imageSmoothingQuality='high';
@@ -8274,14 +8364,130 @@ function drawSkyFront(e,x,y,h,now){
   var cyc=[0,1,2,3,4,3,2,1];
   pose=cyc[Math.floor(now/0.11+e.seed)%8];
   var fake={sx:e.seed*37,_poseCur:pose,_posePrev:pose,_poseT:0,
-   flash:e.flash,stunT:0,wyvernState:null};
+   flash:e.flash,stunT:0,wyvernState:'falling',
+    wyvernFallOffY:999,wyvernFallAlpha:0}; /* v153: no ground
+    shadow from the sheet; the sky draws an offset one */
   drawAct9Sheet(fake,'gargoyle',360,340,pose,x,y+h/2,h,1,now,0,0);
  }else{
   pose=Math.floor(now/0.085+e.seed)%8;
   var fake2={sx:e.seed*41,_poseCur:pose,_posePrev:pose,_poseT:0,
-   flash:e.flash,stunT:0,wyvernState:null};
+   flash:e.flash,stunT:0,wyvernState:'falling',
+    wyvernFallOffY:999,wyvernFallAlpha:0}; /* v153 */
   drawAct9Sheet(fake2,'ashBird',520,413,pose,x,y+h/2,h,1,now,0,0,4);
  }
+}
+/* ============================================================
+   v153: Scene_Sabato_SkyRoute as high-resolution illustration
+   pseudo-3D (2.5D). Depth-managed sandwich, back to front:
+   sea plate (gray-blue far -> purple-black near, deepening
+   with progress) -> far cloud banks -> Sabato castle
+   silhouette (fog transparency + scale approach) -> mid
+   clouds -> enemies (back view / front view only, offset
+   altitude shadows, approach & rush scaling, telegraphs)
+   -> ridden wyvern -> foreground airflow / fog overlay.
+   ============================================================ */
+function skyMix(c1,c2,t,a){
+ return 'rgba('+Math.round(lerp(c1[0],c2[0],t))+','+
+  Math.round(lerp(c1[1],c2[1],t))+','+
+  Math.round(lerp(c1[2],c2[2],t))+','+a+')';
+}
+function drawSkySeaLayer(sk,prog,scroll){
+ var px=sk?sk.px:W/2;
+ if(skyArtReady(SKY_SEA_IMG)){
+  var w=W+120,h=w*1440/1152;
+  var off=((scroll*0.20)%h+h)%h;
+  var x=(W-w)/2-(px-W/2)*0.035; /* far parallax */
+  ctx.drawImage(SKY_SEA_IMG,x,off-h,w,h);
+  ctx.drawImage(SKY_SEA_IMG,x,off,w,h);
+ }
+ /* gray-blue (far) -> purple-black (near), and the whole sea
+    darkens toward purple-black as Sabato approaches */
+ var g=ctx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,skyMix([112,130,152],[74,62,110],prog,
+  0.44-0.14*prog));
+ g.addColorStop(0.45,skyMix([70,84,112],[38,28,66],prog,
+  0.20+0.10*prog));
+ g.addColorStop(1,skyMix([34,36,66],[12,7,28],prog,
+  0.52+0.22*prog));
+ ctx.fillStyle=g;ctx.fillRect(-30,-30,W+60,H+60);
+ /* atmospheric haze at the far edge */
+ var hz=ctx.createLinearGradient(0,0,0,H*0.5);
+ hz.addColorStop(0,'rgba(172,182,204,'+(0.22-0.09*prog)+')');
+ hz.addColorStop(1,'rgba(172,182,204,0)');
+ ctx.fillStyle=hz;ctx.fillRect(-30,-30,W+60,H*0.5+30);
+}
+function drawSkyCloudLayer(sk,scroll,width,scrollK,alpha,phase,
+ parallax){
+ var px=sk?sk.px:W/2;
+ if(!skyArtReady(SKY_CLOUD_IMG)){
+  /* soft fallback banks while the plate loads */
+  for(var i=0;i<7;i++){
+   var cx=hash2(i,431+phase)*W-(px-W/2)*parallax;
+   var cy=((hash2(i,432+phase)*(H+240)+scroll*scrollK)
+    %(H+240))-120;
+   var cr=width*0.16*(0.7+hash2(i,433+phase)*0.7);
+   var rg=ctx.createRadialGradient(cx,cy,4,cx,cy,cr);
+   rg.addColorStop(0,'rgba(205,200,228,'+(alpha*0.5)+')');
+   rg.addColorStop(1,'rgba(205,200,228,0)');
+   ctx.save();ctx.translate(cx,cy);ctx.scale(1,0.30);
+   ctx.translate(-cx,-cy);ctx.fillStyle=rg;
+   ctx.beginPath();ctx.arc(cx,cy,cr,0,Math.PI*2);ctx.fill();
+   ctx.restore();
+  }
+  return;
+ }
+ var w=width,h=w*761/1600;
+ var off=((scroll*scrollK+phase)%h+h)%h;
+ var x=(W-w)/2-(px-W/2)*parallax;
+ ctx.save();ctx.globalAlpha*=alpha;
+ ctx.drawImage(SKY_CLOUD_IMG,x,off-h,w,h);
+ ctx.drawImage(SKY_CLOUD_IMG,x,off,w,h);
+ ctx.restore();
+}
+function drawSkyCastleLayer(sk,prog,now){
+ var px=sk?sk.px:W/2;
+ var ease=prog*prog*(3-2*prog);
+ var h=lerp(312,522,ease); /* scale approach */
+ var w=h*900/1171;
+ var cx=W/2-(px-W/2)*0.055;
+ var cy=lerp(180,252,prog);
+ var alpha=0.50+0.50*prog; /* fog transparency clearing */
+ ctx.save();ctx.globalAlpha*=alpha;
+ if(skyArtReady(SKY_CASTLE_IMG)){
+  ctx.drawImage(SKY_CASTLE_IMG,cx-w/2,cy-h/2,w,h);
+ }else{
+  ctx.fillStyle='rgba(22,18,42,0.95)';
+  ctx.beginPath();
+  ctx.moveTo(cx-w*0.42,cy+h*0.5);ctx.lineTo(cx-w*0.34,cy-h*0.05);
+  ctx.lineTo(cx-w*0.20,cy-h*0.30);ctx.lineTo(cx-w*0.08,cy-h*0.10);
+  ctx.lineTo(cx,cy-h*0.5);ctx.lineTo(cx+w*0.10,cy-h*0.12);
+  ctx.lineTo(cx+w*0.22,cy-h*0.34);ctx.lineTo(cx+w*0.34,cy-h*0.04);
+  ctx.lineTo(cx+w*0.42,cy+h*0.5);ctx.closePath();ctx.fill();
+ }
+ ctx.restore();
+ /* fog clinging to the island base, thinning as we near */
+ var fogA=(1-prog)*0.5+0.10;
+ for(var i=0;i<3;i++){
+  var fx=cx+(i-1)*w*0.30+Math.sin(now*0.35+i*2.1)*14;
+  var fy=cy+h*0.34+i*10,fr=w*0.46;
+  var rg=ctx.createRadialGradient(fx,fy,4,fx,fy,fr);
+  rg.addColorStop(0,'rgba(186,190,214,'+(fogA*0.55)+')');
+  rg.addColorStop(1,'rgba(186,190,214,0)');
+  ctx.save();ctx.translate(fx,fy);ctx.scale(1,0.30);
+  ctx.translate(-fx,-fy);ctx.fillStyle=rg;
+  ctx.beginPath();ctx.arc(fx,fy,fr,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+ }
+}
+function drawSkyOffsetShadow(x,y,w,alt,alphaMul){
+ /* altitude shadow: higher = farther offset, smaller, fainter;
+    diving lower = closer, larger, darker */
+ alt=clamp(alt===undefined?0.5:alt,0,1);
+ var ox=16+alt*58,oy=30+alt*92;
+ var rx=w*(0.44-alt*0.17);
+ var ry=Math.max(6,rx*0.20);
+ hdSoftShadow(x+ox,y+oy,rx,ry,
+  (0.46-alt*0.26)*(alphaMul===undefined?1:alphaMul));
 }
 function drawSkyRoute(now){
  var sk=G._sky;
@@ -8289,87 +8495,90 @@ function drawSkyRoute(now){
  ctx.imageSmoothingEnabled=true;
  if('imageSmoothingQuality' in ctx)
   ctx.imageSmoothingQuality='high';
- if(sk&&sk.shake>0)
-  ctx.translate(rnd(-sk.shake,sk.shake)*0.5,
-   rnd(-sk.shake,sk.shake)*0.35);
- /* sky: dusk gradient, Sabato castle growing at the top */
- var g=ctx.createLinearGradient(0,0,0,H);
- g.addColorStop(0,'#1c2447');g.addColorStop(0.42,'#3a4470');
- g.addColorStop(0.72,'#7a6a7e');g.addColorStop(1,'#c98a5e');
- ctx.fillStyle=g;ctx.fillRect(-20,-20,W+40,H+40);
- var prog=sk?clamp(sk.kills/sk.total,0,1):0;
+ /* camera shake (ram impact): offset + slight roll */
+ if(sk&&sk.shake>0){
+  ctx.translate(W/2,H/2);
+  ctx.rotate(rnd(-1,1)*sk.shake*0.0011);
+  ctx.translate(-W/2,-H/2);
+  ctx.translate(rnd(-sk.shake,sk.shake)*0.85,
+   rnd(-sk.shake,sk.shake)*0.60);
+ }
+ var progRaw=sk?clamp(sk.kills/sk.total,0,1):1;
  if(sk&&sk.phase==='clear')
-  prog=clamp(0.86+sk.phaseT*0.14,0,1);
- var castleS=0.34+prog*0.85;
- var castleY=150-prog*36;
- ctx.fillStyle='rgba(24,22,44,0.92)';
- ctx.save();ctx.translate(W/2,castleY);ctx.scale(castleS,castleS);
- ctx.fillRect(-150,-30,300,150);
- ctx.fillRect(-190,-86,64,206);ctx.fillRect(126,-86,64,206);
- ctx.fillRect(-52,-150,104,270);
- [[-190,-86],[126,-86],[-52,-150]].forEach(function(tp){
-  ctx.beginPath();
-  ctx.moveTo(tp[0]-8,tp[1]);
-  ctx.lineTo(tp[0]+(tp[0]===-52?52:32),tp[1]-64);
-  ctx.lineTo(tp[0]+(tp[0]===-52?112:72),tp[1]);
-  ctx.closePath();ctx.fill();});
- ctx.fillStyle='rgba(255,190,110,0.9)';
- for(var wi=0;wi<16;wi++){
-  var wx=-160+hash2(wi,401)*320,wy=-120+hash2(wi,402)*210;
-  if(hash2(wi,403)>0.35)ctx.fillRect(wx,wy,7,11);
- }
- ctx.fillStyle='rgba(10,8,22,0.95)';
- ctx.fillRect(-30,38,60,82);
- ctx.restore();
- ctx.fillStyle='rgba(255,243,216,0.92)';
- ctx.font='bold 15px sans-serif';ctx.textAlign='center';
- ctx.fillText('サバト城',W/2,Math.max(26,castleY-118*castleS));
- /* sea far below, scrolling cloud banks */
+  progRaw=clamp(0.86+sk.phaseT*0.10,0,1);
+ var prog=0.14+0.86*progRaw;
  var scroll=sk?sk.scroll:now*40;
- ctx.fillStyle='rgba(38,72,110,0.55)';
- ctx.fillRect(-20,H-96,W+40,116);
- for(var ci=0;ci<26;ci++){
-  var cx=(hash2(ci,411)*(W+260)-130+
-   Math.sin(now*0.24+ci)*14);
-  var cy=((hash2(ci,412)*(H+220)+scroll*(0.55+hash2(ci,413)*0.7))
-   %(H+220))-110;
-  var cr=42+hash2(ci,414)*86;
-  ctx.fillStyle='rgba(240,238,248,'+(0.10+hash2(ci,415)*0.16)+')';
-  ctx.beginPath();
-  ctx.ellipse(cx,cy,cr,cr*0.34,0,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(cx+cr*0.4,cy+8,cr*0.66,cr*0.26,0,0,Math.PI*2);
-  ctx.fill();
- }
- /* speed lines while ramming */
- if(sk&&sk.dashT>0){
-  ctx.strokeStyle='rgba(255,246,220,0.75)';ctx.lineWidth=2.4;
-  ctx.lineCap='round';ctx.beginPath();
-  for(var si=0;si<18;si++){
-   var sa=si/18*Math.PI*2+now*3;
-   var sr=96+hash2(si,421)*70;
-   var sx2=sk.px+Math.cos(sa)*sr,sy2=sk.py+Math.sin(sa)*sr*0.72;
-   ctx.moveTo(sx2,sy2);
-   ctx.lineTo(sx2-sk.dashVx*64,sy2-sk.dashVy*64);
-  }
-  ctx.stroke();
- }
+ /* 1: sea plate, gray-blue -> purple-black */
+ drawSkySeaLayer(sk,prog,scroll);
+ /* 2: far cloud banks (slow, small) */
+ drawSkyCloudLayer(sk,scroll,W*1.18,0.40,0.34,0,0.06);
+ /* 3: Sabato castle silhouette, fog + scale approach */
+ drawSkyCastleLayer(sk,prog,now);
+ /* 4: mid clouds (faster, larger, veiling the castle base) */
+ drawSkyCloudLayer(sk,scroll,W*1.72,0.85,0.52,340,0.12);
  if(sk){
-  /* enemies: back view or front view, nothing else */
-  sk.enemies.slice().sort(function(a,b){return a.y-b.y;})
+  /* 5: enemies -- back view or front view, nothing else;
+     far (small) first so near ones overlap correctly */
+  sk.enemies.slice().sort(function(a,b){
+   return (a.drawScale||1)-(b.drawScale||1);})
    .forEach(function(e){
-    var h=e.kind==='gargoyle'?168:148;
-    var alpha=e.state==='fall'?
-     clamp(1-(e.y-H+40)/170,0.15,1):1;
+    var baseH=e.kind==='gargoyle'?176:156;
+    var h=baseH*(e.drawScale||1);
+    if(e.fallingToAbyss)
+     h*=e.fallShrink===undefined?1:e.fallShrink;
+    var alpha=e.fallingToAbyss?
+     clamp(e.fallAlpha===undefined?1:e.fallAlpha,0,1):1;
+    var w=h*(e.dir==='back'?704/587:
+     (e.kind==='gargoyle'?360/340:520/413));
+    drawSkyOffsetShadow(e.x,e.y,w,e.alt,alpha);
+    /* rush telegraph: contracting crimson ring, converging
+       lines and a warning mark while it locks on */
+    if(e.dir==='front'&&e.rushPhase==='warn'&&
+     !e.fallingToAbyss){
+     var wt=clamp((e.rushT||0)/0.55,0,1);
+     var ringR=lerp(h*0.54,h*0.98,wt);
+     var pulse=0.65+0.35*Math.sin(now*30+e.seed);
+     ctx.save();
+     ctx.strokeStyle='rgba(255,72,58,'+(0.85*pulse)+')';
+     ctx.lineWidth=3;
+     ctx.beginPath();
+     ctx.ellipse(e.x,e.y,ringR,ringR*0.82,0,0,Math.PI*2);
+     ctx.stroke();
+     ctx.strokeStyle='rgba(255,120,90,'+(0.55*pulse)+')';
+     ctx.lineWidth=2;ctx.beginPath();
+     for(var li=0;li<4;li++){
+      var la=li*Math.PI/2+Math.PI/4;
+      ctx.moveTo(e.x+Math.cos(la)*ringR*1.25,
+       e.y+Math.sin(la)*ringR*1.05);
+      ctx.lineTo(e.x+Math.cos(la)*ringR*0.72,
+       e.y+Math.sin(la)*ringR*0.60);
+     }
+     ctx.stroke();
+     var glow=ctx.createRadialGradient(e.x,e.y,2,e.x,e.y,
+      h*0.55);
+     glow.addColorStop(0,'rgba(255,90,60,'+(0.30*pulse)+')');
+     glow.addColorStop(1,'rgba(255,90,60,0)');
+     ctx.fillStyle=glow;
+     ctx.beginPath();ctx.arc(e.x,e.y,h*0.55,0,Math.PI*2);
+     ctx.fill();
+     ctx.font='bold 30px sans-serif';ctx.textAlign='center';
+     ctx.lineWidth=5;ctx.strokeStyle='rgba(40,6,10,0.9)';
+     ctx.strokeText('!',e.x,e.y-h/2-14);
+     ctx.fillStyle='#ff6a55';
+     ctx.fillText('!',e.x,e.y-h/2-14);
+     ctx.restore();
+    }
     if(e.dir==='back'){
      var row=e.kind==='gargoyle'?2:1;
      var col=Math.floor(now/0.16+e.seed)%2;
+     var flapE=1+Math.sin(now*8.2+e.seed*3)*0.04;
      if(!drawSkyBackCell(col,row,e.x,e.y,h,alpha,
-       e.state==='fall'?e.rot:Math.sin(now*2+e.seed)*0.04))
-      circle(e.x,e.y,34,'#2a2438');
+       e.fallingToAbyss?e.rot:Math.sin(now*2+e.seed)*0.04,
+       flapE,2-flapE))
+      circle(e.x,e.y,34*(e.drawScale||1),'#2a2438');
     }else{
      ctx.save();
-     if(e.state==='fall'){
+     if(e.fallingToAbyss){
       ctx.translate(e.x,e.y);ctx.rotate(e.rot);
       ctx.translate(-e.x,-e.y);ctx.globalAlpha*=alpha;
      }
@@ -8378,20 +8587,37 @@ function drawSkyRoute(now){
     }
     if(e.flash>0){
      ctx.save();ctx.globalCompositeOperation='lighter';
-     circle(e.x,e.y,44,'rgba(255,220,160,'+(e.flash*1.6)+')');
+     circle(e.x,e.y,46*(e.drawScale||1),
+      'rgba(255,220,160,'+(e.flash*1.6)+')');
      ctx.restore();
     }
     if(e.state==='fly'&&e.hp>1){
-     bar(e.x-34,e.y-h/2-16,68,8,e.hp/2,'#ff8a5e');
+     var bw=68*(e.drawScale||1);
+     bar(e.x-bw/2,e.y-h/2-16,bw,8,e.hp/2,'#ff8a5e');
     }
    });
-  /* the ridden war wyvern, from behind */
-  var flap=1+Math.sin(now*7.4)*0.045;
+  /* impact shock rings */
+  (sk.rings||[]).forEach(function(rg){
+   var rt=clamp(rg.t/0.38,0,1);
+   ctx.save();
+   ctx.strokeStyle='rgba(255,214,140,'+(0.85*(1-rt))+')';
+   ctx.lineWidth=4-2.4*rt;
+   ctx.beginPath();
+   ctx.ellipse(rg.x,rg.y,30+rt*250,(30+rt*250)*0.72,0,0,
+    Math.PI*2);
+   ctx.stroke();ctx.restore();
+  });
+  /* 6: the ridden war wyvern (riders aboard), from behind */
   var bobY=Math.sin(now*3.1)*4;
+  var pAlt=clamp(0.28+(H-96-sk.py)/340,0.15,1);
+  if(sk.dashT>0)pAlt=clamp(pAlt-0.18,0.10,1);
+  var pH=242*(0.94+pAlt*0.10)*(sk.dashT>0?1.05:1);
+  drawSkyOffsetShadow(sk.px,sk.py+bobY,pH*704/587,pAlt,1);
+  var flap=1+Math.sin(now*7.4)*0.05;
   if(sk.invuln>0&&sk.dashT<=0&&Math.floor(now*14)%2===0)
    ctx.globalAlpha=0.55;
-  if(!drawSkyBackCell(1,0,sk.px,sk.py+bobY,238,undefined,
-    clamp(sk.vx*0.00045,-0.16,0.16),flap)){
+  if(!drawSkyBackCell(1,0,sk.px,sk.py+bobY,pH,undefined,
+    clamp(sk.vx*0.00045,-0.16,0.16),flap,2-flap)){
    circle(sk.px,sk.py,52,'#33415e');
   }
   ctx.globalAlpha=1;
@@ -8406,6 +8632,33 @@ function drawSkyRoute(now){
    circle(pt.x,pt.y,pt.size,pt.col);
   });
   ctx.globalAlpha=1;
+ }
+ /* 7: foreground airflow / fog overlay (fastest, largest) */
+ drawSkyCloudLayer(sk,scroll,W*2.35,1.85,0.36,720,0.26);
+ var dashK=sk&&sk.dashT>0?1:0;
+ ctx.save();
+ ctx.strokeStyle='rgba(222,230,250,'+(0.10+dashK*0.22)+')';
+ ctx.lineWidth=2;ctx.lineCap='round';ctx.beginPath();
+ for(var si=0;si<22;si++){
+  var sx3=hash2(si,441)*(W+120)-60-
+   ((sk?sk.px:W/2)-W/2)*0.20;
+  var sy3=((hash2(si,442)*(H+220)+scroll*2.6)%(H+220))-110;
+  var sl=44+hash2(si,443)*72+dashK*96;
+  ctx.moveTo(sx3,sy3);
+  ctx.lineTo(sx3+(sk?sk.vx:0)*0.03,sy3+sl);
+ }
+ ctx.stroke();ctx.restore();
+ /* purple-black vignette */
+ var vg=ctx.createRadialGradient(W/2,H/2,H*0.42,W/2,H/2,
+  W*0.72);
+ vg.addColorStop(0,'rgba(10,6,24,0)');
+ vg.addColorStop(1,'rgba(10,6,24,0.42)');
+ ctx.fillStyle=vg;ctx.fillRect(-30,-30,W+60,H+60);
+ if(sk){
+  if(sk.flash>0){
+   ctx.fillStyle='rgba(255,70,50,'+(sk.flash*0.22)+')';
+   ctx.fillRect(-30,-30,W+60,H+60);
+  }
   sk.floats.forEach(function(fl){
    ctx.globalAlpha=clamp(1.15-fl.t,0,1);
    ctx.font='bold 19px sans-serif';ctx.textAlign='center';
@@ -8414,10 +8667,6 @@ function drawSkyRoute(now){
    ctx.fillStyle=fl.col;ctx.fillText(fl.text,fl.x,fl.y);
   });
   ctx.globalAlpha=1;
-  if(sk.flash>0){
-   ctx.fillStyle='rgba(255,70,50,'+(sk.flash*0.22)+')';
-   ctx.fillRect(-20,-20,W+40,H+40);
-  }
  }
  ctx.restore();
  /* sky HUD: wyvern HP, kills, and the controls, always legible */
@@ -16314,6 +16563,13 @@ function update(dt){
   updateParts(dt);return;
  }
  if(G.fade){
+  /* v153: every scene transition carries the 1.5s cooldown,
+     armed the moment its fade begins (enterMap re-arms it
+     on arrival, portals stay shut until it runs out). */
+  if(G._fadeSeen!==G.fade){
+   G._fadeSeen=G.fade;
+   G.transCd=Math.max(G.transCd,1.5);
+  }
   G.fade.t+=dt;
   var fdur=G.fade.dur||0.35;
   if(G.fade.phase==='out'&&G.fade.t>=fdur){
@@ -30630,10 +30886,15 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
    act10Stage:act10Stage(),
    sky:G._sky?{phase:G._sky.phase,hp:G._sky.hp,
     kills:G._sky.kills,total:G._sky.total,
-    spawned:G._sky.spawned,
+    spawned:G._sky.spawned,hitstop:+(G._sky.hitstop||0).toFixed(3),
+    shake:+(G._sky.shake||0).toFixed(2),
     enemies:G._sky.enemies.map(function(e){
      return {kind:e.kind,dir:e.dir,state:e.state,
-      x:Math.round(e.x),y:Math.round(e.y),hp:e.hp}}),
+      x:Math.round(e.x),y:Math.round(e.y),hp:e.hp,
+      fallingToAbyss:!!e.fallingToAbyss,
+      scale:+(e.drawScale||1).toFixed(2),
+      alt:+(e.alt||0).toFixed(2),
+      rushPhase:e.rushPhase||null}}),
     px:Math.round(G._sky.px),py:Math.round(G._sky.py)}:null,
    cutscene:G._cut9?G._cut9.kind:null,
    wyvernFall:G.wyvernFall?{t:+G.wyvernFall.t.toFixed(2),
