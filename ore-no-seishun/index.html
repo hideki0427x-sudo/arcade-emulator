@@ -134,7 +134,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v159-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v160-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -186,7 +186,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v159-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v160-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -23645,7 +23645,7 @@ function drawDecor(dc,sx,sy,now){
   ctx.moveTo(-4,-14);ctx.lineTo(2,-5);ctx.lineTo(-2,0);ctx.stroke();
   circle(-26,-14,3.6,'rgba(90,140,70,0.55)');
  }else if(k==='sconce'){
-  if(car==='Area_Train_Car2'&&dc.tx>=24)return true; /* keep the peeking face clear */ /* wall torch / candelabra (ruins ref) */
+  if(G.mapId==='Area_Train_Car2'&&dc.tx>=24){ctx.restore();return} /* v160: was bare 'car' (only defined inside drawTrainDecorRich), so every frame on a sconce map threw here and only tiles + gate labels drew -- no decor/NPC/party/HUD. Keep the peeking face clear. */ /* wall torch / candelabra (ruins ref) */
   ctx.fillStyle='#3a3230';ctx.fillRect(-2,-26,4.4,28);
   ctx.strokeStyle='#3a3230';ctx.lineWidth=3;ctx.beginPath();
   ctx.moveTo(0,-20);ctx.quadraticCurveTo(-11,-22,-12,-30);
