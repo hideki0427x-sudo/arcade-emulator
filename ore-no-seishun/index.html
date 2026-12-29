@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="俺の青春を返せ。">
+
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -138,7 +139,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v148-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v149-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +191,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v148-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v149-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -864,6 +865,7 @@ function npcDialogueLines(n,src){
   var m=/^([^「（]{1,16})「/.exec(t),sp=m?m[1]:n.name,port;
   if(sp==='蒼太'||sp==='ソータ')port='sota';
   else if(sp==='セレス')port='celes';
+  else if(sp==='リリス')port='lilith';
   else if(sp==='芽衣'||sp==='白石芽衣')port='npc_mei';
   else port=npcPortraitId(n);
   return {name:sp,text:t,port:port};
@@ -14843,8 +14845,9 @@ function finishWyvernFall(c){
  G.flags.front_lilith='cleared';G.flags.wallWaveCleared=4;
  G.gold+=1800;gainExp(1500);
  saveGame(false);
- /* Lilith closes her front: standing illustration on the left
-    half over the wall field, then fade out straight into
+ /* Lilith closes her front: her standing illustration on the
+    left half over the wall field on her own line only (v149),
+    then fade out straight into
     Celes's gate part (fade in on arrival). No king scene. */
  G._cut9={kind:'lilithWallEnd',t:0,lastI:-1,shake:0};
  startDialogue([
@@ -26544,7 +26547,12 @@ function drawAct9Hero(id,x,y,h,dir,moving,now,highlight){
 function act9SpeakerId(){
  var d=G.dialogue;if(!d)return null;
  var line=d.lines[d.i];if(!line)return null;
- return line.port||({'ソータ':'sota','セレス':'celes',
+ /* v149: a hero's standing illustration appears only on that
+    hero's own line, in every scene. The name tag alone decides:
+    narration (no name) and anyone else's line return null, so
+    the previous speaker is never carried over, and a stray
+    `port` can never put a hero on screen during another line. */
+ return ({'ソータ':'sota','蒼太':'sota','セレス':'celes',
   'リリス':'lilith'})[line.name]||null;
 }
 function act9SceneProgress(){
@@ -26629,7 +26637,8 @@ function drawTrainTalkStand(now,spk){
     plain field dialogue (Celes's gate part, Sota's street part),
     where the slide state lives on G._standFx instead of a cutscene */
  var c=G._cut9||(G._standFx=G._standFx||{});
- if(!spk||!standArtReady(spk))return;
+ if(!spk){c.standSpk=null;return} /* v149: no speaker, no stand */
+ if(!standArtReady(spk))return;
  /* v135: fixed side per character, no left/right flipping */
  c.standSide=(spk==='lilith')?'left':'right';
  if(c.standSpk!==spk){
@@ -26826,27 +26835,19 @@ function drawStagnantStationAir(now,tSplit){
  ctx.restore();
 }
 
-/* v147: every dialogue line on the Act 9 fronts carries an
-   illustration. A hero speaker gets their standing illustration
-   large on their fixed half (Celes / Sota right, Lilith left,
-   speaker only); narration keeps the last hero who spoke (or the
-   front's own hero) standing there; citizens, the dragonewt and
-   Karna carry their face portrait in the dialogue box instead. */
+/* v149: on the Act 9 fronts a hero speaker gets their standing
+   illustration large on their fixed half (Celes / Sota right,
+   Lilith left) on their own line only. Narration and other
+   speakers (citizens, the dragonewt, Karna) show no standing
+   illustration at all -- the previous speaker never carries
+   over; those speakers keep their face portrait in the
+   dialogue box instead. */
 function drawAct9FieldStand(now){
  if(G.mode!=='dialogue'||!G.dialogue||G._cut9)return;
  var id=G.mapId;
  if(id!=='Area_Astel_CastleGate'&&id!=='Area_Astel_Burning'&&
     id!=='Area_Astel_Wall_AA'&&!act9InteriorId(id))return;
- var fx=G._standFx=G._standFx||{};
- var spk=act9SpeakerId();
- if(spk==='sota'||spk==='celes'||spk==='lilith')fx.lastHero=spk;
- else{
-  var line=G.dialogue.lines[G.dialogue.i];
-  if(!line||line.name)return; /* citizen / boss: portrait in box */
-  spk=fx.lastHero||(id==='Area_Astel_CastleGate'?'celes':
-   id==='Area_Astel_Wall_AA'?'lilith':'sota');
- }
- drawTrainTalkStand(now,spk);
+ drawTrainTalkStand(now,act9SpeakerId());
 }
 function drawAct9Cutscene(now){
  var c=G._cut9;if(!c)return;
@@ -26854,8 +26855,9 @@ function drawAct9Cutscene(now){
     they must never fall through to the king's throne room */
  if(c.kind==='trainTalk'){drawAct9TrainTalk(now);return}
  if(c.kind==='arrival'){drawAct9Arrival(now);return}
- if(c.kind==='lilithWallEnd'){ /* v138: wall field + Lilith left */
-  drawWorld(now);drawTrainTalkStand(now,'lilith');return}
+ if(c.kind==='lilithWallEnd'){ /* v149: wall field; Lilith's stand
+    only on her own line, never over the narration around it */
+  drawWorld(now);drawTrainTalkStand(now,act9SpeakerId());return}
  if(c.kind==='gateReunion'){ /* v143: gate field + speaker stand,
     Lilith left half / Celes right half, speaker only */
   drawWorld(now);drawTrainTalkStand(now,act9SpeakerId());return}
@@ -27937,8 +27939,16 @@ function drawDialogue(now){
   '同級生':'npc_student_m'}[line.name];
  /* v40: a line built from a field NPC carries that NPC's own sheet
     in `port`; it wins over the name table, which cannot tell two
-    people sharing one generic name apart. */
- if(line.port)portId=line.port;
+    people sharing one generic name apart. v149: except the three
+    heroes -- a hero's face shows only on that hero's own line
+    (the name tag decides), and narration shows no face at all,
+    whatever `port` a line happens to carry. */
+ var heroPort={'ソータ':'sota','蒼太':'sota','セレス':'celes',
+  'リリス':'lilith'}[line.name];
+ if(heroPort)portId=heroPort;
+ else if(!line.name)portId=null;
+ else if(line.port&&line.port!=='sota'&&line.port!=='celes'&&
+   line.port!=='lilith')portId=line.port;
  var tx=x+34,tw=w-68;
  if(portId&&drawPortrait(portId,x+24,y+24,92)){tx=x+134;tw=w-168}
  ctx.fillStyle='#ffffff';ctx.font='23px sans-serif';ctx.textAlign='left';
