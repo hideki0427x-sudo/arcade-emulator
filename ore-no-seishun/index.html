@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v179-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v180-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v179-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v180-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -31940,12 +31940,25 @@ function drawTrainTalkStand(now,spk){
     cutscene) sits a little smaller, lower and further right,
     and render() draws it after the HUD, so the top-left HP
     panels never hide her face. */
- var fieldLeft=!G._cut9&&c.standSide==='left';
+ /* v180: uniform Sota and Mei get Celes's presentation -- a
+    large bust-up on their half (Sota right, Mei left), head at
+    the same height as Celes's, lower body running behind the
+    dialogue box and the control buttons, instead of the whole
+    full-body figure shrunk to fit. Their art is tall and
+    narrow, so they are sized by drawn width (240px, matching
+    each other) and anchored by the top (y=30, Celes's head
+    height) rather than by the feet. Slide-in, fade, glow and
+    bob are the shared ones below. */
+ var bigBust=(artKey==='sotaUniform'||artKey==='sotaUniformOpen'||
+  artKey==='mei');
+ var fieldLeft=!G._cut9&&c.standSide==='left'&&!bigBust;
  var fh=fieldLeft?492:516,fw=fh*img.naturalWidth/img.naturalHeight;
+ if(bigBust){fw=240;fh=fw*img.naturalHeight/img.naturalWidth;}
  var cx=c.standSide==='right'?732:(fieldLeft?250:228);
  var slide=(1-ease)*76*(c.standSide==='right'?1:-1);
  var bob=Math.sin(now*2.1)*2;
- var x=cx-fw/2+slide,y=H+(fieldLeft?20:6)-fh+bob;
+ var x=cx-fw/2+slide,
+  y=bigBust?30+bob:H+(fieldLeft?20:6)-fh+bob;
  ctx.save();
  ctx.globalAlpha=ease;
  var glow=ctx.createRadialGradient(cx,H*0.44,30,cx,H*0.44,300);
@@ -32140,20 +32153,23 @@ function drawAct9FieldStand(now,front){
  if(G.mode!=='dialogue'||!G.dialogue||G._cut9)return;
  /* v176/v177/v178: in every field dialogue, uniform Sota's own
     line shows the school-uniform illustration large on the right
-    half (v178: never the left; behind-the-HUD pass like the other
-    right-half stands) -- buttoned in the modern world, open-front
-    in the other world. Other speakers and narration show nothing;
-    adventurer Sota is unchanged. */
+    half (v178: never the left) -- buttoned in the modern world,
+    open-front in the other world. Other speakers and narration
+    show nothing; adventurer Sota is unchanged. v180: drawn in
+    the front pass (after drawHUD, before the dialogue box),
+    the same front presentation as Mei, sized and placed like
+    Celes's bust-up (see drawTrainTalkStand). */
  var spk0=act9SpeakerId();
  if(spk0==='sota'&&!sotaAdvOn()){
-  if(!front)drawTrainTalkStand(now,spk0);
+  if(front)drawTrainTalkStand(now,spk0);
   return;
  }
  /* v179: in every field dialogue, Mei's own line shows her
-    full-body illustration large on the LEFT half (front pass,
-    after drawHUD, like Lilith, so the top-left HP panels never
-    hide her face; the dialogue box still draws last). Other
-    speakers and narration show nothing. */
+    illustration large on the LEFT half (front pass, after
+    drawHUD, so the top-left HP panels never hide her face; the
+    dialogue box still draws last). Other speakers and
+    narration show nothing. v180: same bust-up size, head
+    height and front presentation as Celes / uniform Sota. */
  if(spk0==='mei'){
   if(front)drawTrainTalkStand(now,spk0);
   return;
