@@ -138,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v142-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v144-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v142-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v144-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -7470,6 +7470,7 @@ function applyAct9State(){
   if(n.citizenId&&G.flags[n.citizenId+'Rescued']&&!n._depart)
    n._gone=true;
  });
+ G.flags.rescuedCitizens=citizensRescued(); /* v144 */
 }
 function act9Pass(){
  function base(id,name,bgm,w,h,tile,theme){
@@ -7606,19 +7607,45 @@ function act9Pass(){
   {id:'act9_burn2',x:44*T+16,y:7*T+16,loot:{gold:900}},
   {id:'act9_burn3',x:72*T+16,y:16*T+16,loot:{item:'revive',n:1}},
   {id:'act9_burn4',x:78*T+16,y:17*T+16,loot:{item:'ether',n:2}}];
- sign(m,6,17,'【市街地】');
- sign(m,14,17,'【大通り】');
- sign(m,30,6,'【路地裏】');
- sign(m,34,17,'【城門前】');
- sign(m,64,18,'【大広場】');
+ /* v144: normal field view -- scorched town houses line the
+    market street, the clock-tower alley and the plaza approach,
+    the same capital avenue turned battlefield as the gate */
+ addHouse(m,6,0,9,5,'#cbb99e','#6e3a2e','');
+ addHouse(m,20,0,9,5,'#bfae94','#4a3a34','市場');
+ addHouse(m,34,0,9,5,'#c9b294','#7a3428','時計塔');
+ addHouse(m,48,0,9,5,'#b8a488','#46362e','');
+ addHouse(m,12,19,9,5,'#c2ae92','#5e3a2a','');
+ addHouse(m,26,19,9,5,'#cbb99e','#6e3428','');
+ addHouse(m,40,19,9,5,'#bfae94','#4a3a34','');
+ addHouse(m,64,0,10,3,'#c9b294','#6e3a2e','');
+ addHouse(m,80,0,10,3,'#b8a488','#46362e','');
+ addHouse(m,64,21,10,3,'#c2ae92','#5e3a2a','');
+ addHouse(m,82,21,10,3,'#cbb99e','#6e3428','');
+ addDecor(m,'arch',38,12,1.4);addDecor(m,'pillar',56,6,1.25);
+ addDecor(m,'pillar',56,17,1.25);
+ addDecor(m,'brazier',24,15,1.15);addDecor(m,'brazier',52,8,1.15);
+ addDecor(m,'brazier',76,17,1.15);
+ m.decor.forEach(function(dc){
+  if(dc.kind==='brazier')dc.alwaysLit=true;});
+ sign(m,4,16,'【避難所】');
+ sign(m,14,17,'【市場通り】');
+ sign(m,34,6,'【時計塔路地】');
+ sign(m,52,17,'【城門前】');
+ sign(m,64,18,'【中央広場手前】');
+ sign(m,88,18,'【中央広場】');
  addDecor(m,'rubble',15,9,1.15);addDecor(m,'crates',43,14);
  addDecor(m,'barrels',67,8);addDecor(m,'rubble',75,14,1.15);
+ addDecor(m,'rubble',21,12,1.1);addDecor(m,'rubble',33,16,1.15);
+ addDecor(m,'rubble',47,13,1.1);addDecor(m,'rubble',61,9,1.15);
+ addDecor(m,'crates',28,8);addDecor(m,'barrels',58,16);
+ /* v144: each citizen is surrounded by a guard pack; wiping
+    the pack out sends them to the evacuation point (west) */
  n=addNpc(m,15,7,'市場の少女ミーナ','villager','#6e3a2a','#c45a6e',[]);
- n.stationary=true;n.citizenId='citizen1';
- n=addNpc(m,42,16,'老婆トワ','villager','#c8c0b0','#6e5a7a',[]);
- n.stationary=true;n.citizenId='citizen2';
+ n.stationary=true;n.citizenId='citizen1';n.citizenZone=1;
+ n=addNpc(m,41,8,'老婆トワ','villager','#c8c0b0','#6e5a7a',[]);
+ n.stationary=true;n.citizenId='citizen2';n.citizenZone=2;
  n=addNpc(m,68,6,'門番ガレス','villager','#2a2a3a','#5a6e8a',[]);
- n.stationary=true;n.citizenId='citizen3';
+ n.stationary=true;n.citizenId='citizen3';n.citizenZone=3;
  m.spawns=[]; /* v117: street zones spawn in spawnStreetEnemies() */
  gate(m,1,10,2,4,'Area_Snow_Station',27,11,
   '極北忘却駅','魔導列車へ戻る');
@@ -7657,16 +7684,16 @@ function act9Objective(){
    ((f.gateSoldierRescuedIds||[]).length)+'/3・撃破 '+(f.gateKills||0)+'）';
  }
  if(!f.gateReunionSeen&&!f.act9StreetSeen)
-  return '城壁から降りたリリスと合流しよう';
+  return 'リリスと合流し、市街地へ向かおう';
  if(!f.act9StreetSeen)return '市街地へ向かい、ソータと合流しよう';
  if(!f.sotaStreetsCleared){
   var zones=(f.streetZone1Cleared?1:0)+(f.streetZone2Cleared?1:0)+
    (f.streetZone3Cleared?1:0);
   var left=(G.mapId==='Area_Astel_Burning')?
    G.enemies.filter(function(e){return e.streetZone&&!e.dead}).length:null;
-  return 'ソータ単独で市街地を殲滅しよう（区画 '+zones+'/3'+
-   (left!==null?'・残り'+left+'体':'')+'／市民救出 '+
-   citizensRescued()+'/3）';}
+  return 'ソータ単独で市街地を殲滅し、包囲された市民を救出しよう（区画 '+
+   zones+'/3'+(left!==null?'・残り'+left+'体':'')+
+   '／市民救出 '+citizensRescued()+'/3）';}
  if(citizensRescued()<3)
   return '逃げ遅れた市民を全員救出しよう（'+citizensRescued()+'/3）';
  if(!f.plazaReunionSeen&&!f.karnaIntroSeen)
@@ -7834,6 +7861,20 @@ function boardAct9Train(){
  });
  return true;
 }
+/* v144: a citizen is rescued by wiping out the pack surrounding
+   them, not by talking. Talking while the pack lives only gets
+   a plea; once the guards are down the rescue runs by itself
+   (act9Triggers) and the citizen walks to the evacuation point
+   in the west, through the gaps in the flame walls. */
+function citizenGuardsDown(n){
+ var f=G.flags;
+ if(f.sotaStreetsCleared||f['streetZone'+n.citizenZone+'Cleared'])
+  return true;
+ if(!G._streetSpawned||!G._streetSpawned[n.citizenZone])
+  return false;
+ return !G.enemies.some(function(e){
+  return e.citizenGuard===n.citizenId&&!e.dead});
+}
 function talkCitizen(n){
  var f=G.flags,id=n.citizenId;
  if(f[id+'Rescued']){
@@ -7841,7 +7882,18 @@ function talkCitizen(n){
    '「ありがとう。もう大丈夫だよ」'}]);
   return;
  }
- f[id+'Rescued']=true;sfx('chest');
+ if(!citizenGuardsDown(n)){
+  var left=G.enemies.filter(function(e){
+   return e.citizenGuard===id&&!e.dead}).length;
+  startDialogue([
+   {name:n.name,text:n.name.split('の').pop()+
+    '「た、助けて……！ 周りの魔物に囲まれて、動けないの」'},
+   {name:'ソータ',port:'sota',text:'ソータ「待ってろ。周りの魔物（残り'+
+    left+'体）を全部倒せば、避難所へ走れる」'}]);
+  return;
+ }
+ f[id+'Rescued']=true;f.rescuedCitizens=citizensRescued();
+ sfx('chest');
  var sota=heroById('sota')||leader();
  var lines,reward;
  function healSota(frac){
@@ -7859,7 +7911,7 @@ function talkCitizen(n){
   var amt1=healSota(0.45);
   reward='薬草×2を受け取り、HPが'+amt1+'回復した！';
   lines=[
-   {name:'ミーナ',text:'ミーナ「た、助けて……！ 市場の屋根が燃えて、路地裏の逃げ道が塞がれちゃったの」'},
+   {name:'ミーナ',text:'ミーナ「魔物が……いなくなった。市場通りの屋根が燃えて、囲まれて動けなかったの」'},
    {name:'ソータ',port:'sota',text:'ソータ「大丈夫だ、ミーナ。瓦礫は俺がどける。炎の切れ目を抜けて、西の避難所まで走れ」'},
    {name:'ミーナ',text:'ミーナ「ありがとう……！ これ、お礼の薬草と傷薬。ソータさんも、無理しないでね」'}];
  }else if(id==='citizen2'){
@@ -7869,7 +7921,7 @@ function talkCitizen(n){
    burst(sota.x,sota.y-16,'#ffd75e',34,190,0.9,4.2,-70);}
   reward='精霊の雫×2を受け取り、攻撃力が一時的に上がった！';
   lines=[
-   {name:'トワ',text:'トワ「ああ、ソータ様……。城門前の炎が強くて、足がすくんで動けんのじゃ」'},
+   {name:'トワ',text:'トワ「ああ、ソータ様……。時計塔路地で魔物に囲まれて、足がすくんで動けんかったのじゃ」'},
    {name:'ソータ',port:'sota',text:'ソータ「トワさん、俺の背中についてきて。炎の切れ目を一緒に抜ける」'},
    {name:'トワ',text:'トワ「助かったよ……。水路の放水弁は、北側の壁際じゃ。あれを回せば、炎の壁に水が届くはずじゃ。この薬で、拳に力を込めておくれ」'}];
  }else{
@@ -7879,14 +7931,22 @@ function talkCitizen(n){
    floatText(sota.x,sota.y,'攻撃力アップ！（45秒）','#ffd75e',true);}
   reward='蘇生の羽×1を受け取り、HPが'+amt3+'回復し、攻撃力が上がった！';
   lines=[
-   {name:'ガレス',text:'ガレス「ソータ様……！ 中央広場の奥に、炎を操る魔物の気配が。市民は全員、避難所へ送りました」'},
+   {name:'ガレス',text:'ガレス「ソータ様……！ 中央広場手前で囲まれておりました。広場の奥に、炎を操る魔物の気配が。市民は全員、避難所へ送りました」'},
    {name:'ソータ',port:'sota',text:'ソータ「よく守り抜いたな、ガレス。あとは俺が引き受ける。セレスとリリスも、広場へ向かっているはずだ」'},
    {name:'ガレス',text:'ガレス「この蘇生の羽をどうぞ。……王都を、頼みます」'}];
  }
  lines.push({name:'',text:'市民を救出した！（'+citizensRescued()+
   '/3） '+reward});
  startDialogue(lines,function(){
-  npcDepart(n,[[n.x-320,n.y],[3*T,n.y]],165);
+  /* walk to the west evacuation point through the flame gaps */
+  var routes={citizen1:[[10*T,10*T],[4.5*T,12*T]],
+   citizen2:[[38*T,10*T],[34*T,9*T],[27*T,10*T],[22*T,16*T],
+    [14*T,15*T],[4.5*T,12*T]],
+   citizen3:[[58*T,10*T],[50*T,12*T],[44*T,9*T],[34*T,9*T],
+    [27*T,10*T],[22*T,16*T],[14*T,15*T],[4.5*T,12*T]]};
+  npcDepart(n,routes[id]||[[4.5*T,12*T]],195);
+  toast(n.name.split('の').pop()+'は避難所へ向かった（市民救出 '+
+   citizensRescued()+'/3）');
   applyAct9State();saveGame(false);
   if(citizensRescued()>=3&&f.sotaStreetsCleared&&!f.flameBarrierToast){
    f.flameBarrierToast=true;sfx('magic');
@@ -7911,32 +7971,43 @@ function useFlameValve(pk){
 }
 
 /* ---- Act 9 triggers: interlude -> dispatch -> three fronts ---- */
-/* ---- v117 Area_Astel_Streets: Sota's solo annihilation run ----
-   Three zones (avenue / alley+gate front / plaza approach), each
-   cleared flag persists so leaving or reloading never re-fields a
-   finished zone; sotaStreetsCleared opens the plaza with the
-   citizen rescue. Enemies are stronger, type-specific versions:
-   ash hound (ambush dash), flame mage (fireballs + flame lanes +
-   blink), charred heavy (frontal guard -- circle behind it). */
+/* ---- v144 Area_Astel_Streets: Sota's solo field battle ----
+   Normal top-down field view (no vertical angle), three zones --
+   market street / clock-tower alley / plaza approach -- each
+   with a citizen surrounded by a guard pack plus a street pack
+   of ash hounds, flame-armoured infantry and ash fire-archers.
+   flags.streetEnemiesLeft / flags.rescuedCitizens /
+   flags.sotaStreetsCleared track the run; cleared-zone flags
+   persist so leaving or reloading never re-fields a finished
+   zone. Wiping a citizen's guard pack rescues them (they walk
+   to the west evacuation point) and each rescue feeds the
+   supply buff for the Karna fight. */
 function spawnStreetEnemies(){
  G._streetSpawned={};
- if(G.flags.sotaStreetsCleared||G.flags.act9Cleared)return;
+ if(G.flags.sotaStreetsCleared||G.flags.act9Cleared){
+  G.flags.streetEnemiesLeft=0;return}
  var zones={
-  1:[['ashHound',18,10],['ashHound',21,15],['flameMage',20,7]],
-  2:[['ashHound',30,16],['ashHound',38,8],['charredHeavy',36,12],
-     ['flameMage',44,8]],
-  3:[['ashHound',54,15],['charredHeavy',63,12],['flameMage',70,15],
-     ['ashHound',72,8],['ashHound',76,16]]};
+  1:[['ashHound',13,9,'citizen1'],['flameSoldier',17,6,'citizen1'],
+     ['ashHound',17,10,'citizen1'],['flameSoldier',20,14]],
+  2:[['flameSoldier',39,10,'citizen2'],['ashHound',43,7,'citizen2'],
+     ['ashArcher',45,11,'citizen2'],['ashHound',32,15],
+     ['flameSoldier',46,15]],
+  3:[['flameSoldier',66,8,'citizen3'],['ashHound',70,5,'citizen3'],
+     ['ashArcher',71,9,'citizen3'],['ashHound',58,14],
+     ['flameSoldier',74,14],['ashArcher',79,10]]};
  [1,2,3].forEach(function(z){
   if(G.flags['streetZone'+z+'Cleared'])return;
   G._streetSpawned[z]=true;
   zones[z].forEach(function(sp){
    var e=makeEnemy(sp[0],sp[1],sp[2],5);
    e.streetZone=z;e.streetState='stalk';e.streetT=rnd(0.2,0.9);
+   if(sp[3])e.citizenGuard=sp[3];
    e.face=Math.PI;e.dir='left';e.homeLane=sp[2]*T+16;
    G.enemies.push(e);
   });
  });
+ G.flags.streetEnemiesLeft=streetRemaining();
+ G.flags.rescuedCitizens=citizensRescued();
 }
 function streetRemaining(){
  return G.enemies.filter(function(e){
@@ -8108,18 +8179,94 @@ function wyvernKing(){
 function dragonewtKing(){
  return G.enemies.find(function(e){return e.dragonewtKing&&!e.dead})||null;
 }
-/* v116: after the gate falls silent Lilith comes down from the
-   wall; the two confirm the sky and the gate, then hurry to
-   Sota in the streets. Control passes to Sota for the street
-   part (Area_Astel_Burning keeps its id so v115 saves in the
-   streets stay valid). */
+/* v116/v143: after the gate falls silent Lilith walks in from
+   off the top of the screen, across the avenue to Celes's side
+   (walk frames, Celes turning to face her), and only once she
+   has arrived do the two confirm the sky and the gate -- with
+   standing illustrations, Lilith on the left half and Celes on
+   the right half, speaker only -- then hurry to Sota in the
+   streets through a fade out / fade in. Control passes to Sota
+   for the street part (Area_Astel_Burning keeps its id so v115
+   saves in the streets stay valid). Input is locked for the
+   walk exactly like the wyvern fall (mode 'dialogue' with no
+   dialogue yet). */
 function startGateReunion(){
  var f=G.flags;
  if(f.gateReunionSeen&&f.act9StreetSeen)return;
+ if(G._gateReunionWalk)return;
  f.gateReunionSeen=true;
  setTrack('town');sfx('spirit');
+ var celes=heroById('celes')||leader();
+ var lilith=heroById('lilith');
+ if(!celes||!lilith||G.mapId!=='Area_Astel_CastleGate'){
+  gateReunionDialogue();return;
+ }
+ if(leader()!==celes){G.leader=G.party.indexOf(celes);
+  refreshControlLabels(true);updateCamera(1);}
+ celes.moving=false;celes.charging=false;celes.guarding=false;
+ celes.charge=0;
+ (G._gateSoldiers||[]).forEach(function(sol){
+  sol.moving=false;if(!sol.down){sol.face=0;sol.dir='right'}});
+ if(lilith.down){lilith.down=false;
+  lilith.hp=Math.max(lilith.hp,Math.round(heroMaxHp(lilith)*0.35));}
+ lilith.moving=true;lilith.charging=false;lilith.guarding=false;
+ lilith.charge=0;lilith.atkAnim=0;lilith.castT=0;lilith.invuln=0;
+ lilith.z=0;lilith.zVis=0;
+ var tx=clamp(celes.x+78,6*T,58*T);
+ var ty=clamp(celes.y-24,5.8*T,18.2*T);
+ /* start fully above the top edge of the screen, a little west
+    of her mark, so she walks in toward Celes herself */
+ lilith.x=tx-44;lilith.y=G.cam.y-40;
+ lilith.face=angTo(lilith.x,lilith.y,tx,ty);
+ lilith.dir=dirName(lilith.face);
+ celes.face=angTo(celes.x,celes.y,lilith.x,lilith.y);
+ celes.dir=dirName(celes.face);
+ G._gateReunionWalk={t:0,phase:'walk',tx:tx,ty:ty,hold:0,
+  fromY:lilith.y};
+ G.mode='dialogue'; /* lock input while she walks in */
+}
+function updateGateReunionWalk(dt){
+ var w=G._gateReunionWalk;if(!w)return;
+ w.t+=dt;
+ if(G.shake>0)G.shake=Math.max(0,G.shake-dt*30);
+ var celes=heroById('celes'),lilith=heroById('lilith');
+ if(!celes||!lilith){G._gateReunionWalk=null;
+  gateReunionDialogue();return}
+ celes.moving=false;
+ celes.atkAnim=Math.max(0,celes.atkAnim-dt);
+ celes.hurtT=Math.max(0,celes.hurtT-dt);
+ celes.castT=Math.max(0,celes.castT-dt);
+ if(w.phase==='walk'){
+  var d=dist(lilith.x,lilith.y,w.tx,w.ty),spd=218;
+  if(d<=Math.max(4,spd*dt)){
+   lilith.x=w.tx;lilith.y=w.ty;lilith.moving=false;
+   lilith.face=angTo(lilith.x,lilith.y,celes.x,celes.y);
+   lilith.dir=dirName(lilith.face);
+   w.phase='hold';w.hold=0;
+   sfx('decide');
+   burst(lilith.x,lilith.y-24,'#ffd8ec',22,140,0.7,3.6,-60);
+  }else{
+   var a=angTo(lilith.x,lilith.y,w.tx,w.ty);
+   lilith.x+=Math.cos(a)*spd*dt;
+   lilith.y+=Math.sin(a)*spd*dt;
+   lilith.face=a;lilith.dir=dirName(a);lilith.moving=true;
+   lilith.walk+=dt*10; /* walk frames while she comes down */
+  }
+  celes.face=angTo(celes.x,celes.y,lilith.x,lilith.y);
+  celes.dir=dirName(celes.face);
+ }else if(w.phase==='hold'){ /* a beat together, then the lines */
+  w.hold+=dt;lilith.moving=false;
+  if(w.hold>=0.45){w.phase='talk';gateReunionDialogue();}
+ }
+}
+function gateReunionDialogue(){
+ var f=G.flags;
+ /* v143: standing illustrations over the gate field, speaker
+    only -- Lilith always the left half, Celes always the right
+    half (the v135 fixed sides, via drawTrainTalkStand) */
+ G._cut9={kind:'gateReunion',t:0,lastI:-1,shake:0};
  startDialogue([
-  {name:'',text:'正門前の炎が静まり、灰の向こうに王都の空が見え始めた。城壁の上から、リリスが降りてきた。'},
+  {name:'',text:'正門前の炎が静まり、灰の向こうに王都の空が見え始めた。大通りの北から歩いて来たリリスが、セレスの傍らに立った。'},
   {name:'リリス',port:'lilith',text:'リリス「セレス！ 城壁の空は、もう大丈夫です。飛行魔物もワイバーンも、退けました」'},
   {name:'セレス',port:'celes',text:'セレス「こちらも正門の防衛は完了した。竜人ドラゴニュートは倒した。門は、守り抜いたぞ」'},
   {name:'',text:'大通りでは兵士たちが槍を掲げた。生存'+gateSoldiersAlive()+'/6、救出'+((f.gateSoldierRescuedIds||[]).length)+'/3、士気'+Math.round(gateMorale())+'。正門は、兵士たちと共に守り抜かれた。'},
@@ -8131,7 +8278,11 @@ function startGateReunion(){
   if(G.fade)return;
   G.leader=0;refreshControlLabels(true);
   G._gateToStreet=true;
-  G.fade={t:0,phase:'out',to:'Area_Astel_Burning',tx:5,ty:12};
+  G.mode='dialogue'; /* lock input through the fade */
+  G.fade={t:0,phase:'out',dur:0.65,hold:true,
+   to:'Area_Astel_Burning',tx:5,ty:12,
+   after:function(){G._cut9=null;G._gateReunionWalk=null;
+    G.mode='play';saveGame(false);}};
  });
 }
 function behindFlamePillar(h){
@@ -8575,7 +8726,7 @@ function act9Triggers(dt){
   }
  }
  if(id==='Area_Astel_Burning'&&f.act9Started){
-  /* v117: Sota alone until the plaza reunion */
+  /* v144: Sota alone in the streets until the plaza reunion */
   if(act9SoloIndex()===0&&G.leader!==0){
    G.leader=0;refreshControlLabels(true);}
   if(!f.plazaReunionSeen&&!f.karnaIntroSeen&&!f.act9Cleared&&
@@ -8586,10 +8737,11 @@ function act9Triggers(dt){
    G.leader=0;refreshControlLabels(true);
    sfx('boss');setTrack('sotaStreetBattle');G.shake=Math.max(G.shake,8);
    startDialogue([
-    {name:'',text:'灰と火の粉が濃く舞う市街地。大通りから路地裏、城門前を抜け、中央広場へ駆け抜ける遊撃戦が始まった。'},
+    {name:'',text:'灰と火の粉、黒煙に淀む市街地。市場通りから時計塔路地、中央広場手前を抜け、中央広場へ駆け抜ける殲滅戦が始まった。'},
     {name:'ソータ',port:'sota',text:'ソータ「セレスとリリスは避難民の誘導と広場の退路確保。市街地の魔物は、俺が一人で全部片付ける」'},
-    {name:'ソータ',port:'sota',text:'ソータ「灰燼の猟犬は突進の予兆を見て横へ。炎術師の火球と炎の進路封鎖はステップで抜ける。黒焦げの重兵は正面が硬い――背後に回り込む。市民を助ければ、回復と攻撃の加護がもらえるはずだ」'},
-    {name:'ソータ',port:'sota',text:'ソータ「炎のバリケードと崩落予兆にも注意だ。……行くぞ。中央広場で、二人と合流する」'}
+    {name:'ソータ',port:'sota',text:'ソータ「市場通り、時計塔路地、中央広場手前――市民が魔物に囲まれてる。周りの魔物を全部倒せば、避難所へ走れる。救出した市民の補給は、中央広場の決戦で効いてくるはずだ」'},
+    {name:'ソータ',port:'sota',text:'ソータ「灰燼の猟犬は突進の予兆を見て横へ。炎鎧の歩兵は盾の正面が硬い――背後に回り込む。灰燼の火矢兵は後方から火矢を放つ、近づけば下がる。炎の壁と崩落予兆にも注意だ」'},
+    {name:'ソータ',port:'sota',text:'ソータ「……行くぞ。市街地を殲滅して、中央広場で二人と合流する」'}
    ],function(){saveGame(false);toast(objective())});
    return;
   }
@@ -8604,9 +8756,21 @@ function act9Triggers(dt){
     }
    }
   });
+  /* v144 management vars, kept in flags so saves carry them */
+  f.streetEnemiesLeft=streetRemaining();
+  f.rescuedCitizens=citizensRescued();
+  /* citizen rescue: guard pack wiped -> rescue + evacuation */
+  if(!f.act9Cleared){
+   var npcList=(M().npcs||[]);
+   for(var ci=0;ci<npcList.length;ci++){
+    var cn=npcList[ci];
+    if(cn.citizenId&&!f[cn.citizenId+'Rescued']&&!cn._gone&&
+       citizenGuardsDown(cn)){talkCitizen(cn);return}
+   }
+  }
   /* zone annihilation */
   if(!f.sotaStreetsCleared&&G._streetSpawned){
-   var zoneNames={1:'大通り',2:'路地裏・城門前',3:'中央広場手前'};
+   var zoneNames={1:'市場通り',2:'時計塔路地',3:'中央広場手前'};
    [1,2,3].forEach(function(z){
     if(f['streetZone'+z+'Cleared']||!G._streetSpawned[z])return;
     if(G.enemies.some(function(e){
@@ -8624,6 +8788,7 @@ function act9Triggers(dt){
    if(f.streetZone1Cleared&&f.streetZone2Cleared&&
       f.streetZone3Cleared){
     f.sotaStreetsCleared=true;f.front_sota='streetsCleared';
+    f.streetEnemiesLeft=0;
     applyAct9State();sfx('spirit');G.shake=Math.max(G.shake,9);
     burst(L.x,L.y-30,'#ffd75e',64,280,1.0,4.8,-60);
     startDialogue([
@@ -8681,6 +8846,21 @@ function act9Triggers(dt){
      h.face=0;h.dir='right';h.invuln=1.2;
      burst(h.x,h.y-20,'#ffe9a3',30,200,0.8,4.2,-50);
     });
+    /* v144 supply buff: the rescued citizens' stores reach the
+       plaza -- healing and an attack lift scaled by how many
+       were saved, for the Karna fight */
+    var rescued=f.rescuedCitizens=citizensRescued();
+    G.party.forEach(function(h){
+     if(h.down)h.down=false;
+     h.hp=Math.min(heroMaxHp(h),h.hp+
+      Math.round(heroMaxHp(h)*(0.18+0.09*rescued)));
+     h.mp=Math.min(heroMaxMp(h),h.mp+
+      Math.round(heroMaxMp(h)*(0.18+0.09*rescued)));
+     h.atkBuff=12*rescued;h.atkBuffT=90;
+     burst(h.x,h.y-20,'#a8ffc8',26,170,0.8,4,-70);
+    });
+    floatText(L.x,L.y,'市民の補給！ 攻撃アップ（救出'+rescued+
+     '/3）','#ffd75e',true);sfx('heal');
     refreshControlLabels(true);
     startDialogue([
      {name:'',text:'中央広場。炎の渦の中に、深紅の髪をなびかせた女が立っていた。市街地を焼いた張本人だ。'},
@@ -8688,7 +8868,8 @@ function act9Triggers(dt){
      {name:'ソータ',port:'sota',text:'ソータ「カルナ……！ 市民は全員避難した。お前の炎で焼くものは、もう何もない」'},
      {name:'',text:'その時、広場の西から二つの影が駆け込んできた。'},
      {name:'セレス',port:'celes',text:'セレス「ソータ、待たせたな。避難民の誘導は完了した。正門も城壁も、守り抜いたぞ」'},
-     {name:'リリス',port:'lilith',text:'リリス「城壁の空も、もう大丈夫です。……三人そろいましたね。中央広場は、私たちが守ります」'},
+     {name:'リリス',port:'lilith',text:'リリス「城壁の空も、もう大丈夫です。避難所の市民から、補給も届いています。……三人そろいましたね。中央広場は、私たちが守ります」'},
+     {name:'',text:'救出した市民'+rescued+'/3人の補給で、三人の傷が癒え、攻撃力が上がった（90秒）。'},
      {name:'カルナ',text:'カルナ「三人そろって灰になるのね。いいわ、王都ごと燼滅してあげる」'},
      {name:'ソータ',port:'sota',text:'ソータ「アステルを灰にするなんて、絶対にさせない。セレス、リリス――行くぞ！」'}
     ],function(){boss.aggro=true;
@@ -8968,6 +9149,48 @@ function gateSoldierAI(e,target,d,dt){
   }});
  }
  e.y=clamp(e.y,5.4*T,18.6*T);
+}
+/* v144 street variants: flame infantry presses Sota with its
+   shield up; the ash archer keeps its distance and looses fire
+   arrows. Both stay inside the streets (Karna's summoned pack
+   may range over the plaza). */
+function flameSoldierStreetAI(e,target,d,dt){
+ e.face=angTo(e.x,e.y,target.x,target.y);e.dir=dirName(e.face);
+ if(d<e.r+40){
+  if(e.atkCd<=0){e.atkCd=1.35;
+   startEnemyAttack(e,'slash',{target:target,range:e.r+30,
+    mul:1.08});}
+ }else moveEntity(e,Math.cos(e.face)*e.spd*dt,
+  Math.sin(e.face)*e.spd*dt,e.r*0.7);
+ e.x=clamp(e.x,3*T,(e.karnaMinion?100:81)*T);
+ e.y=clamp(e.y,4.8*T,19.2*T);
+}
+function ashArcherStreetAI(e,target,d,dt){
+ e.face=angTo(e.x,e.y,target.x,target.y);e.dir=dirName(e.face);
+ if(e.atkCd<=0&&d<480&&d>110){
+  e.atkCd=rnd(2.2,2.9);
+  startEnemyAttack(e,'shoot',{target:target,windup:0.72,
+   recover:0.4,action:function(){
+    sfx('fire');
+    var a=angTo(e.x,e.y-54,target.x,target.y-28);
+    G.projs.push({x:e.x+Math.cos(a)*26,y:e.y-54+Math.sin(a)*26,
+     z:e.z,vx:Math.cos(a)*540,vy:Math.sin(a)*540,from:'enemy',
+     dmg:e.atk*0.92,elem:'fire',col:'#ff9a3c',r:9,life:1.15,
+     arrow:true,fireArrow:true});
+    burst(e.x+Math.cos(a)*30,e.y-54+Math.sin(a)*30,
+     '#ffb84a',10,150,0.4,3.6,-30);
+   }});
+ }else if(d<225){ /* rushed: fall back, bow up */
+  var ba=angTo(target.x,target.y,e.x,e.y);
+  moveEntity(e,Math.cos(ba)*e.spd*dt,Math.sin(ba)*e.spd*dt,
+   e.r*0.7);
+ }else if(d>430){
+  moveEntity(e,Math.cos(e.face)*e.spd*0.92*dt,
+   Math.sin(e.face)*e.spd*0.92*dt,e.r*0.7);
+ }else moveEntity(e,0,clamp(e.homeLane-e.y,-1,1)*
+  Math.min(Math.abs(e.homeLane-e.y),46*dt),e.r*0.7);
+ e.x=clamp(e.x,3*T,(e.karnaMinion?100:81)*T);
+ e.y=clamp(e.y,4.8*T,19.2*T);
 }
 function siegeOgreAI(e,target,d,dt){
  e.face=Math.PI;e.dir='left';
@@ -9428,7 +9651,7 @@ function karnaAI(e,target,d,dt){
     e.jumpFx=e.x;e.jumpFy=e.y;
     setState('jump',0.62);sfx('dash');
    }else if(st==='summonWind'){
-    var kinds=['ashHound','flameMage','emberKnight']; /* v117 */
+    var kinds=['ashHound','flameSoldier','ashArcher']; /* v144 */
     for(var si=0;si<2;si++){
      var mn=makeEnemy(kinds[Math.floor(Math.random()*3)],
       90+si*3,si?16:8,5);
@@ -10355,7 +10578,8 @@ function act3Forest(){return !!(G&&G.mapId&&G.mapId.indexOf('Area_Forest_')===0)
 function lilithEscorting(){return !!(G&&G.flags&&G.flags.lilithRescued&&!G.flags.lilithJoined)}
 function heroEscort(h){return !!(h&&h.id==='lilith'&&lilithEscorting())}
 function ceresDefending(){return !!(G&&G.flags&&G.flags.ceresDefendingCar1)}
-function heroHidden(i){var solo9=act9SoloIndex();if(solo9>=0)return i!==solo9;return (i>=2&&!(G&&G.flags&&(G.flags.lilithJoined||G.flags.lilithRescued)))||(soloAct1()&&i>0)||(trainingDuel()&&i>0)||(i===1&&ceresDefending())}
+function heroHidden(i){if(G&&G._gateReunionWalk&&i===2)return false; /* v143 */
+ var solo9=act9SoloIndex();if(solo9>=0)return i!==solo9;return (i>=2&&!(G&&G.flags&&(G.flags.lilithJoined||G.flags.lilithRescued)))||(soloAct1()&&i>0)||(trainingDuel()&&i>0)||(i===1&&ceresDefending())}
 /* v63 playable-character switching: the leader is whoever the player
    controls (stick / A attack+charge special / skill button / B ring
    of that character's own techniques / guard / step); everyone else
@@ -13501,6 +13725,7 @@ function enterMap(id,tx,ty,quiet){
  G._gateToStreet=false;G._toCelesGate=false;G._gateSoldiers=null;
  G._wallVibe=0;G._grummRoar=false;applyAct8State();applyAct9State(); /* v111/v115 */
  G.act3Cine=null;G.birdFall=null;G.wyvernFall=null;G.camFocus=null;
+ G._gateReunionWalk=null; /* v143 */
  /* v44: falling leaves are outdoor-only — leaves blown in from
     outside never appear indoors (classroom / hallway / stairs /
     dojo and other-world building interiors, all m.indoor) */
@@ -14440,7 +14665,7 @@ function heroStep(h){
  var mx=G.stick.x,my=G.stick.y;
  var kx=(G.keys.right?1:0)-(G.keys.left?1:0),ky=(G.keys.down?1:0)-(G.keys.up?1:0);
  if(kx||ky){mx=kx;my=ky}
- if(G.mapId==='Area_Train_Roof'||G.mapId==='Area_Snow_Summit'||G.mapId==='Area_Snow_Climb'||(act9Map(G.mapId)&&G.mapId!=='Area_Astel_CastleGate')){var rmx2=-my,rmy2=mx;mx=rmx2;my=rmy2}
+ if(G.mapId==='Area_Train_Roof'||G.mapId==='Area_Snow_Summit'||G.mapId==='Area_Snow_Climb'||(act9Map(G.mapId)&&G.mapId==='Area_Astel_Wall_AA') /* v144: gate+streets are field view */){var rmx2=-my,rmy2=mx;mx=rmx2;my=rmy2}
  var a=(Math.abs(mx)>0.14||Math.abs(my)>0.14)?Math.atan2(my,mx):h.face;
  h.face=a;h.dir=dirName(a);
  h.stepT=0.16;h.stepCd=0.65;
@@ -14758,6 +14983,7 @@ function update(dt){
   updateParts(dt*(G.act3Cine&&G.act3Cine.slow?0.25:1));return}
  if(G.birdFall){updateBirdFall(dt);updateParts(dt);return} /* v110 */
  if(G.wyvernFall){updateWyvernFall(dt);updateParts(dt);return} /* v138 */
+ if(G._gateReunionWalk){updateGateReunionWalk(dt);updateParts(dt);return} /* v143 */
  if(G.mode==='opening'){updateOpening(dt);updateParts(dt);return}
  if(G.mode==='cine'){updateCine(dt);updateParts(dt);return}
  if(G.mode==='ending'){G.endingT+=dt;updateParts(dt);return}
@@ -14798,7 +15024,7 @@ function update(dt){
  var mx=G.stick.x,my=G.stick.y;
  var kx=(G.keys.right?1:0)-(G.keys.left?1:0),ky=(G.keys.down?1:0)-(G.keys.up?1:0);
  if(kx||ky){var kl=Math.sqrt(kx*kx+ky*ky);mx=kx/kl;my=ky/kl}
- if(G.mapId==='Area_Train_Roof'||G.mapId==='Area_Snow_Summit'||G.mapId==='Area_Snow_Climb'||(act9Map(G.mapId)&&G.mapId!=='Area_Astel_CastleGate')){
+ if(G.mapId==='Area_Train_Roof'||G.mapId==='Area_Snow_Summit'||G.mapId==='Area_Snow_Climb'||(act9Map(G.mapId)&&G.mapId==='Area_Astel_Wall_AA') /* v144: gate+streets are field view */){
   /* v102/v111 vertical-angle view: screen up = into the depth
      (east), screen right = south across the arena */
   var rmx=-my,rmy=mx;mx=rmx;my=rmy;
@@ -15407,6 +15633,7 @@ function updateEnemies(dt){
    return;
   }
   if(!e.aggro){
+   if(e.streetZone){e.face=Math.PI;e.dir='left';return} /* v144 */
    if(e.act3Boss){e.face=Math.PI;e.dir='left';return}
    if(e.karnaKing||e.wyvernKing){e.face=Math.PI;e.dir='left';return}
    if(e.t<=0){e.t=rnd(1.2,2.6);e.wa=rnd(0,Math.PI*2)}
@@ -15647,9 +15874,9 @@ function updateEnemies(dt){
    case 'grummKing':grummAI(e,target,d,dt);break; /* v111 */
    case 'wallFlyer':wallFlyerAI(e,target,d,dt);break;
    case 'wyvernKing':wyvernAI(e,target,d,dt);break;
-   case 'gateSoldier':gateSoldierAI(e,target,d,dt);break;
+   case 'gateSoldier':if(e.streetZone||e.karnaMinion)flameSoldierStreetAI(e,target,d,dt);else gateSoldierAI(e,target,d,dt);break; /* v144 */
    case 'siegeOgre':siegeOgreAI(e,target,d,dt);break;
-    case 'ashArcher':ashArcherAI(e,target,d,dt);break;
+    case 'ashArcher':if(e.streetZone||e.karnaMinion)ashArcherStreetAI(e,target,d,dt);else ashArcherAI(e,target,d,dt);break; /* v144 */
  case 'dragonewtKing':dragonewtAI(e,target,d,dt);break;
    case 'karnaKing':karnaAI(e,target,d,dt);break;
    case 'ashHound':ashHoundAI(e,target,d,dt);break; /* v117 */
@@ -17114,6 +17341,9 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
   G.flags.defeatedDragonewt=true;G.flags.celesGateCleared=true;
   G.flags.front_celes='cleared';}
  if(G.flags.act9StreetSeen)G.flags.gateReunionSeen=true;
+ G.flags.rescuedCitizens=citizensRescued(); /* v144 */
+ if(G.flags.streetEnemiesLeft===undefined)
+  G.flags.streetEnemiesLeft=G.flags.sotaStreetsCleared?0:15;
  /* v117: saves already facing Karna / past the plaza barrier keep
     the party together; street zones never re-field behind them */
  if(G.flags.karnaIntroSeen||G.flags.act9Cleared){
@@ -21935,6 +22165,10 @@ var HD2D_SCENE={
   tint:[74,44,30],tintAlpha:0.30,fog:[128,96,78],fogAlpha:0.22,
   rim:[255,170,96],rimAlpha:0.50,back:[255,150,80],backAlpha:0.30,
   backX:0.5,backY:0.02,pool:0.50,bloom:0.70,vig:0.50},
+ Area_Astel_Burning:{dof:0.62,fg:'pillar',fgCol:[26,18,16],stars:0,
+  tint:[74,44,30],tintAlpha:0.30,fog:[128,96,78],fogAlpha:0.22,
+  rim:[255,170,96],rimAlpha:0.50,back:[255,150,80],backAlpha:0.30,
+  backX:0.5,backY:0.02,pool:0.50,bloom:0.70,vig:0.50}, /* v144 */
  Area_FrontierWaste:{dof:0.80},Area_FortressLoa:{dof:0.75}
 };
 function hdBlendCfg(a,b,t,key){
@@ -25323,7 +25557,7 @@ function drawAshOverlay(now,wind,dense){ /* v117 dense streets */
    dark-orange pall, slow black-smoke banks, ash and embers falling
    through still air, heat at the screen edges, and the gate
    defence HUD (gateHp / soldiers / morale / kills). */
-function drawGateFieldOverlay(now){
+function drawGateFieldOverlay(now,street){ /* v144: street too */
  ctx.save();
  var pall=ctx.createLinearGradient(0,0,0,H);
  pall.addColorStop(0,'rgba(46,36,34,0.42)');
@@ -25359,7 +25593,20 @@ function drawGateFieldOverlay(now){
  vg.addColorStop(1,'rgba(24,6,10,0.42)');
  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
  ctx.restore();
- if(!G.flags.celesGateCleared)
+ if(street){ /* v144 street annihilation HUD */
+  if(!G.flags.act9Cleared&&!G.flags.plazaReunionSeen){
+   var so3=heroById('sota');
+   var buffTxt2=(so3&&so3.atkBuffT>0)
+    ?'／攻撃アップ '+Math.ceil(so3.atkBuffT)+'秒':'';
+   var left2=G.flags.streetEnemiesLeft===undefined
+    ?streetRemaining():G.flags.streetEnemiesLeft;
+   drawDefenseHud('市街地殲滅・ソータ単独',
+    G.flags.sotaStreetsCleared?1000:
+    Math.max(40,1000-left2*64),
+    (G.flags.sotaStreetsCleared?'殲滅完了':'残り'+left2+'体')+
+    '／市民救出 '+citizensRescued()+'/3'+buffTxt2,1000,560);
+  }
+ }else if(!G.flags.celesGateCleared)
   drawDefenseHud('正門耐久',G.flags.gateHp===undefined?2000:G.flags.gateHp,
    ((G.flags.gateWaveCleared||0)>=2?'中ボス・竜人ドラゴニュート':
    'ウェーブ '+Math.min(3,(G.flags.gateWaveCleared||0)+1)+'/3')+
@@ -25797,6 +26044,9 @@ function drawAct9Cutscene(now){
  if(c.kind==='arrival'){drawAct9Arrival(now);return}
  if(c.kind==='lilithWallEnd'){ /* v138: wall field + Lilith left */
   drawWorld(now);drawTrainTalkStand(now,'lilith');return}
+ if(c.kind==='gateReunion'){ /* v143: gate field + speaker stand,
+    Lilith left half / Celes right half, speaker only */
+  drawWorld(now);drawTrainTalkStand(now,act9SpeakerId());return}
  ctx.save();
  ctx.imageSmoothingEnabled=true;
  if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';
@@ -25834,7 +26084,6 @@ function drawWorld(now){
  if(m.id==='Area_Snow_Summit'){drawSummit3D(now);return} /* v111 */
  if(m.id==='Area_Snow_Climb'){drawClimb3D(now);return} /* v113 */
  if(m.id==='Area_Astel_Wall_AA'){drawAct9Map3D(now,'wall');return}
- if(m.id==='Area_Astel_Burning'){drawAct9Map3D(now,'burning');return}
  if(G.flags&&G.flags.boardedTrain&&!G.flags.arrivedFrontier&&
     (m.id.indexOf('Area_Train_Car')===0||m.id==='Area_Train_Roof')){
   camx+=Math.sin(now*7)*1.6;camy+=Math.sin(now*9.3)*1.2; /* v97: running sway */}
@@ -26140,8 +26389,12 @@ function drawWorld(now){
   ctx.fillStyle='rgba(255,60,50,0.4)';
   ctx.beginPath();ctx.ellipse(sx,sy,t.r*prog,t.r*0.62*prog,0,0,Math.PI*2);ctx.fill();
  });
- if(m.id==='Area_Astel_CastleGate'){ /* v141 undying flames */
-  [[20,9],[27,15],[35,8],[42,16],[50,10],[31,12],[55,14]]
+ if(m.id==='Area_Astel_CastleGate'||m.id==='Area_Astel_Burning'){
+  /* v141/v144 undying flames over the battlefield field */
+  (m.id==='Area_Astel_CastleGate'
+   ?[[20,9],[27,15],[35,8],[42,16],[50,10],[31,12],[55,14]]
+   :[[18,12],[29,9],[44,16],[54,11],[63,14],[72,16],[78,7],
+     [86,8],[95,15]])
   .forEach(function(fp,fpi){
    var fx3=fp[0]*T+16-camx,fy3=fp[1]*T+16-camy;
    if(fx3<-90||fx3>W+90||fy3<-90||fy3>H+90)return;
@@ -26158,6 +26411,67 @@ function drawWorld(now){
    }
    ctx.fillStyle='rgba(30,20,18,0.55)';
    ctx.beginPath();ctx.ellipse(fx3,fy3+6,34,9,0,0,Math.PI*2);ctx.fill();
+  });
+ }
+ if(m.id==='Area_Astel_Burning'){ /* v144 flame walls, field view */
+  [[24,5,13],[36,13,18],[48,5,18],[82,3,20]].forEach(function(wl){
+   for(var wy2=wl[1];wy2<=wl[2];wy2++){
+    if(m.tiles[wy2][wl[0]]!=='Q')continue;
+    var wx2=wl[0]*T+16-camx,wy3=(wy2+1)*T-camy;
+    if(wx2<-70||wx2>W+70||wy3<-160||wy3>H+70)continue;
+    var fh3=104+hash2(wl[0],wy2)*46+Math.sin(now*9+wy2*1.7)*12;
+    hdGlowAt(wx2,wy3-34,54,[255,130,50],0.42,true);
+    for(var fl2=0;fl2<3;fl2++){
+     var lw2=46*(1-fl2*0.26),lh2=fh3*(1-fl2*0.2);
+     ctx.fillStyle=fl2===0?'rgba(214,64,24,0.82)':
+      fl2===1?'rgba(255,122,36,0.88)':'rgba(255,205,92,0.92)';
+     ctx.beginPath();
+     ctx.moveTo(wx2-lw2/2,wy3);
+     ctx.quadraticCurveTo(wx2-lw2*0.34,wy3-lh2*0.55,
+      wx2+Math.sin(now*11+wy2*2.3+fl2)*6,wy3-lh2);
+     ctx.quadraticCurveTo(wx2+lw2*0.34,wy3-lh2*0.55,
+      wx2+lw2/2,wy3);
+     ctx.closePath();ctx.fill();
+    }
+   }
+  });
+  /* Karna's lane telegraphs + flame-pillar waves, field view */
+  var kb=karnaKing();
+  if(kb&&!kb.dead){
+   var kst=kb.karnaState||'';
+   if(kst==='breathWind'||kst==='throwWind'||kst==='pillarWind'){
+    var laneY=(kst==='pillarWind'?(kb.gapY||kb.laneY):kb.laneY);
+    if(laneY!==undefined&&laneY!==null){
+     var lw3=kst==='pillarWind'?132:(kst==='breathWind'?96:58);
+     ctx.fillStyle=kst==='pillarWind'
+      ?'rgba(110,255,170,0.16)':'rgba(255,80,60,0.20)';
+     ctx.fillRect(60*T-camx,laneY-lw3/2-camy,
+      kb.x-60*T,lw3);
+     ctx.strokeStyle=kst==='pillarWind'
+      ?'rgba(110,255,170,0.8)':'rgba(255,110,90,0.9)';
+     ctx.lineWidth=2.4;
+     ctx.strokeRect(60*T-camx,laneY-lw3/2-camy,kb.x-60*T,lw3);
+    }
+   }
+  }
+  (G.karnaWaves||[]).forEach(function(w){
+   if(w.t<0)return;
+   for(var wy4=w.y0;wy4<w.y1;wy4+=32){
+    var wpx=w.x-camx,wpy=wy4+32-camy;
+    if(wpx<-70||wpx>W+70)continue;
+    var wh2=58+((wy4*7)%31);
+    ctx.fillStyle='rgba(255,110,36,0.92)';
+    ctx.beginPath();
+    ctx.moveTo(wpx-14,wpy);
+    ctx.quadraticCurveTo(wpx-4,wpy-wh2*0.6,wpx,wpy-wh2);
+    ctx.quadraticCurveTo(wpx+6,wpy-wh2*0.55,wpx+14,wpy);
+    ctx.closePath();ctx.fill();
+    ctx.fillStyle='rgba(255,205,92,0.9)';
+    ctx.beginPath();
+    ctx.moveTo(wpx-7,wpy);
+    ctx.quadraticCurveTo(wpx,wpy-wh2*0.72,wpx+7,wpy);
+    ctx.closePath();ctx.fill();
+   }
   });
  }
  if(G.pro&&G.pro.scene===2&&G.pro.atk){
@@ -26259,6 +26573,13 @@ function drawWorld(now){
      accent:n.role==='senpai'?'#26355e':'#ffd75e',eye:'#2a1c10',dir:n.dir,
      walk:n.walk,moving:!!n.moving,weapon:null,atkAnim:0,scale:n.role==='senpai'?1.52:1.16,
      female:n.role==='mei'||n.look==='student_f'||n.look==='karate_f'||['ルル','マリア','ピノ','ミレイア','シズク','ナギ','ユキ','？？？'].some(function(s){return n.name.indexOf(s)>=0})});
+   if(n.citizenId&&!G.flags[n.citizenId+'Rescued']){ /* v144 */
+    var cb2=Math.sin(now*4.4)*3;
+    circle(n.x-camx,nsy-140+cb2,11,'#ffd75e');
+    ctx.fillStyle='#7a4a10';ctx.font='bold 16px sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText('!',n.x-camx,nsy-140+cb2+6);
+   }
    ctx.font='bold 13px sans-serif';ctx.textAlign='center';
    var nw=ctx.measureText(n.name).width+16;
    var nameY=n.name==='国王'?nsy+40:nsy-118; /* v85: nameplate at the throne base */
@@ -26297,6 +26618,9 @@ function drawWorld(now){
    if(dr.obj.dragonewtKing) /* v142: mid-boss, fixed 2D size */
     drawDragonewt(dr.obj,dr.obj.x-camx,
      dr.obj.y-camy-zVisOf(dr.obj)*ELEV_PX,now,1);
+   else if(dr.obj.karnaKing) /* v144: plaza boss, fixed 2D size */
+    drawKarna(dr.obj,dr.obj.x-camx,
+     dr.obj.y-camy-zVisOf(dr.obj)*ELEV_PX,now,0.62);
    else drawEnemy(dr.obj,dr.obj.x-camx,dr.obj.y-camy-zVisOf(dr.obj)*ELEV_PX,now);}
   else if(dr.kind==='soldier'){ /* v141 gate soldier, field view */
    var sol=dr.obj,sx2=sol.x-camx,sy2=sol.y-camy;
@@ -26500,6 +26824,7 @@ function drawWorld(now){
  if(G.mapId==='Mod_Outside'&&!G.flags.summoned)
   drawSunsetRays(now,0.5);
  if(m.id==='Area_Astel_CastleGate')drawGateFieldOverlay(now); /* v141 */
+ if(m.id==='Area_Astel_Burning')drawGateFieldOverlay(now,true); /* v144 */
 }
 function bar(x,y,w,h,frac,col,bg){
  ctx.fillStyle=bg||'rgba(0,0,0,0.55)';rr(x,y,w,h,h/2);ctx.fill();
@@ -26508,7 +26833,8 @@ function bar(x,y,w,h,frac,col,bg){
 function drawHUD(now){
  /* party panel */
  G.party.forEach(function(h,i){
-  if(i>0&&(M().theme==='modern'||soloAct1())||heroHidden(i))return;
+  if(i>0&&(M().theme==='modern'||soloAct1())||heroHidden(i)||
+     (G._gateReunionWalk&&i===2))return; /* v143 */
   var vi=G.party.slice(0,i).filter(function(_,j){return !heroHidden(j)}).length;
   var x=14,y=12+vi*58,d=HERO_DEFS[h.idx];
   ctx.fillStyle=h===leader()?'rgba(24,36,84,0.88)':'rgba(12,18,44,0.78)';
@@ -28385,6 +28711,16 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
    defeatedDragonewt:!!f.defeatedDragonewt,
    dragonewtIntroSeen:!!f.dragonewtIntroSeen,
    gateReunionSeen:!!f.gateReunionSeen,
+   gateReunionWalk:G._gateReunionWalk?{t:+G._gateReunionWalk.t.toFixed(2),
+    phase:G._gateReunionWalk.phase,
+    fromY:Math.round(G._gateReunionWalk.fromY),
+    camY:Math.round(G.cam.y),
+    lilith:(function(){var li=heroById('lilith');
+     return li?{x:Math.round(li.x),y:Math.round(li.y),
+      dir:li.dir,moving:!!li.moving,hidden:heroHidden(2)}:null})(),
+    celes:(function(){var ce=heroById('celes');
+     return ce?{x:Math.round(ce.x),y:Math.round(ce.y),
+      dir:ce.dir}:null})()}:null,
    act9StreetSeen:!!f.act9StreetSeen,
    streetZones:[!!f.streetZone1Cleared,!!f.streetZone2Cleared,
     !!f.streetZone3Cleared],
@@ -28396,6 +28732,8 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
      return {type:e.type,zone:e.streetZone,hp:e.hp,
       state:e.streetState||null,aggro:!!e.aggro}}),
    citizens:citizensRescued(),
+   rescuedCitizens:f.rescuedCitizens,
+   streetEnemiesLeft:f.streetEnemiesLeft,
    flameGateOpen:!!f.flameGateOpen,
    defeatedKarnaKing:!!f.defeatedKarnaKing,
    act9Cleared:!!f.act9Cleared,

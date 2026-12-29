@@ -2,7 +2,7 @@
 // Cache name carries the build stamp; page requests are network-first so a
 // new build is never stuck behind a stale cache. Old caches of this app are
 // deleted on activate (other apps on the same origin keep theirs).
-const CACHE = 'ore-no-seishun-v142-20261229';
+const CACHE = 'ore-no-seishun-v144-20261229';
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "assets/confession-transfer.mp4", "assets/celes-sword-training.mp4", "assets/sota-aoharu.mp4", "assets/castle-astel.jpg", "assets/lilith-rescue.jpg", "assets/modern-bgm.mp3", "assets/title-bgm.mp3", "assets/snow-field-bgm.mp3", "assets/snow-station-bgm.mp3", "assets/return-train-bgm.mp3", "assets/shitenno-boss-bgm.mp3", "assets/town-bgm.mp3", "assets/train-bgm.mp3", "assets/train-zombie-bgm.mp3", "assets/field-bgm.mp3", "assets/celes-gate-bgm.mp3", "assets/sota-street-bgm.mp3", "assets/lilith-wall-bgm.mp3", "assets/stand-celes.webp", "assets/stand-sota.webp", "assets/stand-lilith.webp", "assets/sprites/sota_adv_walk.webp", "assets/sprites/sota_adv_atk.webp", "assets/sprites/sota_adv_maegeri.webp", "assets/sprites/sota_adv_mawashigeri.webp", "assets/sprites/sota_adv_sword.webp"];
 
 self.addEventListener('install', (e) => {
