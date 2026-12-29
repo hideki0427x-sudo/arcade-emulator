@@ -138,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v123-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v124-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v123-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v124-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -852,9 +852,12 @@ function fmtTime(s){s=Math.floor(s);var m=Math.floor(s/60);return m+'分'+('0'+(
 
 /* ---------------- Audio (WebAudio, all original) ---------------- */
 var AU={ctx:null,master:null,musicGain:null,sfxGain:null,on:true,track:null,step:0,nextT:0,timer:null,
- modernEl:null,modernFade:null,modernReset:false,modernFailed:false,silenced:false};
+ modernEl:null,modernFade:null,modernReset:false,modernFailed:false,
+ trainEl:null,trainFade:null,trainReset:false,trainFailed:false,
+ trainZombieEl:null,trainZombieFade:null,trainZombieReset:false,
+ trainZombieFailed:false,silenced:false};
 function audioInit(){
- if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();syncModernBgm();return}
+ if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();syncFileBgms();return}
  var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
  AU.ctx=new AC();
  var comp=AU.ctx.createDynamicsCompressor();
@@ -864,8 +867,8 @@ function audioInit(){
  AU.sfxGain=AU.ctx.createGain();AU.sfxGain.gain.value=0.9;AU.sfxGain.connect(AU.master);
  AU.nextT=AU.ctx.currentTime+0.06;
  AU.timer=setInterval(musicTick,80);
- modernBgmEl(); /* v123: warm the modern-era BGM file on the first tap */
- syncModernBgm();
+ modernBgmEl();trainBgmEl();trainZombieBgmEl(); /* warm supplied BGM on first tap */
+ syncFileBgms();
 }
 function mf(m){return 440*Math.pow(2,(m-69)/12)}
 function tone(freq,t,dur,type,vol,dest,slideTo){
@@ -952,80 +955,107 @@ var TRACKS={
         48,0,0,55,0,0,48,0,45,0,0,52,0,0,45,0,41,0,0,48,43,0,50,0,48,0,0,0,0,0,0,0],drum:0}
 };
 function setTrack(name){
- if(AU.track===name){syncModernBgm();return}
+ if(AU.track===name){syncFileBgms();return}
  if(AU.track==='evening'&&name!=='evening')AU.modernReset=true;
+ if(AU.track==='trainRide'&&name!=='trainRide')AU.trainReset=true;
+ if(AU.track==='trainZombie'&&name!=='trainZombie')AU.trainZombieReset=true;
  AU.track=name;AU.step=0;
  if(AU.ctx)AU.nextT=Math.max(AU.nextT,AU.ctx.currentTime+0.05);
- syncModernBgm();
+ syncFileBgms();
 }
-/* v123: modern-era (prologue) BGM is the user-supplied recording
-   assets/modern-bgm.mp3, looped end to end, in place of the
-   generated 'evening' track (the Mod_* maps are the only users of
-   that track name). Every other world's music is unchanged.
-   The existing silence rules still hold: silenceAll() (confession
-   movie, the sound-dies beat, the opening black) fades it out and
-   pauses it, restoreMusic() brings it back only while the modern
-   track is current, and leaving the modern maps stops and rewinds
-   it. If the file cannot load, the generated 'evening' track
-   takes over again so the prologue is never left silent. */
+/* v123/v124: user-supplied recordings replace generated BGM:
+   assets/modern-bgm.mp3 for the modern era ('evening' track),
+   assets/train-bgm.mp3 inside the train before the zombies appear
+   and again after arrival / on the return ride ('trainRide'), and
+   assets/train-zombie-bgm.mp3 inside the train from the outbreak
+   until arrival ('trainZombie'). All loop end to end. Station,
+   roof-boss and all other music are unchanged. Silence rules:
+   silenceAll() fades a recording out and pauses it, restoreMusic()
+   brings it back only while its track is current, and leaving its
+   area stops and rewinds it. If a file cannot load, the generated
+   track that used to play there takes over so it is never silent. */
 var MODERN_BGM_SRC='assets/modern-bgm.mp3',MODERN_BGM_VOL=0.6;
-function modernBgmEl(){
- if(!AU.modernEl){
+var TRAIN_BGM_SRC='assets/train-bgm.mp3',TRAIN_BGM_VOL=0.6;
+var TRAIN_ZOMBIE_BGM_SRC='assets/train-zombie-bgm.mp3',TRAIN_ZOMBIE_BGM_VOL=0.6;
+var FILE_BGMS={
+ modern:{src:MODERN_BGM_SRC,vol:MODERN_BGM_VOL,track:'evening'},
+ train:{src:TRAIN_BGM_SRC,vol:TRAIN_BGM_VOL,track:'trainRide'},
+ trainZombie:{src:TRAIN_ZOMBIE_BGM_SRC,vol:TRAIN_ZOMBIE_BGM_VOL,
+  track:'trainZombie'}};
+function fileBgmEl(kind){
+ var cfg=FILE_BGMS[kind],key=kind+'El';
+ if(!AU[key]){
   var el=new Audio();
-  el.src=MODERN_BGM_SRC;el.loop=true;el.preload='auto';el.volume=0;
+  el.src=cfg.src;el.loop=true;el.preload='auto';el.volume=0;
   el.addEventListener('error',function(){
-   AU.modernFailed=true;
-   if(AU.modernFade){clearInterval(AU.modernFade);AU.modernFade=null}
+   AU[kind+'Failed']=true;
+   if(AU[kind+'Fade']){clearInterval(AU[kind+'Fade']);AU[kind+'Fade']=null}
    try{el.pause()}catch(e){}
+   if(AU.ctx)AU.nextT=Math.max(AU.nextT,AU.ctx.currentTime+0.05);
   });
   el.addEventListener('ended',function(){ /* loop=true covers this; belt and braces */
-   if(AU.track==='evening'&&!AU.silenced&&AU.on&&!document.hidden){
+   if(AU.track===cfg.track&&!AU.silenced&&AU.on&&!document.hidden){
     try{el.currentTime=0}catch(e){}
     var pr=el.play();if(pr&&pr.catch)pr.catch(function(){});
    }
   });
-  AU.modernEl=el;
+  AU[key]=el;
  }
- return AU.modernEl;
+ return AU[key];
 }
-function fadeModernTo(target,sec,done){
- var el=AU.modernEl;if(!el){if(done)done();return}
- if(AU.modernFade){clearInterval(AU.modernFade);AU.modernFade=null}
+function modernBgmEl(){return fileBgmEl('modern')}
+function trainBgmEl(){return fileBgmEl('train')}
+function trainZombieBgmEl(){return fileBgmEl('trainZombie')}
+function fadeFileBgmTo(kind,target,sec,done){
+ var el=AU[kind+'El'];if(!el){if(done)done();return}
+ if(AU[kind+'Fade']){clearInterval(AU[kind+'Fade']);AU[kind+'Fade']=null}
  var from=el.volume,steps=Math.max(1,Math.round((sec||0.4)/0.05)),i=0;
  if(Math.abs(from-target)<0.01){el.volume=target;if(done)done();return}
- AU.modernFade=setInterval(function(){
+ AU[kind+'Fade']=setInterval(function(){
   i++;el.volume=from+(target-from)*Math.min(1,i/steps);
-  if(i>=steps){clearInterval(AU.modernFade);AU.modernFade=null;
+  if(i>=steps){clearInterval(AU[kind+'Fade']);AU[kind+'Fade']=null;
    el.volume=target;if(done)done()}
  },50);
 }
-function pauseModernBgm(){
- if(AU.modernFade){clearInterval(AU.modernFade);AU.modernFade=null}
- if(AU.modernEl){AU.modernEl.volume=0;try{AU.modernEl.pause()}catch(e){}}
+function fadeModernTo(target,sec,done){fadeFileBgmTo('modern',target,sec,done)}
+function pauseFileBgm(kind){
+ if(AU[kind+'Fade']){clearInterval(AU[kind+'Fade']);AU[kind+'Fade']=null}
+ if(AU[kind+'El']){AU[kind+'El'].volume=0;try{AU[kind+'El'].pause()}catch(e){}}
 }
-function syncModernBgm(){
- var wanted=AU.track==='evening'&&!AU.silenced&&AU.on&&
-  !document.hidden&&!AU.modernFailed;
+function pauseModernBgm(){pauseFileBgm('modern')}
+function syncFileBgm(kind){
+ var cfg=FILE_BGMS[kind];
+ var wanted=AU.track===cfg.track&&!AU.silenced&&AU.on&&
+  !document.hidden&&!AU[kind+'Failed'];
  if(wanted){
-  var el=modernBgmEl();
-  if(AU.modernReset){AU.modernReset=false;
+  var el=fileBgmEl(kind);
+  if(AU[kind+'Reset']){AU[kind+'Reset']=false;
    try{el.currentTime=0}catch(e){}}
   if(el.paused){var pr=el.play();if(pr&&pr.catch)pr.catch(function(){})}
-  fadeModernTo(MODERN_BGM_VOL,0.8);
- }else if(AU.modernEl&&!AU.modernEl.paused){
-  if(!AU.on||document.hidden){pauseModernBgm();return}
-  fadeModernTo(0,0.35,function(){
-   if(!AU.modernEl)return;
-   try{AU.modernEl.pause()}catch(e){}
-   if(AU.modernReset){AU.modernReset=false;
-    try{AU.modernEl.currentTime=0}catch(e){}}
+  fadeFileBgmTo(kind,cfg.vol,0.8);
+ }else if(AU[kind+'El']&&!AU[kind+'El'].paused){
+  if(!AU.on||document.hidden){pauseFileBgm(kind);return}
+  fadeFileBgmTo(kind,0,0.35,function(){
+   var el=AU[kind+'El'];if(!el)return;
+   try{el.pause()}catch(e){}
+   if(AU[kind+'Reset']){AU[kind+'Reset']=false;
+    try{el.currentTime=0}catch(e){}}
   });
  }
 }
+function syncModernBgm(){syncFileBgm('modern')}
+function syncTrainBgm(){syncFileBgm('train')}
+function syncTrainZombieBgm(){syncFileBgm('trainZombie')}
+function syncFileBgms(){syncModernBgm();syncTrainBgm();syncTrainZombieBgm()}
 function musicTick(){
  if(!AU.ctx||!AU.on||!AU.track||document.hidden)return;
  if(AU.track==='evening'&&!AU.modernFailed)return; /* v123: recording instead */
- var tr=TRACKS[AU.track];if(!tr)return;
+ if(AU.track==='trainRide'&&!AU.trainFailed)return; /* v124: recording instead */
+ if(AU.track==='trainZombie'&&!AU.trainZombieFailed)return;
+ /* File-load fallbacks are the generated tracks used before v124. */
+ var tr=TRACKS[AU.track==='trainRide'?'town':
+  AU.track==='trainZombie'?'train':AU.track];
+ if(!tr)return;
  var spb=60/tr.tempo/2; /* 8th notes */
  while(AU.nextT<AU.ctx.currentTime+0.22){
   var s=AU.step%64,t=AU.nextT;
@@ -1201,9 +1231,12 @@ function stopAmbient(fade){
 /* Cut BGM + ambient to silence (confession -> magic circle), then restore. */
 function silenceAll(fade){
  AU.silenced=true;
- if(AU.modernEl&&!AU.modernEl.paused)
-  fadeModernTo(0,fade||0.4,function(){
-   if(AU.modernEl)try{AU.modernEl.pause()}catch(e){}});
+ ['modern','train','trainZombie'].forEach(function(kind){
+  var el=AU[kind+'El'];
+  if(el&&!el.paused)
+   fadeFileBgmTo(kind,0,fade||0.4,function(){
+    try{el.pause()}catch(e){}});
+ });
  if(!AU.ctx)return;
  var t=AU.ctx.currentTime;
  if(AU.musicGain){AU.musicGain.gain.cancelScheduledValues(t);
@@ -1220,7 +1253,7 @@ function restoreMusic(){
   AU.musicGain.gain.linearRampToValueAtTime(0.62,t+0.8);
   AU.nextT=Math.max(AU.nextT,t+0.05);
  }
- syncModernBgm();
+ syncFileBgms();
 }
 
 /* ---------------- Heroes ---------------- */
@@ -6643,7 +6676,7 @@ function act7Pass(){
   '城下地区・文書館','城下地区へ戻る');
  finish(m);
  /* ---- Area_Train_Car5: rear observation car (spawn) ---- */
- m=carriage('Area_Train_Car5','5号車（展望客車）','town','f',false);
+ m=carriage('Area_Train_Car5','5号車（展望客車）','trainRide','f',false);
  [5,11,17,23,29,35].forEach(function(x){addDecor(m,'iwindow',x,2,1.2)});
  /* window box seat where the three sit for the daily event */
  addDecor(m,'itable',19,7,1.15);addDecor(m,'itable',21,7,1.15);
@@ -6681,7 +6714,7 @@ function act7Pass(){
   'door');
  finish(m);
  /* ---- Area_Train_Car4: general car, infection vents ---- */
- m=carriage('Area_Train_Car4','4号車（一般客車）','train','f',false);
+ m=carriage('Area_Train_Car4','4号車（一般客車）','trainRide','f',false);
  [6,12,18,24,30,36].forEach(function(x){addDecor(m,'iwindow',x,2,1.1)});
  [8,14,20,26,32].forEach(function(x){
   addDecor(m,'bench',x,6);addDecor(m,'bench',x,17);});
@@ -6711,7 +6744,7 @@ function act7Pass(){
   'door');
  finish(m);
  /* ---- Area_Train_Car3: dining car ---- */
- m=carriage('Area_Train_Car3','3号車（食堂車）','train','f',false);
+ m=carriage('Area_Train_Car3','3号車（食堂車）','trainRide','f',false);
  [6,12,18,24,30,36].forEach(function(x){addDecor(m,'iwindow',x,2,1.1)});
  [8,14,20,26].forEach(function(x){
   addDecor(m,'itable',x,6,1.15);addDecor(m,'itable',x,17,1.15);});
@@ -6743,7 +6776,7 @@ function act7Pass(){
   'door');
  finish(m);
  /* ---- Area_Train_Car2: locomotive / engine car ---- */
- m=carriage('Area_Train_Car2','2号車（機関車）','train','D',false);
+ m=carriage('Area_Train_Car2','2号車（機関車）','trainRide','D',false);
  rectT(m,2,8,40,1,'o');rectT(m,2,15,40,1,'o');
  rectT(m,10,6,26,1,'k');rectT(m,10,17,26,1,'k'); /* pipe runs */
  rectT(m,37,4,3,6,'X');rectT(m,37,14,3,6,'X'); /* boiler blocks */
@@ -6774,7 +6807,7 @@ function act7Pass(){
   'door');
  finish(m);
  /* ---- Area_Train_Car1: head car / cab, safe zone ---- */
- m=base('Area_Train_Car1','1号車（運転室）','train',44,24,'D','interior');
+ m=base('Area_Train_Car1','1号車（運転室）','trainRide',44,24,'D','interior');
  m.safe=true;m.tier=0;m.indoor=true;m.interior=true;
  m.parentId='Area_Train_Station_Royal';
  rectT(m,0,0,44,3,'X');rectT(m,0,21,44,3,'X');
@@ -7484,7 +7517,7 @@ function markAct9IntroScenesSeen(){
 }
 function startAct9TrainTalk(done){
  G._cut9={kind:'trainTalk',t:0,lastI:-1,shake:0};
- setTrack('town');sfx('whistle');
+ setTrack('trainRide');sfx('whistle');
  startDialogue([
   {name:'',text:'魔導列車の展望客車。行きと同じ窓際のボックス席に並んで座り、三人は王都アステルの守りを話し合った。'},
   {name:'セレス',port:'celes',text:'セレス「通達では魔物は三方向だ。王都の空、正門、市街地。まとまって動けば、どこかが落ちる。戦線を分けるぞ」'},
@@ -11089,21 +11122,22 @@ function castAntiAir(h,isAI){
 function trainZombiesLeft(car){
  return G.enemies.filter(function(e){return e.trainCar===car&&!e.dead}).length;
 }
+function trainInteriorId(id){
+ return id==='Area_Train_Car5'||id==='Area_Train_Car4'||
+  id==='Area_Train_Car3'||id==='Area_Train_Car2'||
+  id==='Area_Train_Car1';
+}
 function trainTrackFor(id){
- /* v100: calm town music for the daily ride, tense train music
-    from the outbreak until arrival; roof boss keeps boss music */
+ /* v124: inside the train, the normal supplied recording plays
+    before the zombies appear and after arrival (including the
+    return strategy talk); from the outbreak until arrival the
+    zombie recording takes over. Only the roof boss keeps its boss
+    music. Station / outside music is unchanged. */
  var f=G&&G.flags;if(!f)return null;
  if(id==='Area_Train_Roof'&&f.ceresDefendingCar1&&!f.defeatedBirdKing)
   return 'boss';
- if(f.arrivedFrontier){
-  if(id==='Area_Train_Car1'||id==='Area_Train_Car5'||
-     id==='Area_Train_Car4'||id==='Area_Train_Car3'||
-     id==='Area_Train_Car2')return 'town';
-  return null;
- }
- if(f.trainOutbreak&&(id==='Area_Train_Car5'||id==='Area_Train_Car4'||
-    id==='Area_Train_Car3'||id==='Area_Train_Car2'||
-    id==='Area_Train_Car1'))return 'train';
+ if(trainInteriorId(id))
+  return f.trainOutbreak&&!f.arrivedFrontier?'trainZombie':'trainRide';
  return null;
 }
 /* v100/v105: a car's east door opens only when every zombie
@@ -11419,7 +11453,7 @@ function trainOutbreakEvent(){
  var f=G.flags;
  if(f.trainOutbreak)return;
  f.trainOutbreak=true;G.camFocus=null;
- sfx('scream');sfx('impact');setTrack('train');
+ sfx('scream');sfx('impact');setTrack('trainZombie');
  G.shake=Math.max(G.shake,14);
  burst(41*T,12*T,'#a8ffc8',44,230,0.9,4.4,60);
  spawnTrainZombies('car5');
@@ -11536,7 +11570,7 @@ function act7Triggers(dt){
    cel2.x=clamp(L.x-44,3*T,40*T);cel2.y=L.y+10;cel2.z=0;cel2.zVis=0;
    cel2.dir='right';cel2.face=0;}
   refreshControlLabels(true);
-  sfx('whistle');sfx('heal');setTrack('town');
+  sfx('whistle');sfx('heal');setTrack('trainRide');
   burst(L.x,L.y-30,'#a8ffc8',40,200,0.9,4.2,-50);
   startDialogue([
    {name:'',text:'列車は減速し、次の目的地の駅へ滑り込んだ。1号車の扉は、最後まで破られなかった。'},
@@ -26881,7 +26915,7 @@ document.getElementById('sysSound').addEventListener('click',function(){
  if(AU.master)AU.master.gain.value=AU.on?0.95:0;
  if(AU.amb)AU.amb.gain.gain.value=AU.on?1:0;
  if(AU.on&&AU.ctx)AU.nextT=AU.ctx.currentTime+0.05;
- syncModernBgm();
+ syncFileBgms();
 });
 document.getElementById('sysFull').addEventListener('click',function(){
  var el=document.documentElement;
@@ -26891,7 +26925,7 @@ document.getElementById('sysFull').addEventListener('click',function(){
 document.addEventListener('visibilitychange',function(){
  if(document.hidden&&G.party.length&&G.mode==='play')saveGame(false);
  if(AU.ctx&&!document.hidden)AU.nextT=Math.max(AU.nextT,AU.ctx.currentTime+0.05);
- syncModernBgm();
+ syncFileBgms();
 });
 /* layout fit */
 function fitCanvas(){
@@ -26930,6 +26964,16 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
   volume:el?el.volume:0,currentTime:el?el.currentTime:0,
   duration:el?el.duration:0,track:AU.track,silenced:AU.silenced,
   failed:!!AU.modernFailed}},
+ trainBgm:function(){var el=AU.trainEl;return{src:TRAIN_BGM_SRC,
+  loop:el?el.loop:true,paused:el?el.paused:true,
+  volume:el?el.volume:0,currentTime:el?el.currentTime:0,
+  duration:el?el.duration:0,track:AU.track,silenced:AU.silenced,
+  failed:!!AU.trainFailed}},
+ trainZombieBgm:function(){var el=AU.trainZombieEl;
+  return{src:TRAIN_ZOMBIE_BGM_SRC,loop:el?el.loop:true,
+   paused:el?el.paused:true,volume:el?el.volume:0,
+   currentTime:el?el.currentTime:0,duration:el?el.duration:0,
+   track:AU.track,silenced:AU.silenced,failed:!!AU.trainZombieFailed}},
  warp:function(map,tx,ty){enterMap(map,tx,ty);G.mode='play'},
  pressA:pressA,pressB:pressB,releaseA:releaseA,dirPress:dirPress,
  newGame:newGame,chooseClass:chooseClass,ringOptions:ringOptions,castRing:castRing,
