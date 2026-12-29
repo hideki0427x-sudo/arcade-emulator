@@ -138,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v119-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v120-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v119-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v120-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -423,6 +423,17 @@ var AOHARU_VIDEO_SRC='assets/sota-aoharu.mp4';
    the player walks through, the picture is only the facade). */
 var CASTLE_IMG=new Image();CASTLE_IMG.src='assets/castle-astel.jpg';
 function castleArtReady(){return !!(CASTLE_IMG.complete&&CASTLE_IMG.naturalWidth)}
+/* v120: standing illustrations of the three heroes (user-supplied
+   key art, Celes / Sota / Lilith, cut out from the slate backdrop),
+   shown large on the left or right half of the field while they
+   speak in the train strategy talk, like the reference shot the
+   user sent. Same-origin asset files like the castle picture. */
+var STAND_ART={};
+['sota','celes','lilith'].forEach(function(k){
+ var img=new Image();img.src='assets/stand-'+k+'.webp';
+ STAND_ART[k]=img;});
+function standArtReady(k){
+ var im=STAND_ART[k];return !!(im&&im.complete&&im.naturalWidth);}
 /* Opening still (user-supplied, used as-is, v20): Sota asleep at his
    window-side desk as class ends. Embedded like all other artwork so
    the single-file / home-screen app build needs no external file. */
@@ -24277,6 +24288,40 @@ function drawAct9TrainTalk(now){
    h.castT=sv.castT;h.charging=sv.charging;
    h.guarding=sv.guarding;h.invuln=sv.invuln;h.down=sv.down;});
  }
+ drawTrainTalkStand(now,spk);
+}
+/* v120: the speaker's standing illustration, large on one half of
+   the carriage field (the reference layout: field behind, figure
+   on the right or left half, dialogue box below). The side flips
+   each time the speaker changes, so the talk reads left/right;
+   narration lines show the carriage alone. The figure slides in
+   from its side and stands behind the dialogue box, feet below
+   the frame like a visual-novel bust-up. */
+function drawTrainTalkStand(now,spk){
+ var c=G._cut9;if(!c||!spk||!standArtReady(spk))return;
+ if(c.standSpk!==spk){
+  c.standSide=c.standSpk?(c.standSide==='right'?'left':'right')
+   :'right';
+  c.standSpk=spk;c.standAt=now;
+ }
+ var img=STAND_ART[spk];
+ var t=clamp((now-(c.standAt||now))/0.38,0,1);
+ var ease=1-Math.pow(1-t,3);
+ var fh=516,fw=fh*img.naturalWidth/img.naturalHeight;
+ var cx=c.standSide==='right'?732:228;
+ var slide=(1-ease)*76*(c.standSide==='right'?1:-1);
+ var bob=Math.sin(now*2.1)*2;
+ var x=cx-fw/2+slide,y=H+6-fh+bob;
+ ctx.save();
+ ctx.globalAlpha=ease;
+ var glow=ctx.createRadialGradient(cx,H*0.44,30,cx,H*0.44,300);
+ glow.addColorStop(0,'rgba(255,232,190,0.20)');
+ glow.addColorStop(1,'rgba(255,232,190,0)');
+ ctx.fillStyle=glow;ctx.fillRect(cx-300,0,600,H);
+ ctx.imageSmoothingEnabled=true;
+ if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';
+ ctx.drawImage(img,x,y,fw,fh);
+ ctx.restore();
 }
 /* v118: arrival in the capital -- the three split to their fronts,
    Lilith climbs the stairs to the wall */
