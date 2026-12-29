@@ -55,11 +55,29 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 #btnChara small{font-size:9px}
 #sysSkip{display:none;background:rgba(120,60,30,.85);border-color:rgba(255,200,150,.6)}
 @media (orientation:landscape){
+ /* v174: landscape maximises the game screen -- the canvas fills
+    the whole viewport (16:9 kept, no crop/stretch) and the stick,
+    buttons and system bar float over it translucently instead of
+    taking side/top columns. Portrait layout is untouched. */
  #hint{display:none}
- #app{grid-template-columns:176px minmax(0,1fr) 212px;grid-template-rows:auto minmax(0,1fr);
-  grid-template-areas:"sys sys sys" "stick stage btns"}
- #stickZone,#btnZone{padding:4px}
- #stickBase{width:158px;height:158px}
+ #app{display:block;position:relative;padding:0}
+ #stageWrap{position:absolute;inset:0;padding:0}
+ #stageWrap canvas{border-radius:0;box-shadow:none}
+ #sysbar{position:absolute;top:0;left:0;right:0;z-index:30;
+  padding:4px calc(8px + env(safe-area-inset-right,0px)) 2px calc(8px + env(safe-area-inset-left,0px));
+  pointer-events:none}
+ #sysbar .stamp{color:#dbe6ff;text-shadow:0 1px 4px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.7)}
+ #sysbar .sysbtn{pointer-events:auto;min-height:32px;padding:4px 12px;font-size:12px;
+  background:rgba(20,30,70,.45);border-color:rgba(255,255,255,.28)}
+ #sysbar .sysbtn:active{background:rgba(70,100,200,.75)}
+ #stickZone,#btnZone{position:absolute;z-index:30;padding:0;pointer-events:none;
+  bottom:calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+ #stickZone{left:calc(8px + env(safe-area-inset-left,0px))}
+ #btnZone{right:calc(8px + env(safe-area-inset-right,0px))}
+ #stickBase{width:158px;height:158px;opacity:.62;pointer-events:auto}
+ #btns{pointer-events:none}
+ .abtn{opacity:.65;pointer-events:auto}
+ .abtn.on{opacity:1}
 }
 @media (max-width:420px){
  #sysbar .stamp{font-size:9px;letter-spacing:0}
@@ -135,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v173-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v174-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -187,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v173-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v174-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -34759,8 +34777,10 @@ document.addEventListener('visibilitychange',function(){
 /* layout fit */
 function fitCanvas(){
  var wrap=document.getElementById('stageWrap');
- var aw=wrap.clientWidth-4,ah=wrap.clientHeight-4;
- var scale=(window.innerHeight>window.innerWidth)?aw/W:Math.min(aw/W,ah/H);
+ var portrait=window.innerHeight>window.innerWidth;
+ var aw=portrait?wrap.clientWidth-4:wrap.clientWidth;
+ var ah=portrait?wrap.clientHeight-4:wrap.clientHeight;
+ var scale=portrait?aw/W:Math.min(aw/W,ah/H);
  cv.style.width=Math.floor(W*scale)+'px';
  cv.style.height=Math.floor(H*scale)+'px';
 }
