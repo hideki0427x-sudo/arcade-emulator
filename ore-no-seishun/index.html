@@ -134,7 +134,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v154-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v156-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -186,7 +186,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v154-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v156-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -7790,6 +7790,24 @@ SKY_CLOUD_IMG.src='assets/sky-cloud.webp';
    the Lilith wall-defense designs. Local asset only. */
 var SKY_BACK_FRAMES_IMG=new Image();
 SKY_BACK_FRAMES_IMG.src='assets/sprites/sky_back_frames.webp';
+/* v155: the eight supplied illustrations, white plates removed
+   and stored locally as transparent WebP. They take priority
+   over the v153 plates; the v154 gargoyle / ash-bird / wyvern
+   sheets remain in the rotation and as loading fallbacks. */
+var SKY155_IMG={};
+(function(){
+ var srcs={effect:'sky155_effect.webp',sea:'sky155_sea.webp',
+  cloudDark:'sky155_cloud_dark.webp',
+  cloudField:'sky155_cloud_field.webp',
+  castle:'sky155_castle.webp',
+  enemyFront:'sky155_enemy_front.webp',
+  enemyBack:'sky155_enemy_back.webp',
+  player:'sky155_player.webp',
+  island:'sky156_sabato_island.webp'}; /* v156 */
+ for(var k in srcs){var im=new Image();
+  im.src='assets/sprites/'+srcs[k];SKY155_IMG[k]=im;}
+})();
+function sky155Ready(key){return skyArtReady(SKY155_IMG[key]);}
 function skyArtReady(img){
  return !!(img&&img.complete&&img.naturalWidth);
 }
@@ -8034,13 +8052,22 @@ function startSabatoGate(){
   G.flags.sabatoGateSeen=true;
   G.leader=0;refreshControlLabels(true);
   setTrack('dungeon');saveGame(false);
-  startDialogue([
+  var leaked=G.flags.leakedToSabato||0; /* v155 */
+  var gateLines=[
    {name:'',text:'空路を切り開き、ワイバーンはサバト城前の広場へ降下した。城下は静まり返り、城門は固く閉ざされている。'},
    {name:'セレス',port:'celes',text:'セレス「サバト城前だ。……門は内側から封じられている。ただの施錠ではない」'},
-   {name:'リリス',port:'lilith',text:'リリス「城の中から、魔力の淀みを感じます。カルナの言った異変は、この城の中で起きています」'},
-   {name:'ソータ',port:'sota',text:'ソータ「第10幕だな。まずは城門と城下の様子を確かめよう。……行くぞ」'},
-   {name:'',text:'第10幕開始。サバト城前に到着した。'}
-  ],function(){
+   {name:'リリス',port:'lilith',text:'リリス「城の中から、魔力の淀みを感じます。カルナの言った異変は、この城の中で起きています」'}];
+  if(leaked>0){
+   gateLines.push({name:'セレス',port:'celes',
+    text:'セレス「空で城へ逃れた魔物が'+leaked+'体、城門前に残っている。降下した今、地上で仕留めるぞ」'});
+   gateLines.push({name:'ソータ',port:'sota',
+    text:'ソータ「逃がした分は、ここで取り返す。第10幕だ。城門前の魔物を倒して、城下の様子を確かめよう」'});
+  }else{
+   gateLines.push({name:'ソータ',port:'sota',
+    text:'ソータ「空の魔物は一匹も城へ通さなかった。第10幕だな。まずは城門と城下の様子を確かめよう。……行くぞ」'});
+  }
+  gateLines.push({name:'',text:'第10幕開始。サバト城前に到着した。'});
+  startDialogue(gateLines,function(){
    G._act10Flow=null;saveGame(false);toast(objective());
   });
  });
@@ -8083,17 +8110,20 @@ function act10Triggers(dt){
    down out of the frame. */
 function startSkyBattle(intro){
  G._act10Flow=null;
+ G.flags.leakedToSabato=0; /* v155: this flight's leaks */
+ G.flags.sabatoLeakGroundDefeated=0;
  G._sky={t:0,px:W/2,py:H-118,vx:0,vy:0,hp:100,maxHp:100,
   dashT:0,dashCd:0,dashVx:0,dashVy:-1,invuln:0,spawnT:0.4,
-  spawned:0,kills:0,total:12,enemies:[],floats:[],parts:[],
-  scroll:0,phase:'battle',phaseT:0,hintT:6,shake:0,flash:0,
-   hitstop:0,rings:[]}; /* v153 */
+  spawned:0,kills:0,leakedToSabato:0,total:12,enemies:[],
+  floats:[],parts:[],scroll:0,streakScroll:0,journey:0.04,
+  phase:'battle',phaseT:0,hintT:6,shake:0,flash:0,
+   hitstop:0,rings:[]}; /* v153/v155 */
  refreshControlLabels(true);
  if(intro){
   startDialogue([
-   {name:'',text:'雲海の上。遥か前方に、サバト城の影が見え始めた。その空域を、魔物の群れが塞いでいる。'},
+   {name:'',text:'雲海を抜け、サバト島の南岸が見えた。海岸の古代遺跡、赤砂漠とオアシス、帰還門と砂塵都市ラバトを越えた先に、瘴気をまとうサバト城がそびえている。その空域を、魔物の群れが塞いでいる。'},
    {name:'ソータ',port:'sota',text:'ソータ「見えた、サバト城だ！ 城壁で戦ったガーゴイルに灰鳥、ワイバーンまでいる。スティックで操って、Aで体当たりだ。後ろ姿は追って落とす、正面は突っ込んで落とす！」'},
-   {name:'セレス',port:'celes',text:'セレス「体当たりの時だけ翼が通る。ぶつかるだけでは、こちらのワイバーンが傷つく。タイミングを合わせろ」'}
+   {name:'セレス',port:'celes',text:'セレス「体当たりの時だけ翼が通る。ぶつかるだけでは、こちらのワイバーンが傷つく。後ろ姿の増援を城へ逃がせば、降下後の地上戦に残る。タイミングを合わせろ」'}
   ],function(){saveGame(false);toast(objective());});
  }
 }
@@ -8124,15 +8154,16 @@ function skyFloat(x,y,text,col){
 }
 function spawnSkyEnemy(sk){
  var n=sk.spawned;
- /* v154: the Lilith wall-defense flyers reused whole -- ash
-    bird, gargoyle and the big wyvern, 4 of each over the 12,
-    half back-view heading for Sabato, half front-view
-    interceptors. Opening trio is all three from behind. */
- var sched=[['bird','back'],['gargoyle','back'],
-  ['wyvern','back'],['bird','front'],['bird','back'],
-  ['gargoyle','front'],['gargoyle','back'],['wyvern','front'],
-  ['wyvern','back'],['bird','front'],['gargoyle','front'],
-  ['wyvern','front']];
+ /* v155: supplied enemy_front / enemy_back illustrations lead
+    the rotation (5 of 12); the v154 Lilith wall-defense
+    flyers -- gargoyle, ash bird and wyvern -- stay in. Half
+    are back-view reinforcements for Sabato, half front-view
+    interceptors, and nothing else. */
+ var sched=[['demon','back'],['gargoyle','back'],
+  ['bird','back'],['demon','front'],['wyvern','back'],
+  ['gargoyle','front'],['demon','back'],['bird','front'],
+  ['wyvern','front'],['demon','front'],['gargoyle','back'],
+  ['demon','front']];
  var kind=sched[n%sched.length][0],
      back=sched[n%sched.length][1]==='back';
  var hpMax=kind==='bird'?1:2;
@@ -8140,15 +8171,19 @@ function spawnSkyEnemy(sk){
   dir:back?'back':'front',
   x:rnd(150,W-150),y:back?rnd(120,250):-70,
   vx:0,vy:back?-rnd(38,58):
-   kind==='wyvern'?rnd(88,112):rnd(105,140),
+   kind==='wyvern'?rnd(88,112):
+   kind==='demon'?rnd(94,120):rnd(105,140),
   hp:hpMax,maxHp:hpMax,state:'fly',fallVy:0,rot:0,flash:0,
   seed:rnd(0,9),hitCd:0,baseX:0,
    /* v153 pseudo-perspective: drawScale grows as the enemy
       nears the camera plane, alt drives the offset shadow,
       front enemies telegraph (warn) then rush, and the
       defeated fall into the abyss shrinking and fading. */
-   drawScale:back?0.54:0.50,alt:back?0.78:0.85,
+   drawScale:back?0.54:0.50,alt:back?0.78:0.85,alpha:1,
    rushPhase:'approach',rushT:0,lockX:0,rushVx:0,
+   age:0,escape:false,escapeT:0,leaked:false,
+   leakT:kind==='bird'?13.5:kind==='demon'?15.5:
+    kind==='gargoyle'?16.5:18,
    fallingToAbyss:false,fallT:0,fallAlpha:1,fallShrink:1};
  e.baseX=e.x;
  sk.enemies.push(e);sk.spawned++;
@@ -8164,7 +8199,21 @@ function updateSky(dt){
   return;
  }
  G.playTime+=dt;
- sk.t+=dt;sk.scroll+=dt*(sk.phase==='clear'?150:95);
+ sk.t+=dt;
+ sk.scroll+=dt*((sk.phase==='clear'?150:95)+
+  (sk.dashT>0?185:0)); /* v155 ram acceleration */
+ sk.streakScroll=(sk.streakScroll||0)+
+  dt*(sk.dashT>0?640:255); /* foreground airflow only */
+ /* v156: flight over Sabato island itself -- coast and ruins,
+    red desert and oasis, return gate and Rabat, then the
+    castle. Resolved enemies and elapsed flight both carry
+    the island northward under the wyvern. */
+ var journeyTarget=sk.phase==='clear'?1:clamp(0.05+
+  (sk.kills+(sk.leakedToSabato||0))/sk.total*0.82+
+  Math.min(sk.t/150,0.10)+(sk.dashT>0?0.012:0),0,0.96);
+ sk.journey=(sk.journey===undefined?0.04:sk.journey)+
+  clamp(journeyTarget-(sk.journey||0.04),
+   -dt*0.020,dt*(sk.phase==='clear'?0.16:0.050));
  sk.shake=Math.max(0,sk.shake-dt*30);
  sk.flash=Math.max(0,sk.flash-dt*3);
  sk.hintT=Math.max(0,sk.hintT-dt);
@@ -8222,7 +8271,8 @@ function updateSky(dt){
  sk.enemies.forEach(function(e){
   if(e.state!=='fly'||e.hitCd>0)return;
   var dx=e.x-sk.px,dy=(e.y-6)-(sk.py-14);
-  var rr2=(e.kind==='wyvern'?98:e.kind==='gargoyle'?86:74)*
+  var rr2=(e.kind==='wyvern'?98:e.kind==='demon'?94:
+    e.kind==='gargoyle'?86:74)*
     (0.62+0.38*(e.drawScale||1)); /* v153 depth-sized */
   if(dx*dx+dy*dy>rr2*rr2)return;
    if(sk.dashT>0){
@@ -8249,7 +8299,8 @@ function updateSky(dt){
     skyFloat(e.x,e.y-56,'体当たり命中！ あと一撃','#a8ffc8');
    }
   }else if(sk.invuln<=0){
-   sk.hp-=e.kind==='wyvern'?16:e.kind==='gargoyle'?13:9;
+   sk.hp-=e.kind==='wyvern'?16:e.kind==='demon'?15:
+    e.kind==='gargoyle'?13:9;
    sk.invuln=1.0;sk.flash=0.7;e.hitCd=0.9;
    sfx('hurt');sk.shake=Math.max(sk.shake,9);
    e.x+=dx>0?64:-64;e.y+=dy>0?40:-40;
@@ -8264,12 +8315,18 @@ function updateSky(dt){
    }
   }
  });
- if(sk.phase==='battle'&&sk.kills>=sk.total){
+ if(sk.phase==='battle'&&
+    sk.kills+(sk.leakedToSabato||0)>=sk.total){
   sk.phase='clear';sk.phaseT=0;
   G.flags.sabatoAirCleared=true;G.flags.act10Started=true;
-  G.gold+=1600;gainExp(1200);healPartyFull();
+  G.flags.leakedToSabato=sk.leakedToSabato||0; /* v155 */
+  G.gold+=Math.max(800,1600-(sk.leakedToSabato||0)*140);
+  gainExp(1200);healPartyFull();
   sfx('spirit');saveGame(false);
-  skyFloat(W/2,190,'空路を切り開いた！ サバト城へ降下する','#ffd75e');
+  skyFloat(W/2,190,sk.leakedToSabato?
+   '空路を切り開いた！ 城へ逃れた'+sk.leakedToSabato+
+    '体は地上で仕留める':
+   '空路を切り開いた！ サバト城へ降下する','#ffd75e');
  }
 }
 function updateSkyEnemies(sk,dt,onlyFalling){
@@ -8294,10 +8351,41 @@ function updateSkyEnemies(sk,dt,onlyFalling){
   }
   if(onlyFalling)return true;
   if(e.dir==='back'){
-   /* ahead of the party, flying for Sabato; it weaves and
-      holds its altitude near the castle so it can be caught.
-      v153: as the wyvern closes in, the back-view enemy
-      scales up (pseudo-perspective approach). */
+   /* ahead of the party, flying for Sabato; it weaves near
+      the castle so it can be caught, but v155 it does not
+      wait forever: after leakT seconds it breaks for the
+      castle gate, shrinking into the distance. Ram it during
+      the escape or it is recorded in leakedToSabato and
+      waits in the ground battle before the gate. */
+   e.age=(e.age||0)+dt;
+   if(!e.escape&&e.age>=(e.leakT||16)){
+    e.escape=true;e.escapeT=0;
+    skyFloat(e.x,e.y-64,'城へ逃げ込む！ 追え！','#ff9ad8');
+    sfx('cancel');
+   }
+   if(e.escape){
+    e.escapeT=(e.escapeT||0)+dt;
+    var gx=W/2,gy=112,gdx=gx-e.x,gdy=gy-e.y;
+    var gd=Math.max(1,Math.sqrt(gdx*gdx+gdy*gdy));
+    var gsp=150+e.escapeT*190;
+    e.x+=gdx/gd*gsp*dt;e.y+=gdy/gd*gsp*dt;
+    e.drawScale=lerp(e.drawScale||0.54,0.24,
+     Math.min(1,dt*1.7));
+    e.alt=lerp(e.alt===undefined?0.7:e.alt,0.96,
+     Math.min(1,dt*1.7));
+    e.alpha=clamp(1.08-e.escapeT*0.34,0.18,1);
+    if(gd<38||e.escapeT>2.7){
+     e.leaked=true;
+     sk.leakedToSabato=(sk.leakedToSabato||0)+1;
+     G.flags.leakedToSabato=sk.leakedToSabato;
+     skyFloat(W/2,150,'城へ到達… 地上戦に残る（'+
+      sk.leakedToSabato+'体）','#ff9ad8');
+     sfx('cancel');saveGame(false);
+     return false;
+    }
+    return true;
+   }
+   e.alpha=1;
    e.y+=e.vy*dt;
    if(e.y<126)e.y=126+Math.sin(sk.t*1.7+e.seed)*10;
    e.x=clamp(e.baseX+Math.sin(sk.t*0.9+e.seed)*66,80,W-80);
@@ -8334,7 +8422,8 @@ function updateSkyEnemies(sk,dt,onlyFalling){
     }
    }else{ /* rush */
     e.rushT-=dt;
-    e.y+=(e.kind==='wyvern'?395:e.kind==='gargoyle'?440:515)*dt;
+    e.y+=(e.kind==='wyvern'?395:e.kind==='demon'?465:
+     e.kind==='gargoyle'?440:515)*dt;
     e.x+=e.rushVx*dt;
     if(e.y>H+86){
      e.y=-80;e.x=rnd(140,W-140);
@@ -8446,14 +8535,59 @@ function skyMix(c1,c2,t,a){
   Math.round(lerp(c1[1],c2[1],t))+','+
   Math.round(lerp(c1[2],c2[2],t))+','+a+')';
 }
+function sky155Ratio(key,fallback){
+ var im=SKY155_IMG[key];
+ return skyArtReady(im)?im.naturalWidth/im.naturalHeight:
+  fallback;
+}
+function drawSky155Centered(key,x,y,w,h,alpha,rot,sx,sy){
+ var im=SKY155_IMG[key];
+ if(!skyArtReady(im))return false;
+ ctx.save();
+ if(alpha!==undefined)ctx.globalAlpha*=alpha;
+ ctx.translate(x,y);if(rot)ctx.rotate(rot);
+ if(sx||sy)ctx.scale(sx||1,sy||1);
+ ctx.imageSmoothingEnabled=true;
+ if('imageSmoothingQuality' in ctx)
+  ctx.imageSmoothingQuality='high';
+ ctx.drawImage(im,-w/2,-h/2,w,h);
+ ctx.restore();return true;
+}
+function drawSky155Effect(x,y,size,alpha,rot){
+ /* supplied purple ring: ram impact and front-enemy omen */
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ var ok=drawSky155Centered('effect',x,y,size,size,alpha,rot);
+ ctx.restore();return ok;
+}
 function drawSkySeaLayer(sk,prog,scroll){
  var px=sk?sk.px:W/2;
- if(skyArtReady(SKY_SEA_IMG)){
-  var w=W+120,h=w*1440/1152;
-  var off=((scroll*0.20)%h+h)%h;
+ if(sky155Ready('sea')){
+  /* v155 supplied sea, vertically scrolling. Mirrored tiles
+     keep the gray-blue -> purple-black plate seamless while
+     the hue overlay below deepens it toward Sabato. */
+  var w=W+150,h=780;
+  var period=h*2,off=((scroll*0.34)%period+period)%period;
   var x=(W-w)/2-(px-W/2)*0.035; /* far parallax */
-  ctx.drawImage(SKY_SEA_IMG,x,off-h,w,h);
-  ctx.drawImage(SKY_SEA_IMG,x,off,w,h);
+  var seaIm=SKY155_IMG.sea;
+  var ssy=seaIm.naturalHeight*0.20,
+      ssh=seaIm.naturalHeight*0.58;
+  for(var ti=-2;ti<=1;ti++){
+   var ty=off+ti*h-h;
+   ctx.save();
+   if(((ti%2)+2)%2===1){
+    ctx.translate(0,ty+h);ctx.scale(1,-1);
+    ctx.drawImage(seaIm,0,ssy,seaIm.naturalWidth,ssh,
+     x,0,w,h);
+   }else ctx.drawImage(seaIm,0,ssy,seaIm.naturalWidth,ssh,
+     x,ty,w,h);
+   ctx.restore();
+  }
+ }else if(skyArtReady(SKY_SEA_IMG)){
+  var w2=W+120,h2=w2*1440/1152;
+  var off2=((scroll*0.20)%h2+h2)%h2;
+  var x2=(W-w2)/2-(px-W/2)*0.035;
+  ctx.drawImage(SKY_SEA_IMG,x2,off2-h2,w2,h2);
+  ctx.drawImage(SKY_SEA_IMG,x2,off2,w2,h2);
  }
  /* gray-blue (far) -> purple-black (near), and the whole sea
     darkens toward purple-black as Sabato approaches */
@@ -8470,6 +8604,97 @@ function drawSkySeaLayer(sk,prog,scroll){
  hz.addColorStop(0,'rgba(172,182,204,'+(0.22-0.09*prog)+')');
  hz.addColorStop(1,'rgba(172,182,204,0)');
  ctx.fillStyle=hz;ctx.fillRect(-30,-30,W+60,H*0.5+30);
+}
+function skyIslandJourney(sk,prog){
+ if(sk&&sk.journey!==undefined)return clamp(sk.journey,0,1);
+ return clamp(prog,0,1);
+}
+function skyIslandZone(sk,prog){
+ var j=skyIslandJourney(sk,prog);
+ if(j<0.24)return 'サバト島・海岸と古代遺跡';
+ if(j<0.50)return '赤砂漠・奇岩とオアシス';
+ if(j<0.76)return '帰還門・砂塵都市ラバト';
+ return 'サバト城・瘴気の空域';
+}
+function drawSkyIslandLayer(sk,prog,scroll){
+ if(!sky155Ready('island'))return false;
+ var im=SKY155_IMG.island,px=sk?sk.px:W/2;
+ var j=skyIslandJourney(sk,prog);
+ var ease=j*j*(3-2*j);
+ /* v156: the whole island passes below in one vertical
+    journey -- southern coast / ruins first, then red desert
+    and oasis, the return gate and Rabat, and finally the
+    castle plateau. Horizontal bands widen toward the bottom
+    of the frame, a cheap perspective over the painted plate. */
+ var winH=im.naturalHeight*0.515;
+ var top=lerp(im.naturalHeight-winH,0,ease);
+ var bands=44;
+ ctx.save();
+ ctx.imageSmoothingEnabled=true;
+ if('imageSmoothingQuality' in ctx)
+  ctx.imageSmoothingQuality='high';
+ for(var i=0;i<bands;i++){
+  var d0=i/bands,d1=(i+1)/bands;
+  var s0=top+winH*Math.pow(d0,0.78);
+  var s1=top+winH*Math.pow(d1,0.78);
+  var depth=(d0+d1)/2;
+  var dw=lerp(W*0.99,W*1.24,Math.pow(depth,1.25));
+  var cx=W/2-(px-W/2)*lerp(0.022,0.105,depth)+
+   Math.sin(scroll*0.0012+depth*2.6)*2;
+  var dy=d0*H-1,dh=(d1-d0)*H+2;
+  ctx.drawImage(im,0,s0,im.naturalWidth,
+   Math.max(1,s1-s0+1),cx-dw/2,dy,dw,dh);
+ }
+ /* warm desert air below, purple miasma thickening toward
+    the castle as the flight resolves */
+ var g=ctx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,skyMix([92,76,112],[38,20,66],prog,
+  0.16+0.30*prog));
+ g.addColorStop(0.48,'rgba(116,72,54,'+
+  (0.05+0.08*prog)+')');
+ g.addColorStop(1,'rgba(24,30,58,'+(0.10+0.16*prog)+')');
+ ctx.fillStyle=g;ctx.fillRect(-30,-30,W+60,H+60);
+ ctx.restore();return true;
+}
+function drawSky155CloudField(sk,scroll,alpha,phase,parallax,
+ speed,width){
+ if(!sky155Ready('cloudField'))return false;
+ var px=sk?sk.px:W/2;
+ var w=width||W*1.24,h=w/sky155Ratio('cloudField',0.75);
+ var period=h*2;
+ var off=((scroll*speed+phase)%period+period)%period;
+ var x=(W-w)/2-(px-W/2)*parallax;
+ ctx.save();ctx.globalAlpha*=alpha;
+ for(var ti=-2;ti<=1;ti++){
+  var ty=off+ti*h-h;
+  ctx.save();
+  if(((ti%2)+2)%2===1){
+   ctx.translate(x+w,ty+h);ctx.scale(-1,-1);
+   ctx.drawImage(SKY155_IMG.cloudField,0,0,w,h);
+  }else ctx.drawImage(SKY155_IMG.cloudField,x,ty,w,h);
+  ctx.restore();
+ }
+ ctx.restore();return true;
+}
+function drawSky155CloudPuffs(sk,scroll,alpha,speed,width,
+ count,phase,parallax){
+ if(!sky155Ready('cloudDark'))return false;
+ var px=sk?sk.px:W/2;
+ var ratio=sky155Ratio('cloudDark',0.75);
+ for(var i=0;i<count;i++){
+  var seed=phase+i*37;
+  var w=width*(0.72+hash2(i,seed)*0.62),h=w/ratio;
+  var span=H+h+180;
+  var y=((hash2(i,seed+1)*span+scroll*speed)%span)-h/2-90;
+  var drift=Math.sin((sk?sk.t:0)*0.22+i*1.7+phase)*34;
+  var x=hash2(i,seed+2)*(W+260)-130+drift-
+   (px-W/2)*parallax;
+  drawSky155Centered('cloudDark',x,y,w,h,
+   alpha*(0.72+hash2(i,seed+3)*0.38),
+   Math.sin(i*2.3+phase)*0.035,
+   i%2?-1:1,1);
+ }
+ return true;
 }
 function drawSkyCloudLayer(sk,scroll,width,scrollK,alpha,phase,
  parallax){
@@ -8501,14 +8726,18 @@ function drawSkyCloudLayer(sk,scroll,width,scrollK,alpha,phase,
 }
 function drawSkyCastleLayer(sk,prog,now){
  var px=sk?sk.px:W/2;
- var ease=prog*prog*(3-2*prog);
- var h=lerp(312,522,ease); /* scale approach */
- var w=h*900/1171;
+ var journey=skyIslandJourney(sk,prog);
+ var ease=journey*journey*(3-2*journey);
+ var h=lerp(208,478,ease); /* distant silhouette -> approach */
+ var w=h*(sky155Ready('castle')?
+  sky155Ratio('castle',0.75):900/1171);
  var cx=W/2-(px-W/2)*0.055;
- var cy=lerp(180,252,prog);
- var alpha=0.50+0.50*prog; /* fog transparency clearing */
+ var cy=lerp(140,240,journey);
+ var alpha=lerp(0.28,1,journey); /* fog transparency clearing */
  ctx.save();ctx.globalAlpha*=alpha;
- if(skyArtReady(SKY_CASTLE_IMG)){
+ if(sky155Ready('castle')){
+  ctx.drawImage(SKY155_IMG.castle,cx-w/2,cy-h/2,w,h);
+ }else if(skyArtReady(SKY_CASTLE_IMG)){
   ctx.drawImage(SKY_CASTLE_IMG,cx-w/2,cy-h/2,w,h);
  }else{
   ctx.fillStyle='rgba(22,18,42,0.95)';
@@ -8521,7 +8750,7 @@ function drawSkyCastleLayer(sk,prog,now){
  }
  ctx.restore();
  /* fog clinging to the island base, thinning as we near */
- var fogA=(1-prog)*0.5+0.10;
+ var fogA=(1-journey)*0.5+0.10;
  for(var i=0;i<3;i++){
   var fx=cx+(i-1)*w*0.30+Math.sin(now*0.35+i*2.1)*14;
   var fy=cy+h*0.34+i*10,fr=w*0.46;
@@ -8558,33 +8787,43 @@ function drawSkyRoute(now){
   ctx.translate(rnd(-sk.shake,sk.shake)*0.85,
    rnd(-sk.shake,sk.shake)*0.60);
  }
- var progRaw=sk?clamp(sk.kills/sk.total,0,1):1;
+ var progRaw=sk?clamp((sk.kills+(sk.leakedToSabato||0))/
+  sk.total,0,1):1; /* v155 resolved, shot down or leaked */
  if(sk&&sk.phase==='clear')
   progRaw=clamp(0.86+sk.phaseT*0.10,0,1);
  var prog=0.14+0.86*progRaw;
  var scroll=sk?sk.scroll:now*40;
  /* 1: sea plate, gray-blue -> purple-black */
  drawSkySeaLayer(sk,prog,scroll);
- /* 2: far cloud banks (slow, small) */
- drawSkyCloudLayer(sk,scroll,W*1.18,0.40,0.34,0,0.06);
- /* 3: Sabato castle silhouette, fog + scale approach */
+ /* 1b: Sabato island itself -- coast, desert, ruins, Rabat
+    and the castle plateau in one vertical 2.5D journey */
+ drawSkyIslandLayer(sk,prog,scroll);
+ /* 2: far clouds, slow parallax (supplied cloud field) */
+ if(!drawSky155CloudField(sk,scroll,0.22,0,0.055,0.16,W*0.98))
+  drawSkyCloudLayer(sk,scroll,W*1.18,0.40,0.34,0,0.06);
+ /* 3: Sabato castle, fog transparency + scale approach */
  drawSkyCastleLayer(sk,prog,now);
- /* 4: mid clouds (faster, larger, veiling the castle base) */
- drawSkyCloudLayer(sk,scroll,W*1.72,0.85,0.52,340,0.12);
+ /* 4: mid clouds crossing between castle and enemies */
+ if(!drawSky155CloudPuffs(sk,scroll,0.20,0.48,500,4,120,0.12))
+  drawSkyCloudLayer(sk,scroll,W*1.72,0.85,0.52,340,0.12);
+ drawSky155CloudField(sk,scroll,0.12,620,0.10,0.30,W*1.18);
  if(sk){
   /* 5: enemies -- back view or front view, nothing else;
      far (small) first so near ones overlap correctly */
   sk.enemies.slice().sort(function(a,b){
    return (a.drawScale||1)-(b.drawScale||1);})
    .forEach(function(e){
-    var baseH=e.kind==='wyvern'?215:
-     e.kind==='gargoyle'?190:170; /* v154: three kinds */
+    var baseH=e.kind==='wyvern'?215:e.kind==='demon'?182:
+     e.kind==='gargoyle'?190:170; /* v154/v155 kinds */
     var h=baseH*(e.drawScale||1);
     if(e.fallingToAbyss)
      h*=e.fallShrink===undefined?1:e.fallShrink;
-    var alpha=e.fallingToAbyss?
-     clamp(e.fallAlpha===undefined?1:e.fallAlpha,0,1):1;
-    var w=e.dir==='back'?h:
+    var alpha=(e.fallingToAbyss?
+     clamp(e.fallAlpha===undefined?1:e.fallAlpha,0,1):1)*
+     (e.alpha===undefined?1:e.alpha);
+    var w=e.kind==='demon'?
+     h*sky155Ratio(e.dir==='back'?'enemyBack':'enemyFront',1.3):
+     e.dir==='back'?h:
      h*(e.kind==='wyvern'?420/340:
       e.kind==='gargoyle'?360/340:520/413); /* v154 */
     drawSkyOffsetShadow(e.x,e.y,w,e.alt,alpha);
@@ -8595,6 +8834,13 @@ function drawSkyRoute(now){
      var wt=clamp((e.rushT||0)/0.55,0,1);
      var ringR=lerp(h*0.54,h*0.98,wt);
      var pulse=0.65+0.35*Math.sin(now*30+e.seed);
+     /* v155 supplied purple omen ring + converging light */
+     drawSky155Effect(e.x,e.y,h*1.72,
+      0.34+0.30*pulse,now*2.6+e.seed);
+     ctx.save();ctx.globalCompositeOperation='lighter';
+     circle(e.x,e.y,7+4*pulse,'rgba(255,238,255,0.95)');
+     circle(e.x,e.y,20+10*pulse,'rgba(196,92,255,0.42)');
+     ctx.restore();
      ctx.save();
      ctx.strokeStyle='rgba(255,72,58,'+(0.85*pulse)+')';
      ctx.lineWidth=3;
@@ -8625,7 +8871,31 @@ function drawSkyRoute(now){
      ctx.fillText('!',e.x,e.y-h/2-14);
      ctx.restore();
     }
-    if(e.dir==='back'){
+    if(e.dir==='back'&&!e.fallingToAbyss&&
+       (e.escape||(e.leakT||16)-(e.age||0)<4)){
+     /* v155: reinforcement about to reach Sabato */
+     var lp=0.65+0.35*Math.sin(now*18+e.seed);
+     drawSky155Effect(e.x,e.y,h*1.45,0.28+0.24*lp,
+      -now*2.2+e.seed);
+     ctx.save();ctx.font='bold 15px sans-serif';
+     ctx.textAlign='center';ctx.lineWidth=4;
+     ctx.strokeStyle='rgba(36,6,42,0.92)';
+     var lt=e.escape?'城へ逃げ込む！':'まもなく城へ到達！';
+     ctx.strokeText(lt,e.x,e.y-h/2-18);
+     ctx.fillStyle='#ffb8ec';ctx.fillText(lt,e.x,e.y-h/2-18);
+     ctx.restore();
+    }
+    if(e.kind==='demon'&&
+       sky155Ready(e.dir==='back'?'enemyBack':'enemyFront')){
+     /* v155 supplied front/back illustration, wing warp by
+        scale so the single plate still beats in the air */
+     var dflap=1+Math.sin(now*(e.fallingToAbyss?13:8.6)+
+      e.seed*3)*0.045;
+     drawSky155Centered(e.dir==='back'?'enemyBack':'enemyFront',
+      e.x,e.y,w,h,alpha,
+      e.fallingToAbyss?e.rot:Math.sin(now*2+e.seed)*0.035,
+      2-dflap,dflap);
+    }else if(e.dir==='back'){
      /* v154: new back-view flap frames; the old 2-frame
         sheet stays as the loading fallback */
      if(!drawSkyBackFrame(e,e.x,e.y,h,alpha,
@@ -8662,6 +8932,9 @@ function drawSkyRoute(now){
   /* impact shock rings */
   (sk.rings||[]).forEach(function(rg){
    var rt=clamp(rg.t/0.38,0,1);
+   /* v155 supplied purple impact ring over the shockwave */
+   drawSky155Effect(rg.x,rg.y,150+rt*390,
+    0.72*(1-rt),rg.t*5.2);
    ctx.save();
    ctx.strokeStyle='rgba(255,214,140,'+(0.85*(1-rt))+')';
    ctx.lineWidth=4-2.4*rt;
@@ -8675,15 +8948,27 @@ function drawSkyRoute(now){
   var pAlt=clamp(0.28+(H-96-sk.py)/340,0.15,1);
   if(sk.dashT>0)pAlt=clamp(pAlt-0.18,0.10,1);
   var pH=242*(0.94+pAlt*0.10)*(sk.dashT>0?1.05:1);
-  drawSkyOffsetShadow(sk.px,sk.py+bobY,pH*704/587,pAlt,1);
-  var flap=1+Math.sin(now*7.4)*0.05;
-  if(sk.invuln>0&&sk.dashT<=0&&Math.floor(now*14)%2===0)
-   ctx.globalAlpha=0.55;
-  if(!drawSkyBackCell(1,0,sk.px,sk.py+bobY,pH,undefined,
-    clamp(sk.vx*0.00045,-0.16,0.16),flap,2-flap)){
-   circle(sk.px,sk.py,52,'#33415e');
+  var pW=sky155Ready('player')?
+   386*(0.94+pAlt*0.08)*(sk.dashT>0?1.06:1):pH*704/587;
+  var pImgH=sky155Ready('player')?
+   pW/sky155Ratio('player',1.45):pH;
+  /* separated altitude shadow under the ridden wyvern */
+  drawSkyOffsetShadow(sk.px,sk.py+bobY+18,pW,pAlt,1);
+  var flap=1+Math.sin(now*7.4)*0.045;
+  var pAlpha=(sk.invuln>0&&sk.dashT<=0&&
+   Math.floor(now*14)%2===0)?0.55:1;
+  if(!drawSky155Centered('player',sk.px,sk.py+bobY-16,
+    pW,pImgH,pAlpha,
+    clamp(sk.vx*0.00042,-0.15,0.15)+
+     (sk.dashT>0?clamp(sk.dashVx*0.05,-0.05,0.05):0),
+    (2-flap)*(sk.dashT>0?1.025:1),flap)){
+   ctx.globalAlpha=pAlpha;
+   if(!drawSkyBackCell(1,0,sk.px,sk.py+bobY,pH,undefined,
+     clamp(sk.vx*0.00045,-0.16,0.16),flap,2-flap)){
+    circle(sk.px,sk.py,52,'#33415e');
+   }
+   ctx.globalAlpha=1;
   }
-  ctx.globalAlpha=1;
   if(sk.dashT>0){
    ctx.save();ctx.globalCompositeOperation='lighter';
    circle(sk.px+sk.dashVx*46,sk.py+sk.dashVy*36,52,
@@ -8696,26 +8981,30 @@ function drawSkyRoute(now){
   });
   ctx.globalAlpha=1;
  }
- /* 7: foreground airflow / fog overlay (fastest, largest) */
- drawSkyCloudLayer(sk,scroll,W*2.35,1.85,0.36,720,0.26);
+ /* 7: foreground airflow / fog overlay (fastest, largest).
+    Supplied dark clouds sweep closest to camera; streaks
+    only surge while the ram acceleration is active. */
+ if(!drawSky155CloudPuffs(sk,scroll,0.13,1.05,680,3,720,0.26))
+  drawSkyCloudLayer(sk,scroll,W*2.35,1.85,0.36,720,0.26);
  var dashK=sk&&sk.dashT>0?1:0;
+ var streakScroll=sk?(sk.streakScroll||0):scroll*2.6;
  ctx.save();
- ctx.strokeStyle='rgba(222,230,250,'+(0.10+dashK*0.22)+')';
+ ctx.strokeStyle='rgba(222,230,250,'+(0.08+dashK*0.28)+')';
  ctx.lineWidth=2;ctx.lineCap='round';ctx.beginPath();
  for(var si=0;si<22;si++){
   var sx3=hash2(si,441)*(W+120)-60-
    ((sk?sk.px:W/2)-W/2)*0.20;
-  var sy3=((hash2(si,442)*(H+220)+scroll*2.6)%(H+220))-110;
-  var sl=44+hash2(si,443)*72+dashK*96;
+  var sy3=((hash2(si,442)*(H+220)+streakScroll)%(H+220))-110;
+  var sl=38+hash2(si,443)*62+dashK*118;
   ctx.moveTo(sx3,sy3);
   ctx.lineTo(sx3+(sk?sk.vx:0)*0.03,sy3+sl);
  }
  ctx.stroke();ctx.restore();
- /* purple-black vignette */
+ /* thin purple-black vignette, deepening only on the ram */
  var vg=ctx.createRadialGradient(W/2,H/2,H*0.42,W/2,H/2,
   W*0.72);
  vg.addColorStop(0,'rgba(10,6,24,0)');
- vg.addColorStop(1,'rgba(10,6,24,0.42)');
+ vg.addColorStop(1,'rgba(10,6,24,'+(0.30+dashK*0.20)+')');
  ctx.fillStyle=vg;ctx.fillRect(-30,-30,W+60,H+60);
  if(sk){
   if(sk.flash>0){
@@ -8758,14 +9047,24 @@ function drawSkyRoute(now){
   rr(W-206,12,192,54,13);ctx.fill();
   ctx.strokeStyle='rgba(150,180,255,0.6)';ctx.lineWidth=1.4;
   rr(W-206,12,192,54,13);ctx.stroke();
-  ctx.fillStyle='#ffd75e';ctx.font='bold 17px sans-serif';
+  ctx.fillStyle='#ffd75e';ctx.font='bold 16px sans-serif';
   ctx.textAlign='center';
-  ctx.fillText('撃墜 '+sk.kills+' / '+sk.total,W-110,36);
+  ctx.fillText('撃墜 '+sk.kills+' / '+sk.total+
+   '　城到達 '+(sk.leakedToSabato||0),W-110,36);
   ctx.fillStyle='#c8d4f5';ctx.font='bold 12px sans-serif';
   ctx.fillText(sk.dashCd>0?'体当たり 再装填中…':'体当たり 準備OK',
    W-110,56);
-  var hint='スティック：移動　／　Aボタン：体当たり'+
-   '　後ろ姿は追って、正面は突っ込んで落とせ';
+  var zone=skyIslandZone(sk,prog); /* v156 */
+  ctx.font='bold 14px sans-serif';
+  var zw=ctx.measureText(zone).width+30;
+  ctx.fillStyle='rgba(18,14,34,0.78)';
+  rr(14,H-96,zw,32,16);ctx.fill();
+  ctx.strokeStyle='rgba(255,205,140,0.55)';ctx.lineWidth=1.2;
+  rr(14,H-96,zw,32,16);ctx.stroke();
+  ctx.fillStyle='#ffe3b8';ctx.textAlign='left';
+  ctx.fillText(zone,29,H-75);
+  var hint='スティック：移動　／　A：体当たり'+
+   '　後ろ姿を城へ逃がすな、正面は突っ込んで落とせ';
   ctx.font='bold '+(sk.hintT>0?19:15)+'px sans-serif';
   var hw=ctx.measureText(hint).width+44;
   ctx.fillStyle=sk.hintT>0?'rgba(24,30,66,0.94)':
@@ -8810,6 +9109,11 @@ function act9Objective(){
      return '南門を出て、大草原・荒野を抜け、砦ロアの兵舎へ向かおう（徒歩）';
     return '王都を出て南門から大草原・荒野を抜け、砦ロアの兵舎へ向かおう（徒歩）';
    }
+   var leakRemain2=Math.max(0,(f.leakedToSabato||0)-
+    (f.sabatoLeakGroundDefeated||0));
+   if(leakRemain2>0)
+    return 'サバト城前で、空から城へ逃れた魔物（残り'+
+     leakRemain2+'体）を倒そう';
    return 'サバト城前で城門と城下の様子を確かめよう';
   }
  if(!f.lilithWallCleared){
@@ -15430,6 +15734,24 @@ function spawnEnemies(){
   if(ke.karnaWaiting){ke.x=101*T;ke.sx=ke.x;}
   G.enemies.push(ke);
  }
+ if(G.mapId==='Area_Sabato_Gate'){
+  /* v155: reinforcements that reached Sabato in the sky
+     battle (leakedToSabato) wait before the gate. Each one
+     shot down in the air is one fewer here; defeated ground
+     leaks stay defeated across re-entries. */
+  var leakLeft=Math.max(0,(G.flags.leakedToSabato||0)-
+   (G.flags.sabatoLeakGroundDefeated||0));
+  var leakPos=[[15,9],[25,9],[17,13],[23,13],[14,17],[26,17]];
+  var leakKinds=['gargoyle','ashBird','gargoyle','ashBird',
+   'gargoyle','ashBird'];
+  for(var li2=0;li2<Math.min(leakLeft,leakPos.length);li2++){
+   var le=makeEnemy(leakKinds[li2],leakPos[li2][0],
+    leakPos[li2][1],5);
+   le.sabatoLeak=true;le.aggro=false;
+   le.name='城へ逃れた'+le.name;
+   G.enemies.push(le);
+  }
+ }
  if(G.mapId==='Area_Snow_Summit'&&!G.flags.defeatedGrummKing){
   var gk=makeEnemy('bossGrumm',38,12,5);
   gk.grummKing=true;gk.grummState='idle';gk.gCd=1.1;gk.gPattern=0;
@@ -15735,6 +16057,16 @@ function killEnemy(e){
   completeSwordTraining();
  }
  if(e.trainCar)checkTrainCarClear(e.trainCar); /* v100 */
+ if(e.sabatoLeak){ /* v155 ground half of leakedToSabato */
+  G.flags.sabatoLeakGroundDefeated=
+   (G.flags.sabatoLeakGroundDefeated||0)+1;
+  var leakRemain=Math.max(0,(G.flags.leakedToSabato||0)-
+   G.flags.sabatoLeakGroundDefeated);
+  toast(leakRemain?
+   '城へ逃れた魔物を倒した！ 残り'+leakRemain+'体':
+   '城へ逃れた魔物をすべて倒した！');
+  saveGame(false);
+ }
 }
 /* v110: Astrogias defeat on the roof. Instead of vanishing into
    the victory dialogue, the bird king tips toward whichever side
@@ -30946,15 +31278,34 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
    wyvernPermitGranted:!!f.wyvernPermitGranted,
    sabatoAirCleared:!!f.sabatoAirCleared,
    act10Started:!!f.act10Started,
+   leakedToSabato:f.leakedToSabato||0,
+   sabatoLeakGroundDefeated:f.sabatoLeakGroundDefeated||0,
+   sabatoLeakGroundLeft:Math.max(0,(f.leakedToSabato||0)-
+    (f.sabatoLeakGroundDefeated||0)),
+   sabatoLeakEnemies:G.enemies.filter(function(e){
+    return e.sabatoLeak&&!e.dead}).length,
+   sky155Art:{effect:sky155Ready('effect'),
+    sea:sky155Ready('sea'),cloudDark:sky155Ready('cloudDark'),
+    cloudField:sky155Ready('cloudField'),
+    castle:sky155Ready('castle'),
+    enemyFront:sky155Ready('enemyFront'),
+    enemyBack:sky155Ready('enemyBack'),
+    player:sky155Ready('player'),
+    island:sky155Ready('island')},
    act10Stage:act10Stage(),
    sky:G._sky?{phase:G._sky.phase,hp:G._sky.hp,
     kills:G._sky.kills,total:G._sky.total,
+    leakedToSabato:G._sky.leakedToSabato||0,
+    journey:+(G._sky.journey||0).toFixed(3),
+    islandZone:skyIslandZone(G._sky,0),
     spawned:G._sky.spawned,hitstop:+(G._sky.hitstop||0).toFixed(3),
     shake:+(G._sky.shake||0).toFixed(2),
     enemies:G._sky.enemies.map(function(e){
      return {kind:e.kind,dir:e.dir,state:e.state,
       x:Math.round(e.x),y:Math.round(e.y),hp:e.hp,
       fallingToAbyss:!!e.fallingToAbyss,
+      escape:!!e.escape,leaked:!!e.leaked,
+      age:+(e.age||0).toFixed(2),leakT:e.leakT||null,
       scale:+(e.drawScale||1).toFixed(2),
       alt:+(e.alt||0).toFixed(2),
       rushPhase:e.rushPhase||null}}),
