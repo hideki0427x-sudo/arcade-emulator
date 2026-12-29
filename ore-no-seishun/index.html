@@ -138,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v127-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v128-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v127-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v128-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -862,7 +862,9 @@ var AU={ctx:null,master:null,musicGain:null,sfxGain:null,on:true,track:null,step
  celesGateEl:null,celesGateFade:null,celesGateReset:false,
  celesGateFailed:false,
  sotaStreetEl:null,sotaStreetFade:null,sotaStreetReset:false,
- sotaStreetFailed:false,silenced:false};
+ sotaStreetFailed:false,
+ titleEl:null,titleFade:null,titleReset:false,titleFailed:false,
+ silenced:false};
 function audioInit(){
  if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();syncFileBgms();return}
  var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
@@ -875,7 +877,8 @@ function audioInit(){
  AU.nextT=AU.ctx.currentTime+0.06;
  AU.timer=setInterval(musicTick,80);
  modernBgmEl();trainBgmEl();trainZombieBgmEl();fieldBgmEl();
- lilithWallBgmEl();celesGateBgmEl();sotaStreetBgmEl(); /* warm supplied BGM */
+ lilithWallBgmEl();celesGateBgmEl();sotaStreetBgmEl();titleBgmEl();
+ /* warm supplied BGM */
  syncFileBgms();
 }
 function mf(m){return 440*Math.pow(2,(m-69)/12)}
@@ -973,11 +976,13 @@ function setTrack(name){
   AU.celesGateReset=true;
  if(AU.track==='sotaStreetBattle'&&name!=='sotaStreetBattle')
   AU.sotaStreetReset=true;
+ if(AU.track==='title'&&name!=='title')AU.titleReset=true;
  AU.track=name;AU.step=0;
  if(AU.ctx)AU.nextT=Math.max(AU.nextT,AU.ctx.currentTime+0.05);
  syncFileBgms();
 }
-/* v123/v124/v125/v126/v127: user-supplied recordings replace generated BGM:
+/* v123/v124/v125/v126/v127/v128: user-supplied recordings replace
+   generated BGM:
    assets/modern-bgm.mp3 for the modern era ('evening' track),
    assets/train-bgm.mp3 inside the train before the zombies appear
    and again after arrival / on the return ride ('trainRide'), and
@@ -992,7 +997,10 @@ function setTrack(name){
    the dragonewt), and assets/sota-street-bgm.mp3 for Sota's Act 9
    street battle ('sotaStreetBattle': all three street zones and
    the citizen rescue, until Karna appears in the plaza and the
-   boss track takes over). All loop end to end. Town, port, snow,
+   boss track takes over), and assets/title-bgm.mp3 on the title
+   screen ('title' track, which the game-over screen also uses,
+   as it did with the generated title music). All loop end to end.
+   Town, port, snow,
    dungeon, cave, station, roof-boss, Karna and all other music
    are unchanged. The field
    recording pauses where it is when a boss or town track takes
@@ -1012,6 +1020,7 @@ var CELES_GATE_BGM_SRC='assets/celes-gate-bgm.mp3',
  CELES_GATE_BGM_VOL=0.6;
 var SOTA_STREET_BGM_SRC='assets/sota-street-bgm.mp3',
  SOTA_STREET_BGM_VOL=0.6;
+var TITLE_BGM_SRC='assets/title-bgm.mp3',TITLE_BGM_VOL=0.6;
 var FILE_BGMS={
  modern:{src:MODERN_BGM_SRC,vol:MODERN_BGM_VOL,track:'evening'},
  train:{src:TRAIN_BGM_SRC,vol:TRAIN_BGM_VOL,track:'trainRide'},
@@ -1023,7 +1032,8 @@ var FILE_BGMS={
  celesGate:{src:CELES_GATE_BGM_SRC,vol:CELES_GATE_BGM_VOL,
   track:'celesGateBattle'},
  sotaStreet:{src:SOTA_STREET_BGM_SRC,vol:SOTA_STREET_BGM_VOL,
-  track:'sotaStreetBattle'}};
+  track:'sotaStreetBattle'},
+ title:{src:TITLE_BGM_SRC,vol:TITLE_BGM_VOL,track:'title'}};
 function fileBgmEl(kind){
  var cfg=FILE_BGMS[kind],key=kind+'El';
  if(!AU[key]){
@@ -1052,6 +1062,7 @@ function fieldBgmEl(){return fileBgmEl('field')}
 function lilithWallBgmEl(){return fileBgmEl('lilithWall')}
 function celesGateBgmEl(){return fileBgmEl('celesGate')}
 function sotaStreetBgmEl(){return fileBgmEl('sotaStreet')}
+function titleBgmEl(){return fileBgmEl('title')}
 function fadeFileBgmTo(kind,target,sec,done){
  var el=AU[kind+'El'];if(!el){if(done)done();return}
  if(AU[kind+'Fade']){clearInterval(AU[kind+'Fade']);AU[kind+'Fade']=null}
@@ -1096,9 +1107,10 @@ function syncFieldBgm(){syncFileBgm('field')}
 function syncLilithWallBgm(){syncFileBgm('lilithWall')}
 function syncCelesGateBgm(){syncFileBgm('celesGate')}
 function syncSotaStreetBgm(){syncFileBgm('sotaStreet')}
+function syncTitleBgm(){syncFileBgm('title')}
 function syncFileBgms(){syncModernBgm();syncTrainBgm();
  syncTrainZombieBgm();syncFieldBgm();syncLilithWallBgm();
- syncCelesGateBgm();syncSotaStreetBgm()}
+ syncCelesGateBgm();syncSotaStreetBgm();syncTitleBgm()}
 function musicTick(){
  if(!AU.ctx||!AU.on||!AU.track||document.hidden)return;
  if(AU.track==='evening'&&!AU.modernFailed)return; /* v123: recording instead */
@@ -1108,6 +1120,7 @@ function musicTick(){
  if(AU.track==='lilithWallBattle'&&!AU.lilithWallFailed)return;
  if(AU.track==='celesGateBattle'&&!AU.celesGateFailed)return;
  if(AU.track==='sotaStreetBattle'&&!AU.sotaStreetFailed)return;
+ if(AU.track==='title'&&!AU.titleFailed)return; /* v128: recording instead */
  /* File-load fallbacks are the generated tracks used before v126. */
  var tr=TRACKS[AU.track==='trainRide'?'town':
   AU.track==='trainZombie'?'train':
@@ -1290,7 +1303,7 @@ function stopAmbient(fade){
 function silenceAll(fade){
  AU.silenced=true;
  ['modern','train','trainZombie','field','lilithWall','celesGate',
-   'sotaStreet']
+   'sotaStreet','title']
    .forEach(function(kind){
   var el=AU[kind+'El'];
   if(el&&!el.paused)
@@ -27110,6 +27123,11 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
    currentTime:el?el.currentTime:0,duration:el?el.duration:0,
    track:AU.track,silenced:AU.silenced,
    failed:!!AU.sotaStreetFailed}},
+ titleBgm:function(){var el=AU.titleEl;return{src:TITLE_BGM_SRC,
+  loop:el?el.loop:true,paused:el?el.paused:true,
+  volume:el?el.volume:0,currentTime:el?el.currentTime:0,
+  duration:el?el.duration:0,track:AU.track,silenced:AU.silenced,
+  failed:!!AU.titleFailed}},
  warp:function(map,tx,ty){enterMap(map,tx,ty);G.mode='play'},
  pressA:pressA,pressB:pressB,releaseA:releaseA,dirPress:dirPress,
  newGame:newGame,chooseClass:chooseClass,ringOptions:ringOptions,castRing:castRing,
