@@ -134,7 +134,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v167-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v168-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -186,7 +186,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v167-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v168-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -360,6 +360,17 @@ Object.keys(SPR_DATA).forEach(function(k){var img=new Image();img.src=SPR_DATA[k
 (function(){var img=new Image();
  img.src='assets/sprites/npc_sabato_king.webp';
  SPR['npc_sabato_king']=img;})();
+/* v168: Necron's own sheet from the supplied illustration (skull
+   face, spiked crown, dragon-skull pauldrons, rib armour, black
+   and deep-purple tattered mantle, violet-flame bone scythe).
+   4 cols x 11 rows, 320x360 cell, feet at y=347:
+   rows 0-3 walk down/left/right/up, rows 4-7 scythe attack
+   down/left/right/up, row 8 resurrection chant down, row 9 chant
+   side (right-facing, flipped for left), row 10 chant up.
+   Until it loads drawNecron falls back to the procedural figure. */
+(function(){var img=new Image();
+ img.src='assets/sprites/necron.webp';
+ SPR['necron']=img;})();
 /* v85: the king seated on his throne (user-supplied key art:
    white hair and beard, gold crown, red royal robe, white ermine
    fur collar), drawn as one seated field sprite in the audience
@@ -2122,7 +2133,7 @@ var ENEMY_DEFS={
  charredHeavy:{name:'黒焦げの重兵',hp:2450,atk:124,def:28,exp:1310,gold:1120,spd:74,r:25,ai:'charredHeavy',col:'#8a6a58',col2:'#2c1c16'},
  bossDragonewt:{name:'竜人ドラゴニュート',hp:19500,atk:154,def:21,exp:2700,gold:3400,spd:86,r:54,ai:'dragonewtKing',col:'#c83a2e',col2:'#3a1418',boss:true},
  bossKarna:{name:'魔王軍四天王・灰燼将カルナ',hp:40000,atk:166,def:23,exp:3700,gold:5400,spd:68,r:60,ai:'karnaKing',col:'#ff8a4a',col2:'#7a2430',boss:true},
- bossNecron:{name:'魔王軍四天王・屍将ネクロン',hp:42000,atk:175,def:24,exp:4200,gold:5200,spd:66,r:58,ai:'necronKing',col:'#a8e86a',col2:'#24183e',boss:true}
+ bossNecron:{name:'魔王軍四天王・屍将ネクロン',hp:42000,atk:175,def:24,exp:4200,gold:5200,spd:66,r:58,ai:'necronKing',col:'#b07fe8',col2:'#24183e',boss:true}
 };
 function makeEnemy(type,tx,ty,tier){
  var d=ENEMY_DEFS[type],night=isNight();
@@ -8724,13 +8735,627 @@ function act10Pass(){
   finish(m);
  }
 act10Pass();
+/* ============================================================
+   v168: Act 10 ground route rebuilt from the supplied true
+   top-down Sabato field map. Geography, west to east / north
+   to south: wyvern landing on the north-west beach, walled
+   castle town in the north centre (castle in its north-east,
+   king and soldiers inside), red desert and canyons across
+   the east, ancient ruins in the south-east, secret oasis in
+   the south-west (Necron at the western shrine), and the
+   Gate of Return on the south-central coast. The old Rabat /
+   canyon / mountain / port side route is no longer connected.
+   Every Sabato ground map is flat (no elevation, no cliff
+   faces) and drawn top-down: roofs, tree canopies and ruins
+   are seen from directly above. Every exit is an interact
+   gate, so the shared 1.5s transition cooldown applies.
+   ============================================================ */
+function act10MapPassV168(){
+ function base(id,name,bgm,w,h,tile,theme){
+  var m=MapDef(id,name,bgm,w,h,tile,theme);fillMap(m);
+  ensureElev(m);m.fallSet={};m.pickups=[];m.heals=[];
+  m.topDown=true;m.sabatoRoute=true;MAPS[id]=m;return m;
+ }
+ function gate(m,x,y,w,h,to,tx,ty,label,action){
+  var ex={x:x,y:y,w:w,h:h,to:to,tx:tx,ty:ty,req:null,msg:'',
+   kind:'gate',label:label,interact:true};
+  if(action)ex.actionLabel=action;
+  m.exits.push(ex);rectT(m,x,y,w,h,'S');return ex;
+ }
+ function sign(m,tx,ty,text){
+  m.signs.push({x:tx*T+16,y:ty*T+16,z:0,zVis:0,homeZ:0,text:text});
+  addDecor(m,'signpost',tx+1,ty,1.1);
+ }
+ function pickup(m,id,kind,tx,ty,label){
+  var pk={id:id,kind:kind,x:tx*T+16,y:ty*T+16,z:0,label:label};
+  m.pickups.push(pk);return pk;
+ }
+ function finish(m){
+  m.npcs.concat(m.chests,m.signs).forEach(function(o){
+   o.z=0;o.zVis=0;o.homeZ=0;});
+  (m.decor||[]).forEach(function(dc){dc.z=0;dc.zVis=0;});
+ }
+ function survivor(m,id,tx,ty,name,kind,hair,cloth,lines){
+  var hp=kind==='king'?1500:kind==='soldier'?1050:
+   kind==='elder'?620:kind==='child'?520:720;
+  var n=addNpc(m,tx,ty,name,'villager',hair,cloth,lines||[]);
+  n.sabatoId=id;n.sabatoKind=kind;
+  n.sabatoHomeX=tx*T+16;n.sabatoHomeY=ty*T+16;
+  n.sabatoMaxHp=hp;n.sabatoHp=hp;
+  n.sabatoAtk=kind==='soldier'?82:kind==='king'?58:24;
+  n.sabatoSpeed=kind==='soldier'?112:kind==='king'?92:
+   kind==='elder'?92:kind==='child'?132:122;
+  n.sabatoZombieType=kind==='soldier'?'zombieAxe':
+   kind==='king'||kind==='scholar'?'zombieConductor':
+   kind==='woman'||kind==='elder'?'zombieWoman':
+   kind==='merchant'?'zombieBrute':'zombie';
+  n.sabatoState='alive';n.sabatoTurnT=0;n.sabatoAtkCd=0;
+  n.sabatoHurtT=0;n.sabatoInvuln=0;n.stationary=true;
+  return n;
+ }
+ function ell(m,cx,cy,rx,ry,c){
+  for(var y=0;y<m.h;y++)for(var x=0;x<m.w;x++){
+   var ex=(x+0.5-cx)/rx,ey=(y+0.5-cy)/ry;
+   if(ex*ex+ey*ey<=1)setT(m,x,y,c);
+  }
+ }
+ function road(m,pts,w,c){
+  for(var y=0;y<m.h;y++)for(var x=0;x<m.w;x++){
+   if(m.tiles[y][x]==='H'||m.tiles[y][x]==='Q')continue;
+   for(var i=0;i+1<pts.length;i++){
+    if(segDist(x+0.5,y+0.5,pts[i][0],pts[i][1],
+       pts[i+1][0],pts[i+1][1])<=w/2){
+     m.tiles[y][x]=c||',';break;
+    }
+   }
+  }
+ }
+ function wallRect(m,x,y,w,h){
+  rectT(m,x,y,w,2,'X');rectT(m,x,y+h-2,w,2,'X');
+  rectT(m,x,y,2,h,'X');rectT(m,x+w-2,y,2,h,'X');
+ }
+ function decorList(m,list){
+  list.forEach(function(d){addDecor(m,d[0],d[1],d[2],d[3]||1.1)});
+ }
+ function flatDecor(m,kind,tx,ty,scale){
+  addDecor(m,kind,tx,ty,scale||1);
+  var dc=m.decor[m.decor.length-1];
+  if(dc)setT(m,tx,ty,dc.g);
+ }
+ function chestAt(m,id,tx,ty,loot){
+  m.chests.push({id:id,x:tx*T+16,y:ty*T+16,loot:loot});
+ }
+ function trees(m,list,c){
+  list.forEach(function(p){setT(m,p[0],p[1],c||'T')});
+ }
+ var m,n;
+ /* the castle interior keeps its v165 siege; only its exit
+    now returns to the castle front in the north-east town */
+ var castle=MAPS.Area_Sabato_Castle;
+ if(castle){
+  castle.topDown=true;castle.sabatoRoute=true;
+  castle.exits.forEach(function(ex){
+   if(ex.to==='Area_Sabato_CastleTown'){ex.tx=64;ex.ty=23;}
+  });
+ }
+ /* ---- Area_Sabato_Landing: north-west beach, red cliffs,
+    forest to the south, road east to the castle town ---- */
+ m=base('Area_Sabato_Landing','ワイバーン強行着陸地','field',
+  76,46,'.','field');
+ m.safe=false;m.tier=5;m.entrance=[20,24];
+ borderT(m,'C');
+ rectT(m,0,0,14,46,'W');
+ ell(m,13,9,10,11,'W');ell(m,13,37,10,11,'W');
+ ell(m,23,23,15,18,'a'); /* beach */
+ ell(m,50,24,25,18,'.'); /* forest clearing */
+ ell(m,63,12,13,8,'s');
+ ell(m,38,3,25,6,'C');ell(m,67,6,12,7,'C');
+ ell(m,68,40,11,7,'C');ell(m,34,43,23,5,'C');
+ ell(m,54,39,12,6,'C');ell(m,25,7,9,5,'C');
+ road(m,[[13,24],[24,22],[36,27],[48,24],[60,29],[75,28]],4,',');
+ road(m,[[36,27],[34,36],[28,40]],3,',');
+ road(m,[[48,24],[52,15],[60,12]],3,',');
+ road(m,[[60,29],[64,36],[68,38]],3,',');
+ trees(m,[[31,15],[35,17],[42,14],[46,18],[55,17],[58,20],
+  [39,34],[44,37],[50,35],[57,38],[66,20],[70,24],
+  [30,39],[24,36],[68,33],[72,17]],'T');
+ decorList(m,[
+  ['sabatoWyvern',19,17,2.35],['tent',28,31,1.25],
+  ['cart',42,31,1.05],['crates',24,28,0.95],
+  ['barrels',26,29,0.95],['rubble',35,22,1.1],
+  ['rubble',57,26,1.05],['arch',61,25,1.35],
+  ['palm',17,12,1.2],['palm',20,35,1.2],
+  ['palm',27,13,1.1],['pine',45,11,1.2],
+  ['pine',52,38,1.15],['brazier',23,20,1.05],
+  ['brazier',59,32,1.05],['deadtree',65,15,1.15]]);
+ flatDecor(m,'pebbles',30,25);flatDecor(m,'tuft',46,28);
+ flatDecor(m,'flowers',52,31);flatDecor(m,'reeds',14,20);
+ m.lamps=[[24,21],[48,23],[62,28]];
+ pickup(m,'sabatoLandingSave','trainSave',17,27,
+  'セーブポイントを使う');
+ chestAt(m,'act10_landing1',27,40,{item:'elixir',n:1});
+ chestAt(m,'act10_landing2',60,11,{gold:1600});
+ sign(m,24,19,'【ワイバーン強行着陸地】東：サバト城・城下町');
+ sign(m,55,21,'【森の道】城下町は東');
+ survivor(m,'landingGuard',24,20,'負傷した兵士','soldier',
+  '#5a4632','#6e5a4a',[
+  '兵士「空から来てくれたのか……。城下町では住人が、城内では王様と兵士がゾンビに囲まれている」',
+  '兵士「倒れた者は数秒でゾンビとして起き上がり、生存者を襲う。東の道を急いでくれ」']);
+ survivor(m,'landingWoman',18,31,'漁師の妻マリ','woman',
+  '#6e4a2e','#3a6e7a',[
+  'マリ「浜にもゾンビが来てるの。お願い、ここを安全にして」']);
+ survivor(m,'landingChild',34,29,'少年トム','child',
+  '#2a3a4a','#4a7a8a',[
+  'トム「城下町のお父さんが心配だよ……。東の道、ゾンビがいる」']);
+ survivor(m,'landingElder',48,21,'老婆シモン','elder',
+  '#d8d4cc','#5a4a6e',[
+  'シモン「サバト城は北東、赤砂漠はその東じゃ。倒れる前にゾンビを止めるのじゃ」']);
+ survivor(m,'landingMerchant',58,32,'行商人オスマン','merchant',
+  '#5a4632','#6e7a4a',[
+  'オスマン「荷車は置いてきた。命が残れば、商売はまたできる」']);
+ var landingGate=gate(m,74,26,2,4,'Area_Sabato_CastleTown',
+  12,28,'サバト城・城下町','東の道から城下町へ進む');
+ landingGate.req='sabatoLandingCleared';
+ landingGate.msg='森の道の向こうからゾンビの唸りが聞こえる。着陸地の生存者を守り、ゾンビをすべて倒してから城下町へ進もう。';
+ finish(m);
+ /* ---- Area_Sabato_CastleTown: walled town in the north
+    centre. Castle in the north-east, houses west and south,
+    west gate from the landing, south gate to the desert ---- */
+ m=base('Area_Sabato_CastleTown','サバト城・城下町','dungeon',
+  88,56,'.','town');
+ m.safe=false;m.tier=5;m.entrance=[12,28];
+ borderT(m,'C');
+ ell(m,44,3,42,5,'.');ell(m,84,28,7,24,'s');
+ ell(m,44,53,42,5,'s');ell(m,4,28,6,24,'.');
+ wallRect(m,8,5,72,46);
+ rectT(m,10,7,68,42,'.');
+ rectT(m,28,24,18,14,'S'); /* plaza */
+ road(m,[[8,28],[28,28],[42,28],[64,28],[76,28]],4,'S');
+ road(m,[[42,10],[42,28],[42,50]],4,'S');
+ road(m,[[24,38],[42,38],[62,38],[74,42]],3,'S');
+ road(m,[[18,28],[18,42],[28,46]],3,',');
+ road(m,[[64,28],[64,38],[58,46]],3,',');
+ /* castle precinct in the north-east */
+ wallRect(m,52,8,24,20);
+ rectT(m,54,10,20,16,'S');
+ rectT(m,62,26,4,2,'S'); /* precinct south opening */
+ addHouse(m,58,10,14,9,'#e8dcc0','#8a2432','サバト城');
+ addHouse(m,14,10,8,5,'#e8dcc0','#b84a3a','');
+ addHouse(m,26,9,7,5,'#f2e2c4','#2f7a7a','');
+ addHouse(m,38,11,7,5,'#ead9bd','#c8a03a','');
+ addHouse(m,13,18,7,5,'#f2e2c4','#7a4fc0','');
+ addHouse(m,24,17,6,4,'#e8dcc0','#2f8f6a','');
+ addHouse(m,14,34,8,5,'#ead9bd','#c07a2e','');
+ addHouse(m,26,42,7,5,'#f2e2c4','#a83a5e','');
+ addHouse(m,50,42,8,5,'#e8dcc0','#2f7a7a','市場');
+ addHouse(m,64,43,7,5,'#ead9bd','#b84a3a','宿屋');
+ addHouse(m,68,31,7,5,'#f2e2c4','#c8a03a','');
+ addHouse(m,48,16,6,4,'#e8dcc0','#6e5a9a','');
+ decorList(m,[
+  ['castlegate',64,21,1.8],['fountain',36,30,1.45],
+  ['stall',31,34,1.1],['stall',40,34,1.1],
+  ['stall',54,38,1.1],['stall',61,38,1.1],
+  ['palm',30,25,1.2],['palm',44,25,1.2],
+  ['palm',30,36,1.15],['palm',45,36,1.15],
+  ['banner',60,21,1.15],['banner',68,21,1.15],
+  ['brazier',59,24,1.05],['brazier',69,24,1.05],
+  ['cart',20,44,1.05],['wagon',72,39,1.1],
+  ['crates',47,45,0.95],['barrels',74,17,0.95],
+  ['rubble',22,24,1.05],['rubble',57,32,1.05],
+  ['arch',42,22,1.25],['pine',12,43,1.15],
+  ['pine',75,12,1.15]]);
+ trees(m,[[11,12],[36,15],[47,31],[74,46],[16,47]],'T');
+ m.lamps=[[14,27],[36,26],[42,34],[64,25],[42,45],[70,35]];
+ pickup(m,'sabatoCastleSave','trainSave',13,31,
+  'セーブポイントを使う');
+ pickup(m,'sabatoTownPlazaSave','trainSave',32,24,
+  'セーブポイントを使う');
+ chestAt(m,'act10_town1',73,44,{item:'elixir',n:1});
+ chestAt(m,'act10_town2',14,44,{gold:1400});
+ sign(m,13,25,'【サバト城・城下町】西門');
+ sign(m,31,22,'【広場】北東：サバト城　南：南門');
+ sign(m,57,23,'【サバト城】城門');
+ sign(m,38,46,'【南門】東の赤砂漠へ');
+ survivor(m,'castleWoman',34,32,'おばさんミラ','woman',
+  '#6e4a2e','#8a5a7a',[
+  'おばさんミラ「広場にも、まだ人がいるはずなのに……。お願い、ここを安全にして」']);
+ survivor(m,'castleGirl',44,30,'少女セナ','woman',
+  '#3a2a3a','#7a6ec0',[
+  '少女セナ「お父さんは東の砂漠へ逃げたの。……生きてるよね」']);
+ survivor(m,'castleMerchant',55,40,'商人ハル','merchant',
+  '#5a4632','#6e7a4a',[
+  '商人ハル「荷車も店も置いて逃げてきた。命が残れば、商売はまたできる」']);
+ survivor(m,'castleElder',18,33,'老婆マグ','elder',
+  '#d8d4cc','#5a4a6e',[
+  '老婆マグ「南門を出て東へ進めば絶望の赤砂漠、その南東が古代遺跡じゃ。逃げた者は、そっちを目指したはずだ」']);
+ survivor(m,'castleBoy',67,34,'少年レン','child',
+  '#2a3a4a','#4a7a8a',[
+  '少年レン「ゾンビ、こっちを見てる……。ぼく、逃げるから、やっつけて」']);
+ survivor(m,'castleTownGuard',15,28,'門番ラシード','soldier',
+  '#2a2a3a','#4a5a7a',[
+  '門番ラシード「西門は俺が押さえる。広場と市場を頼む」']);
+ survivor(m,'castleScholar',49,20,'記録係ナディア','scholar',
+  '#3a3a44','#4a6e7a',[
+  '記録係ナディア「王様と兵士は北東の城の中です。城下町を安全にしてから入ってください」']);
+ survivor(m,'castleChild2',38,44,'少女ミーシャ','child',
+  '#4a2a3a','#c05a7a',[
+  '少女ミーシャ「南門の近くまで、ゾンビが来てるよ……」']);
+ gate(m,8,26,2,4,'Area_Sabato_Landing',70,28,
+  'ワイバーン強行着陸地','西門から着陸地へ戻る');
+ gate(m,62,19,4,2,'Area_Sabato_Castle',22,27,
+  'サバト城・城内','城の扉を開けて城内へ入る');
+ var desertGate=gate(m,40,49,4,2,'Area_Sabato_Desert',6,12,
+  '絶望の赤砂漠','南門から赤砂漠へ進む');
+ desertGate.req='sabatoCastleRouteCleared';
+ desertGate.msg='南門は内側から固く閉ざされている。城下町の住人と、城内のサバト王・兵士を救出してから進もう。';
+ finish(m);
+ /* ---- Area_Sabato_Desert: red mesas, canyons and bridges
+    across the east, small oases, camps and a broken wagon.
+    Entered from the north-west, ruins in the south-east ---- */
+ m=base('Area_Sabato_Desert','絶望の赤砂漠','field',
+  132,72,'s','waste');
+ m.safe=false;m.tier=5;m.entrance=[6,12];
+ borderT(m,'C');
+ ell(m,28,24,24,16,'a');ell(m,72,34,28,18,'a');
+ ell(m,108,48,22,15,'a');ell(m,52,56,24,11,'a');
+ ell(m,104,14,13,8,'.');ell(m,104,14,8,5,'W');
+ ell(m,112,34,12,8,'.');ell(m,112,34,7,4,'W');
+ ell(m,24,8,15,7,'C');ell(m,48,10,16,8,'C');
+ ell(m,80,8,18,8,'C');ell(m,120,10,13,7,'C');
+ ell(m,18,42,14,9,'C');ell(m,44,42,15,9,'C');
+ ell(m,84,54,16,9,'C');ell(m,118,62,14,8,'C');
+ ell(m,34,64,17,7,'C');ell(m,70,64,15,7,'C');
+ road(m,[[0,12],[22,16],[38,10],[54,20],[70,16],
+  [86,26],[100,36],[114,48],[131,58]],4,',');
+ road(m,[[22,16],[18,28],[14,38]],3,',');
+ road(m,[[38,10],[42,22],[48,32]],3,',');
+ road(m,[[54,20],[58,34],[56,46],[60,58]],3,',');
+ road(m,[[86,26],[94,18],[104,14]],3,',');
+ road(m,[[100,36],[112,34],[120,42]],3,',');
+ road(m,[[70,16],[74,30],[78,44]],3,',');
+ road(m,[[114,48],[104,56],[94,62]],3,',');
+ /* canyon ravines, crossed only at the bridges */
+ rectT(m,62,0,4,52,'C');rectT(m,94,20,4,52,'C');
+ rectT(m,18,48,62,3,'C');
+ rectT(m,62,16,4,4,'B');addBridgeDeck(m,62,16,4,4,0);
+ rectT(m,94,32,4,4,'B');addBridgeDeck(m,94,32,4,4,0);
+ rectT(m,72,48,4,3,'B');addBridgeDeck(m,72,48,4,3,0);
+ decorList(m,[
+  ['arch',34,15,1.6],['arch',80,22,1.6],
+  ['arch',108,43,1.45],['tent',15,34,1.3],
+  ['tent',20,37,1.2],['tent',47,30,1.3],
+  ['tent',52,33,1.2],['tent',101,18,1.2],
+  ['tent',88,48,1.25],['wagon',55,27,1.2],
+  ['cart',17,31,1.05],['crates',45,35,0.95],
+  ['barrels',105,21,0.95],['crates',91,51,0.95],
+  ['rubble',40,25,1.1],['rubble',76,31,1.1],
+  ['rubble',116,52,1.05],['cactus',10,20,1.2],
+  ['cactus',30,20,1.15],['cactus',58,13,1.2],
+  ['cactus',82,35,1.15],['cactus',98,44,1.2],
+  ['cactus',124,38,1.15],['deadtree',26,12,1.25],
+  ['deadtree',68,42,1.2],['deadtree',118,28,1.2],
+  ['palm',97,11,1.2],['palm',110,17,1.15],
+  ['palm',106,31,1.2],['palm',118,37,1.15],
+  ['brazier',16,27,1.05],['brazier',56,43,1.05]]);
+ flatDecor(m,'pebbles',28,18);flatDecor(m,'pebbles',76,24);
+ flatDecor(m,'tuft',100,20);flatDecor(m,'reeds',100,15);
+ m.lamps=[[16,15],[44,18],[72,20],[96,34],[114,46],[56,44]];
+ pickup(m,'sabatoDesertSave','trainSave',7,16,
+  'セーブポイントを使う');
+ pickup(m,'sabatoDesertCampSave','trainSave',50,33,
+  'セーブポイントを使う');
+ pickup(m,'sabatoDesertEastSave','trainSave',104,40,
+  'セーブポイントを使う');
+ chestAt(m,'act10_desert1',14,38,{item:'elixir',n:1});
+ chestAt(m,'act10_desert2',104,13,{gold:2000});
+ chestAt(m,'act10_desert3',98,62,{item:'revive',n:1});
+ sign(m,6,9,'【絶望の赤砂漠】東：峡谷の橋　南東：古代遺跡');
+ sign(m,57,13,'【峡谷の橋】');
+ sign(m,98,24,'【小さいオアシス】');
+ sign(m,119,52,'【古代遺跡跡地】南東');
+ survivor(m,'desertGuard1',16,32,'門番イグ','soldier',
+  '#2a2a3a','#4a5a7a',[
+  '門番イグ「城下町から逃げてきた者を、西の野営地で守っている。ゾンビは砂煙に紛れて近づく」']);
+ survivor(m,'desertWoman',15,36,'おばさんサラ','woman',
+  '#7a4a2e','#9a6a4a',[
+  'おばさんサラ「水は少し残ってる。でも、ゾンビが来たら逃げるしかないの」']);
+ survivor(m,'desertBoy',50,29,'少年ユン','child',
+  '#3a3a44','#5a8a6e',[
+  '少年ユン「峡谷の橋を渡った人たち、足跡が残ってたよ」']);
+ survivor(m,'desertMerchant',56,30,'商人ドラン','merchant',
+  '#5a4632','#7a5a3a',[
+  '商人ドラン「馬車は壊れたが、人はまだ残っている。頼む、見捨てないでくれ」']);
+ survivor(m,'desertElder',103,19,'老婆ハナ','elder',
+  '#e0dcd4','#6e5a4a',[
+  '老婆ハナ「オアシスへ向かった者は、南東の古代遺跡で痕跡を残したはずじゃ。追いなさい」']);
+ survivor(m,'desertGuard2',89,45,'門番セド','soldier',
+  '#2a2a3a','#5a6e8a',[
+  '門番セド「南の野営地は俺が守る。倒れた者が起き上がる前に、周りを固めろ」']);
+ survivor(m,'desertGirl',113,39,'少女リィ','woman',
+  '#4a2a3a','#8a6e9a',[
+  '少女リィ「東のオアシスから、変な鐘の音が聞こえたの。……あれ、何？」']);
+ survivor(m,'desertScholar',40,13,'記録係オマル','scholar',
+  '#3a3a44','#4a6e7a',[
+  '記録係オマル「岩陰の見張り台から、古代遺跡へ逃げた者の煙が見えました」']);
+ survivor(m,'desertChild2',60,55,'少年サフィ','child',
+  '#2a3a4a','#c07a3a',[
+  '少年サフィ「南の岩陰にも、逃げた人が残ってるよ」']);
+ survivor(m,'desertGuard3',72,19,'門番ハキム','soldier',
+  '#2a2a3a','#5a6e8a',[
+  '門番ハキム「峡谷の橋はここで止める。東の生存者も、まだ戦っている」']);
+ gate(m,0,10,2,4,'Area_Sabato_CastleTown',42,47,
+  'サバト城・城下町','西へ戻り城下町へ');
+ var ruinsGate=gate(m,130,56,2,4,'Area_Sabato_Ruins_Dungeon',
+  6,10,'古代遺跡跡地','南東へ進み古代遺跡へ');
+ ruinsGate.req='desertCleared';
+ ruinsGate.msg='砂煙の向こうからゾンビの唸りが聞こえる。砂漠の生存者を守り、ゾンビをすべて倒してから進もう。';
+ finish(m);
+ /* ---- Area_Sabato_Ruins_Dungeon: maze of sunken courts in
+    the south-east. Trail points in the north-west, north-east
+    and south-east courts; the south-west exit follows the
+    trail to the oasis ---- */
+ m=base('Area_Sabato_Ruins_Dungeon','古代遺跡跡地','dungeon',
+  112,68,'s','ruins');
+ m.safe=false;m.tier=5;m.entrance=[6,10];m.dungeon=true;
+ m.rooms=[
+  {id:0,name:'北西の入口広間',kind:'entrance',x:4,y:4,w:26,h:22,cx:16,cy:14},
+  {id:1,name:'北東の石室',kind:'room',x:76,y:4,w:32,h:24,cx:92,cy:15},
+  {id:2,name:'中央祭壇跡',kind:'room',x:38,y:22,w:34,h:26,cx:55,cy:35},
+  {id:3,name:'南東の庭園跡',kind:'room',x:76,y:38,w:32,h:26,cx:92,cy:51},
+  {id:4,name:'南西の回廊',kind:'room',x:6,y:40,w:32,h:24,cx:21,cy:52}];
+ m.roomLinks=[[0,2],[2,1],[2,3],[2,4],[1,3],[4,3]];
+ m.entranceRoom=0;m.bossRoom=-1;
+ borderT(m,'C');
+ ell(m,16,14,15,11,'o');ell(m,92,15,17,12,'o');
+ ell(m,55,35,20,15,'o');ell(m,92,51,17,13,'.');
+ ell(m,21,52,17,12,'o');ell(m,55,60,18,7,'s');
+ wallRect(m,4,4,26,22);wallRect(m,76,4,32,24);
+ wallRect(m,38,22,34,26);wallRect(m,76,38,32,26);
+ wallRect(m,6,40,32,24);
+ rectT(m,28,13,2,5,'o'); /* NW court east opening */
+ rectT(m,15,24,5,2,'o'); /* NW court south opening */
+ rectT(m,76,14,2,5,'o'); /* NE court west opening */
+ rectT(m,90,26,5,2,'o'); /* NE court south opening */
+ rectT(m,38,33,2,5,'o'); /* centre west opening */
+ rectT(m,70,33,2,5,'o'); /* centre east opening */
+ rectT(m,52,22,5,2,'o'); /* centre north opening */
+ rectT(m,52,46,5,2,'o'); /* centre south opening */
+ rectT(m,76,49,2,5,'.'); /* SE court west opening */
+ rectT(m,36,50,2,5,'o'); /* SW court east opening */
+ rectT(m,18,40,5,2,'o'); /* SW court north opening */
+ road(m,[[0,10],[16,14],[30,16],[44,24],[55,35],
+  [70,30],[84,20],[92,15]],3,',');
+ road(m,[[16,14],[18,30],[21,44],[21,52],[10,60],[0,60]],3,',');
+ road(m,[[55,35],[70,42],[84,48],[92,51]],3,',');
+ road(m,[[92,15],[92,30],[92,44],[92,51]],3,',');
+ road(m,[[21,52],[40,56],[55,60],[76,56],[92,51]],3,',');
+ rectT(m,38,58,34,3,'W');
+ rectT(m,52,58,4,3,'B');addBridgeDeck(m,52,58,4,3,0);
+ decorList(m,[
+  ['brokenpillar',10,8,1.3],['pillar',23,19,1.3],
+  ['pillar',45,28,1.35],['pillar',65,28,1.35],
+  ['pillar',45,42,1.35],['pillar',65,42,1.35],
+  ['fallenstatue',55,30,1.35],['arch',55,40,1.35],
+  ['sarcophagus',99,19,1.25],['gravestone',84,57,1.1],
+  ['gravestone',99,57,1.1],['brazier',41,35,1.1],
+  ['brazier',69,35,1.1],['rubble',12,47,1.1],
+  ['rubble',82,9,1.1],['rubble',101,43,1.05],
+  ['crates',9,20,0.95],['barrels',104,30,0.95],
+  ['brokenpillar',31,31,1.2],['brokenpillar',75,31,1.2],
+  ['statue',55,25,1.25],['deadtree',15,58,1.2],
+  ['palm',86,45,1.2],['palm',98,46,1.15],
+  ['pillar',84,12,1.25],['brokenpillar',70,55,1.2]]);
+ flatDecor(m,'tuft',88,52);flatDecor(m,'flowers',96,53);
+ flatDecor(m,'pebbles',50,37);flatDecor(m,'reeds',44,59);
+ m.lamps=[[12,13],[55,29],[92,18],[18,49],[88,50]];
+ pickup(m,'sabatoRuinsSave','trainSave',7,14,
+  'セーブポイントを使う');
+ pickup(m,'sabatoRuinsCenterSave','trainSave',49,38,
+  'セーブポイントを使う');
+ pickup(m,'sabatoTrailFootprints','sabatoTrail',18,10,
+  '足跡を調べる');
+ pickup(m,'sabatoTrailBelongings','sabatoTrail',92,52,
+  '遺留品を調べる');
+ pickup(m,'sabatoTrailRecord','sabatoTrail',94,12,
+  '死霊の痕跡を調べる');
+ chestAt(m,'act10_ruins1',103,59,{item:'revive',n:1});
+ chestAt(m,'act10_ruins2',8,7,{gold:2300});
+ sign(m,6,16,'【古代遺跡跡地】痕跡は北西・北東・南東');
+ sign(m,49,32,'【中央祭壇跡】南西：オアシスへの痕跡');
+ sign(m,12,56,'【南西の回廊】オアシスへ');
+ survivor(m,'ruinsScholar',12,17,'記録係ノエル','scholar',
+  '#3a3a44','#4a6e7a',[
+  '記録係ノエル「逃げた人たちの痕跡が、遺跡のあちこちに残っています。北西の足跡、北東の死霊の痕跡、南東の遺留品です」']);
+ n=survivor(m,'ruinsGuide',10,11,'避難民の案内人セラ','woman',
+  '#6e4a2e','#5a7a6e',[
+  'セラ「オアシスへ逃げた人たちの道なら、私が案内します。痕跡を調べる間、そばを離れないでください」']);
+ n.sabatoEscort=true;
+ survivor(m,'ruinsGuard',51,32,'門番バルド','soldier',
+  '#2a2a3a','#4a5a7a',[
+  '門番バルド「中央祭壇は俺が押さえる。痕跡を調べる間、背中は任せろ」']);
+ survivor(m,'ruinsWoman',60,43,'おばさんルナ','woman',
+  '#6e4a2e','#7a5a8a',[
+  'おばさんルナ「南西のオアシスへ行けば水がある。でも、ゾンビもそっちへ集まってるみたい」']);
+ survivor(m,'ruinsBoy',88,17,'少年カイ','child',
+  '#2a3a4a','#6e8a4a',[
+  '少年カイ「石の文字、少し読めるよ。帰還の門って書いてあった」']);
+ survivor(m,'ruinsElder',86,54,'老婆セラ','elder',
+  '#d8d4cc','#5a6e5a',[
+  '老婆セラ「倒れた者を起こす鐘の音が、南西のオアシスの方から聞こえる。気をつけなさい」']);
+ survivor(m,'ruinsMerchant',100,34,'商人オット','merchant',
+  '#5a4632','#6e5a3a',[
+  '商人オット「南西の回廊の先が秘境のオアシスだ。痕跡を確かめれば、迷わず行ける」']);
+ survivor(m,'ruinsGuard2',16,49,'門番レミ','soldier',
+  '#2a2a3a','#5a6e8a',[
+  '門番レミ「南西の回廊は俺が守る。水路の橋に気をつけろ」']);
+ survivor(m,'ruinsGirl',64,27,'少女フィア','woman',
+  '#4a2a3a','#8a6e9a',[
+  '少女フィア「北の砂地にも、逃げた人の足跡があったよ」']);
+ gate(m,0,8,2,4,'Area_Sabato_Desert',128,58,
+  '絶望の赤砂漠','北西へ戻り赤砂漠へ');
+ var oasisGate=gate(m,0,58,2,4,'Area_Sabato_Oasis',92,10,
+  '秘境のオアシス','南西の痕跡をたどりオアシスへ');
+ oasisGate.req='oasisTrailFound';
+ oasisGate.msg='南西の道は痕跡が途切れて迷いやすい。遺跡に残る足跡・遺留品・死霊の痕跡を調べ、オアシスへの道筋を確かめよう。';
+ var ruinsReturnGate=gate(m,52,66,4,2,'Area_Sabato_GateOfReturn',
+  48,6,'帰還の門','南の海岸道から帰還の門へ');
+ ruinsReturnGate.req='defeatedNecron';
+ ruinsReturnGate.msg='南の海岸道は、屍将ネクロンの鐘の音に塞がれている。まず南西のオアシスでネクロンを倒そう。';
+ finish(m);
+ /* ---- Area_Sabato_Oasis: secret oasis in the south-west.
+    Lake in the centre, standing stones east and south,
+    ruined shrine and Necron in the west ---- */
+ m=base('Area_Sabato_Oasis','秘境のオアシス','dungeon',
+  100,62,'.','field');
+ m.safe=false;m.tier=5;m.entrance=[92,10];
+ borderT(m,'C');
+ ell(m,58,30,27,19,'.');ell(m,58,30,20,13,'W');
+ ell(m,88,12,13,9,'s');ell(m,22,30,17,17,'s');
+ ell(m,48,52,24,9,'.');ell(m,84,50,15,9,'a');
+ wallRect(m,8,18,22,24);
+ rectT(m,10,20,18,20,'o');
+ rectT(m,28,28,2,5,'o'); /* shrine east opening */
+ road(m,[[92,0],[92,10],[82,16],[68,15],[48,17],
+  [34,24],[29,30]],4,',');
+ road(m,[[34,24],[36,40],[44,49],[62,50],[82,50],
+  [99,50]],4,',');
+ road(m,[[68,15],[76,26],[80,40],[82,50]],3,',');
+ road(m,[[44,49],[34,54],[24,55]],3,',');
+ addHouse(m,34,50,7,4,'#e8dcc0','#2f7a7a','');
+ addHouse(m,48,51,7,4,'#f2e2c4','#b84a3a','');
+ addHouse(m,76,43,7,4,'#ead9bd','#c8a03a','');
+ addHouse(m,84,18,6,4,'#e8dcc0','#7a4fc0','');
+ decorList(m,[
+  ['arch',19,22,1.5],['pillar',13,25,1.3],
+  ['pillar',25,25,1.3],['pillar',13,36,1.3],
+  ['pillar',25,36,1.3],['sarcophagus',19,39,1.25],
+  ['gravestone',72,20,1.1],['gravestone',80,30,1.1],
+  ['gravestone',70,42,1.1],['brokenpillar',78,45,1.2],
+  ['palm',40,18,1.3],['palm',76,18,1.3],
+  ['palm',40,42,1.25],['palm',76,42,1.25],
+  ['palm',48,16,1.2],['palm',66,44,1.2],
+  ['palm',88,28,1.15],['tent',32,45,1.2],
+  ['tent',66,49,1.2],['crates',42,46,0.95],
+  ['barrels',86,24,0.95],['rubble',31,31,1.05],
+  ['deadtree',90,40,1.2],['brazier',15,29,1.1],
+  ['brazier',23,29,1.1],['cart',56,47,1.05]]);
+ m.decor.forEach(function(dc){
+  if(dc.kind==='brazier')dc.alwaysLit=true;});
+ flatDecor(m,'reeds',42,28);flatDecor(m,'reeds',74,34);
+ flatDecor(m,'lily',52,27);flatDecor(m,'lily',64,34);
+ flatDecor(m,'crop',36,56);flatDecor(m,'crop',42,56);
+ flatDecor(m,'flowers',60,53);flatDecor(m,'tuft',84,46);
+ m.lamps=[[90,13],[48,17],[36,45],[72,47],[30,30]];
+ pickup(m,'sabatoOasisSave','trainSave',90,14,
+  'セーブポイントを使う');
+ pickup(m,'sabatoOasisVillageSave','trainSave',40,47,
+  'セーブポイントを使う');
+ chestAt(m,'act10_oasis1',90,55,{item:'elixir',n:1});
+ chestAt(m,'act10_oasis2',12,47,{gold:2200});
+ sign(m,88,16,'【秘境のオアシス】西：古代の祠');
+ sign(m,36,21,'【湖畔】鐘の音に注意');
+ sign(m,84,46,'【東の海岸道】帰還の門へ');
+ survivor(m,'oasisGuard',82,16,'門番レオン','soldier',
+  '#2a2a3a','#4a5a7a',[
+  '門番レオン「北東の入口はここで守っている。だが、倒れた者が起き上がる」']);
+ survivor(m,'oasisWoman',44,47,'おばさんアヤ','woman',
+  '#7a4a2e','#8a6a5a',[
+  'おばさんアヤ「水はあるのに、安心できない。鐘の音がするたび、誰かが起き上がるの」']);
+ survivor(m,'oasisBoy',58,48,'少年ミオ','child',
+  '#2a3a4a','#5a7a9a',[
+  '少年ミオ「東の海岸に、石の門があったよ。帰還の門って、本当にあるんだ」']);
+ survivor(m,'oasisScholar',70,16,'記録係ユーリ','scholar',
+  '#3a3a44','#5a6e8a',[
+  '記録係ユーリ「屍将ネクロンの詠唱は『屍の行進』。本体を攻撃し続ければ、再起動を止められます」']);
+ survivor(m,'oasisElder',72,45,'老婆ベル','elder',
+  '#e0dcd4','#6e5a6e',[
+  '老婆ベル「帰還の門は、南の海岸を東へ行った先じゃ。ネクロンを倒さねば、門は開かん」']);
+ survivor(m,'oasisMerchant',34,36,'商人サム','merchant',
+  '#5a4632','#7a6a3a',[
+  '商人サム「ここまで逃げてきた。あとは、西の祠の屍将を止めてくれ」']);
+ survivor(m,'oasisGirl',52,55,'少女リナ','woman',
+  '#4a2a3a','#8a6e9a',[
+  '少女リナ「畑の向こう、東の海岸にも人が残ってるよ」']);
+ survivor(m,'oasisGuard2',88,32,'門番セリム','soldier',
+  '#2a2a3a','#5a6e8a',[
+  '門番セリム「東の湖畔は俺が守る。村の周りを見てくれ」']);
+ gate(m,90,0,4,2,'Area_Sabato_Ruins_Dungeon',6,60,
+  '古代遺跡跡地','北東の痕跡から遺跡へ戻る');
+ var returnGate=gate(m,98,48,2,4,'Area_Sabato_GateOfReturn',
+  6,26,'帰還の門','東の海岸道から帰還の門へ');
+ returnGate.req='defeatedNecron';
+ returnGate.msg='東の海岸道は、屍将ネクロンの鐘の音に塞がれている。西の祠でネクロンを倒そう。';
+ finish(m);
+ /* ---- Area_Sabato_GateOfReturn: stone gate on the
+    south-central coast, east of the oasis ---- */
+ m=base('Area_Sabato_GateOfReturn','帰還の門','field',
+  76,46,'s','waste');
+ m.safe=false;m.tier=5;m.entrance=[6,26];
+ borderT(m,'C');
+ ell(m,38,16,34,15,'.');ell(m,38,34,36,8,'a');
+ rectT(m,0,39,76,7,'W');
+ ell(m,18,39,20,4,'a');ell(m,58,39,20,4,'a');
+ rectT(m,0,41,76,5,'W');
+ rectT(m,38,16,22,18,'S'); /* gate plaza */
+ road(m,[[0,26],[20,26],[38,25],[48,25],[64,28],
+  [70,34]],4,',');
+ road(m,[[48,25],[48,12],[48,0]],4,',');
+ road(m,[[20,26],[16,34],[24,37]],3,',');
+ decorList(m,[
+  ['stonegate',48,20,2.15],['pillar',42,24,1.35],
+  ['pillar',54,24,1.35],['brazier',43,29,1.1],
+  ['brazier',53,29,1.1],['gravestone',39,19,1.05],
+  ['gravestone',57,19,1.05],['arch',30,22,1.3],
+  ['tent',14,31,1.25],['tent',62,33,1.2],
+  ['cart',24,30,1.05],['crates',18,35,0.95],
+  ['barrels',66,30,0.95],['rubble',34,31,1.05],
+  ['palm',12,20,1.2],['palm',66,18,1.2],
+  ['palm',28,36,1.15],['pine',70,12,1.15],
+  ['deadtree',36,12,1.15]]);
+ m.decor.forEach(function(dc){
+  if(dc.kind==='brazier')dc.alwaysLit=true;});
+ flatDecor(m,'pebbles',26,27);flatDecor(m,'tuft',58,27);
+ flatDecor(m,'reeds',30,39);flatDecor(m,'flowers',44,33);
+ m.lamps=[[12,25],[38,24],[58,24],[48,12]];
+ pickup(m,'sabatoGateReturnSave','trainSave',8,30,
+  'セーブポイントを使う');
+ pickup(m,'sabatoReturnGate','sabatoReturnGate',48,25,
+  '帰還の門を調べる');
+ chestAt(m,'act10_return_gate1',65,36,{item:'elixir',n:1});
+ sign(m,10,23,'【帰還の門】東：石門　北：古代遺跡');
+ sign(m,42,31,'【南の海岸】');
+ survivor(m,'gateGuard',40,27,'門番アデル','soldier',
+  '#2a2a3a','#4a5a7a',[
+  '門番アデル「門の前は俺が守る。残ったゾンビに気をつけろ」']);
+ survivor(m,'gateMerchant',20,32,'商人カリール','merchant',
+  '#5a4632','#c07a2e',[
+  '商人カリール「船は出せないが、人はまだ残っている。野営地を安全にしてくれ」']);
+ survivor(m,'gateWoman',28,35,'おばさんサフィア','woman',
+  '#6e4a2e','#8a5a7a',[
+  'おばさんサフィア「海の向こうへは逃げられないの。お願い、ここを守って」']);
+ survivor(m,'gateScholar',56,27,'記録係ファーティマ','scholar',
+  '#3a3a44','#4a6e7a',[
+  '記録係ファーティマ「帰還の門は、ネクロンの封印が解ければ開きます。周囲の生存者を守ってください」']);
+ survivor(m,'gateBoy',63,35,'少年ユセフ','child',
+  '#2a3a4a','#5a8a6e',[
+  '少年ユセフ「海岸の岩陰にも、ゾンビがいたよ」']);
+ gate(m,0,24,2,4,'Area_Sabato_Oasis',94,50,
+  '秘境のオアシス','西の海岸道からオアシスへ戻る');
+ var gateRuins=gate(m,46,0,4,2,'Area_Sabato_Ruins_Dungeon',
+  54,62,'古代遺跡跡地','北の海岸道から遺跡へ');
+ gateRuins.req='defeatedNecron';
+ gateRuins.msg='北の海岸道は、屍将ネクロンの鐘の音に塞がれている。まずオアシスでネクロンを倒そう。';
+ finish(m);
+}
+act10MapPassV168();
 function act10Stage(){
  var f=G.flags;
  if(!f.act9Cleared&&!f.defeatedKarnaKing)return null;
  if(!f.reportedKarnaToKing||!f.wyvernPermitGranted)return 'report';
  if(!f.sabatoAirCleared)return 'barracks';
- if(!f.sabatoGateSeen)return 'gate';
- return 'ground'; /* v164: castle town -> oasis */
+ if(!f.sabatoLandingSeen)return 'landing';
+ return 'ground'; /* v168: landing -> castle town -> desert ->
+   ruins -> oasis -> Gate of Return */
 }
 function act10Fade(to,tx,ty,after){
  G.transCd=Math.max(G.transCd,1.5);
@@ -8843,44 +9468,48 @@ function startSkyDefeatReturn(){
   toast('ロア兵舎に戻った。竜騎兵に話しかけて再挑戦しよう');
  });
 }
-function startSabatoGate(){
+function startSabatoLanding(){
  if(G._act10Flow)return;
- G._act10Flow='gate';
- act10Fade('Area_Sabato_Gate',20,20,function(){
-  G.flags.sabatoGateSeen=true;
+ G._act10Flow='landing';
+ act10Fade('Area_Sabato_Landing',20,24,function(){
+  G.flags.sabatoAirCleared=true;
+  G.flags.act10Started=true;
+  G.flags.sabatoLandingSeen=true;
+  G.flags.sabatoGateSeen=true; /* legacy save flag */
+  G.flags.sabatoRouteV168=true;
   G.leader=0;refreshControlLabels(true);
-  setTrack('dungeon');saveGame(false);
-  var leaked=G.flags.leakedToSabato||0; /* v155 */
-  var gateLines=[
-   {name:'',text:'空路を切り開き、ワイバーンはサバト城前の広場へ降下した。城門の向こうから、戦いの声とゾンビの唸りが聞こえる。'},
-   {name:'セレス',port:'celes',text:'セレス「サバト城前だ。封印は内側から砕けている。城門を開けて、城下町へ入るぞ」'},
-   {name:'リリス',port:'lilith',text:'リリス「城下町では住人が、城内では王様と兵士がゾンビに囲まれています。倒れた者は、数秒でゾンビとして起き上がります」'}];
+  setTrack('field');saveGame(false);
+  var leaked=G.flags.leakedToSabato||0;
+  var lines=[
+   {name:'',text:'空路を切り開いたが、ワイバーンは傷つき、サバト島北西の浜へ強行着陸した。東の森の向こうに、城壁に囲まれたサバト城・城下町が見える。'},
+   {name:'セレス',port:'celes',text:'セレス「着陸地だ。城下町では住人が、北東の城内では王様と兵士がゾンビに囲まれている。まず浜と森の生存者を守るぞ」'},
+   {name:'リリス',port:'lilith',text:'リリス「倒れた者は、数秒でゾンビとして起き上がり、周囲の生存者を優先して襲います。放置すれば、敵は増え続けます」'}];
   if(leaked>0){
-   gateLines.push({name:'セレス',port:'celes',
-    text:'セレス「空で城へ逃れた魔物が'+leaked+'体、城門前に残っている。地上のゾンビの群れも、それだけ厚くなっているはずだ」'});
-   gateLines.push({name:'ソータ',port:'sota',
-    text:'ソータ「逃がした分は、ここで取り返す。第10幕だ。城門前の魔物を倒すか、そのまま城下町へ急いで住人と王様を救おう」'});
+   lines.push({name:'セレス',port:'celes',
+    text:'セレス「空で逃れた魔物が'+leaked+'体、着陸地と城下町へ入り込んでいる。ゾンビの群れも、それだけ厚くなっているはずだ」'});
+   lines.push({name:'ソータ',port:'sota',
+    text:'ソータ「逃がした分は、ここで取り返す。第10幕だ。着陸地を安全にして、城下町へ進撃しよう」'});
   }else{
-   gateLines.push({name:'ソータ',port:'sota',
-    text:'ソータ「空の魔物は一匹も城へ通さなかった。第10幕だな。城門を開けて、住人と、城内の王様を救いに行こう。……行くぞ」'});
+   lines.push({name:'ソータ',port:'sota',
+    text:'ソータ「空の魔物は一匹も通さなかった。第10幕だな。着陸地の人たちを守って、城下町と城内の王様を救いに行こう」'});
   }
-  gateLines.push({name:'',text:'第10幕開始。サバト城前に到着した。城門から城下町へ入り、住人と、城内の王・兵士を救出しよう。'});
-  startDialogue(gateLines,function(){
+  lines.push({name:'',text:'第10幕開始。ワイバーン強行着陸地の生存者を守り、東のサバト城・城下町へ進もう。'});
+  startDialogue(lines,function(){
    G._act10Flow=null;saveGame(false);toast(objective());
   });
  });
 }
-/* ---- v164/v166: Act 10 wide ground route (castle town ->
-   desert -> canyon -> ruins -> Rabat -> oasis, with the north
-   mountains and south port as side fields) ----
+/* ---- v168: Act 10 ground route from the supplied map
+   (landing -> castle town / castle interior -> red desert ->
+   ancient ruins -> oasis -> Gate of Return) ----
    Survivors in every area can be knocked down by zombies; a few
    seconds later they rise as zombie units and hunt the remaining
-   survivors first. Zombies that leaked through the sky battle
-   (leakedToSabato) thicken every pack on the ground. */
-var SABATO_GROUND_MAPS=['Area_Sabato_CastleTown','Area_Sabato_Castle',
- 'Area_Sabato_Desert','Area_Sabato_NorthMountains','Area_Sabato_Canyon',
- 'Area_Sabato_Ruins_Dungeon','Area_Sabato_Rabat','Area_Sabato_Oasis',
- 'Area_Sabato_SouthPort']; /* v166 wide field */
+   survivors first. Enemies that leaked through the sky battle
+   (leakedToSabato) thicken the landing and castle-town packs. */
+var SABATO_GROUND_MAPS=['Area_Sabato_Landing',
+ 'Area_Sabato_CastleTown','Area_Sabato_Castle','Area_Sabato_Desert',
+ 'Area_Sabato_Ruins_Dungeon','Area_Sabato_Oasis',
+ 'Area_Sabato_GateOfReturn']; /* v168 map route */
 function sabatoGroundId(id){
  return SABATO_GROUND_MAPS.indexOf(id||G.mapId)>=0;
 }
@@ -8904,15 +9533,13 @@ function sabatoZombiesLeft(){
 }
 function sabatoPhaseCleared(id){
  var f=G.flags;
- if(id==='Area_Sabato_CastleTown')return !!f.sabatoTownCleared; /* v165 */
+ if(id==='Area_Sabato_Landing')return !!f.sabatoLandingCleared;
+ if(id==='Area_Sabato_CastleTown')return !!f.sabatoTownCleared;
  if(id==='Area_Sabato_Castle')return !!f.sabatoRoyalsRescued;
  if(id==='Area_Sabato_Desert')return !!f.desertCleared;
- if(id==='Area_Sabato_NorthMountains')return !!f.sabatoMountainsCleared;
- if(id==='Area_Sabato_Canyon')return !!f.canyonCleared;
  if(id==='Area_Sabato_Ruins_Dungeon')return !!f.oasisTrailFound;
- if(id==='Area_Sabato_Rabat')return !!f.rabatCleared;
  if(id==='Area_Sabato_Oasis')return !!f.defeatedNecron;
- if(id==='Area_Sabato_SouthPort')return !!f.sabatoPortCleared;
+ if(id==='Area_Sabato_GateOfReturn')return !!f.sabatoGateReturnCleared;
  return false;
 }
 function sabatoDeadIds(){
@@ -8980,50 +9607,42 @@ function spawnSabatoGround(){
  if(cleared)return true;
  var leaked=sabatoLeakCount();
  var packs={
+  Area_Sabato_Landing:{
+   base:[[21,18],[30,25],[38,23],[45,28],[54,21],[62,26],
+    [29,36],[48,33],[66,36],[18,34]],
+   extra:[[25,21],[34,29],[42,20],[51,30],[58,18],[64,31],
+    [36,37],[70,25]],
+   extraN:Math.min(8,leaked)},
   Area_Sabato_CastleTown:{
-   base:[[35,22],[45,31],[54,24],[60,30],[14,31],[22,37],
-    [50,13],[60,17],[28,44],[64,44],[24,20]],
-   extra:[[31,26],[41,34],[57,27],[10,34],[48,40],[68,22]],
-   extraN:Math.ceil(leaked/3)},
-  Area_Sabato_Castle:{ /* v165: the siege inside the castle */
+   base:[[36,27],[47,30],[56,35],[66,37],[18,32],[28,40],
+    [51,20],[70,22],[34,45],[58,45],[23,20]],
+   extra:[[31,29],[42,33],[61,29],[15,39],[48,40],[72,28]],
+   extraN:Math.ceil(leaked/2)},
+  Area_Sabato_Castle:{ /* the siege inside the castle */
    base:[[22,14],[16,20],[28,20],[8,12],[36,12],[8,24],
     [36,24],[22,24]],
    extra:[[18,16],[26,16],[6,16],[38,18],[22,18]],
-   extraN:Math.ceil(leaked/2)},
-  Area_Sabato_Desert:{
-   base:[[12,26],[22,30],[34,20],[46,28],[56,22],[64,32],
-    [74,25],[84,30],[92,24],[16,16],[78,42],[60,46],[50,12]],
-   extra:[[26,24],[52,26],[68,28],[90,18],[44,36]],
    extraN:Math.ceil(leaked/3)},
-  Area_Sabato_NorthMountains:{
-   base:[[20,28],[30,32],[40,22],[54,18],[66,16],[24,40],
-    [58,34],[66,42],[34,16]],
-   extra:[[26,24],[48,26],[74,18]],
-   extraN:Math.floor(leaked/3)},
-  Area_Sabato_Canyon:{
-   base:[[12,28],[20,30],[34,22],[46,24],[50,32],[66,20],
-    [72,30],[84,28],[30,42],[68,42],[88,16],[44,36]],
-   extra:[[24,20],[48,18],[64,26],[80,34]],
+  Area_Sabato_Desert:{
+   base:[[17,29],[24,33],[36,16],[49,26],[58,30],[70,18],
+    [78,28],[90,45],[101,16],[112,36],[18,18],[60,52],
+    [84,24],[118,50]],
+   extra:[[28,22],[45,32],[74,38],[98,28],[106,44]],
    extraN:Math.ceil(leaked/3)},
   Area_Sabato_Ruins_Dungeon:{
-   base:[[12,24],[18,16],[28,28],[38,20],[48,28],[58,18],
-    [68,24],[78,16],[20,42],[42,44],[62,40],[76,44]],
-   extra:[[14,10],[72,10],[36,36],[82,32]],
+   base:[[14,13],[20,18],[30,16],[44,28],[58,31],[66,40],
+    [88,14],[96,20],[18,47],[42,54],[84,52],[98,56]],
+   extra:[[9,8],[72,12],[52,44],[104,34]],
    extraN:Math.floor(leaked/3)},
-  Area_Sabato_Rabat:{
-   base:[[18,27],[28,24],[38,28],[48,26],[58,30],[24,34],
-    [36,38],[56,38],[60,20],[25,16],[60,13],[68,36],[42,16]],
-   extra:[[32,30],[44,34],[62,28],[26,20]],
-   extraN:Math.ceil(leaked/3)},
   Area_Sabato_Oasis:{
-   base:[[18,20],[30,14],[46,20],[56,24],[30,40],[44,38],
-    [62,34],[70,20]],
-   extra:[[14,30],[38,16],[56,42],[64,44]],
+   base:[[36,30],[46,19],[70,20],[82,30],[38,42],[56,45],
+    [74,45],[88,36]],
+   extra:[[30,36],[52,16],[64,48],[84,22]],
    extraN:Math.ceil(leaked/2)},
-  Area_Sabato_SouthPort:{
-   base:[[16,28],[28,24],[40,30],[52,24],[64,28],[76,32],
-    [22,36],[48,36],[70,40],[80,22]],
-   extra:[[32,20],[58,20],[74,24]],
+  Area_Sabato_GateOfReturn:{
+   base:[[24,24],[34,28],[42,22],[56,22],[62,31],[28,34],
+    [46,14],[68,35]],
+   extra:[[18,28],[38,34],[58,32],[50,10]],
    extraN:Math.floor(leaked/3)}
  }[id];
  var kinds=['zombie','zombieWoman','zombieAxe','zombie',
@@ -9039,17 +9658,18 @@ function spawnSabatoGround(){
  if(id==='Area_Sabato_Oasis'){
   /* fallen bodies the Corpse General can raise again */
   G._sabatoCorpses=[
-   {x:70*T+16,y:18*T+16,type:'zombie',name:'倒れたサバトのゾンビ'},
-   {x:78*T+16,y:32*T+16,type:'zombieWoman',name:'倒れたサバトのゾンビ'},
-   {x:64*T+16,y:40*T+16,type:'zombieAxe',name:'倒れたサバトのゾンビ'},
-   {x:56*T+16,y:28*T+16,type:'zombie',name:'倒れたサバトのゾンビ'}];
-  var boss=makeEnemy('bossNecron',68,27,5);
+   {x:15*T+16,y:24*T+16,type:'zombie',name:'倒れたサバトのゾンビ'},
+   {x:23*T+16,y:34*T+16,type:'zombieWoman',name:'倒れたサバトのゾンビ'},
+   {x:34*T+16,y:30*T+16,type:'zombieAxe',name:'倒れたサバトのゾンビ'},
+   {x:46*T+16,y:45*T+16,type:'zombie',name:'倒れたサバトのゾンビ'}];
+  var boss=makeEnemy('bossNecron',19,30,5);
+  boss.id='boss_necron';
   boss.necronKing=true;boss.necronState='idle';
   boss.necronCd=1.2;boss.necronMarchCd=7;
   boss.necronT=0;boss.necronBreak=0;boss.necronPhase=1;
   boss.hp=boss.maxHp=boss.maxHp+leaked*250;
   boss.atk=boss.atk+leaked*2;
-  boss.face=Math.PI;boss.dir='left';
+  boss.face=0;boss.dir='right';
   boss.aggro=!!G.flags.necronIntroSeen;
   G.enemies.push(boss);
  }
@@ -9074,7 +9694,7 @@ function sabatoZombieTarget(e,heroTarget){
 }
 function damageSabatoNpc(n,dmg,srcX,srcY){
  if(!n||n.sabatoState!=='alive'||n._gone)return;
- if(G.flags.defeatedNecron&&G.mapId==='Area_Sabato_Oasis')return;
+ if(sabatoPhaseCleared(G.mapId))return;
  if((n.sabatoInvuln||0)>0)return;
  n.sabatoInvuln=0.35;n.sabatoHurtT=0.28;
  var final=Math.max(1,Math.round(dmg*0.58*rnd(0.88,1.12)));
@@ -9237,18 +9857,35 @@ function updateSabatoNpcs(dt){
     clamp(ty,42,M().h*T-42),n.sabatoSpeed,dt);
    return;
   }
-  sabatoWander(n,dt,false); /* v167: stroll while it is safe */
+  if(n.sabatoEscort&&leader()){
+  /* v168: the ruins guide stays with the party while the
+     trail is investigated, instead of wandering off */
+  var ld=dist(n.x,n.y,leader().x,leader().y);
+  if(ld>92)moveSabatoNpc(n,leader().x,leader().y,
+   Math.max(n.sabatoSpeed,150),dt);
+  else if(ld<58){n.moving=false;
+   n.dir=dirName(angTo(n.x,n.y,leader().x,leader().y));}
+  else sabatoWander(n,dt,false);
+  return;
+ }
+ sabatoWander(n,dt,false); /* v167: stroll while it is safe */
  });
 }
 function sabatoIntroIfNeeded(){
  var f=G.flags,id=G.mapId,lines=null,flag=null;
  if(sabatoPhaseCleared(id))return false;
- if(id==='Area_Sabato_CastleTown'&&!f.sabatoCastleTownSeen){
+ if(id==='Area_Sabato_Landing'&&!f.sabatoLandingIntroSeen){
+  flag='sabatoLandingIntroSeen';
+  lines=[
+   {name:'',text:'北西の浜と森に、逃げ延びた人々の姿があった。東の道の向こうでは、城下町の鐘が鳴っている。'},
+   {name:'セレス',port:'celes',text:'セレス「着陸地を安全にしてから、東の城下町へ進撃する。倒れた者は数秒でゾンビ化し、生存者を襲う」'},
+   {name:'ソータ',port:'sota',text:'ソータ「浜も森も見捨てない。ここを守って、城下町へ行こう」'}];
+ }else if(id==='Area_Sabato_CastleTown'&&!f.sabatoCastleTownSeen){
   flag='sabatoCastleTownSeen';
   lines=[
-   {name:'',text:'城門の封印が砕け、三人は城下町へ踏み込んだ。広場と市場では住人がゾンビに囲まれ、北西の城からは戦いの声が響いている。'},
-   {name:'セレス',port:'celes',text:'セレス「サバト王と兵士は城内で戦っている。まず城下の住人を守るぞ。倒れた者は、数秒でゾンビとして起き上がり、生存者を襲う」'},
-   {name:'リリス',port:'lilith',text:'リリス「ゾンビは生存者を優先して狙います。住人は逃げるだけです。城下町を安全にしたら、北西の城へ入りましょう」'},
+   {name:'',text:'西門を抜け、三人は城下町へ踏み込んだ。広場と市場では住人がゾンビに囲まれ、北東の城からは戦いの声が響いている。'},
+   {name:'セレス',port:'celes',text:'セレス「サバト王と兵士は北東の城内で戦っている。城下の住人を守り、城へ入るぞ。倒れた者は数秒でゾンビとして起き上がる」'},
+   {name:'リリス',port:'lilith',text:'リリス「ゾンビは生存者を優先して狙います。城下町と城内の両方を安全にすれば、南門から赤砂漠へ進めます」'},
    {name:'ソータ',port:'sota',text:'ソータ「一人も見捨てない。住人を守って、城内の王様と兵士も救出する」'}];
  }else if(id==='Area_Sabato_Castle'&&!f.sabatoCastleSeen){
   flag='sabatoCastleSeen';
@@ -9260,52 +9897,31 @@ function sabatoIntroIfNeeded(){
  }else if(id==='Area_Sabato_Desert'&&!f.sabatoDesertSeen){
   flag='sabatoDesertSeen';
   lines=[
-   {name:'',text:'城下町を抜けた先は、赤い砂漠だった。岩陰と野営跡に、逃げ延びた住人の姿が見える。'},
-   {name:'リリス',port:'lilith',text:'リリス「生存者は散らばっています。ゾンビが近づく前に、群れを止めましょう」'},
-   {name:'セレス',port:'celes',text:'セレス「東の渓谷、北の山岳、南の港。どこにも生存者が残っているはずだ」'},
-   {name:'ソータ',port:'sota',text:'ソータ「岩山も野営跡も全部見る。生存者を守りながら進もう」'}];
- }else if(id==='Area_Sabato_NorthMountains'&&!f.sabatoMountainsSeen){
-  flag='sabatoMountainsSeen';
-  lines=[
-   {name:'',text:'北の山岳。雪をかぶった峰の下、尾根道と見張り台に逃げ延びた人々の姿があった。'},
-   {name:'セレス',port:'celes',text:'セレス「高台の野営地にも生存者がいる。ゾンビが登る前に止めるぞ」'},
-   {name:'リリス',port:'lilith',text:'リリス「東の尾根を下れば、渓谷へ出られます」'},
-   {name:'ソータ',port:'sota',text:'ソータ「山の上まで、見捨てない。行こう」'}];
- }else if(id==='Area_Sabato_Canyon'&&!f.sabatoCanyonSeen){
-  flag='sabatoCanyonSeen';
-  lines=[
-   {name:'',text:'サバト渓谷。川の両岸に野営地が散らばり、二つの橋をゾンビの群れが塞いでいた。'},
-   {name:'リリス',port:'lilith',text:'リリス「橋は南北に二つあります。両岸の生存者を守りながら渡りましょう」'},
-   {name:'セレス',port:'celes',text:'セレス「東岸を抜ければ古代遺跡だ。橋の上で囲まれるな」'},
-   {name:'ソータ',port:'sota',text:'ソータ「川の音に紛れて、ゾンビが近づいてくる。気をつけよう」'}];
+   {name:'',text:'南門を抜け、東へ進むと絶望の赤砂漠だった。赤い岩山と峡谷の間に、逃げ延びた住人の野営跡が見える。'},
+   {name:'リリス',port:'lilith',text:'リリス「生存者は岩陰、野営跡、壊れた馬車、小さなオアシスに散らばっています」'},
+   {name:'セレス',port:'celes',text:'セレス「峡谷の橋を渡り、南東の古代遺跡を目指す。ゾンビが近づく前に群れを止めるぞ」'},
+   {name:'ソータ',port:'sota',text:'ソータ「砂漠の向こうまで、見捨てない。生存者を守りながら横断しよう」'}];
  }else if(id==='Area_Sabato_Ruins_Dungeon'&&!f.sabatoRuinsSeen){
   flag='sabatoRuinsSeen';
   lines=[
-   {name:'',text:'古代遺跡跡地。崩れた石柱の間に、ラバトとオアシスへ逃げた者たちの痕跡が残っている。'},
-   {name:'リリス',port:'lilith',text:'リリス「足跡、遺留品、石板の記録。三つを確かめれば、ラバトとオアシスへの道筋が分かります」'},
-   {name:'セレス',port:'celes',text:'セレス「生存者を守りながら調査する。ゾンビは、こちらの足を止めるために集まってくる」'},
-   {name:'ソータ',port:'sota',text:'ソータ「痕跡を追えば、帰還の門にも近づけるはずだ」'}];
- }else if(id==='Area_Sabato_Rabat'&&!f.sabatoRabatSeen){
-  flag='sabatoRabatSeen';
-  lines=[
-   {name:'',text:'砂塵都市ラバト。城壁の中の市場と噴水広場で、住人がゾンビに囲まれていた。'},
-   {name:'セレス',port:'celes',text:'セレス「城壁の中も外も見るぞ。市場、宮殿前、南門。生存者は散らばっている」'},
-   {name:'リリス',port:'lilith',text:'リリス「南西の先がオアシス、南東の先が南海岸の港です」'},
-   {name:'ソータ',port:'sota',text:'ソータ「ラバトのみんなを守って、オアシスへ進もう」'}];
- }else if(id==='Area_Sabato_SouthPort'&&!f.sabatoPortSeen){
-  flag='sabatoPortSeen';
-  lines=[
-   {name:'',text:'南海岸の港。桟橋と港町に、船の人々と住人が取り残されていた。'},
-   {name:'リリス',port:'lilith',text:'リリス「船は出せません。ここでゾンビを止めなければ、港の人は逃げ場を失います」'},
-   {name:'セレス',port:'celes',text:'セレス「桟橋と市場、灯台の周りを見るぞ」'},
-   {name:'ソータ',port:'sota',text:'ソータ「海の向こうへは逃げられない。だから、ここで守る」'}];
+   {name:'',text:'古代遺跡跡地。沈んだ中庭と石室が迷路のように連なり、南西のオアシスへ逃げた者たちの痕跡が残っている。'},
+   {name:'リリス',port:'lilith',text:'リリス「足跡、遺留品、死霊の痕跡。三つを確かめれば、南西のオアシスへの道筋が分かります」'},
+   {name:'セレス',port:'celes',text:'セレス「避難民を護衛しながら調査する。ゾンビは生存者を優先して襲う」'},
+   {name:'ソータ',port:'sota',text:'ソータ「痕跡を追えば、ネクロンと帰還の門にも近づけるはずだ」'}];
  }else if(id==='Area_Sabato_Oasis'&&!f.sabatoOasisSeen){
   flag='sabatoOasisSeen';
   lines=[
-   {name:'',text:'オアシスの湖と村に、最後の生存者たちが集まっていた。だが、東の墓地から重い鐘の音が響く。'},
+   {name:'',text:'秘境のオアシス。湖と村に生存者が集まっていた。だが、西の崩れた祠から重い鐘の音が響く。'},
    {name:'セレス',port:'celes',text:'セレス「屍将ネクロンだ。倒れた者や、倒したゾンビを再起動させる。詠唱中は本体を攻撃して止めろ」'},
    {name:'リリス',port:'lilith',text:'リリス「生存者も狙われます。ゾンビの群れとネクロン、両方を見てください」'},
    {name:'ソータ',port:'sota',text:'ソータ「ここで終わらせる。帰還の門の手がかりも、必ず掴む」'}];
+ }else if(id==='Area_Sabato_GateOfReturn'&&!f.sabatoGateReturnSeen){
+  flag='sabatoGateReturnSeen';
+  lines=[
+   {name:'',text:'南の海岸に、石造りの帰還の門が立っていた。野営地では、逃げ延びた人々が残存ゾンビに囲まれている。'},
+   {name:'セレス',port:'celes',text:'セレス「門を調べる前に、野営地の生存者を守るぞ。倒れた者はここでもゾンビ化する」'},
+   {name:'リリス',port:'lilith',text:'リリス「この門が、第11幕への接続です。生存者を安全にしてから調べましょう」'},
+   {name:'ソータ',port:'sota',text:'ソータ「最後まで見捨てない。海岸の人々を守って、門を開こう」'}];
  }
  if(!lines)return false;
  f[flag]=true;
@@ -9336,14 +9952,14 @@ function sabatoPhaseClearCheck(){
   var routeOpen=sabatoCastleRouteCheck();
   startDialogue(routeOpen?[
    {name:'',text:'城下町のゾンビはすべて倒れた。住人'+f.sabatoTownSurvivorsSaved+'人が、家の陰から姿を現した。'},
-   {name:'セレス',port:'celes',text:'セレス「城下町も城内も安全だ。東門を開けるぞ」'},
-   {name:'ソータ',port:'sota',text:'ソータ「王様も住人も無事だ。東門から砂漠へ、生き残りのみんなを助けに行こう」'},
-   {name:'',text:'城下町の生存者'+f.sabatoTownSurvivorsSaved+'人を救出した。東門から砂漠へ進める。'}]:[
+   {name:'セレス',port:'celes',text:'セレス「城下町も城内も安全だ。南門を開けるぞ」'},
+   {name:'ソータ',port:'sota',text:'ソータ「王様も住人も無事だ。南門から東の赤砂漠へ、生き残りのみんなを助けに行こう」'},
+   {name:'',text:'城下町の生存者'+f.sabatoTownSurvivorsSaved+'人を救出した。南門から赤砂漠へ進める。'}]:[
    {name:'',text:'城下町のゾンビはすべて倒れた。住人'+f.sabatoTownSurvivorsSaved+'人が、家の陰から姿を現した。'},
    {name:'リリス',port:'lilith',text:'リリス「城下町は安全になりました。でも、城の中ではまだ王様と兵士が戦っています」'},
-   {name:'セレス',port:'celes',text:'セレス「北西の城へ入るぞ。王と兵士を救い出せば、東門も開く」'},
+   {name:'セレス',port:'celes',text:'セレス「北東の城へ入るぞ。王と兵士を救い出せば、南門も開く」'},
    {name:'ソータ',port:'sota',text:'ソータ「急ごう。王様、もう少しだけ持ちこたえてくれ」'},
-   {name:'',text:'城下町の生存者'+f.sabatoTownSurvivorsSaved+'人を救出した。北西の城へ入り、サバト王と兵士を救出しよう。'}],
+   {name:'',text:'城下町の生存者'+f.sabatoTownSurvivorsSaved+'人を救出した。北東の城へ入り、サバト王と兵士を救出しよう。'}],
    function(){saveGame(false);toast(objective())});
   return;
  }
@@ -9355,7 +9971,7 @@ function sabatoPhaseClearCheck(){
    if(!G._sabatoFailShown){
     G._sabatoFailShown=true;
     startDialogue([
-     {name:'セレス',port:'celes',text:'セレス「……王を守り切れなかった。このままでは東門も開かない」'},
+     {name:'セレス',port:'celes',text:'セレス「……王を守り切れなかった。このままでは南門も開かない」'},
      {name:'リリス',port:'lilith',text:'リリス「一度城下町へ戻って、体勢を整えましょう。城内へ入り直せば、救出をやり直せます」'},
      {name:'ソータ',port:'sota',text:'ソータ「くそっ……。次は、王様のそばを離れない」'}],
      function(){toast(objective())});
@@ -9372,11 +9988,11 @@ function sabatoPhaseClearCheck(){
   var routeOpen2=sabatoCastleRouteCheck();
   var lines=[
    {name:'サバト王',text:'サバト王「助かった。城は、そなたらのおかげで持ちこたえた」'},
-   {name:'サバト王',text:'サバト王「逃げ延びた者は、東の砂漠と渓谷を越え、古代遺跡から砂塵都市ラバトを抜けて、オアシスを目指した。屍将ネクロンは、その先にいる」'}];
+   {name:'サバト王',text:'サバト王「逃げ延びた者は、南門から東の赤砂漠を越え、南東の古代遺跡の痕跡をたどって南西のオアシスを目指した。屍将ネクロンは、その祠にいる。帰還の門は、南の海岸を東へ行った先だ」'}];
   if(routeOpen2){
-   lines.push({name:'セレス',port:'celes',text:'セレス「東門を開けます。砂漠と渓谷の生存者を救い、遺跡の痕跡を追いましょう」'});
+   lines.push({name:'セレス',port:'celes',text:'セレス「南門を開けます。赤砂漠の生存者を救い、古代遺跡の痕跡を追いましょう」'});
    lines.push({name:'ソータ',port:'sota',text:'ソータ「王様、城下町もここも任せてください。俺たちはオアシスへ向かいます」'});
-   lines.push({name:'',text:'サバト王と城内の生存者'+f.sabatoCastleSurvivorsSaved+'人を救出した。城下町の東門から砂漠へ進める。'});
+   lines.push({name:'',text:'サバト王と城内の生存者'+f.sabatoCastleSurvivorsSaved+'人を救出した。城下町の南門から赤砂漠へ進める。'});
   }else{
    lines.push({name:'リリス',port:'lilith',text:'リリス「城下町では、まだ住人がゾンビに囲まれています」'});
    lines.push({name:'ソータ',port:'sota',text:'ソータ「王様は無事だ。次は城下町のみんなを助けよう」'});
@@ -9386,29 +10002,19 @@ function sabatoPhaseClearCheck(){
   return;
  }
  var phaseInfo={
+  Area_Sabato_Landing:{flag:'sabatoLandingCleared',
+   saved:'sabatoLandingSurvivorsSaved',place:'着陸地',lines:[
+    {name:'セレス',port:'celes',text:'セレス「東の道が開いた。城下町へ進撃し、住人と、北東の城内の王・兵士を救出する」'},
+    {name:'ソータ',port:'sota',text:'ソータ「浜のみんなは守った。次は城下町だ」'}]},
   Area_Sabato_Desert:{flag:'desertCleared',saved:'desertSurvivorsSaved',
-   place:'砂漠',lines:[
-    {name:'リリス',port:'lilith',text:'リリス「東は渓谷、北は山岳、南は港です。どこにも、まだ生存者がいるはずです」'},
-    {name:'セレス',port:'celes',text:'セレス「本道は東の渓谷だ。山岳と港の人々も、見捨てはしない」'},
-    {name:'ソータ',port:'sota',text:'ソータ「救えた命の分まで、前に進む。東へ行こう」'}]},
-  Area_Sabato_NorthMountains:{flag:'sabatoMountainsCleared',
-   saved:'sabatoMountainsSurvivorsSaved',place:'北の山岳',lines:[
-    {name:'セレス',port:'celes',text:'セレス「山岳は安全だ。東の尾根から渓谷へ下れる」'},
-    {name:'ソータ',port:'sota',text:'ソータ「高台のみんなも無事だ。次へ行こう」'}]},
-  Area_Sabato_Canyon:{flag:'canyonCleared',saved:'canyonSurvivorsSaved',
-   place:'渓谷',lines:[
-    {name:'リリス',port:'lilith',text:'リリス「橋を渡り切りました。東の古代遺跡に、逃げた人たちの痕跡が残っているはずです」'},
-    {name:'セレス',port:'celes',text:'セレス「遺跡で足跡、遺留品、記録を調べるぞ」'},
-    {name:'ソータ',port:'sota',text:'ソータ「両岸のみんなを守れた。東へ進もう」'}]},
-  Area_Sabato_Rabat:{flag:'rabatCleared',saved:'rabatSurvivorsSaved',
-   place:'ラバト',lines:[
-    {name:'リリス',port:'lilith',text:'リリス「南西の先がオアシスです。鐘の音は、そこから聞こえます」'},
-    {name:'セレス',port:'celes',text:'セレス「屍将ネクロンはオアシスの墓地だ。南東の港の人々も、まだ残っている」'},
-    {name:'ソータ',port:'sota',text:'ソータ「ラバトは守った。次はオアシスで、鐘を止める」'}]},
-  Area_Sabato_SouthPort:{flag:'sabatoPortCleared',
-   saved:'sabatoPortSurvivorsSaved',place:'南海岸の港',lines:[
-    {name:'セレス',port:'celes',text:'セレス「港は安全だ。北の道へ戻るぞ」'},
-    {name:'ソータ',port:'sota',text:'ソータ「船のみんなも無事だ。次へ行こう」'}]}
+   place:'赤砂漠',lines:[
+    {name:'リリス',port:'lilith',text:'リリス「南東が古代遺跡跡地です。オアシスへ逃げた人たちの痕跡が残っているはずです」'},
+    {name:'セレス',port:'celes',text:'セレス「遺跡で足跡、遺留品、死霊の痕跡を調べるぞ」'},
+    {name:'ソータ',port:'sota',text:'ソータ「救えた命の分まで、前に進む。南東へ行こう」'}]},
+  Area_Sabato_GateOfReturn:{flag:'sabatoGateReturnCleared',
+   saved:'sabatoGateReturnSurvivorsSaved',place:'帰還の門の海岸',lines:[
+    {name:'セレス',port:'celes',text:'セレス「海岸は安全だ。帰還の門を調べるぞ」'},
+    {name:'ソータ',port:'sota',text:'ソータ「ここまで来た。門の向こうへ進む手がかりを掴もう」'}]}
  }[id];
  if(phaseInfo){
   if(sabatoZombiesLeft()>0||sabatoDownNpcs().length>0)return;
@@ -9437,12 +10043,12 @@ function startNecronIntro(e){
  G.flags.necronIntroSeen=true;e.aggro=true;
  setTrack('shitennoBossBattle');sfx('boss');
  G.shake=Math.max(G.shake,9);
- burst(e.x,e.y-80,'#a8e86a',54,240,1.0,4.4,-50);
+ burst(e.x,e.y-80,'#b07fe8',54,240,1.0,4.4,-50);
  startDialogue([
   {name:'屍将ネクロン',text:'屍将ネクロン「よくぞ、ここまで死者を踏み越えてきた。だが、このオアシスで列は終わる」'},
   {name:'屍将ネクロン',text:'屍将ネクロン「倒れた者は、我が鐘で再び歩く。生存者も、貴様らも、やがて行進に加わる」'},
   {name:'セレス',port:'celes',text:'セレス「『屍の行進』の詠唱中は、本体へ攻撃を集中して中断させる。生存者も守るぞ」'},
-  {name:'リリス',port:'lilith',text:'リリス「帰還の門は北東です。ネクロンを倒せば、門への道が開きます」'},
+  {name:'リリス',port:'lilith',text:'リリス「帰還の門は、南の海岸を東へ行った先です。ネクロンを倒せば、門への道が開きます」'},
   {name:'ソータ',port:'sota',text:'ソータ「死者を盾にするな。ここで止める。……行くぞ、ネクロン！」'}],
   function(){saveGame(false);toast(objective())});
 }
@@ -9453,10 +10059,10 @@ function startNecronMarch(e){
  e.necronBreakNeed=e.necronPhase>=3?900:
   e.necronPhase===2?760:620;
  floatText(e.x,e.y-210,'屍の行進・詠唱中！ 本体を攻撃して止めろ',
-  '#a8e86a',true);
+  '#b07fe8',true);
  toast('屍の行進が始まった。ネクロン本体を攻撃して中断しよう！');
  sfx('boss');sfx('magic');
- burst(e.x,e.y-70,'#a8e86a',44,220,0.9,4.2,-60);
+ burst(e.x,e.y-70,'#b07fe8',44,220,0.9,4.2,-60);
 }
 function interruptNecronMarch(e){
  if(!e||e.necronState!=='march')return;
@@ -9485,15 +10091,15 @@ function completeNecronMarch(e){
    name:c.formerName?c.formerName+'（ゾンビ）':'再起動したゾンビ',
    formerId:c.formerId,formerName:c.formerName,
    reanimated:true,active:true});
-  burst(c.x,c.y-18,'#a8e86a',30,190,0.8,4.2,-45);
+  burst(c.x,c.y-18,'#b07fe8',30,190,0.8,4.2,-45);
   raised++;
  }
  while(raised<2){
-  var gx=(raised===0?70:78)*T+16,gy=(raised===0?18:32)*T+16;
+  var gx=(raised===0?15:23)*T+16,gy=(raised===0?24:34)*T+16;
   makeSabatoZombieAt(raised===0?'zombieAxe':'zombieWoman',
-   gx,gy,{name:'墓地から起き上がったゾンビ',
+   gx,gy,{name:'祠から起き上がったゾンビ',
     reanimated:true,active:true});
-  burst(gx,gy-18,'#a8e86a',30,190,0.8,4.2,-45);
+  burst(gx,gy-18,'#b07fe8',30,190,0.8,4.2,-45);
   raised++;
  }
  e.necronState='idle';
@@ -9501,12 +10107,12 @@ function completeNecronMarch(e){
   e.necronPhase===2?9:11;
  e.necronCd=1.0;
  floatText(e.x,e.y-210,'屍の行進！ '+raised+'体が再起動した',
-  '#a8e86a',true);
+  '#b07fe8',true);
  toast('屍の行進で'+raised+'体が再起動した。生存者を守ろう！');
  sfx('boss');G.shake=Math.max(G.shake,8);
 }
 function necronAI(e,target,d,dt,chase,melee){
- if(!e.aggro){e.face=Math.PI;e.dir='left';return}
+ if(!e.aggro){e.face=0;e.dir='right';return}
  var phase=e.hp<=e.maxHp*0.28?3:e.hp<=e.maxHp*0.55?2:1;
  if(phase>(e.necronPhase||1)){
   e.necronPhase=phase;sfx('boss');
@@ -9522,13 +10128,14 @@ function necronAI(e,target,d,dt,chase,melee){
   return;
  }
  if(e.necronState==='march'){
+  if(e.stunT>0){interruptNecronMarch(e);return} /* v168 */
   e.necronT-=dt;
   if(Math.random()<dt*18)
-   burst(e.x+rnd(-70,70),e.y-rnd(10,150),'#a8e86a',
+   burst(e.x+rnd(-70,70),e.y-rnd(10,150),'#b07fe8',
     2,70,0.55,3.4,-55);
   (G._sabatoCorpses||[]).forEach(function(c){
    if(Math.random()<dt*3)
-    burst(c.x+rnd(-14,14),c.y-8,'#a8e86a',2,55,0.5,3,-45);
+    burst(c.x+rnd(-14,14),c.y-8,'#b07fe8',2,55,0.5,3,-45);
   });
   if(e.necronT<=0)completeNecronMarch(e);
   return;
@@ -9560,10 +10167,10 @@ function necronAI(e,target,d,dt,chase,melee){
        y:e.y-54+Math.sin(pa)*42,z:e.z,
        vx:Math.cos(pa)*315,vy:Math.sin(pa)*315,
        from:'enemy',dmg:e.atk*0.82,elem:'dark',
-       col:'#a8e86a',r:10,life:1.55,
+       col:'#b07fe8',r:10,life:1.55,
        sabatoNpcDamage:true});
      });
-     floatText(e.x,e.y-205,'死の弾幕！','#a8e86a',true);
+     floatText(e.x,e.y-205,'死の弾幕！','#b07fe8',true);
     }});
   }else if(e.necronPattern===1){
    startEnemyAttack(e,'slam',{target:target,
@@ -9571,7 +10178,7 @@ function necronAI(e,target,d,dt,chase,melee){
      sfx('boss');
      G.tele.push({x:target.x,y:target.y,z:target.z,
       r:104,t:0,delay:0.82,dmg:e.atk*1.22,
-      col:'#a8e86a',sabatoNpcDamage:true});
+      col:'#b07fe8',sabatoNpcDamage:true});
      var npc=sabatoAliveNpcs()[0];
      if(npc)G.tele.push({x:npc.x,y:npc.y,z:npc.z||0,
       r:92,t:0,delay:0.98,dmg:e.atk*1.05,
@@ -9584,10 +10191,10 @@ function necronAI(e,target,d,dt,chase,melee){
      var ca=angTo(e.x,e.y,target.x,target.y);
      e.face=ca;e.dir=dirName(ca);
      e.dashT=0.36;e.dashHit=false;e.dashMul=1.28;
-     e.dashCol='#a8e86a';
+     e.dashCol='#b07fe8';
      e.dashVx=Math.cos(ca)*455;e.dashVy=Math.sin(ca)*455;
      e.atkFxT=0.26;sfx('dash');
-     floatText(e.x,e.y-205,'屍鎌の突進！','#a8e86a',true);
+     floatText(e.x,e.y-205,'屍鎌の突進！','#b07fe8',true);
     }});
   }
   return;
@@ -9600,8 +10207,10 @@ function updateSabatoGround(dt){
  updateSabatoNpcs(dt);
  if(G.mapId==='Area_Sabato_Oasis'&&!G.flags.defeatedNecron){
   var boss=necronKing(),L=leader();
+  if(boss&&boss.necronState==='march'&&boss.stunT>0)
+   interruptNecronMarch(boss); /* v168: any stun breaks the chant */
   if(boss&&L&&!G.flags.necronIntroSeen&&
-     (L.x>52*T||dist(L.x,L.y,boss.x,boss.y)<620)){
+     (L.x<40*T||dist(L.x,L.y,boss.x,boss.y)<620)){
    startNecronIntro(boss);return;
   }
  }
@@ -9613,66 +10222,45 @@ function act10GroundObjective(){
   return '（生存者'+sabatoAliveNpcs().length+'人・ゾンビ残り'+
    sabatoZombiesLeft()+'体）';
  }
+ if(id==='Area_Sabato_GateOfReturn'){
+  if(f.returnGateClueSeen)
+   return '第11幕へ。帰還の門の先へ進む準備をしよう';
+  if(f.sabatoGateReturnCleared)
+   return '帰還の門を調べ、第11幕への道を確かめよう';
+  return '帰還の門の海岸で生存者を守り、ゾンビをすべて倒そう'+counts();
+ }
  if(f.defeatedNecron||f.act10Cleared){
   return f.returnGateClueSeen?
    '第11幕へ。帰還の門の先へ進む準備をしよう':
-   'オアシス北東の帰還の門を調べ、第11幕への道を確かめよう';
+   '東の海岸道から帰還の門へ進み、第11幕への道を確かめよう';
  }
  if(id==='Area_Sabato_Oasis'){
   var boss=necronKing();
   if(boss&&boss.necronState==='march')
-   return '屍の行進を止めろ。ネクロン本体を攻撃して詠唱を中断しよう';
-  return '東の墓地で屍将ネクロンを倒そう。生存者を守り、屍の行進は本体への攻撃で止めよう'+counts();
+   return '屍の行進を止めろ。ネクロン本体への攻撃かスタンで詠唱を中断しよう';
+  return '西の祠で屍将ネクロンを倒そう。生存者を守り、屍の行進は本体への攻撃かスタンで止めよう'+counts();
  }
- if(id==='Area_Sabato_NorthMountains'){
-  if(f.sabatoMountainsCleared)
-   return f.canyonCleared?
-    '北の山岳は安全だ。東の尾根から渓谷へ、または南へ戻ろう':
-    '北の山岳は安全だ。東の尾根から渓谷へ進み、両岸の生存者を救出しよう';
-  return '北の山岳の生存者を守り、ゾンビをすべて倒そう'+counts();
- }
- if(id==='Area_Sabato_SouthPort'){
-  if(f.sabatoPortCleared){
-   if(f.rabatCleared)
-    return '南海岸の港は安全だ。北の道からオアシスへ進み、屍将ネクロンを倒そう';
-   if(f.oasisTrailFound)
-    return '南海岸の港は安全だ。北東の道からラバトへ進み、住人を救出しよう';
-   return '南海岸の港は安全だ。北西の道から砂漠へ戻り、東の渓谷を目指そう';
-  }
-  return '南海岸の港の生存者を守り、ゾンビをすべて倒そう'+counts();
- }
- if(f.rabatCleared)
-  return id==='Area_Sabato_Rabat'?
-   '南西の道からオアシスへ進み、屍将ネクロンと戦おう':
-   '砂塵都市ラバトの南西から、オアシスへ進もう';
- if(id==='Area_Sabato_Rabat')
-  return 'ラバトの住人を守り、ゾンビをすべて倒そう'+counts();
  if(f.oasisTrailFound)
   return id==='Area_Sabato_Ruins_Dungeon'?
-   '東の扉から砂塵都市ラバトへ進み、住人を救出しよう':
-   '古代遺跡跡地の東の扉から、砂塵都市ラバトへ進もう';
+   '南西の痕跡をたどり、秘境のオアシスへ進もう':
+   '古代遺跡跡地の南西から、秘境のオアシスへ進もう';
  if(id==='Area_Sabato_Ruins_Dungeon'){
   var found=(f.sabatoTrailFootprints?1:0)+
    (f.sabatoTrailBelongings?1:0)+(f.sabatoTrailRecord?1:0);
-  return '生存者を守りながら、ラバトとオアシスへの痕跡を調べよう（'+
-   found+'/3・ゾンビ残り'+sabatoZombiesLeft()+'体）';
+  return '避難民を護衛しながら、オアシスへ続く痕跡を調べよう（'+
+   found+'/3・生存者'+sabatoAliveNpcs().length+'人・ゾンビ残り'+
+   sabatoZombiesLeft()+'体）';
  }
- if(f.canyonCleared)
-  return id==='Area_Sabato_Canyon'?
-   '東から古代遺跡跡地へ進み、ラバトとオアシスへの痕跡を探そう':
-   'サバト渓谷の東から、古代遺跡跡地へ進もう';
- if(id==='Area_Sabato_Canyon')
-  return '渓谷の両岸の生存者を守り、ゾンビをすべて倒そう'+counts();
  if(f.desertCleared)
   return id==='Area_Sabato_Desert'?
-   '東は渓谷、北は山岳、南は港。生存者を救出しながら進もう':
-   'サバト砂漠の東から、渓谷へ進もう';
+   '南東の古代遺跡跡地へ進み、オアシスへの痕跡を探そう':
+   '絶望の赤砂漠の南東から、古代遺跡跡地へ進もう';
  if(id==='Area_Sabato_Desert')
-  return '砂漠の生存者を守り、ゾンビをすべて倒そう'+counts();
+  return '赤砂漠の生存者を守り、ゾンビをすべて倒そう'+counts();
  if(f.sabatoCastleRouteCleared)
   return id==='Area_Sabato_CastleTown'?
-   '東門から砂漠へ進み、生き残りの住人を救出しよう':
-   'サバト城・城下町の東門から、砂漠へ進もう';
+   '南門から赤砂漠へ進み、生き残りの住人を救出しよう':
+   'サバト城・城下町の南門から、赤砂漠へ進もう';
  if(id==='Area_Sabato_Castle'){
   var king=sabatoNpcs().filter(function(n){
    return n.sabatoId==='castleKing'})[0];
@@ -9683,27 +10271,34 @@ function act10GroundObjective(){
  }
  if(id==='Area_Sabato_CastleTown'){
   if(f.sabatoTownCleared)
-   return '北西の城へ入り、サバト王と兵士を救出しよう';
-  return '城下町の住人を守り、ゾンビをすべて倒そう。サバト王と兵士は北西の城の中で戦っている'+counts();
+   return '北東の城へ入り、サバト王と兵士を救出しよう';
+  if(f.sabatoRoyalsRescued)
+   return '城下町の住人を守り、ゾンビをすべて倒そう'+counts();
+  return '城下町の住人を守り、ゾンビをすべて倒そう。サバト王と兵士は北東の城の中で戦っている'+counts();
  }
- var leakRemain=Math.max(0,(f.leakedToSabato||0)-
-  (f.sabatoLeakGroundDefeated||0));
- if(id==='Area_Sabato_Gate')
-  return leakRemain>0?
-   '城門前の魔物（残り'+leakRemain+'体）を倒すか、城門から城下町へ急いで住人と、城内の王・兵士を救出しよう':
-   '城門を開けて城下町へ入り、住人と、城内のサバト王・兵士を救出しよう';
+ if(id==='Area_Sabato_Landing'){
+  if(f.sabatoLandingCleared)
+   return '東の道からサバト城・城下町へ進撃しよう';
+  var leakRemain=Math.max(0,(f.leakedToSabato||0)-
+   (f.sabatoLeakGroundDefeated||0));
+  return '着陸地の生存者を守り、ゾンビをすべて倒そう'+
+   (leakRemain>0?'。空から逃れた魔物も残っている（残り'+
+    leakRemain+'体）':'')+counts();
+ }
  if(f.sabatoRoyalsRescued&&!f.sabatoTownCleared)
   return 'サバト城・城下町へ戻り、住人を救出しよう';
  if(f.sabatoTownCleared&&!f.sabatoRoyalsRescued)
-  return 'サバト城・城下町の北西の城へ入り、サバト王と兵士を救出しよう';
- return 'サバト城・城下町へ向かい、住人と、城内の王・兵士を救出しよう';
+  return 'サバト城・城下町の北東の城へ入り、サバト王と兵士を救出しよう';
+ if(f.sabatoLandingCleared)
+  return '東のサバト城・城下町へ向かい、住人と、城内の王・兵士を救出しよう';
+ return 'ワイバーン強行着陸地の生存者を守り、東の城下町へ進もう';
 }
 
 function talkSabatoNpc(n){
  var f=G.flags,lines=null;
  if(n.sabatoId==='castleKing'&&f.sabatoRoyalsRescued){
   lines=[
-   {name:'サバト王',text:'サバト王「城も城下町も落ち着いた。砂漠、渓谷、遺跡、ラバトの先、オアシスの者たちを頼む」'},
+   {name:'サバト王',text:'サバト王「城も城下町も落ち着いた。南門の先の赤砂漠、古代遺跡、オアシスの者たちを頼む」'},
    {name:'セレス',port:'celes',text:'セレス「承知しました。屍将ネクロンを止め、帰還の門の手がかりを持ち帰ります」'}];
  }else if(sabatoPhaseCleared(G.mapId)){
   lines=[{name:n.name,text:n.lines&&n.lines[0]?
@@ -9721,7 +10316,7 @@ function talkSabatoNpc(n){
 function useSabatoTrail(pk){
  var f=G.flags;
  if(f[pk.id]){
-  startDialogue([{name:'痕跡',text:'調べ済みの痕跡だ。ラバトとオアシスへ向かった者たちの足取りが、東へ続いている。'}]);
+  startDialogue([{name:'痕跡',text:'調べ済みの痕跡だ。オアシスへ向かった者たちの足取りが、南西へ続いている。'}]);
   return;
  }
  f[pk.id]=true;sfx('chest');
@@ -9731,28 +10326,28 @@ function useSabatoTrail(pk){
  var lines;
  if(pk.id==='sabatoTrailFootprints'){
   lines=[
-   {name:'',text:'砂に残る足跡を調べた。複数の足跡が、ゾンビの足跡を避けながら東へ続いている。'},
-   {name:'リリス',port:'lilith',text:'リリス「子供の足跡もあります。ラバトへ逃げた人たちですね」'}];
+   {name:'',text:'砂に残る足跡を調べた。複数の足跡が、ゾンビの足跡を避けながら南西へ続いている。'},
+   {name:'リリス',port:'lilith',text:'リリス「子供の足跡もあります。オアシスへ逃げた人たちですね」'}];
  }else if(pk.id==='sabatoTrailBelongings'){
   lines=[
    {name:'',text:'遺留品を調べた。水筒、包帯、子供の木彫りの鳥。急いで置いていった物ばかりだった。'},
-   {name:'セレス',port:'celes',text:'セレス「持ち主は、まだ先で生きているはずだ。痕跡を追うぞ」'}];
+   {name:'セレス',port:'celes',text:'セレス「持ち主は、まだ先で生きているはずだ。南西の痕跡を追うぞ」'}];
  }else{
   lines=[
-   {name:'',text:'石板の記録を調べた。古代文字で、オアシスの北東に「帰還の門」があると刻まれている。'},
-   {name:'ソータ',port:'sota',text:'ソータ「帰還の門……。オアシスの先に、本当にあるのか」'}];
+   {name:'',text:'死霊の痕跡を調べた。紫の炎に焼けた石と、鐘の音に引き寄せられたゾンビの足跡が、南西のオアシスへ集まっている。'},
+   {name:'ソータ',port:'sota',text:'ソータ「ネクロンはオアシスの祠にいる。帰還の門も、その先の海岸だな」'}];
  }
  if(found>=3){
   f.oasisTrailFound=true;
   f.ruinsSurvivorsSaved=sabatoAliveNpcs().length;
   sabatoRecordDeadNpcs();
   lines.push({name:'リリス',port:'lilith',
-   text:'リリス「三つの痕跡が繋がりました。東の扉の先が砂塵都市ラバト、その先がオアシスです」'});
+   text:'リリス「三つの痕跡が繋がりました。南西の回廊の先が、秘境のオアシスです」'});
   lines.push({name:'セレス',port:'celes',
-   text:'セレス「ラバトの先に、屍将ネクロンが待っている。まずは砂塵都市の人々を守るぞ」'});
-  lines.push({name:'',text:'ラバトとオアシスへの道筋が分かった。東の扉からラバトへ進める。'});
+   text:'セレス「オアシスの西の祠に、屍将ネクロンが待っている。生存者を守りながら進むぞ」'});
+  lines.push({name:'',text:'オアシスへの道筋が分かった。南西の出口から秘境のオアシスへ進める。'});
  }else{
-  lines.push({name:'',text:'ラバトとオアシスへの痕跡を調べた（'+found+'/3）。'});
+  lines.push({name:'',text:'オアシスへの痕跡を調べた（'+found+'/3）。'});
  }
  startDialogue(lines,function(){
   saveGame(false);toast(objective());
@@ -9762,12 +10357,18 @@ function useSabatoReturnGate(){
  var f=G.flags;
  if(!f.defeatedNecron){
   startDialogue([
-   {name:'帰還の門',text:'北東の石門は、冷たい光を放ったまま閉ざされている。向こう側から、重い鐘の音が聞こえる。'},
+   {name:'帰還の門',text:'南の海岸の石門は、冷たい光を放ったまま閉ざされている。向こう側から、重い鐘の音が聞こえる。'},
    {name:'リリス',port:'lilith',text:'リリス「ネクロンの力が、門を封じています。先に屍将を倒しましょう」'}]);
   return;
  }
- f.returnGateClueSeen=true;sfx('spirit');
- burst(76*T+16,8*T,'#8fe3ff',54,240,1.0,4.6,-60);
+ if(!f.sabatoGateReturnCleared){
+  startDialogue([
+   {name:'帰還の門',text:'門の封印はほどけかけている。だが、野営地の生存者を囲む残存ゾンビの唸りが、海岸に残っている。'},
+   {name:'セレス',port:'celes',text:'セレス「生存者を守り、ゾンビをすべて倒してから門を開けるぞ」'}]);
+  return;
+ }
+ f.returnGateClueSeen=true;f.act11Ready=true;sfx('spirit');
+ burst(48*T+16,22*T,'#8fe3ff',54,240,1.0,4.6,-60);
  startDialogue([
   {name:'帰還の門',text:'門の封印がほどけ、石の向こうに青い光の道が見えた。魔王城へ続く気配と、元の世界へ帰るための手がかりが重なっている。'},
   {name:'ソータ',port:'sota',text:'ソータ「帰還の門……。芽衣への返事の続きも、ここでの約束も、全部持って帰る。そのための道だ」'},
@@ -9784,7 +10385,7 @@ function drawSabatoCorpses(camx,camy,now){
   ctx.save();
   ctx.fillStyle='rgba(20,26,18,0.55)';
   ctx.beginPath();ctx.ellipse(x,y+4,34,10,0,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle='rgba(168,232,106,'+(0.28+pulse*0.3)+')';
+  ctx.strokeStyle='rgba(176,127,232,'+(0.28+pulse*0.3)+')';
   ctx.lineWidth=2;
   ctx.beginPath();ctx.ellipse(x,y+3,36+pulse*4,12+pulse*2,
    0,0,Math.PI*2);ctx.stroke();
@@ -9799,6 +10400,77 @@ function drawSabatoCorpses(camx,camy,now){
  });
 }
 function drawNecron(e,sx,sy,now){
+ if(!spriteReady('necron')){drawNecronFallback(e,sx,sy,now);return}
+ var dir=e.atkState?e.atkState.dir:(e._faceDir||e.dir||'down');
+ var drow=DIR_ROW[dir]||0;
+ var march=e.necronState==='march';
+ var broken=e.necronState==='broken';
+ var row,col,flip=false;
+ if(march){
+  row=dir==='down'?8:dir==='up'?10:9;
+  flip=dir==='left';
+  var total=e.necronPhase>=3?2.6:e.necronPhase===2?3.0:3.4;
+  col=Math.min(3,Math.max(0,
+   Math.floor((1-(e.necronT||0)/total)*4)));
+ }else if(e.atkState&&e.atkState.style==='cast'){
+  row=dir==='down'?8:dir==='up'?10:9;
+  flip=dir==='left';
+  col=Math.min(3,Math.floor(e.atkState.t/e.atkState.dur*4));
+ }else if(e.atkState||(e.dashT||0)>0){
+  row=4+drow;
+  var a=e.atkState;
+  col=!a?2:a.t<a.windup?(a.t<a.windup*0.55?0:1):
+   a.t<a.windup+0.10?2:3;
+ }else if(broken||e.stunT>0){
+  row=drow;col=1;
+ }else if((e._spdVis||0)>14){
+  row=drow;
+  col=((Math.floor((e.walk||0)*4)%4)+4)%4;
+ }else{
+  row=drow;col=1;
+ }
+ var bob=march?Math.sin(now*5.2)*3:
+  Math.sin(now*1.7+(e.sx||0)*0.01)*2.2;
+ hdSoftShadow(sx,sy+6,92,24,0.52);
+ ctx.save();ctx.translate(sx,sy+bob);
+ /* violet corpse-light ring, stronger while chanting */
+ var pulse=0.5+0.5*Math.sin(now*(march?7:3));
+ ctx.save();
+ ctx.globalAlpha=march?0.40+pulse*0.25:0.18+pulse*0.08;
+ ctx.strokeStyle='#b07fe8';ctx.lineWidth=march?4.5:2.6;
+ ctx.beginPath();ctx.ellipse(0,2-bob,88+pulse*10,25+pulse*4,
+  0,0,Math.PI*2);ctx.stroke();
+ ctx.strokeStyle='#7a4fd0';
+ ctx.beginPath();ctx.ellipse(0,2-bob,64,17,now*0.7,0,Math.PI*2);
+ ctx.stroke();ctx.restore();
+ for(var i=0;i<7;i++){
+  var pa=now*(march?2.4:1.1)+i*Math.PI*2/7;
+  circle(Math.cos(pa)*74,-84+Math.sin(pa)*62,
+   3+(i%3),i%2?'rgba(196,150,255,0.8)':
+   'rgba(140,90,230,0.8)');
+ }
+ if(broken)ctx.rotate(dir==='left'?-0.09:0.09);
+ if(flip)ctx.scale(-1,1);
+ if(e.flash>0&&'filter' in ctx)
+  ctx.filter='brightness(1.8) saturate(0.35)';
+ ctx.imageSmoothingEnabled=true;
+ if('imageSmoothingQuality' in ctx)
+  ctx.imageSmoothingQuality='high';
+ var dh=302,dw=dh*320/360;
+ ctx.drawImage(SPR['necron'],col*320,row*360,320,360,
+  Math.round(-dw/2),Math.round(8-dh*347/360),
+  Math.round(dw),Math.round(dh));
+ if('filter' in ctx)ctx.filter='none';
+ ctx.restore();
+ if(e.stunT>0||broken){
+  for(var sti=0;sti<3;sti++){
+   var sta=now*6+sti*Math.PI*2/3;
+   circle(sx+Math.cos(sta)*26,sy-300+Math.sin(sta)*5,
+    3.8,'#ffd75e');
+  }
+ }
+}
+function drawNecronFallback(e,sx,sy,now){
  var dir=e.atkState?e.atkState.dir:(e._faceDir||e.dir||'down');
  var flip=dir==='left'?-1:1;
  var march=e.necronState==='march';
@@ -9815,7 +10487,7 @@ function drawNecron(e,sx,sy,now){
  var pulse=0.5+0.5*Math.sin(now*(march?7:3));
  ctx.save();
  ctx.globalAlpha=march?0.34+pulse*0.22:0.16+pulse*0.08;
- ctx.strokeStyle='#a8e86a';ctx.lineWidth=march?4:2.4;
+ ctx.strokeStyle='#b07fe8';ctx.lineWidth=march?4:2.4;
  ctx.beginPath();ctx.ellipse(0,2,86+pulse*10,24+pulse*4,
   0,0,Math.PI*2);ctx.stroke();
  ctx.strokeStyle='#b07fe8';
@@ -9824,7 +10496,7 @@ function drawNecron(e,sx,sy,now){
  for(var i=0;i<7;i++){
   var a=now*(march?2.4:1.1)+i*Math.PI*2/7;
   circle(Math.cos(a)*72,-72+Math.sin(a)*58,
-   3+(i%3),i%2?'rgba(168,232,106,0.75)':
+   3+(i%3),i%2?'rgba(176,127,232,0.75)':
    'rgba(176,127,232,0.75)');
  }
  /* tattered robe */
@@ -9852,7 +10524,7 @@ function drawNecron(e,sx,sy,now){
    ctx.stroke();
   }
   ctx.beginPath();ctx.moveTo(0,-190);ctx.lineTo(0,-124);ctx.stroke();
-  circle(0,-158,8,march?'#d8ffb0':'#a8e86a');
+  circle(0,-158,8,march?'#e6d4ff':'#b07fe8');
   circle(0,-158,3.5,'#ffffff');
  }
  /* chains */
@@ -9880,7 +10552,7 @@ function drawNecron(e,sx,sy,now){
  ctx.strokeStyle=C('#c8d4d8');ctx.lineWidth=8;
  ctx.beginPath();ctx.arc(58,-226+raise*0.35,58,
   -0.25,1.55);ctx.stroke();
- ctx.strokeStyle=C('#a8e86a');ctx.lineWidth=2.4;
+ ctx.strokeStyle=C('#b07fe8');ctx.lineWidth=2.4;
  ctx.beginPath();ctx.arc(58,-226+raise*0.35,64,
   -0.1,1.35);ctx.stroke();
  /* skull, crown and eyes */
@@ -9891,8 +10563,8 @@ function drawNecron(e,sx,sy,now){
  if(dir!=='up'){
   ctx.beginPath();ctx.ellipse(-11,-228,7,10,0,0,Math.PI*2);ctx.fill();
   ctx.beginPath();ctx.ellipse(11,-228,7,10,0,0,Math.PI*2);ctx.fill();
-  circle(-11,-228,3.2,march?'#d8ffb0':'#a8e86a');
-  circle(11,-228,3.2,march?'#d8ffb0':'#a8e86a');
+  circle(-11,-228,3.2,march?'#e6d4ff':'#b07fe8');
+  circle(11,-228,3.2,march?'#e6d4ff':'#b07fe8');
   ctx.beginPath();ctx.moveTo(0,-218);ctx.lineTo(-5,-206);
   ctx.lineTo(5,-206);ctx.closePath();ctx.fill();
   ctx.strokeStyle=C('#8a8068');ctx.lineWidth=2;
@@ -9906,7 +10578,7 @@ function drawNecron(e,sx,sy,now){
  ctx.moveTo(-28,-248);ctx.lineTo(-22,-276);ctx.lineTo(-10,-256);
  ctx.lineTo(0,-284);ctx.lineTo(11,-256);ctx.lineTo(23,-276);
  ctx.lineTo(28,-248);ctx.closePath();ctx.fill();
- circle(0,-258,5,C('#a8e86a'));
+ circle(0,-258,5,C('#b07fe8'));
  circle(-17,-254,3.6,C('#b07fe8'));
  circle(17,-254,3.6,C('#b07fe8'));
  ctx.restore();
@@ -9924,7 +10596,11 @@ function sabatoDebugState(){
   sabatoAirCleared:!!G.flags.sabatoAirCleared,
   act10Started:!!G.flags.act10Started,
   sabatoRoyalsRescued:!!G.flags.sabatoRoyalsRescued,
-  sabatoTownCleared:!!G.flags.sabatoTownCleared, /* v165 */
+  sabatoLandingSeen:!!G.flags.sabatoLandingSeen,
+  sabatoLandingCleared:!!G.flags.sabatoLandingCleared,
+  sabatoLandingSurvivorsSaved:
+   G.flags.sabatoLandingSurvivorsSaved||0,
+  sabatoTownCleared:!!G.flags.sabatoTownCleared,
   sabatoCastleRouteCleared:!!G.flags.sabatoCastleRouteCleared,
   desertSurvivorsSaved:G.flags.desertSurvivorsSaved||0,
   desertCleared:!!G.flags.desertCleared,
@@ -9938,6 +10614,11 @@ function sabatoDebugState(){
    G.flags.sabatoMountainsSurvivorsSaved||0,
   sabatoPortCleared:!!G.flags.sabatoPortCleared,
   sabatoPortSurvivorsSaved:G.flags.sabatoPortSurvivorsSaved||0,
+  sabatoGateReturnCleared:!!G.flags.sabatoGateReturnCleared,
+  sabatoGateReturnSurvivorsSaved:
+   G.flags.sabatoGateReturnSurvivorsSaved||0,
+  returnGateClueSeen:!!G.flags.returnGateClueSeen,
+  act11Ready:!!G.flags.act11Ready,
   defeatedNecron:!!G.flags.defeatedNecron,
   act10Cleared:!!G.flags.act10Cleared,
   leakedToSabato:G.flags.leakedToSabato||0,
@@ -9945,7 +10626,7 @@ function sabatoDebugState(){
   down:sabatoGroundId()?sabatoDownNpcs().length:null,
   zombies:sabatoGroundId()?sabatoZombiesLeft():null,
   corpses:(G._sabatoCorpses||[]).length,
-  necron:boss?{hp:boss.hp,maxHp:boss.maxHp,
+  necron:boss?{id:boss.id||null,hp:boss.hp,maxHp:boss.maxHp,
    state:boss.necronState,phase:boss.necronPhase,
    marchT:+(boss.necronT||0).toFixed(2),
    breakMeter:Math.round(boss.necronBreak||0),
@@ -9964,7 +10645,7 @@ function act10Triggers(dt){
   if(next==='report')startKarnaReport();
   else if(next==='barracks')startRoaTakeoff();
   else if(next==='sky')startSabatoSky();
-  else if(next==='gate')startSabatoGate();
+  else if(next==='landing')startSabatoLanding();
   else if(next==='skyDefeat')startSkyDefeatReturn(); /* v161 */
   return;
  }
@@ -9978,7 +10659,7 @@ function act10Triggers(dt){
  if(stage==='report')queueAct10('report');
  /* v152: stage 'barracks' waits -- walk Astel -> Roa on foot
     and talk to the barracks soldier; nothing auto-fires. */
- else if(stage==='gate')queueAct10('gate');
+ else if(stage==='landing')queueAct10('landing');
 }
 /* ---- Scene_Sabato_SkyRoute: vertical-angle aerial battle ----
    Fixed vertical angle: Sabato castle grows at the top of the
@@ -10001,9 +10682,9 @@ function startSkyBattle(intro){
  refreshControlLabels(true);
  if(intro){
   startDialogue([
-   {name:'',text:'雲海を抜け、サバト島の南岸が見えた。海岸の古代遺跡、赤砂漠とオアシス、帰還門と砂塵都市ラバトを越えた先に、黒い雲に覆われたサバト城がそびえている。その空域を、魔物の群れが塞いでいる。'},
+   {name:'',text:'雲海を抜け、サバト島が見えた。南西のオアシス、南の帰還の門、南東の古代遺跡、東の赤砂漠を越えた先、北中央にサバト城・城下町がそびえている。その空域を、魔物の群れが塞いでいる。'},
    {name:'ソータ',port:'sota',text:'ソータ「見えた、サバト城だ！ 城壁で戦ったガーゴイルに灰鳥、ワイバーンまでいる。スティックで操って、Aで体当たりだ。後ろ姿は追って落とす、正面は突っ込んで落とす！」'},
-   {name:'セレス',port:'celes',text:'セレス「体当たりの時だけ翼が通る。ぶつかるだけでは、こちらのワイバーンが傷つく。後ろ姿の増援を城へ逃がせば、降下後の地上戦に残る。撃墜すればワイバーンも少し息を吹き返す。タイミングを合わせろ」'}
+   {name:'セレス',port:'celes',text:'セレス「体当たりの時だけ翼が通る。ぶつかるだけでは、こちらのワイバーンが傷つく。後ろ姿の増援を島へ逃がせば、着陸地と城下町の地上戦に残る。撃墜すればワイバーンも少し息を吹き返す。タイミングを合わせろ」'}
   ],function(){saveGame(false);toast(objective());});
  }
 }
@@ -10115,7 +10796,7 @@ function updateSky(dt){
       1.5s scene cooldown (queueAct10), wyvern gliding on
       toward the castle while it counts down. */
    if(sk.phaseT>=1.7&&!G._act10Pending&&!G._act10Flow)
-    queueAct10('gate');
+    queueAct10('landing');
    if(G._act10Pending)act10Triggers(dt);
    return;
  }
@@ -10230,9 +10911,9 @@ function updateSky(dt){
   gainExp(1200);healPartyFull();
   sfx('spirit');saveGame(false);
   skyFloat(W/2,190,sk.leakedToSabato?
-   '空路を切り開いた！ 城へ逃れた'+sk.leakedToSabato+
+   '空路を切り開いた！ 島へ逃れた'+sk.leakedToSabato+
     '体は地上で仕留める':
-   '空路を切り開いた！ サバト城へ降下する','#ffd75e');
+   '空路を切り開いた！ 北西の浜へ降下する','#ffd75e');
  }
 }
 function updateSkyEnemies(sk,dt,onlyFalling){
@@ -10266,7 +10947,7 @@ function updateSkyEnemies(sk,dt,onlyFalling){
    e.age=(e.age||0)+dt;
    if(!e.escape&&e.age>=(e.leakT||16)){
     e.escape=true;e.escapeT=0;
-    skyFloat(e.x,e.y-64,'城へ逃げ込む！ 追え！','#ff9ad8');
+    skyFloat(e.x,e.y-64,'島へ逃げ込む！ 追え！','#ff9ad8');
     sfx('cancel');
    }
    if(e.escape){
@@ -10543,10 +11224,10 @@ function skyIslandJourney(sk,prog){
 }
 function skyIslandZone(sk,prog){
  var j=skyIslandJourney(sk,prog);
- if(j<0.24)return 'サバト島・海岸と古代遺跡';
- if(j<0.50)return '赤砂漠・奇岩とオアシス';
- if(j<0.76)return '帰還門・砂塵都市ラバト';
- return 'サバト城・決戦の空域';
+ if(j<0.24)return 'サバト島・オアシスと帰還の門';
+ if(j<0.50)return '古代遺跡・赤砂漠';
+ if(j<0.76)return '赤砂漠・峡谷の橋';
+ return 'サバト城・城下町の空域';
 }
 function drawSkyIslandLayer(sk,prog,scroll){
  if(!sky155Ready('island'))return false;
@@ -10812,7 +11493,7 @@ function drawSkyRoute(now){
      ctx.save();ctx.font='bold 15px sans-serif';
      ctx.textAlign='center';ctx.lineWidth=4;
      ctx.strokeStyle='rgba(36,6,42,0.92)';
-     var lt=e.escape?'城へ逃げ込む！':'まもなく城へ到達！';
+     var lt=e.escape?'島へ逃げ込む！':'まもなく島へ到達！';
      ctx.strokeText(lt,e.x,e.y-h/2-18);
      ctx.fillStyle='#ffb8ec';ctx.fillText(lt,e.x,e.y-h/2-18);
      ctx.restore();
@@ -11016,7 +11697,7 @@ function drawSkyRoute(now){
   ctx.fillStyle='#ffe3b8';ctx.textAlign='left';
   ctx.fillText(zone,29,H-75);
   var hint='スティック：移動　／　A：体当たり'+
-   '　後ろ姿を城へ逃がすな、正面は突っ込んで落とせ';
+   '　後ろ姿を島へ逃がすな、正面は突っ込んで落とせ';
   ctx.font='bold '+(sk.hintT>0?19:15)+'px sans-serif';
   var hw=ctx.measureText(hint).width+44;
   ctx.fillStyle=sk.hintT>0?'rgba(24,30,66,0.94)':
@@ -17636,7 +18317,7 @@ function enterMap(id,tx,ty,quiet){
 function spawnEnemies(){
  var m=M();G.enemies=[];
  m.spawns.forEach(function(s){G.enemies.push(makeEnemy(s[0],s[1],s[2],m.tier))});
- var act1Map=['Area_SummonRuins','Area_AncientForest','Area_AstelOutskirts','Area_GreatPlain','Area_AstelGate','Area_AstelCity','Area_SouthGateFields','Area_GrasslandRoad','Area_FrontierWaste','Area_FortressLoa','Area_Forest_West','Area_Forest_Center','Area_Forest_North','Area_Forest_South','Area_Forest_East','Area_Train_Station_Royal','Area_Train_Car5','Area_Train_Car4','Area_Train_Car3','Area_Train_Car2','Area_Train_Car1','Area_Train_Roof','Area_Frontier_Snowfield','Area_Snow_Station','Area_Snow_Plains_Wide','Area_Ice_Maze','Area_Snow_Climb','Area_Snow_Summit','Area_Astel_Wall_AA','Area_Astel_CastleGate','Area_Astel_Burning','Scene_Sabato_SkyRoute','Area_Sabato_Gate','Area_Sabato_CastleTown','Area_Sabato_Castle','Area_Sabato_Desert','Area_Sabato_Ruins_Dungeon','Area_Sabato_Oasis'].indexOf(G.mapId)>=0; /* v97/v111/v151: authored spawns only */
+ var act1Map=['Area_SummonRuins','Area_AncientForest','Area_AstelOutskirts','Area_GreatPlain','Area_AstelGate','Area_AstelCity','Area_SouthGateFields','Area_GrasslandRoad','Area_FrontierWaste','Area_FortressLoa','Area_Forest_West','Area_Forest_Center','Area_Forest_North','Area_Forest_South','Area_Forest_East','Area_Train_Station_Royal','Area_Train_Car5','Area_Train_Car4','Area_Train_Car3','Area_Train_Car2','Area_Train_Car1','Area_Train_Roof','Area_Frontier_Snowfield','Area_Snow_Station','Area_Snow_Plains_Wide','Area_Ice_Maze','Area_Snow_Climb','Area_Snow_Summit','Area_Astel_Wall_AA','Area_Astel_CastleGate','Area_Astel_Burning','Scene_Sabato_SkyRoute','Area_Sabato_Gate','Area_Sabato_Landing','Area_Sabato_CastleTown','Area_Sabato_Castle','Area_Sabato_Desert','Area_Sabato_Ruins_Dungeon','Area_Sabato_Oasis','Area_Sabato_GateOfReturn'].indexOf(G.mapId)>=0; /* v97/v111/v151: authored spawns only */
  if(isNight()&&!m.safe&&!act1Map){
   var extra=m.theme==='forest'?['bat','ghost','bat']:m.theme==='snow'||m.theme==='cave'?['icebat','ghost']:['ghost','bat'];
   extra.forEach(function(t,i){G.enemies.push(makeEnemy(t,10+i*14,8+i*9,m.tier))});
@@ -17733,21 +18414,21 @@ function spawnEnemies(){
   if(ke.karnaWaiting){ke.x=101*T;ke.sx=ke.x;}
   G.enemies.push(ke);
  }
- if(G.mapId==='Area_Sabato_Gate'){
-  /* v155: reinforcements that reached Sabato in the sky
-     battle (leakedToSabato) wait before the gate. Each one
+ if(G.mapId==='Area_Sabato_Landing'){
+  /* v168: reinforcements that reached Sabato in the sky
+     battle (leakedToSabato) wait at the landing beach. Each one
      shot down in the air is one fewer here; defeated ground
      leaks stay defeated across re-entries. */
   var leakLeft=Math.max(0,(G.flags.leakedToSabato||0)-
    (G.flags.sabatoLeakGroundDefeated||0));
-  var leakPos=[[15,9],[25,9],[17,13],[23,13],[14,17],[26,17]];
+  var leakPos=[[27,18],[43,18],[56,24],[33,33],[62,35],[24,27],[50,14],[68,27]];
   var leakKinds=['gargoyle','ashBird','gargoyle','ashBird',
-   'gargoyle','ashBird'];
+   'gargoyle','ashBird','gargoyle','ashBird'];
   for(var li2=0;li2<Math.min(leakLeft,leakPos.length);li2++){
    var le=makeEnemy(leakKinds[li2],leakPos[li2][0],
     leakPos[li2][1],5);
    le.sabatoLeak=true;le.aggro=false;
-   le.name='城へ逃れた'+le.name;
+   le.name='島へ逃れた'+le.name;
    G.enemies.push(le);
   }
  }
@@ -17980,7 +18661,10 @@ function damageEnemy(e,dmg,elem,srcX,srcY,knock,opts){
   }
  }else if(!guarded&&!e.birdKing){e.stagger+=final/(e.boss?14:3.2);
   if(e.stagger>26){e.stagger=0;e.stunT=e.boss?0.35:0.85;
-   floatText(e.x,e.y,'のけぞり！','#ffd75e');if(e.state==='windup')e.state='idle';}}
+   floatText(e.x,e.y,'のけぞり！','#ffd75e');if(e.state==='windup')e.state='idle';
+   /* v168: a stun also breaks the Corpse March chant */
+   if(e.necronKing&&e.hp>0&&e.necronState==='march')
+    interruptNecronMarch(e);}}
  if(crit||final>=70)G.hitstop=Math.max(G.hitstop,crit?0.05:0.035);
  /* bee swarm: aggro nearby allies */
  if(e.type==='bee')G.enemies.forEach(function(o){
@@ -18071,8 +18755,8 @@ function killEnemy(e){
   var leakRemain=Math.max(0,(G.flags.leakedToSabato||0)-
    G.flags.sabatoLeakGroundDefeated);
   toast(leakRemain?
-   '城へ逃れた魔物を倒した！ 残り'+leakRemain+'体':
-   '城へ逃れた魔物をすべて倒した！');
+   '島へ逃れた魔物を倒した！ 残り'+leakRemain+'体':
+   '島へ逃れた魔物をすべて倒した！');
   saveGame(false);
  }
 }
@@ -18272,6 +18956,8 @@ function onBossDown(e){
   var nf=G.flags;
   nf.defeatedNecron=true;nf.act10Cleared=true;
   nf.sabatoAirCleared=true;nf.act10Started=true;
+  nf.sabatoLandingSeen=true;nf.sabatoLandingCleared=true;
+  nf.sabatoTownCleared=true;nf.sabatoCastleRouteCleared=true;
   nf.sabatoRoyalsRescued=true;nf.desertCleared=true;
   nf.oasisTrailFound=true;
   if(nf.desertSurvivorsSaved===undefined)
@@ -18290,7 +18976,7 @@ function onBossDown(e){
   G.tele=[];
   G.gold+=e.gold;gainExp(e.exp);healPartyFull();
   sfx('spirit');G.shake=Math.max(G.shake,10);
-  burst(e.x,e.y-70,'#a8e86a',76,300,1.2,5,-50);
+  burst(e.x,e.y-70,'#b07fe8',76,300,1.2,5,-50);
   burst(e.x,e.y-130,'#ffd75e',48,240,1.0,4.4,-70);
   saveGame(false);
   startDialogue([
@@ -18299,9 +18985,9 @@ function onBossDown(e){
    {name:'',text:'屍将ネクロンは鎌を落とし、骨と布だけを残して崩れ落ちた。オアシスのゾンビも、次々に倒れていく。'+
     (downRecovered?'倒れていた生存者も、息を吹き返した。':'')},
    {name:'セレス',port:'celes',text:'セレス「終わったな。生存者は'+nf.oasisSurvivorsSaved+'人。……よく守り抜いた」'},
-   {name:'リリス',port:'lilith',text:'リリス「北東の帰還の門から、封印がほどけていく気配がします」'},
-   {name:'ソータ',port:'sota',text:'ソータ「帰還の門を調べよう。芽衣への返事の続きも、ここでの約束も、全部持って帰る。そのための道だ」'},
-   {name:'',text:'ゴールド+'+e.gold+'、経験値+'+e.exp+'。第10幕クリア。帰還の門を調べ、第11幕への道を確かめよう。'}],
+   {name:'リリス',port:'lilith',text:'リリス「東の海岸道の先、帰還の門から封印がほどけていく気配がします」'},
+   {name:'ソータ',port:'sota',text:'ソータ「東の海岸道から帰還の門へ行こう。芽衣への返事の続きも、ここでの約束も、全部持って帰る。そのための道だ」'},
+   {name:'',text:'ゴールド+'+e.gold+'、経験値+'+e.exp+'。第10幕クリア。東の海岸道から帰還の門へ進み、第11幕への道を確かめよう。'}],
    function(){G.transCd=Math.max(G.transCd,1.5);
     setTrack(M().bgm||'dungeon');saveGame(false);
     toast(objective());},true);
@@ -19707,7 +20393,8 @@ function updateEnemies(dt){
   if(!e.aggro){
    if(e.streetZone){e.face=Math.PI;e.dir='left';return} /* v144 */
    if(e.act3Boss){e.face=Math.PI;e.dir='left';return}
-   if(e.karnaKing||e.wyvernKing||e.necronKing){e.face=Math.PI;e.dir='left';return}
+   if(e.necronKing){e.face=0;e.dir='right';return}
+   if(e.karnaKing||e.wyvernKing){e.face=Math.PI;e.dir='left';return}
    if(e.t<=0){e.t=rnd(1.2,2.6);e.wa=rnd(0,Math.PI*2)}
    if(dist(e.x,e.y,e.sx,e.sy)>90){
     var homeZ=tileHeightCenter(M(),Math.floor(e.sx/T),Math.floor(e.sy/T),0);
@@ -21510,7 +22197,59 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
   if(G.flags.canyonSurvivorsSaved===undefined)
    G.flags.canyonSurvivorsSaved=0;
  }
- /* v164 Act 10 ground save compatibility */
+ /* v168: the Sabato ground route follows the supplied map
+   (landing -> castle town -> red desert -> ruins -> oasis ->
+   Gate of Return). Saves standing in the old gate / mountain /
+   canyon / Rabat / port fields, or at old coordinates in the
+   rebuilt fields, resume at the matching new entrance with
+   their progress flags intact. */
+if(!G.flags.sabatoRouteV168){
+ var sabatoV168Arrival={
+  Area_Sabato_Gate:['Area_Sabato_Landing',20,24],
+  Area_Sabato_Landing:['Area_Sabato_Landing',20,24],
+  Area_Sabato_CastleTown:['Area_Sabato_CastleTown',12,28],
+  Area_Sabato_Castle:['Area_Sabato_Castle',22,27],
+  Area_Sabato_Desert:['Area_Sabato_Desert',6,12],
+  Area_Sabato_NorthMountains:['Area_Sabato_Desert',6,12],
+  Area_Sabato_Canyon:['Area_Sabato_Ruins_Dungeon',6,10],
+  Area_Sabato_Ruins_Dungeon:['Area_Sabato_Ruins_Dungeon',6,10],
+  Area_Sabato_Rabat:['Area_Sabato_Oasis',92,10],
+  Area_Sabato_Oasis:['Area_Sabato_Oasis',92,10],
+  Area_Sabato_SouthPort:G.flags.defeatedNecron?
+   ['Area_Sabato_GateOfReturn',6,26]:['Area_Sabato_Oasis',92,10],
+  Area_Sabato_GateOfReturn:['Area_Sabato_GateOfReturn',6,26]
+ }[G.mapId];
+ if(sabatoV168Arrival){
+  G.mapId=sabatoV168Arrival[0];
+  act2Remap=[sabatoV168Arrival[1],sabatoV168Arrival[2]];
+  G.flags.sabatoAirCleared=true;G.flags.act10Started=true;
+  G.flags.sabatoLandingSeen=true;G.flags.sabatoGateSeen=true;
+ }
+ if(G.flags.sabatoTownCleared||G.flags.sabatoRoyalsRescued||
+    G.flags.desertCleared||G.flags.oasisTrailFound||
+    G.flags.defeatedNecron||G.flags.act10Cleared){
+  G.flags.sabatoLandingSeen=true;
+  G.flags.sabatoLandingCleared=true;
+ }
+ if(G.flags.desertCleared||G.flags.canyonCleared||
+    G.flags.oasisTrailFound||G.flags.rabatCleared||
+    G.flags.defeatedNecron||G.flags.act10Cleared){
+  G.flags.sabatoTownCleared=true;
+  G.flags.sabatoRoyalsRescued=true;
+  G.flags.sabatoCastleRouteCleared=true;
+ }
+ if(G.flags.canyonCleared||G.flags.oasisTrailFound||
+    G.flags.rabatCleared||G.flags.defeatedNecron||
+    G.flags.act10Cleared)G.flags.desertCleared=true;
+ if(G.flags.rabatCleared||G.flags.defeatedNecron||
+    G.flags.act10Cleared)G.flags.oasisTrailFound=true;
+ if(G.flags.returnGateClueSeen){
+  G.flags.sabatoGateReturnCleared=true;
+  G.flags.act11Ready=true;
+ }
+ G.flags.sabatoRouteV168=true;
+}
+/* v164 Act 10 ground save compatibility */
  if(sabatoGroundId(G.mapId)||G.flags.sabatoRoyalsRescued||
     G.flags.desertCleared||G.flags.oasisTrailFound||
     G.flags.defeatedNecron||G.flags.act10Cleared){
@@ -21790,7 +22529,383 @@ var TILE_COL={
  'b':['#cfa06e','#c4935e','#dbaf7c'],'j':['#aca294','#a1988a','#b6aea0'],
  'f':['#a87c50','#9c7146','#b4885c'],'w':['#e6d8bc','#dccdaa','#efe2c8']
 };
+/* v168: true top-down rendering for the Sabato ground route.
+   Roofs, canopies, mesas, walls, bridges and props are drawn
+   as flat plan shapes -- no cliff faces, no building fronts,
+   no diagonal/oblique projection. Characters keep the normal
+   2D JRPG field sprites. */
+function topDownMap(){
+ return !!(G&&MAPS[G.mapId]&&MAPS[G.mapId].topDown);
+}
+function drawTopDownTile(c,tx,ty,sx,sy,theme,now){
+ var h=hash2(tx,ty);
+ if(c==='C'){ /* red mesa / cliff rock seen from above */
+  ctx.fillStyle=theme==='ruins'?'#8a7a68':
+   h<0.33?'#a85a44':h<0.66?'#9a4f3c':'#b4654c';
+  ctx.fillRect(sx,sy,T+1,T+1);
+  ctx.fillStyle='rgba(255,220,190,0.16)';
+  ctx.beginPath();
+  ctx.moveTo(sx+4,sy+26);ctx.lineTo(sx+11,sy+7);
+  ctx.lineTo(sx+22,sy+5);ctx.lineTo(sx+28,sy+17);
+  ctx.lineTo(sx+21,sy+28);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(70,34,24,0.45)';ctx.lineWidth=1.6;
+  ctx.beginPath();
+  ctx.moveTo(sx+5,sy+22);ctx.lineTo(sx+14,sy+14);
+  ctx.lineTo(sx+25,sy+20);ctx.stroke();
+  return true;
+ }
+ if(c==='X'){ /* wall top with battlement marks */
+  ctx.fillStyle=theme==='ruins'?'#8f8878':'#9a8a76';
+  ctx.fillRect(sx,sy,T+1,T+1);
+  ctx.fillStyle='rgba(255,248,230,0.22)';
+  ctx.fillRect(sx+2,sy+2,T-3,5);
+  ctx.strokeStyle='rgba(52,42,32,0.55)';ctx.lineWidth=1.6;
+  ctx.strokeRect(sx+1,sy+1,T-2,T-2);
+  ctx.beginPath();
+  ctx.moveTo(sx,sy+16);ctx.lineTo(sx+T,sy+16);
+  ctx.moveTo(sx+16,sy);ctx.lineTo(sx+16,sy+T);ctx.stroke();
+  ctx.fillStyle='rgba(70,54,40,0.55)';
+  ctx.fillRect(sx+3,sy+3,6,4);ctx.fillRect(sx+23,sy+3,6,4);
+  ctx.fillRect(sx+3,sy+25,6,4);ctx.fillRect(sx+23,sy+25,6,4);
+  return true;
+ }
+ if(c==='B'){ /* flat bridge deck */
+  ctx.fillStyle='#a87a4a';ctx.fillRect(sx,sy,T+1,T+1);
+  ctx.fillStyle='#b68655';ctx.fillRect(sx,sy+3,T+1,5);
+  ctx.fillRect(sx,sy+14,T+1,5);ctx.fillRect(sx,sy+25,T+1,5);
+  ctx.strokeStyle='rgba(80,52,26,0.65)';ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(sx,sy+2);ctx.lineTo(sx+T,sy+2);
+  ctx.moveTo(sx,sy+T-2);ctx.lineTo(sx+T,sy+T-2);
+  ctx.moveTo(sx+8,sy);ctx.lineTo(sx+8,sy+T);
+  ctx.moveTo(sx+24,sy);ctx.lineTo(sx+24,sy+T);ctx.stroke();
+  return true;
+ }
+ return false;
+}
+function drawTopDownTree(sx,sy,tx,ty,theme,now){
+ var h=hash2(tx,ty),cx=sx+16,cy=sy+16;
+ var sway=Math.sin(now*1.6+tx*1.7+ty)*1.2;
+ ellipse(cx+3,cy+5,17,13,'rgba(0,0,0,0.22)');
+ var greens=theme==='waste'?['#6e7a34','#829243','#98a854']:
+  ['#2c6e36','#3a8a44','#55a85c'];
+ [[-9,-5,12],[9,-6,12],[-7,8,11],[8,8,11],[0,0,14]]
+ .forEach(function(b,i){
+  circle(cx+b[0]+sway,cy+b[1],b[2],greens[i%3]);});
+ circle(cx-5+sway,cy-6,6,'rgba(255,255,220,0.28)');
+ circle(cx,cy,3.2,'#6e4a2a');
+ if(h>0.72){circle(cx-10,cy+3,2.4,'#ff9ec4');
+  circle(cx+10,cy-3,2.4,'#ffb8c8');}
+}
+function drawTopDownRock(sx,sy,tx,ty,theme){
+ var h=hash2(tx,ty),cx=sx+16,cy=sy+16;
+ ellipse(cx+2,cy+4,15,11,'rgba(0,0,0,0.22)');
+ ctx.fillStyle=theme==='waste'?'#a85a44':'#8a8578';
+ ctx.beginPath();
+ ctx.moveTo(cx-14,cy+8);ctx.lineTo(cx-9,cy-10-h*4);
+ ctx.lineTo(cx+3,cy-14);ctx.lineTo(cx+14,cy-4);
+ ctx.lineTo(cx+11,cy+11);ctx.closePath();ctx.fill();
+ ctx.fillStyle='rgba(255,240,220,0.28)';
+ ctx.beginPath();
+ ctx.moveTo(cx-7,cy-7);ctx.lineTo(cx+3,cy-12);
+ ctx.lineTo(cx+8,cy-2);ctx.lineTo(cx-1,cy+3);
+ ctx.closePath();ctx.fill();
+}
+function drawTopDownPillar(sx,sy,theme,now){
+ var cx=sx+16,cy=sy+16;
+ ellipse(cx+2,cy+3,14,11,'rgba(0,0,0,0.24)');
+ ctx.fillStyle='#8a8474';ctx.fillRect(cx-12,cy-12,24,24);
+ ctx.fillStyle='#aaa494';ctx.fillRect(cx-9,cy-9,18,18);
+ circle(cx,cy,7,'#c8c2b2');
+ ctx.strokeStyle='rgba(60,56,44,0.55)';ctx.lineWidth=1.6;
+ ctx.strokeRect(cx-12,cy-12,24,24);
+ ctx.beginPath();ctx.arc(cx,cy,7,0,Math.PI*2);ctx.stroke();
+ if(theme==='ruins'){
+  var fl=0.5+0.5*Math.sin(now*7+sx);
+  circle(cx,cy,3+fl,'rgba(255,170,80,0.85)');
+ }
+}
+function drawTopDownHouse(hs,camx,camy,now){
+ var x=hs.x*T-camx,y=hs.y*T-camy,w=hs.w*T,hh=hs.h*T;
+ hdSoftShadow(x+w/2,y+hh/2+5,w*0.58,hh*0.46,0.34);
+ /* roof plan: eaves, two slopes and a horizontal ridge */
+ ctx.fillStyle=hs.roof;rr(x+2,y+2,w-4,hh-4,7);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,0.20)';
+ ctx.beginPath();
+ ctx.moveTo(x+5,y+5);ctx.lineTo(x+w-5,y+5);
+ ctx.lineTo(x+w-12,y+hh/2);ctx.lineTo(x+12,y+hh/2);
+ ctx.closePath();ctx.fill();
+ ctx.fillStyle='rgba(0,0,0,0.16)';
+ ctx.beginPath();
+ ctx.moveTo(x+12,y+hh/2);ctx.lineTo(x+w-12,y+hh/2);
+ ctx.lineTo(x+w-5,y+hh-5);ctx.lineTo(x+5,y+hh-5);
+ ctx.closePath();ctx.fill();
+ ctx.strokeStyle='rgba(60,30,20,0.42)';ctx.lineWidth=1.6;
+ for(var i=1;i<5;i++){
+  var yy=y+hh*i/5;
+  ctx.beginPath();ctx.moveTo(x+7,yy);ctx.lineTo(x+w-7,yy);ctx.stroke();
+ }
+ ctx.strokeStyle='rgba(255,240,210,0.75)';ctx.lineWidth=3;
+ ctx.beginPath();ctx.moveTo(x+10,y+hh/2);
+ ctx.lineTo(x+w-10,y+hh/2);ctx.stroke();
+ ctx.strokeStyle='rgba(50,32,22,0.65)';ctx.lineWidth=2.4;
+ rr(x+2,y+2,w-4,hh-4,7);ctx.stroke();
+ if(hs.label==='サバト城'){
+  [[x+15,y+15],[x+w-15,y+15],[x+15,y+hh-15],[x+w-15,y+hh-15]]
+  .forEach(function(p){
+   circle(p[0],p[1],13,'#8a2432');
+   circle(p[0],p[1],8,'#a83a48');
+   circle(p[0],p[1],2.6,'#ffd75e');});
+ }
+ /* door marker on the south eave */
+ ctx.fillStyle='#5a4028';
+ rr(x+w/2-11,y+hh-9,22,9,3);ctx.fill();
+ circle(x+w/2,y+hh-4.5,2.2,'#ffd75e');
+ if(hs.label){
+  ctx.font='bold 14px sans-serif';
+  var sw=Math.max(76,ctx.measureText(hs.label).width+20);
+  ctx.fillStyle='rgba(20,16,28,0.78)';
+  rr(x+w/2-sw/2,y+hh/2-13,sw,24,7);ctx.fill();
+  ctx.strokeStyle='#ffd75e';ctx.lineWidth=1.4;
+  rr(x+w/2-sw/2,y+hh/2-13,sw,24,7);ctx.stroke();
+  ctx.fillStyle='#fff3d8';ctx.textAlign='center';
+  ctx.fillText(hs.label,x+w/2,y+hh/2+4);
+ }
+}
+function drawTopDownDecor(dc,now){
+ var k=dc.kind;
+ function poly(pts,col){
+  ctx.fillStyle=col;ctx.beginPath();
+  ctx.moveTo(pts[0][0],pts[0][1]);
+  for(var i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);
+  ctx.closePath();ctx.fill();
+ }
+ if(k==='sabatoWyvern'){
+  /* landed wyvern seen from directly above */
+  ellipse(4,8,58,24,'rgba(0,0,0,0.28)');
+  poly([[-8,-4],[-52,-34],[-34,-8],[-58,8],[-18,10]],'#5a6e8a');
+  poly([[-8,6],[-48,38],[-30,12],[-54,26],[-16,14]],'#4a5e7a');
+  poly([[-34,0],[-62,-8],[-70,0],[-62,9]],'#6e5a44');
+  ctx.fillStyle='#7a8aa8';
+  ctx.beginPath();ctx.ellipse(0,0,38,15,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#93a6c2';
+  ctx.beginPath();ctx.ellipse(6,-3,27,9,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#5a6e8a';ctx.lineWidth=9;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(30,0);ctx.quadraticCurveTo(48,-4,58,-1);
+  ctx.stroke();
+  poly([[54,-8],[76,-3],[78,3],[56,8],[48,0]],'#7a8aa8');
+  poly([[58,-7],[50,-20],[66,-10]],'#e8dcc0');
+  poly([[58,7],[50,20],[66,10]],'#e8dcc0');
+  circle(64,-3,2.4,'#2a2a3a');circle(64,4,2.4,'#2a2a3a');
+  ctx.fillStyle='#8a5a34';rr(-14,-11,28,22,6);ctx.fill();
+  ctx.fillStyle='#c8a03a';rr(-10,-8,20,16,5);ctx.fill();
+  ctx.strokeStyle='rgba(70,50,30,0.65)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(-38,-20);ctx.lineTo(-12,2);
+  ctx.moveTo(-36,24);ctx.lineTo(-12,4);ctx.stroke();
+  return true;
+ }
+ if(k==='palm'||k==='pine'||k==='deadtree'){
+  ellipse(3,4,16,12,'rgba(0,0,0,0.20)');
+  var col=k==='palm'?'#2f8f42':k==='pine'?'#2f6b3a':'#5a4636';
+  ctx.strokeStyle=col;ctx.lineCap='round';
+  for(var i=0;i<8;i++){
+   var a=i*Math.PI/4+Math.sin(now*1.5+i)*0.04;
+   ctx.lineWidth=k==='deadtree'?3.4:4.6;
+   ctx.beginPath();ctx.moveTo(0,0);
+   ctx.quadraticCurveTo(Math.cos(a)*13,Math.sin(a)*13,
+    Math.cos(a)*23,Math.sin(a)*23);ctx.stroke();
+  }
+  if(k!=='deadtree'){
+   circle(0,0,10,k==='palm'?'#3da85e':'#357a42');
+   circle(-3,-3,5,'rgba(255,255,220,0.28)');
+  }
+  circle(0,0,3.4,'#6e4a2a');
+  return true;
+ }
+ if(k==='cactus'){
+  ellipse(2,3,13,10,'rgba(0,0,0,0.20)');
+  circle(0,0,10,'#3d8a4a');circle(-12,4,6,'#357a42');
+  circle(12,-4,6,'#357a42');circle(0,0,3,'#ff9ec4');
+  ctx.strokeStyle='rgba(255,255,255,0.55)';ctx.lineWidth=1.4;
+  for(var ci=0;ci<8;ci++){
+   var ca=ci*Math.PI/4;
+   ctx.beginPath();ctx.moveTo(Math.cos(ca)*5,Math.sin(ca)*5);
+   ctx.lineTo(Math.cos(ca)*11,Math.sin(ca)*11);ctx.stroke();
+  }
+  return true;
+ }
+ if(k==='tent'){
+  ellipse(3,4,25,17,'rgba(0,0,0,0.22)');
+  poly([[-25,0],[0,-18],[25,0],[0,18]],'#e8dcc8');
+  poly([[0,-18],[25,0],[0,18]],'rgba(160,120,80,0.45)');
+  ctx.strokeStyle='#8a6a42';ctx.lineWidth=2.4;
+  ctx.beginPath();ctx.moveTo(-25,0);ctx.lineTo(25,0);ctx.stroke();
+  poly([[-6,18],[0,5],[6,18]],'#5a4028');
+  return true;
+ }
+ if(k==='cart'||k==='wagon'){
+  ellipse(3,5,27,17,'rgba(0,0,0,0.24)');
+  ctx.fillStyle='#6e4a2a';
+  circle(-16,-15,6,'#4a3220');circle(16,-15,6,'#4a3220');
+  circle(-16,15,6,'#4a3220');circle(16,15,6,'#4a3220');
+  ctx.fillStyle=k==='wagon'?'#e8dcc8':'#8a6238';
+  rr(-24,-14,48,28,6);ctx.fill();
+  ctx.strokeStyle='rgba(90,60,28,0.65)';ctx.lineWidth=2;
+  for(var wi=-2;wi<=2;wi++){
+   ctx.beginPath();ctx.moveTo(wi*9,-13);
+   ctx.quadraticCurveTo(wi*9+3,0,wi*9,13);ctx.stroke();
+  }
+  ctx.strokeStyle='#5a4028';ctx.lineWidth=3.4;
+  ctx.beginPath();ctx.moveTo(24,-7);ctx.lineTo(38,-11);
+  ctx.moveTo(24,7);ctx.lineTo(38,11);ctx.stroke();
+  return true;
+ }
+ if(k==='stall'){
+  ellipse(3,4,25,16,'rgba(0,0,0,0.22)');
+  for(var si=0;si<6;si++){
+   ctx.fillStyle=si%2?'#f2e2c4':'#b84a3a';
+   ctx.fillRect(-24+si*8,-16,8,24);
+  }
+  ctx.fillStyle='#8a6238';ctx.fillRect(-24,8,48,8);
+  ctx.strokeStyle='rgba(70,45,20,0.6)';ctx.lineWidth=2;
+  ctx.strokeRect(-24,-16,48,32);
+  circle(-12,0,4,'#e8a83a');circle(0,1,4,'#7ed488');
+  circle(12,0,4,'#ff9ec4');
+  return true;
+ }
+ if(k==='fountain'){
+  ellipse(3,4,28,22,'rgba(0,0,0,0.22)');
+  circle(0,0,27,'#9a9484');circle(0,0,22,'#4a9fe8');
+  circle(0,0,13,'#6ec2f2');circle(0,0,6,'#b8b0a0');
+  ctx.strokeStyle='rgba(255,255,255,0.75)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(0,0,17,now*1.4,now*1.4+4.2);ctx.stroke();
+  circle(0,0,2.6,'#ffffff');
+  return true;
+ }
+ if(k==='arch'||k==='castlegate'||k==='stonegate'){
+  var big=k==='stonegate'?1.35:k==='castlegate'?1.15:1;
+  ellipse(3,5,30*big,18*big,'rgba(0,0,0,0.24)');
+  ctx.fillStyle='#8a8474';
+  ctx.fillRect(-27*big,-13*big,13*big,26*big);
+  ctx.fillRect(14*big,-13*big,13*big,26*big);
+  ctx.fillStyle='#aaa494';
+  ctx.fillRect(-27*big,-13*big,54*big,9*big);
+  ctx.fillRect(-24*big,-10*big,7*big,20*big);
+  ctx.fillRect(17*big,-10*big,7*big,20*big);
+  if(k!=='arch'){
+   var gp=0.5+0.5*Math.sin(now*3.2);
+   ctx.fillStyle='rgba(140,220,255,'+(0.22+gp*0.20)+')';
+   ctx.fillRect(-13*big,-4*big,26*big,17*big);
+   circle(0,3*big,3.4,'#ffffff');
+  }
+  ctx.strokeStyle='rgba(60,56,44,0.55)';ctx.lineWidth=1.8;
+  ctx.strokeRect(-27*big,-13*big,54*big,26*big);
+  return true;
+ }
+ if(k==='pillar'||k==='brokenpillar'){
+  ellipse(2,3,15,12,'rgba(0,0,0,0.22)');
+  ctx.fillStyle='#8a8474';ctx.fillRect(-12,-12,24,24);
+  ctx.fillStyle='#aaa494';ctx.fillRect(-9,-9,18,18);
+  circle(0,0,7,'#c8c2b2');
+  if(k==='brokenpillar'){
+   ctx.strokeStyle='rgba(60,56,44,0.7)';ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(-10,-8);ctx.lineTo(0,0);
+   ctx.lineTo(9,9);ctx.stroke();
+   poly([[12,8],[24,13],[18,20],[10,15]],'#9a9484');
+  }
+  return true;
+ }
+ if(k==='statue'||k==='fallenstatue'){
+  ellipse(3,4,22,14,'rgba(0,0,0,0.22)');
+  if(k==='statue'){
+   ctx.fillStyle='#8a8f98';ctx.fillRect(-14,-14,28,28);
+   circle(0,0,11,'#a8adb6');circle(0,0,6,'#c8ccd4');
+  }else{
+   ctx.save();ctx.rotate(0.5);
+   ctx.fillStyle='#9aa0aa';rr(-24,-9,48,18,8);ctx.fill();
+   circle(20,0,9,'#b8bec8');ctx.restore();
+  }
+  return true;
+ }
+ if(k==='sarcophagus'){
+  ellipse(3,4,25,15,'rgba(0,0,0,0.24)');
+  ctx.fillStyle='#6e6858';rr(-24,-13,48,26,6);ctx.fill();
+  ctx.fillStyle='#8a8474';rr(-20,-10,40,20,5);ctx.fill();
+  ctx.strokeStyle='#c8a86a';ctx.lineWidth=2.4;
+  ctx.beginPath();ctx.moveTo(-18,0);ctx.lineTo(18,0);ctx.stroke();
+  circle(0,0,4,'#ffd75e');
+  return true;
+ }
+ if(k==='gravestone'){
+  ellipse(2,3,14,10,'rgba(0,0,0,0.22)');
+  ctx.fillStyle='#8a8f98';rr(-10,-13,20,26,7);ctx.fill();
+  ctx.fillStyle='#a8adb6';rr(-7,-10,14,20,5);ctx.fill();
+  ctx.strokeStyle='rgba(60,64,72,0.6)';ctx.lineWidth=1.8;
+  ctx.beginPath();ctx.moveTo(-4,-4);ctx.lineTo(4,-4);
+  ctx.moveTo(-4,2);ctx.lineTo(4,2);ctx.stroke();
+  return true;
+ }
+ if(k==='rubble'){
+  ellipse(2,3,20,13,'rgba(0,0,0,0.20)');
+  [[-13,-5,13,10],[0,-10,15,11],[9,3,14,10],[-5,7,12,9]]
+  .forEach(function(b,i){
+   ctx.fillStyle=['#9a9484','#aaa494','#8a8474','#b8b2a2'][i];
+   ctx.save();ctx.translate(b[0],b[1]);ctx.rotate(i*0.35);
+   ctx.fillRect(-b[2]/2,-b[3]/2,b[2],b[3]);ctx.restore();});
+  return true;
+ }
+ if(k==='crates'){
+  ellipse(2,3,20,14,'rgba(0,0,0,0.20)');
+  [[-11,-8],[8,-6],[-2,8]].forEach(function(p,i){
+   ctx.fillStyle=['#a87a4a','#96622f','#b88655'][i];
+   ctx.fillRect(p[0]-9,p[1]-8,18,16);
+   ctx.strokeStyle='rgba(90,60,28,0.7)';ctx.lineWidth=2;
+   ctx.strokeRect(p[0]-9,p[1]-8,18,16);
+   ctx.beginPath();ctx.moveTo(p[0]-9,p[1]-8);
+   ctx.lineTo(p[0]+9,p[1]+8);ctx.moveTo(p[0]+9,p[1]-8);
+   ctx.lineTo(p[0]-9,p[1]+8);ctx.stroke();});
+  return true;
+ }
+ if(k==='barrels'){
+  ellipse(2,3,19,13,'rgba(0,0,0,0.20)');
+  [[-10,-5],[9,-6],[0,8]].forEach(function(p){
+   circle(p[0],p[1],9,'#8a6238');
+   circle(p[0],p[1],6,'#a87a4a');
+   ctx.strokeStyle='rgba(70,45,20,0.65)';ctx.lineWidth=1.8;
+   ctx.beginPath();ctx.arc(p[0],p[1],9,0,Math.PI*2);ctx.stroke();});
+  return true;
+ }
+ if(k==='banner'||k==='signpost'||k==='lamp'){
+  ellipse(2,3,12,8,'rgba(0,0,0,0.20)');
+  if(k==='banner'){
+   poly([[-3,-14],[18,-7],[-3,2]],'#3a6ea8');
+   circle(5,-7,3.2,'#ffd75e');
+  }else if(k==='signpost'){
+   ctx.fillStyle='#8a6238';
+   poly([[-16,-8],[12,-8],[20,0],[12,8],[-16,8]],'#a87a4a');
+   ctx.strokeStyle='rgba(70,45,20,0.65)';ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(-11,-2);ctx.lineTo(9,-2);
+   ctx.moveTo(-11,3);ctx.lineTo(5,3);ctx.stroke();
+  }else{
+   var lp=0.5+0.5*Math.sin(now*3.4);
+   circle(0,0,15,'rgba(255,215,120,'+(0.16+lp*0.14)+')');
+   circle(0,0,6,'#ffd75e');circle(0,0,2.6,'#fff6d8');
+  }
+  circle(0,0,3,'#5a4028');
+  return true;
+ }
+ if(k==='brazier'){
+  var bp=0.5+0.5*Math.sin(now*8);
+  ellipse(2,3,15,11,'rgba(0,0,0,0.22)');
+  circle(0,0,13,'#5a4636');circle(0,0,9,'#3a2c22');
+  circle(0,0,6+bp*1.6,'rgba(255,140,50,0.88)');
+  circle(0,0,3,'#ffe95e');
+  return true;
+ }
+ return false;
+}
 function drawGroundTile(c,tx,ty,sx,sy,theme,now){
+ if(topDownMap()&&drawTopDownTile(c,tx,ty,sx,sy,theme,now))return;
  if(c==='K')c='c'; /* v85: throne footprint draws as dais carpet */
  var cols=TILE_COL[c]||TILE_COL['.'];
  if(theme==='forest'&&(c==='T'||c==='g'||c==='F'))cols=TILE_COL['d'];
@@ -22156,6 +23271,7 @@ function drawGroundTile(c,tx,ty,sx,sy,theme,now){
  }
 }
 function drawTree(sx,sy,tx,ty,theme,now){
+ if(topDownMap()){drawTopDownTree(sx,sy,tx,ty,theme,now);return}
  var h=hash2(tx,ty),cx=sx+16,base=sy+30;
  var L=G.party.length?leader():null;
  var behind=L&&Math.abs(L.x-(tx*T+16))<34&&L.y<ty*T+30&&L.y>ty*T-46&&
@@ -22215,6 +23331,7 @@ function drawTree(sx,sy,tx,ty,theme,now){
  ctx.globalAlpha=1;
 }
 function drawRock(sx,sy,tx,ty,theme){
+ if(topDownMap()){drawTopDownRock(sx,sy,tx,ty,theme);return}
  var h=hash2(tx,ty),cx=sx+16,base=sy+28;
  ellipse(cx,base+2,15,4.6,'rgba(0,0,0,0.26)');
  if(propReady()&&theme!=='modern'){ /* v52 illustrated boulder */
@@ -22230,6 +23347,7 @@ function drawRock(sx,sy,tx,ty,theme){
  ctx.lineTo(cx+4,base-8);ctx.lineTo(cx-4,base-7);ctx.closePath();ctx.fill();
 }
 function drawPillar(sx,sy,theme,now){
+ if(topDownMap()){drawTopDownPillar(sx,sy,theme,now);return}
  var cx=sx+16,base=sy+32;
  ellipse(cx,base-1,15,4.6,'rgba(0,0,0,0.3)');
  if(propReady()&&M().theme!=='modern'){ /* v52 illustrated pillar */
@@ -22793,6 +23911,7 @@ function drawModernBuilding(hs,camx,camy,now){
 }
 
 function drawHouse(hs,camx,camy,now){
+ if(topDownMap()){drawTopDownHouse(hs,camx,camy,now);return}
  if(hs.style){drawModernBuilding(hs,camx,camy,now);return}
  var he=tileHeightCenter(M(),hs.x+Math.floor(hs.w/2),hs.y+hs.h-1,0);
  var x=hs.x*T-camx,y=hs.y*T-camy-he*ELEV_PX,w=hs.w*T,hh=hs.h*T;
@@ -24742,6 +25861,7 @@ function drawStairTile(m,tx,ty,sx,sy,theme){
  }
 }
 function drawBridgeDeck(m,tx,ty,sx,sy,deck,now){
+ if(m.topDown){drawTopDownTile('B',tx,ty,sx,sy,m.theme,now);return}
  var topY=sy-deck*ELEV_PX;
  var ew=(m.bridges[key2(tx-1,ty)]!==undefined||m.bridges[key2(tx+1,ty)]!==undefined);
  /* deck planks (v52 illustrated plank texture, grain along travel) */
@@ -24790,6 +25910,7 @@ function drawBridgeDeck(m,tx,ty,sx,sy,deck,now){
  }
 }
 function drawDeckRail(m,tx,ty,sx,sy,deck){
+ if(m.topDown)return; /* flat deck, no raised rail */
  var baseY=sy+T-deck*ELEV_PX;
  ctx.fillStyle='#6e4a24';
  ctx.fillRect(sx+1,baseY-17,4.6,18);ctx.fillRect(sx+T-6,baseY-17,4.6,18);
@@ -24846,6 +25967,7 @@ function v72Map(id){return id==='f_fortress'||id==='f_grassland'||id==='town'}
 function drawDecor(dc,sx,sy,now){
  var k=dc.kind,sc=dc.s||1;
  ctx.save();ctx.translate(sx,sy);ctx.scale(sc,sc);
+ if(topDownMap()&&drawTopDownDecor(dc,now)){ctx.restore();return}
  if(trainCarId()&&drawTrainDecorRich(dc,now)){ctx.restore();return} /* v102 */
  if(k!=='roofline'&&k!=='parapet'&&k!=='handrail'&&k!=='irug'&&k!=='iwindow'&&k!=='icurtain'&&!V72_FLAT[k])
   ellipse(0,3,17,5,'rgba(0,0,0,0.28)');
@@ -26427,6 +27549,11 @@ function hd2dScene(m){
  if(m.theme==='port'&&cfg.key==='day'){cfg.fog=[178,226,250]}
  var ov=HD2D_SCENE[G.mapId];
  if(ov)for(var k in ov)cfg[k]=ov[k];
+ if(m.topDown){ /* v168: flat plan view, no oblique depth cues */
+  cfg.dof=0;cfg.fogAlpha=0;cfg.backAlpha=0;
+  cfg.shadowLen=Math.min(cfg.shadowLen,34);
+  cfg.shadowAlpha*=0.55;cfg.vig=Math.min(cfg.vig,0.22);
+ }
  return cfg;
 }
 function hdTierScale(){return HD2D.tier===2?1:HD2D.tier===1?0.68:0.36}
@@ -30958,7 +32085,7 @@ function drawWorld(now){
    var glabel=pk.kind==='sabatoReturnGate'?
     (gdone?'帰還の門（開）':'帰還の門'):
     pk.id==='sabatoTrailFootprints'?'足跡':
-    pk.id==='sabatoTrailBelongings'?'遺留品':'石板の記録';
+    pk.id==='sabatoTrailBelongings'?'遺留品':'死霊の痕跡';
    ctx.fillStyle='#fff3d8';ctx.font='bold 12px sans-serif';
    ctx.textAlign='center';ctx.fillText(glabel,gx,gy+18);
    return;
@@ -32326,7 +33453,10 @@ function sabatoTileColor(m,c){
   c==='Q'?'#8a8f98':c==='s'?'#d8a86a':c==='a'?'#ecd9ae':
   c==='p'?'#e8d8a8':c===','?'#d8bd8a':c==='S'||c==='D'?'#8a8a9a':
   c==='n'?'#eef4fa':c==='e'||c==='i'?'#a4d0ec':
-  c==='d'?'#3f6e3f':c==='.'?'#69b84f':'#c9b183';
+  c==='d'?'#3f6e3f':c==='g'?'#7fbf62':c==='f'?'#cfe0b8':
+  c==='u'?'#c98f5a':c==='v'?'#b8a888':c==='k'?'#d8c8a0':
+  c==='l'?'#a8b878':c==='y'?'#8a6a4a':c==='x'?'#9a8a72':
+  c==='.'?'#69b84f':'#c9b183';
 }
 function drawSabatoOverview(now){
  var m=M();
@@ -32340,7 +33470,10 @@ function drawSabatoOverview(now){
  ctx.font='bold 15px sans-serif';ctx.fillStyle='#e8dcc0';
  ctx.fillText('生存者 '+sabatoAliveNpcs().length+'人　ゾンビ '+
   sabatoZombiesLeft()+'体　金色の印が現在地',W/2,py+70);
- var ax=px+40,ay=py+86,aw=pw-80,ah=ph-142;
+ ctx.font='bold 14px sans-serif';ctx.fillStyle='#c8d4f5';
+ ctx.fillText('着陸地 → 城下町・城内 → 赤砂漠 → 古代遺跡 → オアシス → 帰還の門',
+  W/2,py+92);
+ var ax=px+40,ay=py+104,aw=pw-80,ah=ph-160;
  var sc=Math.min(aw/m.w,ah/m.h);
  var ox=ax+(aw-m.w*sc)/2,oy=ay+(ah-m.h*sc)/2;
  for(var ty=0;ty<m.h;ty++)for(var tx=0;tx<m.w;tx++){
@@ -32352,6 +33485,12 @@ function drawSabatoOverview(now){
    ctx.fillStyle='rgba(255,252,220,0.30)';
    ctx.fillRect(ox+tx*sc,oy+ty*sc,sc+0.6,sc+0.6);}
  }
+ (m.houses||[]).forEach(function(hs){
+  ctx.fillStyle=hs.label&&hs.label.indexOf('サバト城')>=0?
+   '#e8d8a8':'#b08a5e';
+  ctx.fillRect(ox+hs.x*sc,oy+hs.y*sc,hs.w*sc,hs.h*sc);
+  ctx.strokeStyle='rgba(70,45,20,0.8)';ctx.lineWidth=1;
+  ctx.strokeRect(ox+hs.x*sc,oy+hs.y*sc,hs.w*sc,hs.h*sc);});
  ctx.strokeStyle='rgba(255,243,200,0.65)';ctx.lineWidth=2;
  ctx.strokeRect(ox,oy,m.w*sc,m.h*sc);
  function MX(wx){return ox+wx/T*sc} function MY(wy){return oy+wy/T*sc}
