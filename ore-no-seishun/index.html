@@ -12,7 +12,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="俺の青春を返せ。">
-
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -139,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v122-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v123-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -191,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v122-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v123-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -852,9 +851,10 @@ function hash2(x,y){var n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.flo
 function fmtTime(s){s=Math.floor(s);var m=Math.floor(s/60);return m+'分'+('0'+(s%60)).slice(-2)+'秒'}
 
 /* ---------------- Audio (WebAudio, all original) ---------------- */
-var AU={ctx:null,master:null,musicGain:null,sfxGain:null,on:true,track:null,step:0,nextT:0,timer:null};
+var AU={ctx:null,master:null,musicGain:null,sfxGain:null,on:true,track:null,step:0,nextT:0,timer:null,
+ modernEl:null,modernFade:null,modernReset:false,modernFailed:false,silenced:false};
 function audioInit(){
- if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();return}
+ if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();syncModernBgm();return}
  var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
  AU.ctx=new AC();
  var comp=AU.ctx.createDynamicsCompressor();
@@ -864,6 +864,8 @@ function audioInit(){
  AU.sfxGain=AU.ctx.createGain();AU.sfxGain.gain.value=0.9;AU.sfxGain.connect(AU.master);
  AU.nextT=AU.ctx.currentTime+0.06;
  AU.timer=setInterval(musicTick,80);
+ modernBgmEl(); /* v123: warm the modern-era BGM file on the first tap */
+ syncModernBgm();
 }
 function mf(m){return 440*Math.pow(2,(m-69)/12)}
 function tone(freq,t,dur,type,vol,dest,slideTo){
@@ -950,11 +952,79 @@ var TRACKS={
         48,0,0,55,0,0,48,0,45,0,0,52,0,0,45,0,41,0,0,48,43,0,50,0,48,0,0,0,0,0,0,0],drum:0}
 };
 function setTrack(name){
- if(AU.track===name)return;AU.track=name;AU.step=0;
+ if(AU.track===name){syncModernBgm();return}
+ if(AU.track==='evening'&&name!=='evening')AU.modernReset=true;
+ AU.track=name;AU.step=0;
  if(AU.ctx)AU.nextT=Math.max(AU.nextT,AU.ctx.currentTime+0.05);
+ syncModernBgm();
+}
+/* v123: modern-era (prologue) BGM is the user-supplied recording
+   assets/modern-bgm.mp3, looped end to end, in place of the
+   generated 'evening' track (the Mod_* maps are the only users of
+   that track name). Every other world's music is unchanged.
+   The existing silence rules still hold: silenceAll() (confession
+   movie, the sound-dies beat, the opening black) fades it out and
+   pauses it, restoreMusic() brings it back only while the modern
+   track is current, and leaving the modern maps stops and rewinds
+   it. If the file cannot load, the generated 'evening' track
+   takes over again so the prologue is never left silent. */
+var MODERN_BGM_SRC='assets/modern-bgm.mp3',MODERN_BGM_VOL=0.6;
+function modernBgmEl(){
+ if(!AU.modernEl){
+  var el=new Audio();
+  el.src=MODERN_BGM_SRC;el.loop=true;el.preload='auto';el.volume=0;
+  el.addEventListener('error',function(){
+   AU.modernFailed=true;
+   if(AU.modernFade){clearInterval(AU.modernFade);AU.modernFade=null}
+   try{el.pause()}catch(e){}
+  });
+  el.addEventListener('ended',function(){ /* loop=true covers this; belt and braces */
+   if(AU.track==='evening'&&!AU.silenced&&AU.on&&!document.hidden){
+    try{el.currentTime=0}catch(e){}
+    var pr=el.play();if(pr&&pr.catch)pr.catch(function(){});
+   }
+  });
+  AU.modernEl=el;
+ }
+ return AU.modernEl;
+}
+function fadeModernTo(target,sec,done){
+ var el=AU.modernEl;if(!el){if(done)done();return}
+ if(AU.modernFade){clearInterval(AU.modernFade);AU.modernFade=null}
+ var from=el.volume,steps=Math.max(1,Math.round((sec||0.4)/0.05)),i=0;
+ if(Math.abs(from-target)<0.01){el.volume=target;if(done)done();return}
+ AU.modernFade=setInterval(function(){
+  i++;el.volume=from+(target-from)*Math.min(1,i/steps);
+  if(i>=steps){clearInterval(AU.modernFade);AU.modernFade=null;
+   el.volume=target;if(done)done()}
+ },50);
+}
+function pauseModernBgm(){
+ if(AU.modernFade){clearInterval(AU.modernFade);AU.modernFade=null}
+ if(AU.modernEl){AU.modernEl.volume=0;try{AU.modernEl.pause()}catch(e){}}
+}
+function syncModernBgm(){
+ var wanted=AU.track==='evening'&&!AU.silenced&&AU.on&&
+  !document.hidden&&!AU.modernFailed;
+ if(wanted){
+  var el=modernBgmEl();
+  if(AU.modernReset){AU.modernReset=false;
+   try{el.currentTime=0}catch(e){}}
+  if(el.paused){var pr=el.play();if(pr&&pr.catch)pr.catch(function(){})}
+  fadeModernTo(MODERN_BGM_VOL,0.8);
+ }else if(AU.modernEl&&!AU.modernEl.paused){
+  if(!AU.on||document.hidden){pauseModernBgm();return}
+  fadeModernTo(0,0.35,function(){
+   if(!AU.modernEl)return;
+   try{AU.modernEl.pause()}catch(e){}
+   if(AU.modernReset){AU.modernReset=false;
+    try{AU.modernEl.currentTime=0}catch(e){}}
+  });
+ }
 }
 function musicTick(){
  if(!AU.ctx||!AU.on||!AU.track||document.hidden)return;
+ if(AU.track==='evening'&&!AU.modernFailed)return; /* v123: recording instead */
  var tr=TRACKS[AU.track];if(!tr)return;
  var spb=60/tr.tempo/2; /* 8th notes */
  while(AU.nextT<AU.ctx.currentTime+0.22){
@@ -1130,6 +1200,10 @@ function stopAmbient(fade){
 }
 /* Cut BGM + ambient to silence (confession -> magic circle), then restore. */
 function silenceAll(fade){
+ AU.silenced=true;
+ if(AU.modernEl&&!AU.modernEl.paused)
+  fadeModernTo(0,fade||0.4,function(){
+   if(AU.modernEl)try{AU.modernEl.pause()}catch(e){}});
  if(!AU.ctx)return;
  var t=AU.ctx.currentTime;
  if(AU.musicGain){AU.musicGain.gain.cancelScheduledValues(t);
@@ -1138,12 +1212,15 @@ function silenceAll(fade){
  stopAmbient(fade||0.4);
 }
 function restoreMusic(){
- if(!AU.ctx||!AU.musicGain)return;
- var t=AU.ctx.currentTime;
- AU.musicGain.gain.cancelScheduledValues(t);
- AU.musicGain.gain.setValueAtTime(AU.musicGain.gain.value,t);
- AU.musicGain.gain.linearRampToValueAtTime(0.62,t+0.8);
- AU.nextT=Math.max(AU.nextT,t+0.05);
+ AU.silenced=false;
+ if(AU.ctx&&AU.musicGain){
+  var t=AU.ctx.currentTime;
+  AU.musicGain.gain.cancelScheduledValues(t);
+  AU.musicGain.gain.setValueAtTime(AU.musicGain.gain.value,t);
+  AU.musicGain.gain.linearRampToValueAtTime(0.62,t+0.8);
+  AU.nextT=Math.max(AU.nextT,t+0.05);
+ }
+ syncModernBgm();
 }
 
 /* ---------------- Heroes ---------------- */
@@ -26804,6 +26881,7 @@ document.getElementById('sysSound').addEventListener('click',function(){
  if(AU.master)AU.master.gain.value=AU.on?0.95:0;
  if(AU.amb)AU.amb.gain.gain.value=AU.on?1:0;
  if(AU.on&&AU.ctx)AU.nextT=AU.ctx.currentTime+0.05;
+ syncModernBgm();
 });
 document.getElementById('sysFull').addEventListener('click',function(){
  var el=document.documentElement;
@@ -26813,6 +26891,7 @@ document.getElementById('sysFull').addEventListener('click',function(){
 document.addEventListener('visibilitychange',function(){
  if(document.hidden&&G.party.length&&G.mode==='play')saveGame(false);
  if(AU.ctx&&!document.hidden)AU.nextT=Math.max(AU.nextT,AU.ctx.currentTime+0.05);
+ syncModernBgm();
 });
 /* layout fit */
 function fitCanvas(){
@@ -26846,6 +26925,11 @@ fitCanvas();setTimeout(fitCanvas,60);
 requestAnimationFrame(loop);
 /* verification hooks (state inspection for playthrough checks) */
 window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRACKS),
+ modernBgm:function(){var el=AU.modernEl;return{src:MODERN_BGM_SRC,
+  loop:el?el.loop:true,paused:el?el.paused:true,
+  volume:el?el.volume:0,currentTime:el?el.currentTime:0,
+  duration:el?el.duration:0,track:AU.track,silenced:AU.silenced,
+  failed:!!AU.modernFailed}},
  warp:function(map,tx,ty){enterMap(map,tx,ty);G.mode='play'},
  pressA:pressA,pressB:pressB,releaseA:releaseA,dirPress:dirPress,
  newGame:newGame,chooseClass:chooseClass,ringOptions:ringOptions,castRing:castRing,
