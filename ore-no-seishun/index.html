@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v185-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v186-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v185-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v186-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -32771,7 +32771,19 @@ function drawWorld(now){
  G.party.forEach(function(h,i){
   var celesAtDoor=h.id==='celes'&&ceresDefending()&&m.id==='Area_Train_Car1';
   if(i>0&&(m.theme==='modern'||soloAct1())||(heroHidden(i)&&!celesAtDoor))return;
-  drawables.push({y:h.y-zVisOf(h)*ELEV_PX,kind:'hero',obj:h})});
+  var heroSortY=h.y-zVisOf(h)*ELEV_PX;
+  /* v186: on the castle map the facade illustration sorts at its
+     foot (13*T), so a hero stepping north of that line toward the
+     castle door was drawn first and then covered by the opaque
+     castle picture -- Sota / Celes / Lilith vanished into the
+     door. While a hero is in front of the facade (its x span,
+     north of its foot) sort them just past the facade instead:
+     always on top of the castle / door picture, still behind the
+     courtyard pillars, statues and banners south of the door,
+     and their order among themselves is kept. */
+  if(m.id==='Area_Capital_Castle'&&h.x>15*T&&h.x<41*T&&heroSortY<13*T)
+   heroSortY=13*T+1+heroSortY*0.001;
+  drawables.push({y:heroSortY,kind:'hero',obj:h})});
  for(var ry2=ty0;ry2<=ty1;ry2++)for(var rx2=tx0;rx2<=tx1;rx2++){
   var dk2=m.bridges[key2(rx2,ry2)];
   if(dk2!==undefined&&m.bridges[key2(rx2,ry2+1)]===undefined&&
