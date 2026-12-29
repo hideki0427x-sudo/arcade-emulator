@@ -134,7 +134,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v166-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v167-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -186,7 +186,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v166-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v167-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -8937,6 +8937,7 @@ function resetSabatoNpcs(cleared){
   n.sabatoHp=staysDead?0:n.sabatoMaxHp;
   n.sabatoState=staysDead?'turned':'alive';
   n.sabatoTurnT=0;n.sabatoAtkCd=0;n.sabatoHurtT=0;
+  n.sabatoWalkT=rnd(0,1.2);n.sabatoTx=n.x;n.sabatoTy=n.y; /* v167 */
   n.sabatoInvuln=0;n._gone=staysDead;n._depart=null;
   if(!cleared){
    var i=dead.indexOf(n.sabatoId);
@@ -9130,6 +9131,58 @@ function moveSabatoNpc(n,tx,ty,speed,dt){
  n.moving=true;n.walk+=dt*7;
  return true;
 }
+function sabatoWander(n,dt,cleared){
+ /* v167: survivors stroll around their home spot with the walk
+    frames whenever no zombie is pressing them, instead of standing
+    frozen. Soldiers patrol wider, the king paces near his spot.
+    Before the area is cleared they keep well away from every
+    zombie pack, dormant ones included. */
+ var king=n.sabatoKind==='king',soldier=n.sabatoKind==='soldier';
+ var rx=king?46:soldier?100:122,ry=king?30:soldier?62:80;
+ var spd=king?38:soldier?60:54;
+ n.sabatoWalkT=(n.sabatoWalkT||0)-dt;
+ if(n.sabatoWalkT<=0){
+  var ok=false;
+  for(var i=0;i<10&&!ok;i++){
+   var gx=n.sabatoHomeX+rnd(-rx,rx),gy=n.sabatoHomeY+rnd(-ry,ry);
+   if(dist(n.x,n.y,gx,gy)<32&&i<7)continue;
+   if(!npcSpotOk(M(),n,gx,gy,1))continue;
+   if(!cleared){
+    var nearZombie=false;
+    for(var j=0;j<G.enemies.length;j++){var e=G.enemies[j];
+     if(!e.dead&&(e.sabatoZombie||e.necronKing)&&
+        dist(gx,gy,e.x,e.y)<280){nearZombie=true;break}}
+    if(nearZombie)continue;
+   }
+   n.sabatoTx=gx;n.sabatoTy=gy;ok=true;
+  }
+  if(!ok){n.sabatoTx=n.sabatoHomeX;n.sabatoTy=n.sabatoHomeY}
+  n.sabatoWalkT=dist(n.x,n.y,n.sabatoTx,n.sabatoTy)/spd+
+   rnd(0.3,1.2);
+ }
+ if(n.sabatoTx===undefined||n.sabatoTy===undefined){
+  n.sabatoTx=n.sabatoHomeX;n.sabatoTy=n.sabatoHomeY}
+ if(dist(n.x,n.y,n.sabatoTx,n.sabatoTy)<=8){
+  n.moving=false;
+  if(Math.random()<dt*0.6)
+   n.dir=['down','left','right','up'][irnd(0,3)];
+  return;
+ }
+ if(!cleared){ /* never stroll into a dormant pack */
+  for(var k=0;k<G.enemies.length;k++){var ze=G.enemies[k];
+   if(!ze.dead&&(ze.sabatoZombie||ze.necronKing)&&
+      dist(n.x,n.y,ze.x,ze.y)<170){
+    var za=angTo(ze.x,ze.y,n.x,n.y);
+    moveSabatoNpc(n,n.x+Math.cos(za)*120,n.y+Math.sin(za)*120,
+     74,dt);
+    n.sabatoWalkT=0;return;
+   }}
+ }
+ var L=G.party.length?leader():null;
+ if(L&&dist(n.x,n.y,L.x,L.y)<34){
+  n.moving=false;n.dir=dirName(angTo(n.x,n.y,L.x,L.y));return}
+ moveSabatoNpc(n,n.sabatoTx,n.sabatoTy,spd,dt);
+}
 function updateSabatoNpcs(dt){
  var cleared=sabatoPhaseCleared(G.mapId);
  sabatoNpcs().forEach(function(n){
@@ -9150,12 +9203,7 @@ function updateSabatoNpcs(dt){
    return;
   }
   if(n.sabatoState!=='alive'){n.moving=false;return}
-  if(cleared){
-   if(dist(n.x,n.y,n.sabatoHomeX,n.sabatoHomeY)>18)
-    moveSabatoNpc(n,n.sabatoHomeX,n.sabatoHomeY,62,dt);
-   else{n.moving=false;n.dir='down';n.face=Math.PI/2}
-   return;
-  }
+  if(cleared){sabatoWander(n,dt,true);return} /* v167 */
   var threat=null,td=1e18;
   G.enemies.forEach(function(e){
    if(e.dead||(!e.sabatoZombie&&!e.necronKing))return;
@@ -9189,9 +9237,7 @@ function updateSabatoNpcs(dt){
     clamp(ty,42,M().h*T-42),n.sabatoSpeed,dt);
    return;
   }
-  if(dist(n.x,n.y,n.sabatoHomeX,n.sabatoHomeY)>24)
-   moveSabatoNpc(n,n.sabatoHomeX,n.sabatoHomeY,68,dt);
-  else n.moving=false;
+  sabatoWander(n,dt,false); /* v167: stroll while it is safe */
  });
 }
 function sabatoIntroIfNeeded(){
@@ -20291,13 +20337,15 @@ var NPC_DECOR_SOLID={desk:1,locker:1,sandbag:1,crates:1,cart:1,tent:1,
  ifireplace:1,ianvil:1,irack:1,istove:1,iwardrobe:1,iplant:1,istairs:1,
  ballista:1,dummy:1,target:1,warmap:1,bunk:1,armor:1,shieldrack:1,iforge:1,
  iwindow:1,icurtain:1,ichest:1};
-function npcRoam(n){
- if(n.roamS)return[30,20,28];
- if(['shop','inn','elder','priest','priest2','captain','hunter','sensei',
+function npcRoam(n){ /* v167: NPCs visibly stroll with walk frames */
+ if(n.roamS)return[46,32,44];
+ if(n.name.indexOf('門番')>=0||n.name.indexOf('衛兵')>=0||
+    n.name.indexOf('兵士')>=0)return[92,58,54]; /* guard patrol */
+ if(['shop','inn'].indexOf(n.role)>=0)return[42,30,42];
+ if(['elder','priest','priest2','captain','hunter','sensei',
      'transfer','mei','senpai','friend','merchant','informant']
-    .indexOf(n.role)>=0||
-    n.name.indexOf('門番')>=0||n.name.indexOf('衛兵')>=0)return[38,26,30];
- return[68,46,36];
+    .indexOf(n.role)>=0)return[58,40,46];
+ return[132,88,56];
 }
 function npcSpotOk(m,n,x,y,pad){
  if(x<24||y<24||x>m.w*T-24||y>m.h*T-24)return false;
@@ -20331,7 +20379,7 @@ function updateNpcs(dt){
   if(npcScripted(n)){n.tx=n.x;n.ty=n.y;return}
   n.t-=dt;
   if(n.t<=0){
-   if(Math.random()<0.12){ /* turn in place */
+   if(Math.random()<0.07){ /* turn in place */
     n.dir=['down','left','right','up'][irnd(0,3)];
     n.tx=n.x;n.ty=n.y;n.t=rnd(0.7,1.5);
    }else{
@@ -20343,7 +20391,7 @@ function updateNpcs(dt){
     }
     if(!ok){n.tx=n.homeX;n.ty=n.homeY;}
     /* walk to the target, pause briefly, then pick the next one */
-    n.t=dist(n.x,n.y,n.tx,n.ty)/r[2]+rnd(0.3,1.1);
+    n.t=dist(n.x,n.y,n.tx,n.ty)/r[2]+rnd(0.15,0.7);
    }
   }
   var d=dist(n.x,n.y,n.tx,n.ty);
@@ -20360,7 +20408,7 @@ function updateNpcs(dt){
   var px0=n.x,py0=n.y;
   moveEntity(n,Math.cos(a)*spd*dt,Math.sin(a)*spd*dt,11);
   if(dist(px0,py0,n.x,n.y)<spd*dt*0.2){n.t=0;return;}
-  n.moving=true;n.walk+=dt*5;
+  n.moving=true;n.walk+=dt*6.4; /* v167 walk-cycle pace */
  });
 }
 /* ---- Portal判定 (v13): explicit portals only, strict anti-loop guard ----
