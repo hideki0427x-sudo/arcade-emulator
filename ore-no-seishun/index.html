@@ -138,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v124-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v125-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v124-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v125-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -855,7 +855,9 @@ var AU={ctx:null,master:null,musicGain:null,sfxGain:null,on:true,track:null,step
  modernEl:null,modernFade:null,modernReset:false,modernFailed:false,
  trainEl:null,trainFade:null,trainReset:false,trainFailed:false,
  trainZombieEl:null,trainZombieFade:null,trainZombieReset:false,
- trainZombieFailed:false,silenced:false};
+ trainZombieFailed:false,
+ fieldEl:null,fieldFade:null,fieldReset:false,fieldFailed:false,
+ silenced:false};
 function audioInit(){
  if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();syncFileBgms();return}
  var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
@@ -867,7 +869,7 @@ function audioInit(){
  AU.sfxGain=AU.ctx.createGain();AU.sfxGain.gain.value=0.9;AU.sfxGain.connect(AU.master);
  AU.nextT=AU.ctx.currentTime+0.06;
  AU.timer=setInterval(musicTick,80);
- modernBgmEl();trainBgmEl();trainZombieBgmEl(); /* warm supplied BGM on first tap */
+ modernBgmEl();trainBgmEl();trainZombieBgmEl();fieldBgmEl(); /* warm supplied BGM on first tap */
  syncFileBgms();
 }
 function mf(m){return 440*Math.pow(2,(m-69)/12)}
@@ -963,13 +965,18 @@ function setTrack(name){
  if(AU.ctx)AU.nextT=Math.max(AU.nextT,AU.ctx.currentTime+0.05);
  syncFileBgms();
 }
-/* v123/v124: user-supplied recordings replace generated BGM:
+/* v123/v124/v125: user-supplied recordings replace generated BGM:
    assets/modern-bgm.mp3 for the modern era ('evening' track),
    assets/train-bgm.mp3 inside the train before the zombies appear
    and again after arrival / on the return ride ('trainRide'), and
    assets/train-zombie-bgm.mp3 inside the train from the outbreak
-   until arrival ('trainZombie'). All loop end to end. Station,
-   roof-boss and all other music are unchanged. Silence rules:
+   until arrival ('trainZombie'), and assets/field-bgm.mp3 on the
+   other-world field ('field' track: grassland, plains, roads,
+   forest paths and other field maps). All loop end to end. Town,
+   port, snow, dungeon, cave, station, roof-boss and all other
+   music are unchanged. The field recording pauses where it is
+   when a boss or town track takes over and resumes on return,
+   instead of restarting. Silence rules:
    silenceAll() fades a recording out and pauses it, restoreMusic()
    brings it back only while its track is current, and leaving its
    area stops and rewinds it. If a file cannot load, the generated
@@ -977,11 +984,13 @@ function setTrack(name){
 var MODERN_BGM_SRC='assets/modern-bgm.mp3',MODERN_BGM_VOL=0.6;
 var TRAIN_BGM_SRC='assets/train-bgm.mp3',TRAIN_BGM_VOL=0.6;
 var TRAIN_ZOMBIE_BGM_SRC='assets/train-zombie-bgm.mp3',TRAIN_ZOMBIE_BGM_VOL=0.6;
+var FIELD_BGM_SRC='assets/field-bgm.mp3',FIELD_BGM_VOL=0.6;
 var FILE_BGMS={
  modern:{src:MODERN_BGM_SRC,vol:MODERN_BGM_VOL,track:'evening'},
  train:{src:TRAIN_BGM_SRC,vol:TRAIN_BGM_VOL,track:'trainRide'},
  trainZombie:{src:TRAIN_ZOMBIE_BGM_SRC,vol:TRAIN_ZOMBIE_BGM_VOL,
-  track:'trainZombie'}};
+  track:'trainZombie'},
+ field:{src:FIELD_BGM_SRC,vol:FIELD_BGM_VOL,track:'field'}};
 function fileBgmEl(kind){
  var cfg=FILE_BGMS[kind],key=kind+'El';
  if(!AU[key]){
@@ -1006,6 +1015,7 @@ function fileBgmEl(kind){
 function modernBgmEl(){return fileBgmEl('modern')}
 function trainBgmEl(){return fileBgmEl('train')}
 function trainZombieBgmEl(){return fileBgmEl('trainZombie')}
+function fieldBgmEl(){return fileBgmEl('field')}
 function fadeFileBgmTo(kind,target,sec,done){
  var el=AU[kind+'El'];if(!el){if(done)done();return}
  if(AU[kind+'Fade']){clearInterval(AU[kind+'Fade']);AU[kind+'Fade']=null}
@@ -1046,13 +1056,15 @@ function syncFileBgm(kind){
 function syncModernBgm(){syncFileBgm('modern')}
 function syncTrainBgm(){syncFileBgm('train')}
 function syncTrainZombieBgm(){syncFileBgm('trainZombie')}
-function syncFileBgms(){syncModernBgm();syncTrainBgm();syncTrainZombieBgm()}
+function syncFieldBgm(){syncFileBgm('field')}
+function syncFileBgms(){syncModernBgm();syncTrainBgm();syncTrainZombieBgm();syncFieldBgm()}
 function musicTick(){
  if(!AU.ctx||!AU.on||!AU.track||document.hidden)return;
  if(AU.track==='evening'&&!AU.modernFailed)return; /* v123: recording instead */
  if(AU.track==='trainRide'&&!AU.trainFailed)return; /* v124: recording instead */
  if(AU.track==='trainZombie'&&!AU.trainZombieFailed)return;
- /* File-load fallbacks are the generated tracks used before v124. */
+ if(AU.track==='field'&&!AU.fieldFailed)return; /* v125: recording instead */
+ /* File-load fallbacks are the generated tracks used before v125. */
  var tr=TRACKS[AU.track==='trainRide'?'town':
   AU.track==='trainZombie'?'train':AU.track];
  if(!tr)return;
@@ -1231,7 +1243,7 @@ function stopAmbient(fade){
 /* Cut BGM + ambient to silence (confession -> magic circle), then restore. */
 function silenceAll(fade){
  AU.silenced=true;
- ['modern','train','trainZombie'].forEach(function(kind){
+ ['modern','train','trainZombie','field'].forEach(function(kind){
   var el=AU[kind+'El'];
   if(el&&!el.paused)
    fadeFileBgmTo(kind,0,fade||0.4,function(){
@@ -26974,6 +26986,11 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
    paused:el?el.paused:true,volume:el?el.volume:0,
    currentTime:el?el.currentTime:0,duration:el?el.duration:0,
    track:AU.track,silenced:AU.silenced,failed:!!AU.trainZombieFailed}},
+ fieldBgm:function(){var el=AU.fieldEl;return{src:FIELD_BGM_SRC,
+  loop:el?el.loop:true,paused:el?el.paused:true,
+  volume:el?el.volume:0,currentTime:el?el.currentTime:0,
+  duration:el?el.duration:0,track:AU.track,silenced:AU.silenced,
+  failed:!!AU.fieldFailed}},
  warp:function(map,tx,ty){enterMap(map,tx,ty);G.mode='play'},
  pressA:pressA,pressB:pressB,releaseA:releaseA,dirPress:dirPress,
  newGame:newGame,chooseClass:chooseClass,ringOptions:ringOptions,castRing:castRing,
