@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v178-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v179-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v178-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v179-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -523,6 +523,13 @@ var STAND_ART={};
  var img2=new Image();
  img2.src='assets/stand-sota-uniform-open.webp';
  STAND_ART.sotaUniformOpen=img2;})();
+/* v179: Mei (Shiraishi Mei) full-body illustration (supplied art,
+   cut out from its slate backdrop like the other standing art).
+   Shown large on the LEFT half whenever she speaks in field
+   dialogue; Sota stays on the right, Celes / Lilith unchanged. */
+(function(){var img=new Image();
+ img.src='assets/stand-mei.webp';
+ STAND_ART.mei=img;})();
 /* v177: which uniform stand Sota gets -- modern maps the buttoned
    uniform, every other-world map the open-front one. */
 function sotaUniformArtKey(){
@@ -31823,13 +31830,13 @@ function drawAct9Hero(id,x,y,h,dir,moving,now,highlight){
 function act9SpeakerId(){
  var d=G.dialogue;if(!d)return null;
  var line=d.lines[d.i];if(!line)return null;
- /* v149: a hero's standing illustration appears only on that
-    hero's own line, in every scene. The name tag alone decides:
+ /* v149/v179: a standing illustration appears only on that
+    speaker's own line, in every scene. The name tag alone decides:
     narration (no name) and anyone else's line return null, so
     the previous speaker is never carried over, and a stray
     `port` can never put a hero on screen during another line. */
  return ({'ソータ':'sota','蒼太':'sota','セレス':'celes',
-  'リリス':'lilith'})[line.name]||null;
+  'リリス':'lilith','芽衣':'mei','白石芽衣':'mei'})[line.name]||null;
 }
 function act9SceneProgress(){
  var d=G.dialogue;if(!d||!d.lines.length)return 1;
@@ -31917,11 +31924,12 @@ function drawTrainTalkStand(now,spk){
  /* v176/v177/v178: uniform Sota uses a school-uniform illustration
     (buttoned in the modern world, open-front in the other world) on
     the RIGHT half, like adventurer Sota (v135); v178: no left-half
-    Sota stand any more, only Lilith stands on the left */
+    Sota stand any more. v179: Mei stands on the LEFT half, like
+    Lilith. */
  var artKey=(spk==='sota'&&!sotaAdvOn())?sotaUniformArtKey():spk;
  if(!standArtReady(artKey))return;
  /* v135: fixed side per character, no left/right flipping */
- c.standSide=(spk==='lilith')?'left':'right'; /* v178 */
+ c.standSide=(spk==='lilith'||spk==='mei')?'left':'right'; /* v178/v179 */
  if(c.standSpk!==artKey){
   c.standSpk=artKey;c.standAt=now;
  }
@@ -32141,6 +32149,15 @@ function drawAct9FieldStand(now,front){
   if(!front)drawTrainTalkStand(now,spk0);
   return;
  }
+ /* v179: in every field dialogue, Mei's own line shows her
+    full-body illustration large on the LEFT half (front pass,
+    after drawHUD, like Lilith, so the top-left HP panels never
+    hide her face; the dialogue box still draws last). Other
+    speakers and narration show nothing. */
+ if(spk0==='mei'){
+  if(front)drawTrainTalkStand(now,spk0);
+  return;
+ }
  var id=G.mapId;
  if(id!=='Area_Astel_CastleGate'&&id!=='Area_Astel_Burning'&&
     id!=='Area_Astel_Wall_AA'&&!act9InteriorId(id)&&
@@ -32150,7 +32167,7 @@ function drawAct9FieldStand(now,front){
  /* v150: the left-half stand (Lilith) is drawn in the front
     pass, after drawHUD; every other speaker keeps the old
     behind-the-HUD pass. The dialogue box still draws last. */
- if((spk==='lilith')!==!!front)return;
+ if((spk==='lilith'||spk==='mei')!==!!front)return;
  drawTrainTalkStand(now,spk);
 }
 function drawAct9Cutscene(now){
