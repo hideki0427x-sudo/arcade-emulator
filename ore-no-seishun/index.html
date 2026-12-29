@@ -138,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v128-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v129-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v128-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v129-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -878,6 +878,7 @@ function audioInit(){
  AU.timer=setInterval(musicTick,80);
  modernBgmEl();trainBgmEl();trainZombieBgmEl();fieldBgmEl();
  lilithWallBgmEl();celesGateBgmEl();sotaStreetBgmEl();titleBgmEl();
+ snowFieldBgmEl();
  /* warm supplied BGM */
  syncFileBgms();
 }
@@ -981,7 +982,7 @@ function setTrack(name){
  if(AU.ctx)AU.nextT=Math.max(AU.nextT,AU.ctx.currentTime+0.05);
  syncFileBgms();
 }
-/* v123/v124/v125/v126/v127/v128: user-supplied recordings replace
+/* v123/v124/v125/v126/v127/v128/v129: user-supplied recordings replace
    generated BGM:
    assets/modern-bgm.mp3 for the modern era ('evening' track),
    assets/train-bgm.mp3 inside the train before the zombies appear
@@ -999,12 +1000,16 @@ function setTrack(name){
    the citizen rescue, until Karna appears in the plaza and the
    boss track takes over), and assets/title-bgm.mp3 on the title
    screen ('title' track, which the game-over screen also uses,
-   as it did with the generated title music). All loop end to end.
-   Town, port, snow,
-   dungeon, cave, station, roof-boss, Karna and all other music
-   are unchanged. The field
-   recording pauses where it is when a boss or town track takes
-   over and resumes on return,
+   as it did with the generated title music), and
+   assets/snow-field-bgm.mp3 on the Act 8 snow fields only
+   ('snowField' track: Area_Frontier_Snowfield,
+   Area_Snow_Plains_Wide and Area_Snow_Climb). All loop end to
+   end. The snow station, the ice maze (cave), the summit boss
+   arena and its boss track, town, port, the generated 'snow'
+   music elsewhere, dungeon, cave, roof-boss, Karna and all
+   other music are unchanged. The field and snow-field
+   recordings pause where they are when a boss, station, maze
+   or town track takes over and resume on return,
    instead of restarting. Silence rules:
    silenceAll() fades a recording out and pauses it, restoreMusic()
    brings it back only while its track is current, and leaving its
@@ -1021,6 +1026,8 @@ var CELES_GATE_BGM_SRC='assets/celes-gate-bgm.mp3',
 var SOTA_STREET_BGM_SRC='assets/sota-street-bgm.mp3',
  SOTA_STREET_BGM_VOL=0.6;
 var TITLE_BGM_SRC='assets/title-bgm.mp3',TITLE_BGM_VOL=0.6;
+var SNOW_FIELD_BGM_SRC='assets/snow-field-bgm.mp3',
+ SNOW_FIELD_BGM_VOL=0.6;
 var FILE_BGMS={
  modern:{src:MODERN_BGM_SRC,vol:MODERN_BGM_VOL,track:'evening'},
  train:{src:TRAIN_BGM_SRC,vol:TRAIN_BGM_VOL,track:'trainRide'},
@@ -1033,7 +1040,9 @@ var FILE_BGMS={
   track:'celesGateBattle'},
  sotaStreet:{src:SOTA_STREET_BGM_SRC,vol:SOTA_STREET_BGM_VOL,
   track:'sotaStreetBattle'},
- title:{src:TITLE_BGM_SRC,vol:TITLE_BGM_VOL,track:'title'}};
+ title:{src:TITLE_BGM_SRC,vol:TITLE_BGM_VOL,track:'title'},
+ snowField:{src:SNOW_FIELD_BGM_SRC,vol:SNOW_FIELD_BGM_VOL,
+  track:'snowField'}};
 function fileBgmEl(kind){
  var cfg=FILE_BGMS[kind],key=kind+'El';
  if(!AU[key]){
@@ -1063,6 +1072,7 @@ function lilithWallBgmEl(){return fileBgmEl('lilithWall')}
 function celesGateBgmEl(){return fileBgmEl('celesGate')}
 function sotaStreetBgmEl(){return fileBgmEl('sotaStreet')}
 function titleBgmEl(){return fileBgmEl('title')}
+function snowFieldBgmEl(){return fileBgmEl('snowField')}
 function fadeFileBgmTo(kind,target,sec,done){
  var el=AU[kind+'El'];if(!el){if(done)done();return}
  if(AU[kind+'Fade']){clearInterval(AU[kind+'Fade']);AU[kind+'Fade']=null}
@@ -1108,9 +1118,11 @@ function syncLilithWallBgm(){syncFileBgm('lilithWall')}
 function syncCelesGateBgm(){syncFileBgm('celesGate')}
 function syncSotaStreetBgm(){syncFileBgm('sotaStreet')}
 function syncTitleBgm(){syncFileBgm('title')}
+function syncSnowFieldBgm(){syncFileBgm('snowField')}
 function syncFileBgms(){syncModernBgm();syncTrainBgm();
  syncTrainZombieBgm();syncFieldBgm();syncLilithWallBgm();
- syncCelesGateBgm();syncSotaStreetBgm();syncTitleBgm()}
+ syncCelesGateBgm();syncSotaStreetBgm();syncTitleBgm();
+ syncSnowFieldBgm()}
 function musicTick(){
  if(!AU.ctx||!AU.on||!AU.track||document.hidden)return;
  if(AU.track==='evening'&&!AU.modernFailed)return; /* v123: recording instead */
@@ -1121,8 +1133,10 @@ function musicTick(){
  if(AU.track==='celesGateBattle'&&!AU.celesGateFailed)return;
  if(AU.track==='sotaStreetBattle'&&!AU.sotaStreetFailed)return;
  if(AU.track==='title'&&!AU.titleFailed)return; /* v128: recording instead */
+ if(AU.track==='snowField'&&!AU.snowFieldFailed)return; /* v129 */
  /* File-load fallbacks are the generated tracks used before v126. */
  var tr=TRACKS[AU.track==='trainRide'?'town':
+  AU.track==='snowField'?'snow':
   AU.track==='trainZombie'?'train':
   AU.track==='lilithWallBattle'||AU.track==='celesGateBattle'||
   AU.track==='sotaStreetBattle'?'dungeon':AU.track];
@@ -1303,7 +1317,7 @@ function stopAmbient(fade){
 function silenceAll(fade){
  AU.silenced=true;
  ['modern','train','trainZombie','field','lilithWall','celesGate',
-   'sotaStreet','title']
+   'sotaStreet','title','snowField']
    .forEach(function(kind){
   var el=AU[kind+'El'];
   if(el&&!el.paused)
@@ -6943,7 +6957,7 @@ function act7Pass(){
   '1号車','昇降ハッチを下りる',null,'','stairs');
  finish(m);
  /* ---- Area_Frontier_Snowfield: arrival, gate to the ruins ---- */
- m=base('Area_Frontier_Snowfield','忘却の雪原','snow',48,34,'n','snow');
+ m=base('Area_Frontier_Snowfield','忘却の雪原','snowField',48,34,'n','snow');
  m.safe=false;m.tier=3;
  scatter(m,'T',26,711,['n']);scatter(m,'r',14,712,['n']);
  scatter(m,'i',20,713,['n']);
@@ -7110,7 +7124,7 @@ function act8Pass(){
   'gate');
  finish(m);
  /* ---- Area_Snow_Plains_Wide: 広大雪原 ---- */
- m=base('Area_Snow_Plains_Wide','白銀の雪原','snow',96,56,'n','snow');
+ m=base('Area_Snow_Plains_Wide','白銀の雪原','snowField',96,56,'n','snow');
  m.safe=false;m.tier=4;
  scatter(m,'T',64,811,['n']);scatter(m,'r',36,812,['n']);
  scatter(m,'i',54,813,['n']);
@@ -7222,7 +7236,7 @@ function act8Pass(){
  /* ---- Area_Snow_Climb: 雪山登山道 (v113 vertical-angle
     switchback snow road up to the summit: five traverses over
     176 tiles, four dead-end branches) ---- */
- m=base('Area_Snow_Climb','雪山登山道','snow',176,24,'C','snow');
+ m=base('Area_Snow_Climb','雪山登山道','snowField',176,24,'C','snow');
  m.safe=false;m.tier=5;
  rectT(m,0,0,176,24,'C');
  for(var cx=0;cx<176;cx++){
@@ -27128,6 +27142,12 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
   volume:el?el.volume:0,currentTime:el?el.currentTime:0,
   duration:el?el.duration:0,track:AU.track,silenced:AU.silenced,
   failed:!!AU.titleFailed}},
+ snowFieldBgm:function(){var el=AU.snowFieldEl;
+  return{src:SNOW_FIELD_BGM_SRC,loop:el?el.loop:true,
+   paused:el?el.paused:true,volume:el?el.volume:0,
+   currentTime:el?el.currentTime:0,duration:el?el.duration:0,
+   track:AU.track,silenced:AU.silenced,
+   failed:!!AU.snowFieldFailed}},
  warp:function(map,tx,ty){enterMap(map,tx,ty);G.mode='play'},
  pressA:pressA,pressB:pressB,releaseA:releaseA,dirPress:dirPress,
  newGame:newGame,chooseClass:chooseClass,ringOptions:ringOptions,castRing:castRing,
