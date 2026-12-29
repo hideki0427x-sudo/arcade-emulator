@@ -134,7 +134,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v162-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v163-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -186,7 +186,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v162-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v163-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -8147,7 +8147,7 @@ function startSkyBattle(intro){
  G._act10Flow=null;
  G.flags.leakedToSabato=0; /* v155: this flight's leaks */
  G.flags.sabatoLeakGroundDefeated=0;
- G._sky={t:0,px:W/2,py:H-118,vx:0,vy:0,hp:140,maxHp:140, /* v162: eased ally HP (was 100) */
+ G._sky={t:0,px:W/2,py:H-118,vx:0,vy:0,hp:120,maxHp:120, /* v163: ally HP tightened one step back from v162's 140 (originally 100) */
   dashT:0,dashCd:0,dashVx:0,dashVy:-1,invuln:0,spawnT:0.4,
   spawned:0,kills:0,leakedToSabato:0,total:12,enemies:[],
   floats:[],parts:[],scroll:0,streakScroll:0,journey:0.04,
@@ -8342,8 +8342,8 @@ function updateSky(dt){
      e.fallT=0;e.fallAlpha=1;e.fallShrink=1;
      e.fallVy=26;e.rot=rnd(-0.5,0.5);
     sk.kills++;sfx('die');
-    /* v162: a kill lets the wyvern catch its breath (+5 HP) */
-    var skyHeal=Math.min(5,sk.maxHp-sk.hp);
+    /* v163: a kill lets the wyvern catch its breath (+3 HP, was +5 in v162) */
+    var skyHeal=Math.min(3,sk.maxHp-sk.hp);
     if(skyHeal>0){sk.hp+=skyHeal;
      skyFloat(sk.px,sk.py-96,'HP +'+skyHeal,'#a8ffc8');}
     skyFloat(e.x,e.y-56,'撃墜！ '+sk.kills+'/'+sk.total,'#ffd75e');
@@ -8352,12 +8352,13 @@ function updateSky(dt){
     skyFloat(e.x,e.y-56,'体当たり命中！ あと一撃','#a8ffc8');
    }
   }else if(sk.invuln<=0){
-   /* v162: contact damage eased (was 16/15/13/9) and a
-      longer grace period, so one brush no longer snowballs */
-   var skyDmg=e.kind==='wyvern'?9:e.kind==='demon'?8:
-    e.kind==='gargoyle'?7:5;
+   /* v163: contact damage one step severer than v162's
+      9/8/7/5 (still below the original 16/15/13/9), with a
+      slightly shorter grace period (1.4s -> 1.2s) */
+   var skyDmg=e.kind==='wyvern'?12:e.kind==='demon'?11:
+    e.kind==='gargoyle'?10:7;
    sk.hp-=skyDmg;
-   sk.invuln=1.4;sk.flash=0.7;e.hitCd=0.9;
+   sk.invuln=1.2;sk.flash=0.7;e.hitCd=0.9;
    sfx('hurt');sk.shake=Math.max(sk.shake,9);
    e.x+=dx>0?64:-64;e.y+=dy>0?40:-40;
    skyFloat(sk.px,sk.py-92,'ぶつかった！ -'+skyDmg+'　Aで体当たりだ','#ff8a7a');
