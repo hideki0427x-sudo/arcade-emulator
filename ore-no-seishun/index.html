@@ -138,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v125-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v127-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v125-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v127-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -857,7 +857,12 @@ var AU={ctx:null,master:null,musicGain:null,sfxGain:null,on:true,track:null,step
  trainZombieEl:null,trainZombieFade:null,trainZombieReset:false,
  trainZombieFailed:false,
  fieldEl:null,fieldFade:null,fieldReset:false,fieldFailed:false,
- silenced:false};
+ lilithWallEl:null,lilithWallFade:null,lilithWallReset:false,
+ lilithWallFailed:false,
+ celesGateEl:null,celesGateFade:null,celesGateReset:false,
+ celesGateFailed:false,
+ sotaStreetEl:null,sotaStreetFade:null,sotaStreetReset:false,
+ sotaStreetFailed:false,silenced:false};
 function audioInit(){
  if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();syncFileBgms();return}
  var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
@@ -869,7 +874,8 @@ function audioInit(){
  AU.sfxGain=AU.ctx.createGain();AU.sfxGain.gain.value=0.9;AU.sfxGain.connect(AU.master);
  AU.nextT=AU.ctx.currentTime+0.06;
  AU.timer=setInterval(musicTick,80);
- modernBgmEl();trainBgmEl();trainZombieBgmEl();fieldBgmEl(); /* warm supplied BGM on first tap */
+ modernBgmEl();trainBgmEl();trainZombieBgmEl();fieldBgmEl();
+ lilithWallBgmEl();celesGateBgmEl();sotaStreetBgmEl(); /* warm supplied BGM */
  syncFileBgms();
 }
 function mf(m){return 440*Math.pow(2,(m-69)/12)}
@@ -961,21 +967,36 @@ function setTrack(name){
  if(AU.track==='evening'&&name!=='evening')AU.modernReset=true;
  if(AU.track==='trainRide'&&name!=='trainRide')AU.trainReset=true;
  if(AU.track==='trainZombie'&&name!=='trainZombie')AU.trainZombieReset=true;
+ if(AU.track==='lilithWallBattle'&&name!=='lilithWallBattle')
+  AU.lilithWallReset=true;
+ if(AU.track==='celesGateBattle'&&name!=='celesGateBattle')
+  AU.celesGateReset=true;
+ if(AU.track==='sotaStreetBattle'&&name!=='sotaStreetBattle')
+  AU.sotaStreetReset=true;
  AU.track=name;AU.step=0;
  if(AU.ctx)AU.nextT=Math.max(AU.nextT,AU.ctx.currentTime+0.05);
  syncFileBgms();
 }
-/* v123/v124/v125: user-supplied recordings replace generated BGM:
+/* v123/v124/v125/v126/v127: user-supplied recordings replace generated BGM:
    assets/modern-bgm.mp3 for the modern era ('evening' track),
    assets/train-bgm.mp3 inside the train before the zombies appear
    and again after arrival / on the return ride ('trainRide'), and
    assets/train-zombie-bgm.mp3 inside the train from the outbreak
    until arrival ('trainZombie'), and assets/field-bgm.mp3 on the
    other-world field ('field' track: grassland, plains, roads,
-   forest paths and other field maps). All loop end to end. Town,
-   port, snow, dungeon, cave, station, roof-boss and all other
-   music are unchanged. The field recording pauses where it is
-   when a boss or town track takes over and resumes on return,
+   forest paths and other field maps), and
+   assets/lilith-wall-bgm.mp3 for Lilith's Act 9 castle-wall
+   anti-air battle ('lilithWallBattle': every wave, including the
+   large wyvern), and assets/celes-gate-bgm.mp3 for Celes's Act 9
+   castle-gate battle ('celesGateBattle': every wave, including
+   the dragonewt), and assets/sota-street-bgm.mp3 for Sota's Act 9
+   street battle ('sotaStreetBattle': all three street zones and
+   the citizen rescue, until Karna appears in the plaza and the
+   boss track takes over). All loop end to end. Town, port, snow,
+   dungeon, cave, station, roof-boss, Karna and all other music
+   are unchanged. The field
+   recording pauses where it is when a boss or town track takes
+   over and resumes on return,
    instead of restarting. Silence rules:
    silenceAll() fades a recording out and pauses it, restoreMusic()
    brings it back only while its track is current, and leaving its
@@ -985,12 +1006,24 @@ var MODERN_BGM_SRC='assets/modern-bgm.mp3',MODERN_BGM_VOL=0.6;
 var TRAIN_BGM_SRC='assets/train-bgm.mp3',TRAIN_BGM_VOL=0.6;
 var TRAIN_ZOMBIE_BGM_SRC='assets/train-zombie-bgm.mp3',TRAIN_ZOMBIE_BGM_VOL=0.6;
 var FIELD_BGM_SRC='assets/field-bgm.mp3',FIELD_BGM_VOL=0.6;
+var LILITH_WALL_BGM_SRC='assets/lilith-wall-bgm.mp3',
+ LILITH_WALL_BGM_VOL=0.6;
+var CELES_GATE_BGM_SRC='assets/celes-gate-bgm.mp3',
+ CELES_GATE_BGM_VOL=0.6;
+var SOTA_STREET_BGM_SRC='assets/sota-street-bgm.mp3',
+ SOTA_STREET_BGM_VOL=0.6;
 var FILE_BGMS={
  modern:{src:MODERN_BGM_SRC,vol:MODERN_BGM_VOL,track:'evening'},
  train:{src:TRAIN_BGM_SRC,vol:TRAIN_BGM_VOL,track:'trainRide'},
  trainZombie:{src:TRAIN_ZOMBIE_BGM_SRC,vol:TRAIN_ZOMBIE_BGM_VOL,
   track:'trainZombie'},
- field:{src:FIELD_BGM_SRC,vol:FIELD_BGM_VOL,track:'field'}};
+ field:{src:FIELD_BGM_SRC,vol:FIELD_BGM_VOL,track:'field'},
+ lilithWall:{src:LILITH_WALL_BGM_SRC,vol:LILITH_WALL_BGM_VOL,
+  track:'lilithWallBattle'},
+ celesGate:{src:CELES_GATE_BGM_SRC,vol:CELES_GATE_BGM_VOL,
+  track:'celesGateBattle'},
+ sotaStreet:{src:SOTA_STREET_BGM_SRC,vol:SOTA_STREET_BGM_VOL,
+  track:'sotaStreetBattle'}};
 function fileBgmEl(kind){
  var cfg=FILE_BGMS[kind],key=kind+'El';
  if(!AU[key]){
@@ -1016,6 +1049,9 @@ function modernBgmEl(){return fileBgmEl('modern')}
 function trainBgmEl(){return fileBgmEl('train')}
 function trainZombieBgmEl(){return fileBgmEl('trainZombie')}
 function fieldBgmEl(){return fileBgmEl('field')}
+function lilithWallBgmEl(){return fileBgmEl('lilithWall')}
+function celesGateBgmEl(){return fileBgmEl('celesGate')}
+function sotaStreetBgmEl(){return fileBgmEl('sotaStreet')}
 function fadeFileBgmTo(kind,target,sec,done){
  var el=AU[kind+'El'];if(!el){if(done)done();return}
  if(AU[kind+'Fade']){clearInterval(AU[kind+'Fade']);AU[kind+'Fade']=null}
@@ -1057,16 +1093,26 @@ function syncModernBgm(){syncFileBgm('modern')}
 function syncTrainBgm(){syncFileBgm('train')}
 function syncTrainZombieBgm(){syncFileBgm('trainZombie')}
 function syncFieldBgm(){syncFileBgm('field')}
-function syncFileBgms(){syncModernBgm();syncTrainBgm();syncTrainZombieBgm();syncFieldBgm()}
+function syncLilithWallBgm(){syncFileBgm('lilithWall')}
+function syncCelesGateBgm(){syncFileBgm('celesGate')}
+function syncSotaStreetBgm(){syncFileBgm('sotaStreet')}
+function syncFileBgms(){syncModernBgm();syncTrainBgm();
+ syncTrainZombieBgm();syncFieldBgm();syncLilithWallBgm();
+ syncCelesGateBgm();syncSotaStreetBgm()}
 function musicTick(){
  if(!AU.ctx||!AU.on||!AU.track||document.hidden)return;
  if(AU.track==='evening'&&!AU.modernFailed)return; /* v123: recording instead */
  if(AU.track==='trainRide'&&!AU.trainFailed)return; /* v124: recording instead */
  if(AU.track==='trainZombie'&&!AU.trainZombieFailed)return;
  if(AU.track==='field'&&!AU.fieldFailed)return; /* v125: recording instead */
- /* File-load fallbacks are the generated tracks used before v125. */
+ if(AU.track==='lilithWallBattle'&&!AU.lilithWallFailed)return;
+ if(AU.track==='celesGateBattle'&&!AU.celesGateFailed)return;
+ if(AU.track==='sotaStreetBattle'&&!AU.sotaStreetFailed)return;
+ /* File-load fallbacks are the generated tracks used before v126. */
  var tr=TRACKS[AU.track==='trainRide'?'town':
-  AU.track==='trainZombie'?'train':AU.track];
+  AU.track==='trainZombie'?'train':
+  AU.track==='lilithWallBattle'||AU.track==='celesGateBattle'||
+  AU.track==='sotaStreetBattle'?'dungeon':AU.track];
  if(!tr)return;
  var spb=60/tr.tempo/2; /* 8th notes */
  while(AU.nextT<AU.ctx.currentTime+0.22){
@@ -1243,7 +1289,9 @@ function stopAmbient(fade){
 /* Cut BGM + ambient to silence (confession -> magic circle), then restore. */
 function silenceAll(fade){
  AU.silenced=true;
- ['modern','train','trainZombie','field'].forEach(function(kind){
+ ['modern','train','trainZombie','field','lilithWall','celesGate',
+   'sotaStreet']
+   .forEach(function(kind){
   var el=AU[kind+'El'];
   if(el&&!el.paused)
    fadeFileBgmTo(kind,0,fade||0.4,function(){
@@ -7486,7 +7534,10 @@ function startDemonCastleCutscene(){
  ],function(){
   G._cut9=null;G.flags.demonCastleSeen=true;
   G.transCd=Math.max(G.transCd,1.5);
-  setTrack(trainTrackFor(G.mapId)||M().bgm);
+  setTrack(lilithWallBattleTrackFor(G.mapId)||
+    celesGateBattleTrackFor(G.mapId)||
+    sotaStreetBattleTrackFor(G.mapId)||trainTrackFor(G.mapId)||
+    M().bgm);
   saveGame(false);toast(objective());
  });
 }
@@ -7991,7 +8042,8 @@ function spawnWallWave(n){
  });
  if(n===4){
   var w=wyvernKing();
-  G.flags.wyvernIntroSeen=true;sfx('boss');setTrack('boss');
+  G.flags.wyvernIntroSeen=true;sfx('boss');
+  setTrack('lilithWallBattle'); /* v126: wave 4, same battle */
   G.shake=Math.max(G.shake,11);
   startDialogue([
    {name:'',text:'灰と火の粉を切り裂き、巨大な翼が城壁の上に影を落とした。灰燼の大型ワイバーンだ。'},
@@ -8024,7 +8076,8 @@ function spawnGateWave(n){
  if(n===3){
   var dg=dragonewtKing(),seen=!!G.flags.dragonewtIntroSeen;
   G.flags.dragonewtIntroSeen=true;
-  sfx('boss');setTrack('boss');G.shake=Math.max(G.shake,12);
+  sfx('boss');setTrack('celesGateBattle'); /* v126: wave 3 */
+  G.shake=Math.max(G.shake,12);
   burst(dg.x,dg.y-60,'#ff7a2e',64,300,1.0,4.8,-60);
   startDialogue(seen?[
    {name:'竜人ドラゴニュート',text:'竜人ドラゴニュート「まだだ……！ カルナ様の精鋭、竜人ドラゴニュート。この大槍で、正門を砕く！」'},
@@ -8069,8 +8122,10 @@ function act9Triggers(dt){
     G._cut9=null;saveGame(false);});
    return;
   }
+  if(!f.lilithWallCleared&&AU.track!=='lilithWallBattle')
+   setTrack('lilithWallBattle'); /* v126: resume mid-battle saves */
   if(!f.act9IntroSeen){
-   f.act9IntroSeen=true;sfx('boss');setTrack('dungeon');
+   f.act9IntroSeen=true;sfx('boss');setTrack('lilithWallBattle');
    G.shake=Math.max(G.shake,8);
    G.leader=2;refreshControlLabels(true);
    startDialogue([
@@ -8128,8 +8183,10 @@ function act9Triggers(dt){
    G.fade={t:0,phase:'out',to:'Area_Astel_Burning',tx:5,ty:12};
    return;
   }
+  if(!f.celesGateCleared&&AU.track!=='celesGateBattle')
+   setTrack('celesGateBattle'); /* v126: resume mid-battle saves */
   if(!f.act9GateSeen){
-   f.act9GateSeen=true;sfx('boss');setTrack('dungeon');
+   f.act9GateSeen=true;sfx('boss');setTrack('celesGateBattle');
    G.shake=Math.max(G.shake,8);
    startDialogue([
     {name:'',text:'王城正門。セレスは門を背に、炎鎧の歩兵と破城槌の巨鬼の地上部隊と対峙していた。'},
@@ -8187,10 +8244,13 @@ function act9Triggers(dt){
   /* v117: Sota alone until the plaza reunion */
   if(act9SoloIndex()===0&&G.leader!==0){
    G.leader=0;refreshControlLabels(true);}
+  if(!f.plazaReunionSeen&&!f.karnaIntroSeen&&!f.act9Cleared&&
+     AU.track!=='sotaStreetBattle')
+   setTrack('sotaStreetBattle'); /* v127: resume mid-battle saves */
   if(!f.act9StreetSeen){
    f.act9StreetSeen=true;f.front_sota='active';
    G.leader=0;refreshControlLabels(true);
-   sfx('boss');setTrack('dungeon');G.shake=Math.max(G.shake,8);
+   sfx('boss');setTrack('sotaStreetBattle');G.shake=Math.max(G.shake,8);
    startDialogue([
     {name:'',text:'灰と火の粉が濃く舞う市街地。大通りから路地裏、城門前を抜け、中央広場へ駆け抜ける遊撃戦が始まった。'},
     {name:'ソータ',port:'sota',text:'ソータ「セレスとリリスは避難民の誘導と広場の退路確保。市街地の魔物は、俺が一人で全部片付ける」'},
@@ -11139,6 +11199,42 @@ function trainInteriorId(id){
   id==='Area_Train_Car3'||id==='Area_Train_Car2'||
   id==='Area_Train_Car1';
 }
+/* v126: Lilith's supplied battle recording owns the castle-wall
+   map only while her Act 9 anti-air battle is actually running:
+   after the train talk / arrival split-up, through all four waves
+   (the large wyvern included), until the wall is cleared and the
+   king report takes over with the town track. Re-entering or
+   loading mid-battle resumes it; other Act 9 fronts are untouched. */
+function lilithWallBattleTrackFor(id){
+ var f=G&&G.flags;
+ if(!f||id!=='Area_Astel_Wall_AA'||!f.act9Started||
+    f.lilithWallCleared||f.kingReportSeen||f.act9Cleared)return null;
+ if(act9NeedsIntroScenes())return null;
+ return 'lilithWallBattle';
+}
+/* v126: Celes's supplied battle recording likewise owns the
+   castle-gate map only while her Act 9 gate battle is running:
+   all three waves (the dragonewt included), until the gate is
+   cleared and the reunion takes over with the town track.
+   Re-entering or loading mid-battle resumes it. */
+function celesGateBattleTrackFor(id){
+ var f=G&&G.flags;
+ if(!f||id!=='Area_Astel_CastleGate'||!f.act9Started||
+    f.celesGateCleared||f.act9Cleared)return null;
+ return 'celesGateBattle';
+}
+/* v127: Sota's supplied battle recording likewise owns the burning
+   streets map only while his Act 9 street battle is running: all
+   three zones plus the citizen rescue, until the plaza reunion /
+   Karna intro hands over to the boss track (and after Act 9 is
+   cleared the map's dungeon track returns). Re-entering or loading
+   mid-battle resumes it; other Act 9 fronts are untouched. */
+function sotaStreetBattleTrackFor(id){
+ var f=G&&G.flags;
+ if(!f||id!=='Area_Astel_Burning'||!f.act9Started||
+    f.plazaReunionSeen||f.karnaIntroSeen||f.act9Cleared)return null;
+ return 'sotaStreetBattle';
+}
 function trainTrackFor(id){
  /* v124: inside the train, the normal supplied recording plays
     before the zombies appear and after arrival (including the
@@ -12935,7 +13031,9 @@ function enterMap(id,tx,ty,quiet){
  G.flags.visited=G.flags.visited||{};G.flags.visited[id]=true;
  spawnEnemies();
  if(!quiet){toast(m.name);sfx('decide')}
- setTrack(trainTrackFor(id)||m.bgm); /* v100 */
+ setTrack(lilithWallBattleTrackFor(id)||
+  celesGateBattleTrackFor(id)||sotaStreetBattleTrackFor(id)||
+  trainTrackFor(id)||m.bgm);
  updateCamera(1);
  prologueOnEnter(id);refreshControlLabels(true);
  if(G.mode==='play'||G.mode==='dialogue')saveGame(false);
@@ -16543,7 +16641,10 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
   G.finalIntro=!!G.flags.finalboss;
   normalizeLeader();
   if(G.mapId==='Area_Train_Car1'&&ceresDefending())placeCelesDefense(); /* v98 */
-  markRoomVisited();spawnEnemies();G.mode='play';G.transCd=1.5;setPortalGuard('LOAD');setTrack(trainTrackFor(G.mapId)||m.bgm);updateCamera(1);
+  markRoomVisited();spawnEnemies();G.mode='play';G.transCd=1.5;setPortalGuard('LOAD');setTrack(lilithWallBattleTrackFor(G.mapId)||
+   celesGateBattleTrackFor(G.mapId)||
+   sotaStreetBattleTrackFor(G.mapId)||trainTrackFor(G.mapId)||
+   m.bgm);updateCamera(1);
   if(!G.flags.meiName)G.flags.meiName=MEI_NAME;
   if(!G.flags.summoned)prologueOnEnter(G.mapId,true);
   toast(saveSlotLabel(slot||0)+'から再開：'+m.name);sfx('save');
@@ -26991,6 +27092,24 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
   volume:el?el.volume:0,currentTime:el?el.currentTime:0,
   duration:el?el.duration:0,track:AU.track,silenced:AU.silenced,
   failed:!!AU.fieldFailed}},
+ lilithWallBgm:function(){var el=AU.lilithWallEl;
+  return{src:LILITH_WALL_BGM_SRC,loop:el?el.loop:true,
+   paused:el?el.paused:true,volume:el?el.volume:0,
+   currentTime:el?el.currentTime:0,duration:el?el.duration:0,
+   track:AU.track,silenced:AU.silenced,
+   failed:!!AU.lilithWallFailed}},
+ celesGateBgm:function(){var el=AU.celesGateEl;
+  return{src:CELES_GATE_BGM_SRC,loop:el?el.loop:true,
+   paused:el?el.paused:true,volume:el?el.volume:0,
+   currentTime:el?el.currentTime:0,duration:el?el.duration:0,
+   track:AU.track,silenced:AU.silenced,
+   failed:!!AU.celesGateFailed}},
+ sotaStreetBgm:function(){var el=AU.sotaStreetEl;
+  return{src:SOTA_STREET_BGM_SRC,loop:el?el.loop:true,
+   paused:el?el.paused:true,volume:el?el.volume:0,
+   currentTime:el?el.currentTime:0,duration:el?el.duration:0,
+   track:AU.track,silenced:AU.silenced,
+   failed:!!AU.sotaStreetFailed}},
  warp:function(map,tx,ty){enterMap(map,tx,ty);G.mode='play'},
  pressA:pressA,pressB:pressB,releaseA:releaseA,dirPress:dirPress,
  newGame:newGame,chooseClass:chooseClass,ringOptions:ringOptions,castRing:castRing,
