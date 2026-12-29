@@ -134,7 +134,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v157-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v158-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -186,7 +186,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v157-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v158-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -13008,11 +13008,16 @@ function act4Triggers(){
   M().npcs.forEach(function(n){if(n.name==='王都の門番')gk=n});
   if(gk&&dist(L.x,L.y,gk.x,gk.y)<320){
    f.capitalGateSeen=true;sfx('decide');
-   startDialogue([
-    {name:'門番',text:'門番「止まれ。その黒い服は何だ。学ラン……？ 王都の者ではないな。何者だ」'},
+   /* v158: the gatekeeper cannot know the word for Sota's
+      school uniform (it does not exist in this world), and once
+      Sota wears the adventurer outfit he is never stopped. */
+   startDialogue(f.sotaAdventurer?[
+    {name:'門番',text:'門番「セレス様、それに冒険者の方も。どうぞお通りください」'}
+   ]:[
+    {name:'門番',text:'門番「止まれ。王都は皇女様の件で警戒中だ。王都の者ではないな。何者だ」'},
     {name:'セレス',port:'celes',text:'セレス「聖騎士セレスだ。紋章を見よ。この者は関所の魔将を討ち取った、我が相棒だ」'},
-    {name:'門番',text:'門番「セレス様……！ 失礼しました。どうぞお通りください。王都は皇女様の件で警戒中ですが、セレス様の同行者なら問題ありません」'},
-    {name:'蒼太',port:'sota',text:'蒼太「学ランで止められるとはな……。まあ、通れるならいいか」'}
+    {name:'門番',text:'門番「セレス様……！ 失礼しました。どうぞお通りください。セレス様の同行者なら問題ありません」'},
+    {name:'蒼太',port:'sota',text:'蒼太「警戒中なら仕方ないか。まあ、通れるならいいか」'}
    ],function(){saveGame(false);
     toast('王都アステルに到着。市場地区→城下地区→アステル城と東へ進み、国王に謁見しよう')});
    return;
@@ -18989,6 +18994,15 @@ function talkNpc(n){
     {name:'',text:'蒼太は胸ポケットの練習日誌を握りしめた。「まずはその砦へ行って、何が起きたのかを突き止める」と決意した。南門が開放された。'}
    ],function(){saveGame(false);toast('緑風の大草原を抜け、聖騎士の砦・ロアへ向かえ')});
   }
+  return;
+ }
+ /* v158: after Sota changes into the adventurer outfit, the
+    capital gatekeepers recognise the party and wave them
+    through instead of stopping them. */
+ if(G.flags.sotaAdventurer&&['城門の門番','南門の門番','北門の門番',
+   '王都の門番','王宮の門番'].indexOf(n.name)>=0){
+  startDialogue([
+   {name:'門番',text:'門番「セレス様、それに冒険者の方も。どうぞお通りください」'}]);
   return;
  }
  if(G.mapId==='Area_AstelGate'&&n.name==='城門の門番'&&G.flags.helpedMerchant){
