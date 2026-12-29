@@ -138,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v136-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v137-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v136-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v137-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -2027,20 +2027,21 @@ var ENEMY_DEFS={
  blizzardWitch:{name:'吹雪の魔女',hp:640,atk:75,def:12,exp:510,gold:470,spd:94,r:17,ai:'abyssMage',col:'#4a6ec4',col2:'#22386e'},
  blizzardHarpy:{name:'ブリザードハーピー',hp:580,atk:67,def:10,exp:450,gold:390,spd:170,r:18,ai:'sine',col:'#e8f0fa',col2:'#6a94c4'},
  bossGrumm:{name:'魔王軍四天王・白夜将グルム',hp:11800,atk:96,def:20,exp:1800,gold:2600,spd:64,r:66,ai:'grummKing',kind:'golem',col:'#eef4fa',col2:'#5a7aa8',boss:true},
- gargoyle:{name:'ガーゴイル',hp:460,atk:58,def:14,exp:520,gold:480,spd:150,r:30,ai:'wallFlyer',col:'#9a8a80',col2:'#5e4a42'},
- ashBird:{name:'灰翼の鳥魔物',hp:340,atk:54,def:12,exp:470,gold:420,spd:205,r:24,ai:'wallFlyer',col:'#9a8a80',col2:'#5e4a42'},
- bossWyvern:{name:'灰燼の大型ワイバーン',hp:6400,atk:88,def:18,exp:1500,gold:1800,spd:92,r:58,ai:'wyvernKing',col:'#6e5a52',col2:'#3a2c28',boss:true},
- flameSoldier:{name:'炎鎧の歩兵',hp:640,atk:66,def:20,exp:560,gold:520,spd:112,r:19,ai:'gateSoldier',col:'#e8a06a',col2:'#7a3428'},
- siegeOgre:{name:'破城槌の巨鬼',hp:1150,atk:78,def:16,exp:820,gold:760,spd:82,r:30,ai:'siegeOgre',kind:'golem',col:'#c88a6a',col2:'#6e3a2a'},
- emberKnight:{name:'灰燼騎士',hp:760,atk:70,def:22,exp:560,gold:520,spd:104,r:19,ai:'knight',col:'#f0b088',col2:'#8a3a28'},
+ /* v137: Act 9 three fronts + Karna buffed (HP x2.5, atk x1.5-1.6) */
+ gargoyle:{name:'ガーゴイル',hp:1150,atk:88,def:14,exp:830,gold:770,spd:150,r:30,ai:'wallFlyer',col:'#9a8a80',col2:'#5e4a42'},
+ ashBird:{name:'灰翼の鳥魔物',hp:850,atk:82,def:12,exp:750,gold:670,spd:205,r:24,ai:'wallFlyer',col:'#9a8a80',col2:'#5e4a42'},
+ bossWyvern:{name:'灰燼の大型ワイバーン',hp:16000,atk:142,def:18,exp:2400,gold:2900,spd:92,r:58,ai:'wyvernKing',col:'#6e5a52',col2:'#3a2c28',boss:true},
+ flameSoldier:{name:'炎鎧の歩兵',hp:1600,atk:100,def:20,exp:900,gold:830,spd:112,r:19,ai:'gateSoldier',col:'#e8a06a',col2:'#7a3428'},
+ siegeOgre:{name:'破城槌の巨鬼',hp:2880,atk:118,def:16,exp:1310,gold:1220,spd:82,r:30,ai:'siegeOgre',kind:'golem',col:'#c88a6a',col2:'#6e3a2a'},
+ emberKnight:{name:'灰燼騎士',hp:1900,atk:106,def:22,exp:900,gold:830,spd:104,r:19,ai:'knight',col:'#f0b088',col2:'#8a3a28'},
  flameWitch:{name:'焔魔女',hp:600,atk:76,def:14,exp:580,gold:540,spd:94,r:17,ai:'abyssMage',col:'#e86a4a',col2:'#6e2430'},
  magmaHound:{name:'熔岩猟犬',hp:480,atk:68,def:12,exp:500,gold:430,spd:178,r:20,ai:'dash',kind:'wolf',col:'#f0a06a',col2:'#8a4028'},
  ashHarpy:{name:'灰翼ハーピー',hp:540,atk:66,def:12,exp:540,gold:470,spd:182,r:18,ai:'sine',col:'#f0c8a8',col2:'#a85a3a'},
- ashHound:{name:'灰燼の猟犬',hp:520,atk:74,def:13,exp:620,gold:500,spd:212,r:20,ai:'ashHound',kind:'wolf',col:'#f0a06a',col2:'#5e2a1c'},
- flameMage:{name:'炎術師',hp:580,atk:80,def:15,exp:680,gold:620,spd:100,r:17,ai:'flameMage',col:'#ff8a4a',col2:'#6e2430'},
- charredHeavy:{name:'黒焦げの重兵',hp:980,atk:82,def:28,exp:820,gold:700,spd:74,r:25,ai:'charredHeavy',col:'#8a6a58',col2:'#2c1c16'},
- bossDragonewt:{name:'竜人ドラゴニュート',hp:7800,atk:96,def:21,exp:1700,gold:2100,spd:86,r:54,ai:'dragonewtKing',col:'#c83a2e',col2:'#3a1418',boss:true},
- bossKarna:{name:'魔王軍四天王・灰燼将カルナ',hp:16800,atk:104,def:23,exp:2300,gold:3400,spd:68,r:64,ai:'karnaKing',col:'#ff8a4a',col2:'#7a2430',boss:true}
+ ashHound:{name:'灰燼の猟犬',hp:1300,atk:112,def:13,exp:990,gold:800,spd:212,r:20,ai:'ashHound',kind:'wolf',col:'#f0a06a',col2:'#5e2a1c'},
+ flameMage:{name:'炎術師',hp:1450,atk:122,def:15,exp:1090,gold:990,spd:100,r:17,ai:'flameMage',col:'#ff8a4a',col2:'#6e2430'},
+ charredHeavy:{name:'黒焦げの重兵',hp:2450,atk:124,def:28,exp:1310,gold:1120,spd:74,r:25,ai:'charredHeavy',col:'#8a6a58',col2:'#2c1c16'},
+ bossDragonewt:{name:'竜人ドラゴニュート',hp:19500,atk:154,def:21,exp:2700,gold:3400,spd:86,r:54,ai:'dragonewtKing',col:'#c83a2e',col2:'#3a1418',boss:true},
+ bossKarna:{name:'魔王軍四天王・灰燼将カルナ',hp:40000,atk:166,def:23,exp:3700,gold:5400,spd:68,r:64,ai:'karnaKing',col:'#ff8a4a',col2:'#7a2430',boss:true}
 };
 function makeEnemy(type,tx,ty,tier){
  var d=ENEMY_DEFS[type],night=isNight();
@@ -7753,8 +7754,8 @@ function boardAct9Train(){
  if(first){
   f.act9Started=true;
   f.front_lilith='active';f.front_sota='active';f.front_celes='active';
-  if(f.wallHp===undefined)f.wallHp=1000;
-  if(f.gateHp===undefined)f.gateHp=1000;
+  if(f.wallHp===undefined)f.wallHp=2000;
+  if(f.gateHp===undefined)f.gateHp=2000;
  }
  healPartyFull();setTrack('returnTrainRide');sfx('whistle');
  var dest=act9FrontDestination();
@@ -8095,7 +8096,7 @@ function behindFlamePillar(h){
 }
 function damageWall(amount,x,y){
  var f=G.flags;
- f.wallHp=Math.max(0,(f.wallHp===undefined?1000:f.wallHp)-amount);
+ f.wallHp=Math.max(0,(f.wallHp===undefined?2000:f.wallHp)-amount);
  G.shake=Math.max(G.shake,9);G._wallVibe=1;sfx('impact');
  burst(x,y,'#ffb84a',34,240,0.8,4.4,60);
  burst(x,y,'#8a8f98',22,180,0.9,4,120);
@@ -8103,7 +8104,7 @@ function damageWall(amount,x,y){
 }
 function damageGate(amount,x,y){
  var f=G.flags;
- f.gateHp=Math.max(0,(f.gateHp===undefined?1000:f.gateHp)-amount);
+ f.gateHp=Math.max(0,(f.gateHp===undefined?2000:f.gateHp)-amount);
  G.shake=Math.max(G.shake,9);sfx('impact');
  burst(x,y,'#ffb84a',34,240,0.8,4.4,60);
  burst(x,y,'#8a8f98',22,180,0.9,4,120);
@@ -8230,13 +8231,13 @@ function act9Triggers(dt){
    startKingCutscene();return;
   }
   if(!f.lilithWallCleared){
-   if((f.wallHp===undefined?1000:f.wallHp)<=0&&!G._wallFail){
+   if((f.wallHp===undefined?2000:f.wallHp)<=0&&!G._wallFail){
     G._wallFail=true;
     startDialogue([
      {name:'リリス',port:'lilith',text:'リリス「城壁が……！ でも、まだ終わりません。衛兵の皆さん、補修を！ 私はもう一度、空を守ります」'},
      {name:'',text:'城壁は応急補修され、リリスも体勢を立て直した。'}
     ],function(){
-     f.wallHp=620;G._wallFail=false;G._wallActiveWave=null;
+     f.wallHp=1250;G._wallFail=false;G._wallActiveWave=null;
      G._wallDelay=1.2;G.enemies=[];
      var li=heroById('lilith');
      if(li){li.down=false;
@@ -8287,13 +8288,13 @@ function act9Triggers(dt){
    return;
   }
   if(!f.celesGateCleared){
-   if((f.gateHp===undefined?1000:f.gateHp)<=0&&!G._gateFail){
+   if((f.gateHp===undefined?2000:f.gateHp)<=0&&!G._gateFail){
     G._gateFail=true;
     startDialogue([
      {name:'セレス',port:'celes',text:'セレス「門が軋む……！ 工兵隊、補強を急げ。私はここから一歩も退かない」'},
      {name:'',text:'正門は応急補強され、セレスも体勢を立て直した。'}
     ],function(){
-     f.gateHp=620;G._gateFail=false;G._gateActiveWave=null;
+     f.gateHp=1250;G._gateFail=false;G._gateActiveWave=null;
      G._gateDelay=1.2;G.enemies=[];G.tele=[];
      G.projs=G.projs.filter(function(pr){return pr.from==='hero'});
      var ce=heroById('celes');
@@ -8548,7 +8549,7 @@ function wallFlyerAI(e,target,d,dt){
    sfx('fire');
    G.projs.push({x:e.x-18,y:e.y-16,z:e.z,
     vx:Math.cos(pa)*345,vy:Math.sin(pa)*345,from:'enemy',
-    dmg:e.atk*0.82,elem:'fire',col:'#ff9a3c',r:7,life:1.7,
+    dmg:e.atk*1.05,elem:'fire',col:'#ff9a3c',r:7,life:1.7,
     fireBall:true});
   }
   if(e.x<7.5*T){
@@ -8628,7 +8629,7 @@ function wyvernAI(e,target,d,dt){
    var off=rnd(-0.055,0.055),ba=Math.PI+off;
    G.projs.push({x:e.x-52,y:e.y-30,z:e.z,
     vx:Math.cos(ba)*455,vy:Math.sin(ba)*455,from:'enemy',
-    dmg:e.atk*0.52,elem:'fire',col:'#ff7a2e',r:16,life:1.5,
+    dmg:e.atk*0.95,elem:'fire',col:'#ff7a2e',r:16,life:1.5,
     fireBall:true});
    burst(e.x-56,e.y-34,'#ff9a3c',7,150,0.4,4,-20);
   }
@@ -8665,7 +8666,7 @@ function wyvernAI(e,target,d,dt){
     var ga=Math.PI+off;
     G.projs.push({x:e.x-46,y:e.y-24,z:e.z,
      vx:Math.cos(ga)*390,vy:Math.sin(ga)*390,from:'enemy',
-     dmg:e.atk*0.42,elem:'fire',col:'#ffb84a',r:9,life:1.5,
+     dmg:e.atk*0.85,elem:'fire',col:'#ffb84a',r:9,life:1.5,
      fireBall:true});
    });
    burst(e.x-50,e.y-20,'#d8c8b0',18,220,0.6,4,-30);
@@ -8912,7 +8913,7 @@ function dragonewtAI(e,target,d,dt){
    var ba=Math.PI+rnd(-0.11,0.11);
    G.projs.push({x:e.x-58,y:e.y-54,z:e.z,
     vx:Math.cos(ba)*472,vy:Math.sin(ba)*472,from:'enemy',
-    dmg:e.atk*0.5,elem:'fire',col:'#ff7a2e',r:16,life:1.45,
+    dmg:e.atk*0.92,elem:'fire',col:'#ff7a2e',r:16,life:1.45,
     fireBall:true});
    burst(e.x-62,e.y-58,'#ff9a3c',8,170,0.45,4.2,-30);
   }
@@ -9047,7 +9048,7 @@ function karnaAI(e,target,d,dt){
    }else if(st==='fanWind'){
     sfx('fire');
     [-0.42,-0.21,0,0.21,0.42].forEach(function(off){
-     fireProj(e.x-42,e.y-58,Math.PI+off,405,13,0.62);
+     fireProj(e.x-42,e.y-58,Math.PI+off,405,13,0.88);
     });
     setState('fanRec',0.62);
    }else if(st==='breathWind'){
@@ -9093,7 +9094,7 @@ function karnaAI(e,target,d,dt){
   e.shotT=(e.shotT||0)-dt;
   if(e.shotT<=0){
    e.shotT=enraged?0.12:0.16;
-   fireProj(e.x-48,e.y-52,Math.PI+rnd(-0.14,0.14),468,15,0.5);
+   fireProj(e.x-48,e.y-52,Math.PI+rnd(-0.14,0.14),468,15,0.9);
    burst(e.x-52,e.y-56,'#ff9a3c',8,170,0.45,4.2,-30);
   }
   G.party.forEach(function(h,hi){
@@ -9129,7 +9130,7 @@ function karnaAI(e,target,d,dt){
    G.party.forEach(function(h,hi){
     if(h.down||heroHidden(hi))return;
     if(dist(e.x,e.y,h.x,h.y)<158)
-     damageHero(h,e.atk*0.72,e.x,h.y);
+     damageHero(h,e.atk*0.95,e.x,h.y);
    });
   }
   if(e.kT<=0||e.x<84*T){setState('spinRec',0.9);
@@ -16585,8 +16586,13 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
   G.flags.frozenDoorOpen=true;G.flags.arrivedFrontier=true;
   G.flags.demonCastleSeen=true;G.flags.astelNoticeSeen=true;
   G.flags.act9Started=true;G.flags.lilithJoined=true;
-  if(G.flags.wallHp===undefined)G.flags.wallHp=1000;
-  if(G.flags.gateHp===undefined)G.flags.gateHp=1000;
+  if(G.flags.wallHp===undefined)G.flags.wallHp=2000;
+  if(G.flags.gateHp===undefined)G.flags.gateHp=2000;
+  /* v137: wall/gate max doubled with the Act 9 buff; top up
+     saves already mid-front so they are not left at old scale */
+  if(!G.flags.v137DefenseBump){G.flags.v137DefenseBump=true;
+   if(!G.flags.lilithWallCleared&&G.flags.wallHp<=1000)G.flags.wallHp+=1000;
+   if(!G.flags.celesGateCleared&&G.flags.gateHp<=1000)G.flags.gateHp+=1000;}
  }
  if(G.flags.lilithWallCleared){
   G.flags.defeatedWyvern=true;G.flags.wallWaveCleared=4;
@@ -24638,17 +24644,17 @@ function drawAshOverlay(now,wind,dense){ /* v117 dense streets */
  }
  ctx.restore();
 }
-function drawDefenseHud(label,hp,waveText){
+function drawDefenseHud(label,hp,waveText,maxHp){maxHp=maxHp||1000;
  var bw=380,bx=W/2-bw/2,by=52;
  ctx.fillStyle='rgba(20,10,18,0.86)';
  rr(bx,by,bw,40,13);ctx.fill();
- ctx.strokeStyle=hp>300?'rgba(255,190,120,0.85)':'#ff5e5e';
+ ctx.strokeStyle=hp>maxHp*0.3?'rgba(255,190,120,0.85)':'#ff5e5e';
  ctx.lineWidth=1.8;rr(bx,by,bw,40,13);ctx.stroke();
  ctx.fillStyle='#fff3d8';ctx.font='bold 14px sans-serif';
  ctx.textAlign='left';ctx.fillText(label,bx+14,by+18);
  ctx.textAlign='right';ctx.fillText(waveText,bx+bw-14,by+18);
- bar(bx+14,by+24,bw-28,9,clamp(hp/1000,0,1),
-  hp>300?'#ffb84a':'#ff5e5e');
+ bar(bx+14,by+24,bw-28,9,clamp(hp/maxHp,0,1),
+  hp>maxHp*0.3?'#ffb84a':'#ff5e5e');
 }
 function drawAct9Map3D(now,kind){
  var m=M(),L=leader();
@@ -24734,8 +24740,8 @@ function drawAct9Map3D(now,kind){
  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
  ctx.restore();
  if(kind==='wall'&&!G.flags.lilithWallCleared)
-  drawDefenseHud('城壁耐久',G.flags.wallHp===undefined?1000:G.flags.wallHp,
-   'ウェーブ '+Math.min(4,(G.flags.wallWaveCleared||0)+1)+'/4');
+  drawDefenseHud('城壁耐久',G.flags.wallHp===undefined?2000:G.flags.wallHp,
+   'ウェーブ '+Math.min(4,(G.flags.wallWaveCleared||0)+1)+'/4',2000);
  if(kind==='burning'&&!G.flags.act9Cleared&&
     !G.flags.plazaReunionSeen){
   var so2=heroById('sota');
@@ -24749,9 +24755,9 @@ function drawAct9Map3D(now,kind){
    '／市民 '+citizensRescued()+'/3'+buffTxt);
  }
  if(kind==='gate'&&!G.flags.celesGateCleared)
-  drawDefenseHud('正門耐久',G.flags.gateHp===undefined?1000:G.flags.gateHp,
+  drawDefenseHud('正門耐久',G.flags.gateHp===undefined?2000:G.flags.gateHp,
    (G.flags.gateWaveCleared||0)>=2?'中ボス・竜人ドラゴニュート':
-   'ウェーブ '+Math.min(3,(G.flags.gateWaveCleared||0)+1)+'/3');
+   'ウェーブ '+Math.min(3,(G.flags.gateWaveCleared||0)+1)+'/3',2000);
 }
 
 /* v118 cutscene hero: same sprite, posed by the scene */
