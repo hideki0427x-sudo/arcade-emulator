@@ -138,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v120-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v121-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v120-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v121-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -7425,11 +7425,11 @@ function startAct9Arrival(done){
  G._cut9={kind:'arrival',t:0,lastI:-1,shake:0};
  setTrack('dungeon');sfx('whistle');
  startDialogue([
-  {name:'',text:'魔導列車は王都アステルの駅に滑り込んだ。灰と火の粉が舞い、遠くで警鐘が鳴っている。'},
-  {name:'セレス',port:'celes',text:'セレス「着いたぞ。作戦どおりだ。私は王城正門へ走る。門は、一歩も退かず守り抜く」'},
-  {name:'ソータ',port:'sota',text:'ソータ「俺は市街地へ。市民を救出しながら中央広場を目指す。セレス、リリス、無事で合流しようぜ」'},
-  {name:'リリス',port:'lilith',text:'リリス「私は城壁へ上がります。空から来る魔物は、城壁の上で全部止めます」'},
-  {name:'',text:'三人は駅前で別れ、それぞれの持ち場へ駆け出した。リリスは城壁へ続く階段を、一気に駆け上がっていく。'},
+  {name:'',text:'魔導列車は王都中央魔導駅に滑り込んだ。行きと同じ駅前なのに、灰と煙が低くよどみ、警鐘の音まで重く沈んでいた。'},
+  {name:'セレス',port:'celes',text:'セレス「着いたぞ。作戦どおりだ。私とリリスは城の方へ向かう。私は王城正門を、一歩も退かず守り抜く」'},
+  {name:'リリス',port:'lilith',text:'リリス「私は城壁へ上がります。空から来る魔物は、城壁の上で全部止めます。セレス、一緒に行きましょう」'},
+  {name:'ソータ',port:'sota',text:'ソータ「俺は反対の市街地へ。市民を救出しながら中央広場を目指す。セレス、リリス、無事で合流しようぜ」'},
+  {name:'',text:'駅前で三人は別れた。セレスとリリスは城へ、ソータは街へ、それぞれ違う方向へ歩き出した。'},
   {name:'リリス',port:'lilith',text:'リリス「（見えた……城壁の上。飛行魔物の群れが、もう迫ってる。ここからは私の戦いです）」'}
  ],function(){
   G.flags.act9ArrivalSeen=true;saveGame(false);
@@ -24323,94 +24323,178 @@ function drawTrainTalkStand(now,spk){
  ctx.drawImage(img,x,y,fw,fh);
  ctx.restore();
 }
-/* v118: arrival in the capital -- the three split to their fronts,
-   Lilith climbs the stairs to the wall */
+/* v121: arrival at the capital station. The scene plays on the
+   real station-front field -- Area_Train_Station_Royal, the same
+   platform and concourse the three left from on the outbound
+   trip -- borrowed for this one draw like the train talk, with
+   every borrowed field restored afterwards. But the air has
+   changed: ash and smoke hang low and stagnant over the empty
+   station front, the light is heavy and grey, and distant fires
+   smoulder beyond the roofs. The three step down from the train
+   door, gather on the concourse for the last words, then split
+   on foot in different directions -- Celes and Lilith together
+   toward the castle (east), Sota the opposite way toward the
+   town streets (west) -- walking, never warping away. Only after
+   they have parted does the scene hand over to Lilith on the
+   wall and the anti-air battle. */
 function drawAct9Arrival(now){
- var c=G._cut9,prog=act9SceneProgress(),spk=act9SpeakerId();
- var shx=c.shake>0?rnd(-c.shake,c.shake):0;
- ctx.save();ctx.translate(shx,0);
- var g=ctx.createLinearGradient(0,0,0,H);
- g.addColorStop(0,'#2a1420');g.addColorStop(0.55,'#5e2430');
- g.addColorStop(1,'#3a2028');
- ctx.fillStyle=g;ctx.fillRect(-8,-8,W+16,H+16);
- if(act9ArtReady('astelBurning')){
-  var img=ACT9_ART.astelBurning;
-  ctx.drawImage(img,-30,-16,W+60,H*0.78);
+ var c=G._cut9,spk=act9SpeakerId();
+ var d=G.dialogue,raw=6; /* dialogue done: hold the parted pose
+    through the fade to the wall, never snap back to the door */
+ if(d&&d.lines.length){
+  var line=d.lines[d.i];
+  var frac=line&&line.text.length?
+   clamp(d.chars/line.text.length,0,1):0;
+  raw=d.i+frac;
  }
- ctx.fillStyle='rgba(40,14,18,0.30)';ctx.fillRect(0,0,W,H);
- /* castle wall with battlements, upper right */
- ctx.fillStyle='#4e4250';ctx.fillRect(612,118,348,150);
- ctx.fillStyle='#5e5062';
- for(var bx=612;bx<960;bx+=42)ctx.fillRect(bx,92,26,30);
- ctx.fillStyle='#6e5e72';ctx.fillRect(612,118,348,12);
- ctx.fillStyle='rgba(255,150,70,0.5)';
- ctx.fillRect(612,236,348,5);
- /* stairs up to the wall */
- ctx.fillStyle='#5a4a56';
- for(var si=0;si<7;si++)
-  ctx.fillRect(560+si*26,352-si*26,120,14);
- ctx.strokeStyle='rgba(255,205,140,0.4)';ctx.lineWidth=2;
- ctx.beginPath();ctx.moveTo(560,352);ctx.lineTo(742,196);ctx.stroke();
- /* royal gate arch, far right */
- ctx.fillStyle='#443848';ctx.fillRect(846,262,114,128);
- ctx.fillStyle='#241a2c';
- ctx.beginPath();ctx.moveTo(868,390);ctx.lineTo(868,312);
- ctx.quadraticCurveTo(903,282,938,312);ctx.lineTo(938,390);
- ctx.closePath();ctx.fill();
- ctx.strokeStyle='#c8a24a';ctx.lineWidth=2.4;ctx.stroke();
- /* the magic train at the platform, left */
- ctx.fillStyle='#2c3448';rr(-30,238,330,118,20);ctx.fill();
- ctx.strokeStyle='#c8a24a';ctx.lineWidth=3;
- rr(-30,238,330,118,20);ctx.stroke();
- ctx.fillStyle='#8fb6d8';
- [8,78,148,218].forEach(function(wx){
-  rr(wx,262,52,44,9);ctx.fill();});
- ctx.fillStyle='rgba(255,205,110,0.9)';
- [8,78,148,218].forEach(function(wx){
-  rr(wx+5,267,42,34,7);ctx.fill();});
- ctx.fillStyle='#1c2232';
- circle(60,362,20,'#1c2232');circle(220,362,20,'#1c2232');
- /* platform */
- var pg=ctx.createLinearGradient(0,356,0,H);
- pg.addColorStop(0,'#6e5a4c');pg.addColorStop(1,'#463830');
- ctx.fillStyle=pg;ctx.fillRect(-8,356,W+16,H-356);
- ctx.strokeStyle='rgba(30,20,16,0.5)';ctx.lineWidth=2;
- for(var lx2=0;lx2<W;lx2+=72){
-  ctx.beginPath();ctx.moveTo(lx2,390);ctx.lineTo(lx2-26,H);
-  ctx.stroke();}
- /* destination labels (place names only) */
- ctx.font='bold 17px sans-serif';ctx.textAlign='center';
- [['【市街地】',132,300],['【城壁】',786,78],
-  ['【王城正門】',903,246]].forEach(function(lb){
-  var tw=ctx.measureText(lb[0]).width+22;
-  ctx.fillStyle='rgba(20,12,24,0.72)';
-  rr(lb[1]-tw/2,lb[2]-21,tw,28,9);ctx.fill();
-  ctx.fillStyle='#ffe3b8';ctx.fillText(lb[0],lb[1],lb[2]);
+ /* staging beats: line 0 step down and gather on the concourse,
+    lines 1-3 the last words, lines 4-5 walk apart */
+ var tGather=clamp(raw/1,0,1);
+ tGather=tGather*tGather*(3-2*tGather);
+ var tSplit=clamp((raw-4)/2,0,1);
+ var tSplitE=tSplit*tSplit*(3-2*tSplit);
+ function stage(h,x0,y0,x1,y1,x2,y2,dirSplit){
+  if(!h)return;
+  var x,y,moving=false,dir='down';
+  if(tSplit>0){
+   x=lerp(x1,x2,tSplitE);y=lerp(y1,y2,tSplitE);
+   moving=tSplit<0.995;dir=dirSplit;
+  }else{
+   x=lerp(x0,x1,tGather);y=lerp(y0,y1,tGather);
+   moving=tGather>0.01&&tGather<0.99;
+   dir=moving?(x1<x0-1.5?'left':(x1>x0+1.5?'right':'down')):'down';
+  }
+  h.x=x*T;h.y=y*T;h.dir=dir;
+  h.face=dir==='left'?Math.PI:dir==='right'?0:Math.PI/2;
+  h.moving=moving;h.walk=now*7;
+  h.atkAnim=0;h.castT=0;h.charging=false;h.guarding=false;
+  h.invuln=0;h.down=false;
+ }
+ var station=MAPS.Area_Train_Station_Royal;
+ var save={mapId:G.mapId,camX:G.cam.x,camY:G.cam.y,
+  camFocus:G.camFocus,leader:G.leader,enemies:G.enemies,
+  projs:G.projs,parts:G.parts,floats:G.floats,tele:G.tele,
+  shake:G.shake,npcs:station?station.npcs:null,heroes:[]};
+ G.party.forEach(function(h){
+  save.heroes.push({h:h,x:h.x,y:h.y,dir:h.dir,face:h.face,
+   moving:h.moving,walk:h.walk,atkAnim:h.atkAnim,castT:h.castT,
+   charging:h.charging,guarding:h.guarding,invuln:h.invuln,
+   down:h.down});});
+ try{
+  G.mapId='Area_Train_Station_Royal';
+  /* the wartime station front is empty: no travellers, no fight */
+  if(station)station.npcs=[];
+  G.enemies=[];G.projs=[];G.parts=[];G.floats=[];G.tele=[];
+  G.shake=c.shake>0?c.shake:0;
+  /* down from the train door (28,7), gather mid-concourse,
+     then part: Sota west to the town, Celes + Lilith east
+     together toward the castle */
+  stage(heroById('celes'),28.3,9.4,19.2,15.2,33.6,14.1,'right');
+  stage(heroById('sota'),29.5,9.4,21.0,15.6,7.6,17.4,'left');
+  stage(heroById('lilith'),30.7,9.4,22.8,15.2,35.8,15.3,'right');
+  for(var i=0;i<G.party.length;i++)
+   if(G.party[i].id===(spk||'sota'))G.leader=i;
+  /* frame the train door first, then settle on the whole
+     station front so both parting directions stay in view */
+  G.camFocus={x:lerp(28.5,21.8,tGather)*T,
+   y:lerp(10.6,13.4,tGather)*T};
+  updateCamera(1);
+  drawWorld(now);
+ }finally{
+  G.mapId=save.mapId;G.cam.x=save.camX;G.cam.y=save.camY;
+  G.camFocus=save.camFocus;G.leader=save.leader;
+  G.enemies=save.enemies;G.projs=save.projs;G.parts=save.parts;
+  G.floats=save.floats;G.tele=save.tele;G.shake=save.shake;
+  if(station)station.npcs=save.npcs;
+  save.heroes.forEach(function(sv){
+   var h=sv.h;h.x=sv.x;h.y=sv.y;h.dir=sv.dir;h.face=sv.face;
+   h.moving=sv.moving;h.walk=sv.walk;h.atkAnim=sv.atkAnim;
+   h.castT=sv.castT;h.charging=sv.charging;
+   h.guarding=sv.guarding;h.invuln=sv.invuln;h.down=sv.down;});
+ }
+ drawStagnantStationAir(now,tSplit);
+}
+/* v121: the stagnant wartime air over the station front -- a
+   heavy grey-brown pall that dims the outbound trip's bright
+   concourse, low smoke banks drifting almost too slowly to
+   notice, ash settling straight down through still air, a few
+   embers, and smouldering glows beyond the roofs. Nothing here
+   moves fast: the stillness is the point. */
+function drawStagnantStationAir(now,tSplit){
+ ctx.save();
+ /* the pall: desaturating grey-brown veil, heavier up high */
+ var pall=ctx.createLinearGradient(0,0,0,H);
+ pall.addColorStop(0,'rgba(52,44,40,0.52)');
+ pall.addColorStop(0.45,'rgba(66,54,46,0.34)');
+ pall.addColorStop(1,'rgba(44,34,30,0.42)');
+ ctx.fillStyle=pall;ctx.fillRect(0,0,W,H);
+ /* smouldering glows beyond the station roofs, breathing slow */
+ [[150,86,190],[520,60,240],[838,92,200]].forEach(function(gl,gi){
+  var pulse=0.16+0.05*Math.sin(now*0.7+gi*2.1);
+  var rg=ctx.createRadialGradient(gl[0],gl[1],8,gl[0],gl[1],gl[2]);
+  rg.addColorStop(0,'rgba(255,120,52,'+pulse.toFixed(3)+')');
+  rg.addColorStop(1,'rgba(255,120,52,0)');
+  ctx.fillStyle=rg;ctx.fillRect(gl[0]-gl[2],gl[1]-gl[2],
+   gl[2]*2,gl[2]*2);
  });
- /* the split-up: together at the train, then each to their front */
- var mv=clamp((prog-0.14)/0.68,0,1);
- mv=mv*mv*(3-2*mv);
- var moving=mv>0.02&&mv<0.98;
- function path(x0,y0,h0,x1,y1,h1){
-  return {x:lerp(x0,x1,mv),y:lerp(y0,y1,mv),h:lerp(h0,h1,mv)};
+ /* low smoke banks: wide soft ellipses creeping sideways and
+    settling, layered so the concourse feels choked */
+ for(var i=0;i<26;i++){
+  var layer=i%3;
+  var speed=3+layer*2.2; /* barely drifting: the air is still */
+  var sx=((hash2(i,71)*(W+520)+now*speed)%(W+520))-260;
+  var sy=64+hash2(i,72)*330+Math.sin(now*0.24+i*1.7)*7;
+  var rw=120+hash2(i,73)*190,rh=20+hash2(i,74)*30;
+  var sg=ctx.createRadialGradient(sx,sy,4,sx,sy,rw);
+  var sa=0.10+layer*0.045;
+  sg.addColorStop(0,'rgba(88,78,72,'+sa.toFixed(3)+')');
+  sg.addColorStop(1,'rgba(88,78,72,0)');
+  ctx.save();ctx.translate(sx,sy);ctx.scale(1,rh/rw);
+  ctx.translate(-sx,-sy);
+  ctx.fillStyle=sg;
+  ctx.beginPath();ctx.arc(sx,sy,rw,0,Math.PI*2);ctx.fill();
+  ctx.restore();
  }
- var so=path(408,392,204,138,386,168);
- var ce=path(492,394,204,862,388,168);
- var li=path(572,392,196,762,206,116);
- drawAct9Hero('sota',so.x,so.y,so.h,mv<0.05?'down':'left',
-  moving,now,spk==='sota');
- drawAct9Hero('celes',ce.x,ce.y,ce.h,mv<0.05?'down':'right',
-  moving,now,spk==='celes');
- drawAct9Hero('lilith',li.x,li.y,li.h,
-  mv>0.92?'down':(mv<0.05?'down':'right'),
-  moving,now,spk==='lilith');
- drawAshOverlay(now,true,false);
- var vg=ctx.createRadialGradient(W/2,H/2,H*0.42,W/2,H/2,H*0.95);
- vg.addColorStop(0,'rgba(24,6,10,0)');
- vg.addColorStop(1,'rgba(24,6,10,0.42)');
+ /* ash settling straight down through the still air, plus a
+    few embers sinking with it */
+ for(var ai=0;ai<110;ai++){
+  var ax=hash2(ai,75)*(W+40)-20+
+   Math.sin(now*0.5+ai*2.3)*6;
+  var ay=((hash2(ai,76)*(H+80)+
+   now*(13+hash2(ai,77)*17))%(H+80))-40;
+  if(ai%9===0){
+   circle(ax,ay,1.5+hash2(ai,78)*1.4,
+    'rgba(255,'+Math.round(120+70*Math.sin(now*5+ai))+
+    ',46,0.8)');
+  }else{
+   ctx.fillStyle='rgba(206,198,190,'+
+    (0.30+hash2(ai,79)*0.42).toFixed(2)+')';
+   ctx.fillRect(ax,ay,2.6,2.6);
+  }
+ }
+ /* parting directions, named only, fading in as they split */
+ if(tSplit>0.02){
+  ctx.save();
+  ctx.globalAlpha=clamp(tSplit*2.2,0,1);
+  ctx.font='bold 17px sans-serif';ctx.textAlign='center';
+  [['【市街地】',104,150],['【王城】',856,150]].forEach(function(lb){
+   var tw=ctx.measureText(lb[0]).width+22;
+   ctx.fillStyle='rgba(24,16,14,0.74)';
+   rr(lb[1]-tw/2,lb[2]-21,tw,28,9);ctx.fill();
+   ctx.strokeStyle='rgba(255,205,140,0.45)';ctx.lineWidth=1.4;
+   rr(lb[1]-tw/2,lb[2]-21,tw,28,9);ctx.stroke();
+   ctx.fillStyle='#ffe3b8';ctx.fillText(lb[0],lb[1],lb[2]);
+  });
+  ctx.restore();
+ }
+ /* heavy vignette closing the station front in */
+ var vg=ctx.createRadialGradient(W/2,H*0.46,H*0.40,W/2,H*0.52,H*0.98);
+ vg.addColorStop(0,'rgba(26,18,16,0)');
+ vg.addColorStop(1,'rgba(26,18,16,0.52)');
  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
  ctx.restore();
 }
+
 function drawAct9Cutscene(now){
  var c=G._cut9;if(!c)return;
  /* v119: the train talk and the arrival have their own scenes;
