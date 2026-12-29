@@ -138,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v129-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v130-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v129-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v130-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -982,7 +982,7 @@ function setTrack(name){
  if(AU.ctx)AU.nextT=Math.max(AU.nextT,AU.ctx.currentTime+0.05);
  syncFileBgms();
 }
-/* v123/v124/v125/v126/v127/v128/v129: user-supplied recordings replace
+/* v123/v124/v125/v126/v127/v128/v129/v130: user-supplied recordings replace
    generated BGM:
    assets/modern-bgm.mp3 for the modern era ('evening' track),
    assets/train-bgm.mp3 inside the train before the zombies appear
@@ -1003,12 +1003,13 @@ function setTrack(name){
    as it did with the generated title music), and
    assets/snow-field-bgm.mp3 on the Act 8 snow fields only
    ('snowField' track: Area_Frontier_Snowfield,
-   Area_Snow_Plains_Wide and Area_Snow_Climb). All loop end to
-   end. The snow station, the ice maze (cave), the summit boss
+   Area_Snow_Plains_Wide, Area_Ice_Maze (v130) and
+   Area_Snow_Climb). All loop end to
+   end. The snow station, the summit boss
    arena and its boss track, town, port, the generated 'snow'
    music elsewhere, dungeon, cave, roof-boss, Karna and all
    other music are unchanged. The field and snow-field
-   recordings pause where they are when a boss, station, maze
+   recordings pause where they are when a boss, station
    or town track takes over and resume on return,
    instead of restarting. Silence rules:
    silenceAll() fades a recording out and pauses it, restoreMusic()
@@ -7179,7 +7180,7 @@ function act8Pass(){
   'cave');
  finish(m);
  /* ---- Area_Ice_Maze: 氷壁の回廊・迷宮 ---- */
- m=base('Area_Ice_Maze','氷壁の回廊','cave',72,48,'i','cave');
+ m=base('Area_Ice_Maze','氷壁の回廊','snowField',72,48,'i','cave'); /* v130: snow-field recording here too */
  m.safe=false;m.tier=4;m.indoor=true;
  rectT(m,0,0,72,48,'X');
  rectT(m,2,18,6,13,'i'); /* entry */
