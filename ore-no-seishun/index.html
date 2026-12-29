@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<meta name="theme-color" content="#0b1026">
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -127,14 +130,11 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
  #rescueWrap.show #rescueImg,#rescueNext{animation:none}
 }
 </style>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-<meta name="theme-color" content="#0b1026">
 </head>
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v158-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v159-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -186,7 +186,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v158-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v159-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -6014,7 +6014,12 @@ function act3Pass(){
  sign(m,21,15,'【深緑の迷宮樹海・西】');
  sign(m,35,19,'【深緑の迷宮樹海・西】');
  gate(m,0,17,'Loa_Courtyard',29,20,null,'','聖騎士の砦・ロア',
-  {pillars:[[3,16],[3,19]]});
+  {h:3,pillars:[[3,15],[3,20]]}); /* v159: the sign at (6,19) sits on
+  row 19, south of the road rows 17-18; the old south pillar at (3,19)
+  blocked walking left from the sign with a full solid tile behind a
+  narrow sprite (invisible wall), and the border trees closed the row.
+  The gate frame now covers row 19 too and the pillars flank one tile
+  further out, so left from the sign walks straight into the gate. */
  gate(m,45,17,'Area_Forest_Center',8,18,'forestGateUnlocked',
   '崩落した石橋の先は閉じた鉄格子だ。北の霧の古祠にある仕掛けで、橋と格子を動かせるはずだ。',
   '中央・巨木の広場（崩落橋）',{kind:'bridge',reach:170,pillars:[[44,16],[44,19]]});
@@ -18643,12 +18648,13 @@ function useGate(ex){
   portalLog('SKIP CD'+G.transCd.toFixed(2)+'s '+key);
   toast('門の光が収まるまで少し待とう');return;
  }
- var guard=G.portalGuard,L=leader();
- if(!ex.building&&guard&&guard.mapId===G.mapId&&guard.rect&&!guard.armed){
-  portalLog('SKIP WAIT dist'+
-   portalRectDist(Math.floor(L.x/T),Math.floor(L.y/T),guard.rect)+'/4 '+key);
-  toast('到着した門から少し離れてから調べよう');return;
- }
+ /* v159: the 4-tile arrival guard stays on auto portals (checkExits),
+    but an interact gate is opened by a deliberate A press with its
+    prompt on screen, after the 1.5s cooldown above. Refusing it until
+    the player walks 4 tiles away and back read as a bug at every
+    arrival-adjacent gate -- e.g. arriving in Area_Forest_West at
+    (5,18), walking left past the sign to the Loa gate and pressing A
+    only toasted 'move away first'. Deliberate A now opens the gate. */
  if(G.fade)return;
  portalLog('FIRE interact '+key+' spawn('+ex.tx+','+ex.ty+')');
  if(ex.trainBoard)G.flags.boardedTrain=true; /* v97: boarding flag */
@@ -26064,6 +26070,8 @@ function drawRoof3D(now){
    var p8=proj(L.x,L.y),py8=p8.y-150*p8.k;
    ctx.font='bold 16px sans-serif';
    var tw2=ctx.measureText('A：'+t.label).width+30;
+   p8.x=clamp(p8.x,tw2/2+8,W-tw2/2-8); /* v159: prompt stays on screen at map edges */
+   py8=clamp(py8,30,H-14);
    ctx.fillStyle='rgba(12,18,44,0.9)';
    rr(p8.x-tw2/2,py8-22,tw2,32,16);ctx.fill();
    ctx.strokeStyle='#ffd75e';ctx.lineWidth=1.6;
@@ -26637,6 +26645,8 @@ function drawVerticalWorldItems(proj,now){
    var p8=proj(L.x,L.y),py8=p8.y-150*p8.k;
    ctx.font='bold 16px sans-serif';
    var tw2=ctx.measureText('A：'+t.label).width+30;
+   p8.x=clamp(p8.x,tw2/2+8,W-tw2/2-8); /* v159: prompt stays on screen at map edges */
+   py8=clamp(py8,30,H-14);
    ctx.fillStyle='rgba(12,18,44,0.9)';
    rr(p8.x-tw2/2,py8-22,tw2,32,16);ctx.fill();
    ctx.strokeStyle='#ffd75e';ctx.lineWidth=1.6;
@@ -29375,6 +29385,10 @@ function drawWorld(now){
   if(t){var L=leader(),px=L.x-camx,py=L.y-camy-zVisOf(L)*ELEV_PX-118;
    ctx.font='bold 16px sans-serif';
    var tw2=ctx.measureText('A：'+t.label).width+30;
+   /* v159: at a left-edge gate the leader stands at screen x~13, so
+      the centred prompt pill was clipped off the left of the canvas
+      and the 'A: gate' instruction was unreadable -- clamp it in. */
+   px=clamp(px,tw2/2+8,W-tw2/2-8);py=clamp(py,30,H-14);
    ctx.fillStyle='rgba(12,18,44,0.9)';rr(px-tw2/2,py-22,tw2,32,16);ctx.fill();
    ctx.strokeStyle='#ffd75e';ctx.lineWidth=1.6;rr(px-tw2/2,py-22,tw2,32,16);ctx.stroke();
    ctx.fillStyle='#fff3d8';ctx.textAlign='center';ctx.fillText('A：'+t.label,px,py);
