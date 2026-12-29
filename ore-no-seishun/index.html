@@ -138,7 +138,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v138-20261229</span>
+  <span class="stamp">俺の青春を返せ。 v140-20261229</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v138-20261229',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v140-20261229',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -7499,10 +7499,18 @@ function act9Pass(){
  m.decor[m.decor.length-1].alwaysLit=true;
  m.decor[m.decor.length-2].alwaysLit=true;
  addDecor(m,'rubble',32,9,1.2);addDecor(m,'rubble',32,14,1.2);
+ /* v140: the existing capital field turned battlefield -- ash,
+    embers, black smoke and rubble over the stone avenue */
+ addDecor(m,'rubble',18,9,1.15);addDecor(m,'rubble',26,15,1.2);
+ addDecor(m,'rubble',36,8,1.15);addDecor(m,'rubble',42,16,1.2);
+ addDecor(m,'rubble',48,10,1.1);addDecor(m,'rubble',22,12,1.0);
  addDecor(m,'crates',20,16);addDecor(m,'barrels',20,7);
+ addDecor(m,'crates',44,7);addDecor(m,'barrels',38,17);
  pickup(m,'gateSave','trainSave',6,15,'セーブポイントを使う');
  m.chests=[{id:'act9_gate1',x:6*T+16,y:8*T+16,loot:{item:'potion',n:3}}];
  sign(m,8,16,'【王城正門】');
+ sign(m,24,16,'【城門前】');
+ sign(m,40,7,'【大通り】');
  gate(m,1,10,2,4,'Area_Snow_Station',27,11,
   '極北忘却駅','魔導列車へ戻る');
  finish(m);
@@ -7582,14 +7590,14 @@ function act9Objective(){
   return '城壁を守り、飛行魔物を撃ち落とそう（ウェーブ '+
    Math.min(4,(f.wallWaveCleared||0)+1)+'/4）';
  }
- if(!f.kingReportSeen)
-  return '国王陛下へ城壁防衛の完了を報告しよう';
  if(!f.celesGateCleared){
   if(!f.act9GateSeen)return '王城正門へ向かおう';
   if((f.gateWaveCleared||0)>=2)
-   return '竜人ドラゴニュートを倒し、王城正門を守り抜こう';
-  return '王城正門を守り、地上部隊を退けよう（ウェーブ '+
-   Math.min(3,(f.gateWaveCleared||0)+1)+'/3）';
+   return '竜人ドラゴニュートを倒し、王城正門を守り抜こう（兵士の士気 '+
+    Math.round(f.gateMorale===undefined?20:f.gateMorale)+'）';
+  return '王城正門を守り、ダウンした兵士を救出しよう（ウェーブ '+
+   Math.min(3,(f.gateWaveCleared||0)+1)+'/3・救出 '+
+   ((f.gateSoldierRescuedIds||[]).length)+'/3・撃破 '+(f.gateKills||0)+'）';
  }
  if(!f.gateReunionSeen&&!f.act9StreetSeen)
   return '城壁から降りたリリスと合流しよう';
@@ -7634,29 +7642,6 @@ function startDemonCastleCutscene(){
   saveGame(false);toast(objective());
  });
 }
-function startKingCutscene(){
- if(G._cut9||G.flags.kingReportSeen)return;
- G._cut9={kind:'king',t:0,lastI:-1,shake:0};
- /* v138: the king report fades in from black (the Lilith wall
-    scene fades out into it; a resumed save fades in the same) */
- G.fade={t:0,phase:'in',dur:0.65,hold:true};
- setTrack('town');
- startDialogue([
-  {name:'',text:'アステル城、謁見の間。国王は玉座に座ったまま、帰還したリリスを迎えた。'},
-  {name:'リリス',port:'lilith',text:'リリス「父上、城壁の防衛は完了しました。飛行魔物の群れも、大型ワイバーンも撃ち落としました」'},
-  {name:'国王',text:'国王「よくやった、リリス。……だが、戦いはまだ終わらぬ。正門でセレスが交戦中だ。地上部隊が門を破ろうとしている」'},
-  {name:'リリス',port:'lilith',text:'リリス「セレスが……！ 分かりました。戦線を切り替えます。正門は、セレスに任せてください」'},
-  {name:'国王',text:'国王「頼んだぞ。ソータは市街地で市民を守っている。三人の力を合わせ、王都を守り抜くのだ」'}
- ],function(){
-  G._cut9=null;G.flags.kingReportSeen=true;
-  G.flags.front_celes='active';
-  G.transCd=Math.max(G.transCd,1.5);
-  saveGame(false);
-  if(G.fade)return;
-  G.fade={t:0,phase:'out',to:'Area_Astel_CastleGate',tx:10,ty:12};
- });
-}
-
 /* v118: boarding the train no longer drops straight into Lilith's
    wall battle. First the three hold a strategy talk inside the
    running train, then they arrive in the capital and split up to
@@ -7759,6 +7744,9 @@ function boardAct9Train(){
   f.front_lilith='active';f.front_sota='active';f.front_celes='active';
   if(f.wallHp===undefined)f.wallHp=2000;
   if(f.gateHp===undefined)f.gateHp=2000;
+  if(f.gateMorale===undefined)f.gateMorale=20; /* v140 */
+  if(f.gateKills===undefined)f.gateKills=0;
+  if(!f.gateSoldierRescuedIds)f.gateSoldierRescuedIds=[];
  }
  healPartyFull();setTrack('returnTrainRide');sfx('whistle');
  var dest=act9FrontDestination();
@@ -8077,6 +8065,7 @@ function startGateReunion(){
   {name:'',text:'正門前の炎が静まり、灰の向こうに王都の空が見え始めた。城壁の上から、リリスが降りてきた。'},
   {name:'リリス',port:'lilith',text:'リリス「セレス！ 城壁の空は、もう大丈夫です。飛行魔物もワイバーンも、退けました」'},
   {name:'セレス',port:'celes',text:'セレス「こちらも正門の防衛は完了した。竜人ドラゴニュートは倒した。門は、守り抜いたぞ」'},
+  {name:'',text:'大通りでは兵士たちが槍を掲げた。生存'+gateSoldiersAlive()+'/6、救出'+((f.gateSoldierRescuedIds||[]).length)+'/3、士気'+Math.round(gateMorale())+'。正門は、兵士たちと共に守り抜かれた。'},
   {name:'リリス',port:'lilith',text:'リリス「良かった……。でも、市街地ではソータがまだ一人で戦っています。市民を救出しながら、大通りから中央広場へ進んでいるはずです」'},
   {name:'セレス',port:'celes',text:'セレス「私たちは避難民の誘導と広場への退路を確保する。市街地の殲滅はソータに任せ、中央広場で合流するぞ」'},
   {name:'リリス',port:'lilith',text:'リリス「はい！ ソータ、中央広場で待ってます。……絶対に、無事で来てください」'}
@@ -8112,6 +8101,156 @@ function damageGate(amount,x,y){
  burst(x,y,'#ffb84a',34,240,0.8,4.4,60);
  burst(x,y,'#8a8f98',22,180,0.9,4,120);
  floatText(x,y-30,'正門耐久 -'+amount,'#ff8a7a',true);
+}
+
+/* ---- v140 Celes part: soldier NPCs fight beside her ----
+   Six gate soldiers hold the stone avenue before the castle
+   gate: three standing, three downed in the ash. Alive soldiers
+   engage the ground troops; a downed soldier revives when Celes
+   guards beside them for a beat, or when the enemies around
+   them are wiped out. Rescues and kills raise morale
+   (flags.gateMorale); morale strengthens the soldiers and, in
+   the dragonewt fight, buys healing support and taunts that
+   pull its lane off Celes. flags.gateHp / gateWaveCleared keep
+   their old meanings, so mid-gate saves resume as they were:
+   rescued soldiers stay rescued, the rest are downed again. */
+function gateMorale(){
+ var f=G.flags;
+ if(f.gateMorale===undefined)
+  f.gateMorale=20+((f.gateSoldierRescuedIds||[]).length)*12;
+ return clamp(f.gateMorale,0,100);
+}
+function gateSoldiersAlive(){
+ return (G._gateSoldiers||[]).filter(function(sol){
+  return !sol.down}).length;
+}
+function spawnGateSoldiers(){
+ if(G.mapId!=='Area_Astel_CastleGate'){G._gateSoldiers=null;return}
+ var f=G.flags,rescued=f.gateSoldierRescuedIds||[];
+ var posts=[[14,8],[15,16],[18,12],[23,7],[25,17],[29,12]];
+ G._gateSoldiers=posts.map(function(pt,i){
+  var down=!f.celesGateCleared&&i>=3&&rescued.indexOf(i)<0;
+  return {id:i,x:pt[0]*T+16,y:pt[1]*T+16,homeX:pt[0]*T+16,
+   homeY:pt[1]*T+16,z:0,hp:down?0:620,maxHp:620,down:down,
+   face:0,dir:'right',walk:i*1.7,moving:false,atkCd:rnd(0.3,1.1),
+   flash:0,rescueT:0};
+ });
+ G._pendingSoldier=[];G._gateSupportT=7;
+ gateMorale();
+}
+function nearestGateSoldier(x,y,maxD){
+ var best=null,bd=maxD;
+ (G._gateSoldiers||[]).forEach(function(sol){
+  if(sol.down)return;
+  var d=dist(x,y,sol.x,sol.y);
+  if(d<bd){bd=d;best=sol}});
+ return best;
+}
+function damageGateSoldier(sol,amount,srcX,srcY){
+ if(!sol||sol.down||G.flags.celesGateCleared)return;
+ sol.hp-=amount;sol.flash=0.16;
+ burst(sol.x,sol.y-24,'#ff8a7a',10,150,0.4,3.6,60);
+ if(sol.hp<=0){
+  sol.hp=0;sol.down=true;sol.moving=false;sol.rescueT=0;
+  G.flags.gateMorale=clamp(gateMorale()-7,0,100);
+  floatText(sol.x,sol.y-40,'兵士がダウン！ 近くでガードして救出',
+   '#ff8a7a',true);
+  sfx('hurt');saveGame(false);
+ }
+}
+function reviveGateSoldier(sol,how){
+ if(!sol||!sol.down)return;
+ var f=G.flags;
+ sol.down=false;sol.hp=Math.round(sol.maxHp*0.58);sol.rescueT=0;
+ sol.atkCd=0.6;
+ f.gateSoldierRescuedIds=f.gateSoldierRescuedIds||[];
+ var first=sol.id>=3&&f.gateSoldierRescuedIds.indexOf(sol.id)<0;
+ if(first)f.gateSoldierRescuedIds.push(sol.id);
+ f.gateMorale=clamp(gateMorale()+(first?13:6),0,100);
+ floatText(sol.x,sol.y-46,(how?how+' ':'')+
+  '兵士を救出した！ 士気 '+Math.round(f.gateMorale),
+  '#a8ffc8',true);
+ burst(sol.x,sol.y-20,'#7fe8a8',34,190,0.8,4,-70);
+ sfx('heal');saveGame(false);
+}
+function updateGateSoldiers(dt){
+ if(G.mapId!=='Area_Astel_CastleGate')return;
+ if(!G._gateSoldiers)spawnGateSoldiers();
+ var L=leader(),f=G.flags,morale=gateMorale();
+ if(G._pendingSoldier&&G._pendingSoldier.length){
+  G._pendingSoldier=G._pendingSoldier.filter(function(pd){
+   pd.t-=dt;
+   if(pd.t<=0){
+    if(pd.sol&&!pd.sol.down&&
+       dist(pd.x,pd.y,pd.sol.x,pd.sol.y)<104)
+     damageGateSoldier(pd.sol,pd.dmg,pd.x,pd.y);
+    return false}
+   return true});
+ }
+ (G._gateSoldiers||[]).forEach(function(sol){
+  sol.flash=Math.max(0,sol.flash-dt);
+  sol.atkCd-=dt;sol.moving=false;
+  if(sol.down){
+   /* guard beside a downed soldier to haul them up */
+   if(L&&!L.down&&L.guarding&&
+      dist(L.x,L.y,sol.x,sol.y)<112){
+    sol.rescueT+=dt;
+    if(Math.random()<dt*9)
+     burst(sol.x+rnd(-20,20),sol.y-14,'#a8ffc8',3,90,0.5,3.4,-60);
+    if(sol.rescueT>=1.15)reviveGateSoldier(sol,'ガード救出！');
+   }else sol.rescueT=Math.max(0,sol.rescueT-dt*0.7);
+   return;
+  }
+  if(f.celesGateCleared){ /* stand the avenue, weapons lowered */
+   sol.face=0;sol.dir='right';return;
+  }
+  var foe=null,fd=580;
+  G.enemies.forEach(function(e){
+   if(e.dead||!e.gateWave)return;
+   var d=dist(sol.x,sol.y,e.x,e.y);
+   if(d<fd){fd=d;foe=e}});
+  if(!foe){
+   var hd=dist(sol.x,sol.y,sol.homeX,sol.homeY);
+   if(hd>26){
+    var ha=angTo(sol.x,sol.y,sol.homeX,sol.homeY);
+    sol.face=ha;sol.dir=dirName(ha);sol.moving=true;
+    sol.walk+=dt*7;
+    moveEntity(sol,Math.cos(ha)*118*dt,Math.sin(ha)*118*dt,13);
+   }else{sol.face=0;sol.dir='right'}
+   return;
+  }
+  sol.face=angTo(sol.x,sol.y,foe.x,foe.y);
+  sol.dir=dirName(sol.face);
+  if(fd>56+foe.r*0.4){
+   sol.moving=true;sol.walk+=dt*8.4;
+   var spd2=132+morale*0.35;
+   moveEntity(sol,Math.cos(sol.face)*spd2*dt,
+    Math.sin(sol.face)*spd2*dt,13);
+  }else if(sol.atkCd<=0){
+   sol.atkCd=rnd(1.15,1.5);
+   slashFx(sol.x+Math.cos(sol.face)*30,
+    sol.y+Math.sin(sol.face)*30,sol.face,'#cfe0ff',64);
+   sfx('swing');
+   damageEnemy(foe,foe.dragonewtKing?26+morale*0.45
+    :44+morale*0.62,null,sol.x,sol.y,0);
+  }
+  sol.x=clamp(sol.x,6*T,56*T);sol.y=clamp(sol.y,5.4*T,18.6*T);
+ });
+ /* mid-boss support: high morale soldiers patch Celes up */
+ var dg=dragonewtKing();
+ if(dg&&dg.aggro&&morale>=45&&gateSoldiersAlive()>=2&&L&&!L.down){
+  G._gateSupportT=(G._gateSupportT===undefined?7:G._gateSupportT)-dt;
+  if(G._gateSupportT<=0){
+   G._gateSupportT=11;
+   var amt=Math.round(heroMaxHp(L)*0.045);
+   L.hp=Math.min(heroMaxHp(L),L.hp+amt);
+   var helper=nearestGateSoldier(L.x,L.y,900);
+   if(helper)burst(helper.x,helper.y-30,'#7fe8a8',24,160,0.7,4,-70);
+   burst(L.x,L.y-20,'#7fe8a8',30,180,0.8,4,-70);
+   floatText(L.x,L.y-30,'兵士の回復支援！ HP +'+amt,'#a8ffc8',true);
+   sfx('heal');
+  }
+ }
 }
 function spawnWallWave(n){
  G._wallActiveWave=n;
@@ -8158,9 +8297,10 @@ function spawnGateWave(n){
  else if(n===2)list=[['flameSoldier',48,7],['flameSoldier',50,12],
   ['flameSoldier',48,17],['siegeOgre',55,10]];
  else list=[['bossDragonewt',46,12]];
- list.forEach(function(s){
+ list.forEach(function(s,si){
   var e=makeEnemy(s[0],s[1],s[2],5);
   e.gateWave=n;e.aggro=true;e.face=Math.PI;e.dir='left';
+  e.gateSoldierTarget=si%2===0; /* v140: half hunt the soldiers */
   e.homeLane=s[2]*T+16;
   if(e.type==='bossDragonewt'){
    e.dragonewtKing=true;e.dgState='idle';e.dgT=0;e.dgDur=0;
@@ -8177,15 +8317,16 @@ function spawnGateWave(n){
   burst(dg.x,dg.y-60,'#ff7a2e',64,300,1.0,4.8,-60);
   startDialogue(seen?[
    {name:'竜人ドラゴニュート',text:'竜人ドラゴニュート「まだだ……！ カルナ様の精鋭、竜人ドラゴニュート。この大槍で、正門を砕く！」'},
-   {name:'セレス',port:'celes',text:'セレス「何度でも来い。炎槍の三連突きはジャストガードで体勢を崩す。跳躍撃は横へ、紅蓮ブレスは盾か背後だ」'}
+   {name:'セレス',port:'celes',text:'セレス「何度でも来い。炎槍の三連突きはジャストガードで体勢を崩す。跳躍撃は横へ、紅蓮ブレスは盾か背後だ。兵士たち、士気'+Math.round(gateMorale())+'――援護を頼む」'}
   ]:[
    {name:'',text:'地上部隊の奥から、灰と火の粉を押し分けて巨大な影が現れた。竜の鱗と大槍を持つ、灰燼将カルナの精鋭だ。'},
    {name:'竜人ドラゴニュート',text:'竜人ドラゴニュート「王城の門番か。ワレは竜人ドラゴニュート。カルナ様の炎に代わり、この正門を砕く！」'},
-   {name:'セレス',port:'celes',text:'セレス「正門は渡さない。炎槍・三連突きはジャストガードで体勢を崩せる。跳躍撃の衝撃波は横へ逃げ、紅蓮ブレスは盾で耐えるか背後に回る」'}
+   {name:'セレス',port:'celes',text:'セレス「正門は渡さない。炎槍・三連突きはジャストガードで体勢を崩せる。跳躍撃の衝撃波は横へ逃げ、紅蓮ブレスは盾で耐えるか背後に回る」'},
+   {name:'',text:'兵士たちは士気'+Math.round(gateMorale())+'で槍を構えた。士気が高ければ、回復支援と注意引きでセレスを援護する。'}
   ],function(){if(dg)dg.aggro=true;saveGame(false);toast(objective())});
  }else{
   sfx('boss');
-  toast('地上部隊が正門へ迫る！（ウェーブ '+n+'/3）');
+  toast('地上部隊が正門へ迫る！（ウェーブ '+n+'/3・兵士 '+gateSoldiersAlive()+'/6・士気 '+Math.round(gateMorale())+'）');
  }
 }
 function act9Triggers(dt){
@@ -8230,8 +8371,17 @@ function act9Triggers(dt){
    ],function(){saveGame(false);toast(objective())});
    return;
   }
-  if(f.lilithWallCleared&&!f.kingReportSeen){
-   startKingCutscene();return;
+  if(f.lilithWallCleared&&!f.celesGateCleared&&!G._toCelesGate){
+   /* v140: no king report scene -- fade straight to Celes.
+      Old saves left mid-report on the wall land here too. */
+   G._toCelesGate=true;f.kingReportSeen=true;
+   f.front_celes='active';G.transCd=Math.max(G.transCd,1.5);
+   G.mode='dialogue'; /* lock input through the fade */
+   G.fade={t:0,phase:'out',dur:0.65,hold:true,
+    to:'Area_Astel_CastleGate',tx:10,ty:12,
+    after:function(){G._cut9=null;G.leader=1;
+     refreshControlLabels(true);G.mode='play';saveGame(false);}};
+   return;
   }
   if(!f.lilithWallCleared){
    if((f.wallHp===undefined?2000:f.wallHp)<=0&&!G._wallFail){
@@ -8269,6 +8419,7 @@ function act9Triggers(dt){
   }
  }
  if(id==='Area_Astel_CastleGate'&&f.act9Started){
+  updateGateSoldiers(dt); /* v140 */
   if(f.celesGateCleared&&!f.act9StreetSeen&&!G._gateToStreet){
    /* v115 saves that already cleared the gate still get the
       reunion once, then move on -- never a dead end. */
@@ -8285,8 +8436,9 @@ function act9Triggers(dt){
    f.act9GateSeen=true;sfx('boss');setTrack('celesGateBattle');
    G.shake=Math.max(G.shake,8);
    startDialogue([
-    {name:'',text:'王城正門。セレスは門を背に、炎鎧の歩兵と破城槌の巨鬼の地上部隊と対峙していた。'},
-    {name:'セレス',port:'celes',text:'セレス「正門は私が守る。炎鎧の歩兵は正面の盾に注意し、破城槌の巨鬼の火球は着弾予兆サークルから離れる。ガードとカウンターで、確実に退ける」'}
+    {name:'',text:'灰と火の粉、黒煙に淀む城門前の大通り。セレスは門を背に、兵士たちと並んで炎鎧の歩兵と破城槌の巨鬼の地上部隊と対峙していた。瓦礫の陰では、兵士が倒れている。'},
+    {name:'セレス',port:'celes',text:'セレス「正門は私たちで守る。ダウンした兵士の近くでガードすれば救出できる。周囲の敵を倒しても起き上がる。救出と撃破で士気が上がれば、中ボス戦で援護が来る」'},
+    {name:'セレス',port:'celes',text:'セレス「炎鎧の歩兵は正面の盾に注意し、破城槌の巨鬼の火球は着弾予兆サークルから離れる。ガードとカウンターで、確実に退けるぞ」'}
    ],function(){saveGame(false);toast(objective())});
    return;
   }
@@ -8298,7 +8450,7 @@ function act9Triggers(dt){
      {name:'',text:'正門は応急補強され、セレスも体勢を立て直した。'}
     ],function(){
      f.gateHp=1250;G._gateFail=false;G._gateActiveWave=null;
-     G._gateDelay=1.2;G.enemies=[];G.tele=[];
+     G._gateDelay=1.2;G.enemies=[];G.tele=[];spawnGateSoldiers();
      G.projs=G.projs.filter(function(pr){return pr.from==='hero'});
      var ce=heroById('celes');
      if(ce){ce.down=false;
@@ -8329,7 +8481,7 @@ function act9Triggers(dt){
     var ce2=heroById('celes');
     if(ce2)ce2.mp=Math.min(heroMaxMp(ce2),ce2.mp+12);
     saveGame(false);
-    toast('地上部隊を退けた。次の波に備えよう');
+    toast('地上部隊を退けた。次の波に備えよう（兵士 '+gateSoldiersAlive()+'/6・士気 '+Math.round(gateMorale())+'・撃破 '+(f.gateKills||0)+'）');
    }else if(!gActive&&(f.gateWaveCleared||0)<3){
     G._gateDelay=(G._gateDelay===undefined?0.8:G._gateDelay)-dt;
     if(G._gateDelay<=0)spawnGateWave((f.gateWaveCleared||0)+1);
@@ -8692,6 +8844,20 @@ function wyvernAI(e,target,d,dt){
 function gateSoldierAI(e,target,d,dt){
  e.face=Math.PI;e.dir='left';
  var gateX=7.6*T;
+ var sol=nearestGateSoldier(e.x,e.y,340); /* v140 */
+ if(sol&&(e.gateSoldierTarget||
+    dist(e.x,e.y,sol.x,sol.y)<d*0.75)){
+  var sd=dist(e.x,e.y,sol.x,sol.y);
+  e.face=angTo(e.x,e.y,sol.x,sol.y);e.dir=dirName(e.face);
+  if(sd<e.r+42){
+   if(e.atkCd<=0){e.atkCd=1.45;var sol2=sol;
+    startEnemyAttack(e,'slash',{target:sol,range:e.r+30,action:function(){
+     if(!sol2.down&&dist(e.x,e.y,sol2.x,sol2.y)<e.r+66)
+      damageGateSoldier(sol2,e.atk*0.62,e.x,e.y);}});}
+  }else moveEntity(e,Math.cos(e.face)*e.spd*dt,
+   Math.sin(e.face)*e.spd*dt,e.r*0.7);
+  e.y=clamp(e.y,5.4*T,18.6*T);return;
+ }
  if(d<235&&target.x>gateX){
   if(d<e.r+40){
    e.face=angTo(e.x,e.y,target.x,target.y);e.dir=dirName(e.face);
@@ -8720,10 +8886,23 @@ function gateSoldierAI(e,target,d,dt){
 function siegeOgreAI(e,target,d,dt){
  e.face=Math.PI;e.dir='left';
  var gateX=8.6*T;
+ var solO=nearestGateSoldier(e.x,e.y,300); /* v140 */
+ if(solO&&e.gateSoldierTarget&&
+    dist(e.x,e.y,solO.x,solO.y)<e.r+52){
+  e.face=angTo(e.x,e.y,solO.x,solO.y);e.dir=dirName(e.face);
+  if(e.atkCd<=0){e.atkCd=1.9;var solO2=solO;
+   startEnemyAttack(e,'slam',{target:solO,range:e.r+38,action:function(){
+    if(!solO2.down&&dist(e.x,e.y,solO2.x,solO2.y)<e.r+78)
+     damageGateSoldier(solO2,e.atk*0.78,e.x,e.y);}});}
+  e.y=clamp(e.y,5.4*T,18.6*T);return;
+ }
  if(e.actCd<=0&&e.x>14*T){
   e.actCd=rnd(3.6,4.6);e.atkCd=Math.max(e.atkCd,1.0);
   var atGate=Math.random()<0.42;
-  var tx=atGate?6*T:target.x,ty=atGate?e.y:target.y;
+  var solF=!atGate?nearestGateSoldier(e.x,e.y,640):null;
+  var atSoldier=!!(solF&&Math.random()<0.4); /* v140 */
+  var tx=atGate?6*T:atSoldier?solF.x:target.x,
+   ty=atGate?e.y:atSoldier?solF.y:target.y;
   floatText(e.x,e.y-90,'火球！','#ff8a7a',true);
   startEnemyAttack(e,'slam',{windup:0.62,recover:0.4,action:function(){
    sfx('fire');
@@ -8732,6 +8911,11 @@ function siegeOgreAI(e,target,d,dt){
    if(atGate){
     G._pendingGate=G._pendingGate||[];
     G._pendingGate.push({t:0.95,x:tx,y:ty,dmg:85});
+   }
+   if(atSoldier){
+    G._pendingSoldier=G._pendingSoldier||[];
+    G._pendingSoldier.push({t:0.95,x:tx,y:ty,sol:solF,
+     dmg:e.atk*0.85});
    }
    burst(tx,ty-160,'#ff9a3c',16,140,0.5,4,40);
   }});
@@ -8787,6 +8971,11 @@ function dragonewtAI(e,target,d,dt){
   burst(e.x-40,e.y-70,'#ffd75e',42,260,0.8,4.4,-40);
  }
  function thrustHit(idx){
+  /* v140: soldiers caught in the spear lane are hit too */
+  (G._gateSoldiers||[]).forEach(function(sol){
+   if(!sol.down&&sol.x<e.x+34&&e.x-sol.x<248&&
+      Math.abs(sol.y-e.laneY)<=60)
+    damageGateSoldier(sol,e.atk*0.55,e.x,e.y);});
   /* spear lane: west of the boss, narrow lateral band */
   if(L.down||L.x>e.x+34||e.x-L.x>248)return;
   if(Math.abs(L.y-e.laneY)>60)return;
@@ -8817,7 +9006,14 @@ function dragonewtAI(e,target,d,dt){
    /* too close: thrust; far west near the gate: leap back east
       onto Celes rather than battering the gate for free */
    if(d<210)pat='thrust';
-   e.laneY=L.y;
+   e.laneY=L.y;e.dgTauntY=null;
+   /* v140: high-morale soldiers draw its attention off Celes */
+   if(pat!=='leap'&&gateMorale()>=40&&gateSoldiersAlive()>=2&&
+      Math.random()<0.38){
+    var taunt=nearestGateSoldier(e.x,e.y,900);
+    if(taunt){e.dgTauntY=taunt.y;e.laneY=taunt.y;
+     floatText(taunt.x,taunt.y-70,'兵士が注意を引いた！',
+      '#a8ffc8',true);sfx('decide');}}
    if(pat==='thrust'){setState('thrustWind',enraged?0.52:0.64);
     e.dgThrustIdx=0;
     floatText(e.x,e.y-150,'炎槍・三連突き！','#ff8a7a',true);
@@ -8833,7 +9029,9 @@ function dragonewtAI(e,target,d,dt){
     sfx('wind');}
   }
  }else if(st==='thrustWind'||st==='breathWind'){
-  e.laneY+=clamp(L.y-e.laneY,-(enraged?64:50)*dt,
+  var laneTargetY=(e.dgTauntY!==null&&e.dgTauntY!==undefined)
+   ?e.dgTauntY:L.y; /* v140: taunted lane stays on the soldiers */
+  e.laneY+=clamp(laneTargetY-e.laneY,-(enraged?64:50)*dt,
    (enraged?64:50)*dt);
   moveEntity(e,0,clamp(e.laneY-e.y,-1,1)*
    Math.min(Math.abs(e.laneY-e.y),92*dt),e.r*0.6);
@@ -8897,6 +9095,9 @@ function dragonewtAI(e,target,d,dt){
     col:'#ffb84a',t:0,life:0.42,vx:0,vy:0,size:1});
    if(!L.down&&dist(e.x,e.y,L.x,L.y)<152)
     damageHero(L,e.atk*1.18,e.x,e.y);
+   (G._gateSoldiers||[]).forEach(function(sol){ /* v140 */
+    if(!sol.down&&dist(e.x,e.y,sol.x,sol.y)<152)
+     damageGateSoldier(sol,e.atk*0.62,e.x,e.y);});
    /* lateral shockwaves: keep moving sideways or guard */
    [-1,1].forEach(function(side){
     var wy=clamp(e.y+side*158,5.6*T,18.4*T);
@@ -8924,6 +9125,14 @@ function dragonewtAI(e,target,d,dt){
      boss (east of it) is safe and is the attack window */
   if(!L.down&&L.x<e.x-10&&Math.abs(L.y-e.laneY)<3.1*T&&
      !L.guarding)moveEntity(L,-128*dt,0,13);
+  e.dgBreathSoldierT=(e.dgBreathSoldierT||0)-dt; /* v140 */
+  if(e.dgBreathSoldierT<=0){
+   e.dgBreathSoldierT=0.5;
+   (G._gateSoldiers||[]).forEach(function(sol){
+    if(!sol.down&&sol.x<e.x-10&&
+       Math.abs(sol.y-e.laneY)<3.1*T)
+     damageGateSoldier(sol,e.atk*0.30,e.x,e.y);});
+  }
   if(e.dgT<=0){setState('breathRec',0.85);
    e.dgCd=enraged?0.75:1.05;}
  }else if(st==='broken'){
@@ -13138,7 +13347,8 @@ function enterMap(id,tx,ty,quiet){
  G.projs=[];G.tele=[];G.boss=null;G.transCd=1.5;G.cutin=null;G.slide={x:0,y:0};
  G.grummWaves=[];G.karnaWaves=[];G._pendingGate=null;
  G._wallActiveWave=0;G._gateActiveWave=0;G._wallDelay=0;G._gateDelay=0;
- G._gateToStreet=false;G._wallVibe=0;G._grummRoar=false;applyAct8State();applyAct9State(); /* v111/v115 */
+ G._gateToStreet=false;G._toCelesGate=false;G._gateSoldiers=null;
+ G._wallVibe=0;G._grummRoar=false;applyAct8State();applyAct9State(); /* v111/v115 */
  G.act3Cine=null;G.birdFall=null;G.wyvernFall=null;G.camFocus=null;
  /* v44: falling leaves are outdoor-only — leaves blown in from
     outside never appear indoors (classroom / hallway / stairs /
@@ -13242,6 +13452,7 @@ function spawnEnemies(){
  /* v111 Act 8 summit boss: leaving and returning re-fields him
     at full HP until defeatedGrummKing is set. */
  if(G.mapId==='Area_Astel_Burning')spawnStreetEnemies(); /* v117 */
+ if(G.mapId==='Area_Astel_CastleGate')spawnGateSoldiers(); /* v140 */
  if(G.mapId==='Area_Astel_Burning'&&!G.flags.defeatedKarnaKing){
   var ke=makeEnemy('bossKarna',92,12,5);
   ke.karnaKing=true;ke.karnaState='idle';ke.kCd=1.4;ke.kPattern=0;
@@ -13487,6 +13698,18 @@ function killEnemy(e){
  if(e.type==='wolf'&&!G.quest.wolfDone){G.quest.wolf++;
   if(G.quest.wolf>=8)toast('依頼達成！ 狩人ゴードに報告しよう')}
  if(e.boss){onBossDown(e);return}
+ if(e.gateWave&&G.mapId==='Area_Astel_CastleGate'){ /* v140 */
+  var gf=G.flags;gf.gateKills=(gf.gateKills||0)+1;
+  gf.gateMorale=clamp(gateMorale()+2,0,100);
+  (G._gateSoldiers||[]).slice().forEach(function(sol){
+   if(!sol.down)return;
+   var near=G.enemies.some(function(o){
+    return o!==e&&!o.dead&&o.gateWave&&
+     dist(o.x,o.y,sol.x,sol.y)<240});
+   if(!near&&dist(e.x,e.y,sol.x,sol.y)<370)
+    reviveGateSoldier(sol,'周囲の敵を倒した！');
+  });
+ }
  if(!e.swordTraining){
   var g=Math.round(e.gold*rnd(0.8,1.3));G.gold+=g;
   floatText(e.x,e.y+8,'+'+g+'G','#ffd75e');floatText(e.x,e.y+22,'EXP +'+e.exp,'#a8ffc8');
@@ -13608,29 +13831,36 @@ function finishBirdFall(c){
   {name:'ソータ',port:'sota',text:'ソータ「セレスが扉を守ってくれたからだ。1号車へ戻って、合流しよう」'}
  ],function(){saveGame(false);toast(objective())});
 }
-/* v138: the large wyvern's defeat on the castle wall. Instead of
-   vanishing into the victory dialogue, it hangs for a beat beating
-   its wings ever more weakly, then falls straight down -- screen
-   x never moves -- accelerating past the bottom of the frame into
-   the ash smoke below the wall. Only once it is gone do the flags,
-   rewards and Lilith's closing line follow: her standing
-   illustration large on the left half (the v135 fixed side) over
-   the wall field, then a fade out into the king report, which
-   fades in. Input is locked exactly like the bird fall (mode
-   'dialogue' with no dialogue yet); the dead boss stays in
+/* v140: the large wyvern's defeat on the castle wall. It hangs
+   for a beat beating its wings ever more weakly, then falls
+   straight down BEHIND the ground Lilith stands on -- into the
+   depth (east / up-screen, shrinking with perspective), never
+   toward the viewer past the bottom of the frame. It sinks into
+   the ash smoke beyond her parapet line and fades there. Only
+   once it is gone do the flags, rewards and Lilith's closing
+   line follow: her standing illustration large on the left half
+   (the v135 fixed side) over the wall field, then a fade out
+   straight into Celes's gate part, which fades in. There is no
+   king report scene. Input is locked exactly like the bird fall
+   (mode 'dialogue' with no dialogue yet); the dead boss stays in
    G.enemies for the duration because the enemy update, which
    filters the dead out, never runs during the cine. */
 function startWyvernFall(e){
  e.wyvernState='falling';e.aggro=false;e.atkState=null;
  e.vx=0;e.vy=0;e.wyvernFallOffY=0;e.wyvernFallPhase=0;
- e.wyvernFallRate=13;e.wyvernFallAmp=1;
+ e.wyvernFallRate=13;e.wyvernFallAmp=1;e.wyvernFallAlpha=1;
  G.enemies.forEach(function(o){
   if(o!==e&&o.wallWave&&!o.dead){o.dead=true;
    burst(o.x,o.y,'#ffb84a',26,190,0.8,4,60)}});
  G.projs=G.projs.filter(function(pr){return pr.from==='hero'});
  G.tele=[];G.hitstop=0;
  G.mode='dialogue';
- G.wyvernFall={t:0,boss:e,step:0};
+ var li0=heroById('lilith')||leader();
+ /* landing depth: well behind Lilith's feet (east = into the
+    screen in the vertical view), so the body drops behind her
+    ground line and is drawn before her, never in front */
+ G.wyvernFall={t:0,boss:e,step:0,fromX:e.x,fromAlt:e.alt||120,
+  behindX:Math.min(58*T,Math.max(e.x+4.5*T,(li0?li0.x:e.x)+9*T))};
  G.party.forEach(function(h){if(h.down)return;h.moving=false;
   h.charging=false;h.guarding=false;h.charge=0;
   h.face=angTo(h.x,h.y,e.x,e.y);h.dir=dirName(h.face);});
@@ -13654,13 +13884,25 @@ function updateWyvernFall(dt){
  e.wyvernFallAmp=1-0.8*weaken;
  e.wyvernFallPhase+=dt*e.wyvernFallRate;
  /* 0-0.65s: it hangs, shuddering, sinking only a little;
-    then straight down, accelerating, off the bottom.
-    World x/y never change, so the screen x is fixed. */
+    then straight down behind Lilith's ground: the depth (world
+    x) carries it away into the screen -- screen y rises toward
+    the horizon and the body shrinks -- while the altitude offset
+    only brings it down to that far ground line and a little
+    below it, into the ash smoke. It never crosses her feet
+    toward the viewer. */
  if(t<0.65){
   e.wyvernFallOffY=t/0.65*14+Math.sin(t*34)*2.5;
+  e.wyvernFallAlpha=1;
  }else{
   var p=clamp((t-0.65)/2.0,0,1);
-  e.wyvernFallOffY=14+880*Math.pow(p,2.2);
+  var pe=p*p*(3-2*p);
+  e.x=c.fromX+(c.behindX-c.fromX)*pe;
+  e.wyvernFallOffY=14+(c.fromAlt*0.78+52)*Math.pow(p,2.2);
+  e.wyvernFallAlpha=p<0.62?1:1-(p-0.62)/0.38;
+  if(c.step===1&&p>=0.8){c.step=2;
+   burst(e.x,e.y,'#8a8f98',40,210,1.0,4.6,90);
+   burst(e.x,e.y,'#ffb84a',26,180,0.8,4.2,60);
+   G.shake=Math.max(G.shake,6);sfx('impact');}
  }
  if(c.step===0&&t>=0.65){c.step=1;sfx('scream');sfx('wind');
   G.shake=Math.max(G.shake,5);}
@@ -13674,17 +13916,22 @@ function finishWyvernFall(c){
  G.gold+=1800;gainExp(1500);
  saveGame(false);
  /* Lilith closes her front: standing illustration on the left
-    half over the wall field, then fade out to the king */
+    half over the wall field, then fade out straight into
+    Celes's gate part (fade in on arrival). No king scene. */
  G._cut9={kind:'lilithWallEnd',t:0,lastI:-1,shake:0};
  startDialogue([
-  {name:'',text:'灰燼の大型ワイバーンは真下へ墜ちていき、城壁の下の灰煙に消えた。空を覆っていた編隊も、散り散りに退いていく。'},
-  {name:'リリス',port:'lilith',text:'リリス「城壁は守った…！ お父様のところへ急がなきゃ」'},
+  {name:'',text:'灰燼の大型ワイバーンは、リリスの立つ城壁の奥へ真下に墜ちていき、奥の灰煙に消えた。空を覆っていた編隊も、散り散りに退いていく。'},
+  {name:'リリス',port:'lilith',text:'リリス「城壁は守った…！ 次はセレスの正門です。セレス、任せましたよ」'},
   {name:'',text:'ゴールド+1800、経験値+1500。'}
  ],function(){
-  G.transCd=Math.max(G.transCd,1.5);saveGame(false);
+  G.transCd=Math.max(G.transCd,1.5);
+  G.flags.kingReportSeen=true; /* legacy flag: past this point */
+  G.flags.front_celes='active';saveGame(false);
   G.mode='dialogue'; /* lock input through the fade */
-  G.fade={t:0,phase:'out',dur:0.65,hold:true,cutOnly:true,
-   after:function(){G._cut9=null;startKingCutscene();}};
+  G.fade={t:0,phase:'out',dur:0.65,hold:true,
+   to:'Area_Astel_CastleGate',tx:10,ty:12,
+   after:function(){G._cut9=null;G.leader=1;
+    refreshControlLabels(true);G.mode='play';saveGame(false);}};
  });
 }
 function onBossDown(e){
@@ -13712,6 +13959,7 @@ function onBossDown(e){
  if(e.dragonewtKing){
   G.flags.defeatedDragonewt=true;G.flags.celesGateCleared=true;
   G.flags.front_celes='cleared';G.flags.gateWaveCleared=3;
+  G.flags.gateMorale=clamp(gateMorale()+10,0,100); /* v140 */
   G.enemies.forEach(function(o){
    if(o!==e&&o.gateWave)o.dead=true});
   G.projs=G.projs.filter(function(pr){return pr.from==='hero'});
@@ -13723,7 +13971,7 @@ function onBossDown(e){
   startDialogue([
    {name:'竜人ドラゴニュート',text:'竜人ドラゴニュート「門を……砕けぬとは……。カルナ様……申し訳……」'},
    {name:'',text:'竜人ドラゴニュートは大槍を落とし、灰の中に崩れ落ちた。地上部隊も散り散りに退いていく。王城正門は守り抜かれた。'},
-   {name:'セレス',port:'celes',text:'セレス「……正門は守った。あとはリリスと合流し、市街地のソータのもとへ急ぐ」'},
+   {name:'セレス',port:'celes',text:'セレス「……正門は守った。兵士たち、よく持ちこたえた。あとはリリスと合流し、市街地のソータのもとへ急ぐ」'},
    {name:'',text:'ゴールド+2100、経験値+1700。'}
   ],function(){G.transCd=Math.max(G.transCd,1.5);
    saveGame(false);startGateReunion();},true);
@@ -14374,8 +14622,8 @@ function update(dt){
   var fdur=G.fade.dur||0.35;
   if(G.fade.phase==='out'&&G.fade.t>=fdur){
    var fd=G.fade;
-   /* v138: cutOnly fades swap cutscenes in place (Lilith wall
-      end -> king report) without entering another map */
+   /* cutOnly fades swap cutscenes in place without entering
+      another map (the Lilith wall end fades to the gate map) */
    if(!fd.cutOnly)enterMap(fd.to,fd.tx,fd.ty);
    if(fd.after)fd.after();
    if(!G.fade||G.fade===fd)
@@ -16663,6 +16911,10 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
   G.flags.act9Started=true;G.flags.lilithJoined=true;
   if(G.flags.wallHp===undefined)G.flags.wallHp=2000;
   if(G.flags.gateHp===undefined)G.flags.gateHp=2000;
+  if(G.flags.gateMorale===undefined)G.flags.gateMorale=20;
+  if(G.flags.gateKills===undefined)G.flags.gateKills=0;
+  if(!G.flags.gateSoldierRescuedIds)
+   G.flags.gateSoldierRescuedIds=[];
   /* v137: wall/gate max doubled with the Act 9 buff; top up
      saves already mid-front so they are not left at old scale */
   if(!G.flags.v137DefenseBump){G.flags.v137DefenseBump=true;
@@ -16671,7 +16923,11 @@ function loadGame(slot){ /* slot 0/omitted = autosave, 1-3 = manual slot */
  }
  if(G.flags.lilithWallCleared){
   G.flags.defeatedWyvern=true;G.flags.wallWaveCleared=4;
-  G.flags.front_lilith='cleared';}
+  G.flags.front_lilith='cleared';
+  /* v140: the king report scene is gone; a save left mid-report
+     proceeds straight to Celes's gate part, never soft-locked */
+  G.flags.kingReportSeen=true;
+  if(!G.flags.celesGateCleared)G.flags.front_celes='active';}
  if(G.flags.celesGateCleared){
   G.flags.kingReportSeen=true;G.flags.gateWaveCleared=3;
   G.flags.front_celes='cleared';
@@ -23554,6 +23810,9 @@ function drawVerticalWorldItems(proj,now){
  G.party.forEach(function(h,i){
   if(heroHidden(i))return;
   items.push({wx:h.x,kind:'hero',obj:h});});
+ if(G.mapId==='Area_Astel_CastleGate'&&G._gateSoldiers) /* v140 */
+  G._gateSoldiers.forEach(function(sol){
+   items.push({wx:sol.x,kind:'soldier',obj:sol});});
  items.sort(function(a,b){return b.wx-a.wx});
  var viewDir={right:'up',left:'down',up:'left',down:'right'};
  items.forEach(function(it){
@@ -23674,7 +23933,12 @@ function drawVerticalWorldItems(proj,now){
    if(e.alt)hdSoftShadow(p6.x,p6.y+6*p6.k,e.r*1.6*p6.k,12*p6.k,0.5);
    if(e.grummKing)drawGrumm(e,p6.x,p6.y,now,p6.k);
    else if(e.karnaKing)drawKarna(e,p6.x,p6.y,now,p6.k);
-   else if(e.wyvernKing)drawWyvern(e,p6.x,p6.y-altY+(e.wyvernFallOffY||0),now,p6.k); /* v138: straight down */
+   else if(e.wyvernKing){ /* v140: down behind Lilith, fading in the far smoke */
+    ctx.save();
+    if(e.wyvernState==='falling')
+     ctx.globalAlpha=clamp(e.wyvernFallAlpha===undefined?1:e.wyvernFallAlpha,0,1);
+    drawWyvern(e,p6.x,p6.y-altY+(e.wyvernFallOffY||0),now,p6.k);
+    ctx.restore();}
  else if(e.dragonewtKing)drawDragonewt(e,p6.x,p6.y,now,p6.k);
    else if(e.type==='gargoyle')drawGargoyle(e,p6.x,p6.y-altY,now,p6.k);
    else if(e.type==='ashBird')drawAshBird(e,p6.x,p6.y-altY,now,p6.k);
@@ -23682,6 +23946,52 @@ function drawVerticalWorldItems(proj,now){
     ctx.save();ctx.translate(p6.x,p6.y-altY);ctx.scale(p6.k,p6.k);
     ctx.translate(-p6.x,-(p6.y-altY));
     drawEnemy(e,p6.x,p6.y-altY,now);ctx.restore();
+   }
+  }else if(it.kind==='soldier'){ /* v140 gate soldier */
+   var sol=it.obj,ps=proj(sol.x,sol.y);
+   var spseudo={name:'門番兵士',role:'villager',hair:'#2a2a3a',
+    cloth:'#4a5a7a',dir:viewDir[sol.dir]||'up',walk:sol.walk,
+    moving:!!sol.moving&&!sol.down,homeX:sol.x};
+   hdSoftShadow(ps.x,ps.y+4*ps.k,26*ps.k,8*ps.k,0.45);
+   ctx.save();
+   if(sol.flash>0)ctx.globalAlpha=0.62;
+   if(sol.down){
+    ctx.translate(ps.x,ps.y);ctx.rotate(-1.32);
+    ctx.translate(-ps.x,-ps.y);
+   }
+   if(!drawNpcSprite(spseudo,ps.x,ps.y,104*ps.k)){
+    ctx.save();ctx.translate(ps.x,ps.y);ctx.scale(ps.k,ps.k);
+    ctx.translate(-ps.x,-ps.y);
+    drawPerson(ps.x,ps.y,{hair:'#2a2a3a',hair2:'#2a2a3a',
+     skin:'#f2c49b',cloth:'#4a5a7a',cloth2:'#3a3a44',
+     accent:'#ffd75e',eye:'#2a1c10',dir:spseudo.dir,
+     walk:sol.walk,moving:spseudo.moving,weapon:null,
+     atkAnim:0,scale:1.1,female:false});
+    ctx.restore();
+   }
+   ctx.restore();
+   ctx.textAlign='center';
+   if(sol.down){
+    var pulse2=0.65+0.35*Math.sin(now*6);
+    ctx.font='bold '+Math.max(10,Math.round(13*ps.k))+'px sans-serif';
+    var dl='ダウン兵士・近くでガード';
+    var dlw=ctx.measureText(dl).width+16;
+    ctx.fillStyle='rgba(40,10,14,'+(0.62+0.25*pulse2)+')';
+    rr(ps.x-dlw/2,ps.y-118*ps.k,dlw,20,10);ctx.fill();
+    ctx.fillStyle='#ffd8d8';
+    ctx.fillText(dl,ps.x,ps.y-118*ps.k+14);
+    if(sol.rescueT>0)
+     bar(ps.x-34*ps.k,ps.y-92*ps.k,68*ps.k,7,
+      clamp(sol.rescueT/1.15,0,1),'#7fe8a8');
+   }else{
+    ctx.font='bold '+Math.max(9,Math.round(11*ps.k))+'px sans-serif';
+    ctx.fillStyle='rgba(10,16,40,0.55)';
+    rr(ps.x-24*ps.k,ps.y-122*ps.k,48*ps.k,17,8);ctx.fill();
+    ctx.fillStyle='#dfe8ff';
+    ctx.fillText('兵士',ps.x,ps.y-122*ps.k+13);
+    if(sol.hp<sol.maxHp)
+     bar(ps.x-30*ps.k,ps.y-100*ps.k,60*ps.k,6,
+      clamp(sol.hp/sol.maxHp,0,1),'#7fe8a8');
    }
   }else if(it.kind==='hero'){
    var h=it.obj,p7=proj(h.x,h.y);
@@ -24131,10 +24441,12 @@ function drawAct9Sheet(e,artKey,cw,ch,pose,sx,sy,h,k,now,bob,lean,cols){
   if('filter' in ctx)ctx.filter='none';
   ctx.restore();
  }
- /* v138: the shadow stays on the wall as the wyvern drops away */
+ /* v140: the shadow stays on the far ground behind Lilith as
+    the wyvern drops to it and sinks into the smoke */
  if(e.wyvernState==='falling')
   hdSoftShadow(sx,sy-(e.wyvernFallOffY||0)+7*k,w*0.34,26*k,
-   0.5*(1-clamp((e.wyvernFallOffY||0)/320,0,1)));
+   0.5*clamp(e.wyvernFallAlpha===undefined?1:e.wyvernFallAlpha,0,1)*
+   (1-clamp((e.wyvernFallOffY||0)/190,0,1)));
  else hdSoftShadow(sx,sy+7*k,w*0.34,26*k,0.5);
  if(fade<1&&e._posePrev!==pose)
   drawPose(e._posePrev,1-fade,-(1-fade));
@@ -24396,7 +24708,7 @@ function drawWyvern(e,sx,sy,now,k){
  if(st==='dive')
   drawRushStreaks(sx,sy,540*k*rush,438*k*rush,now,k,prog);
  drawAct9Sheet(e,'wyvern',420,340,pose,sx,sy,438*k*rush,k,now,bob,
-  st==='falling'?0: /* v138: no lean -- straight down */
+  st==='falling'?0: /* no lean -- straight down, behind her */
   st==='dive'?-0.05:st==='breath'?Math.sin(now*12)*0.018:
   Math.sin(now*1.8)*0.012);
  if(st==='falling'&&(e.wyvernFallOffY||0)>30){
@@ -24754,8 +25066,8 @@ function drawAshOverlay(now,wind,dense){ /* v117 dense streets */
  }
  ctx.restore();
 }
-function drawDefenseHud(label,hp,waveText,maxHp){maxHp=maxHp||1000;
- var bw=380,bx=W/2-bw/2,by=52;
+function drawDefenseHud(label,hp,waveText,maxHp,bwIn){maxHp=maxHp||1000;
+ var bw=bwIn||380,bx=W/2-bw/2,by=52;
  ctx.fillStyle='rgba(20,10,18,0.86)';
  rr(bx,by,bw,40,13);ctx.fill();
  ctx.strokeStyle=hp>maxHp*0.3?'rgba(255,190,120,0.85)':'#ff5e5e';
@@ -24828,8 +25140,8 @@ function drawAct9Map3D(now,kind){
   }
  });
  drawVerticalWorldItems(proj,now);
- drawAshOverlay(now,kind==='wall',kind==='burning');
- if(kind==='burning'){
+ drawAshOverlay(now,kind==='wall',kind==='burning'||kind==='gate'); /* v140 */
+ if(kind==='burning'||kind==='gate'){
   /* heat haze / flames licking the screen edges */
   var heat=0.10+0.05*Math.sin(now*7.3);
   var hg=ctx.createLinearGradient(0,0,W,0);
@@ -24866,8 +25178,12 @@ function drawAct9Map3D(now,kind){
  }
  if(kind==='gate'&&!G.flags.celesGateCleared)
   drawDefenseHud('正門耐久',G.flags.gateHp===undefined?2000:G.flags.gateHp,
-   (G.flags.gateWaveCleared||0)>=2?'中ボス・竜人ドラゴニュート':
-   'ウェーブ '+Math.min(3,(G.flags.gateWaveCleared||0)+1)+'/3',2000);
+   ((G.flags.gateWaveCleared||0)>=2?'中ボス・竜人ドラゴニュート':
+   'ウェーブ '+Math.min(3,(G.flags.gateWaveCleared||0)+1)+'/3')+
+   '／兵士 '+gateSoldiersAlive()+'/'+
+   ((G._gateSoldiers||[]).length||6)+
+   '・士気 '+Math.round(gateMorale())+
+   '・撃破 '+(G.flags.gateKills||0),2000,560);
 }
 
 /* v118 cutscene hero: same sprite, posed by the scene */
@@ -25204,61 +25520,8 @@ function drawAct9Cutscene(now){
   vg.addColorStop(0,'rgba(6,4,16,0)');
   vg.addColorStop(1,'rgba(6,4,16,0.72)');
   ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
- }else{ /* king: seated on the throne, never walks */
-  var g=ctx.createLinearGradient(0,0,0,H);
-  g.addColorStop(0,'#2c2444');g.addColorStop(0.55,'#4a3a5e');
-  g.addColorStop(1,'#241c34');
-  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  [70,250,710,890].forEach(function(px){
-   ctx.fillStyle='#5e5078';ctx.fillRect(px-26,54,52,H-54);
-   ctx.fillStyle='#77689a';ctx.fillRect(px-34,40,68,26);
-   ctx.fillStyle='rgba(255,190,100,0.9)';
-   circle(px,120,7,'rgba(255,190,100,0.95)');
-   circle(px,120,17,'rgba(255,170,80,0.3)');
-  });
-  ctx.fillStyle='#6e2434';
-  ctx.beginPath();
-  ctx.moveTo(W/2-92,H);ctx.lineTo(W/2-52,238);
-  ctx.lineTo(W/2+52,238);ctx.lineTo(W/2+92,H);
-  ctx.closePath();ctx.fill();
-  ctx.strokeStyle='#c8a24a';ctx.lineWidth=3;ctx.stroke();
-  /* banners */
-  [160,800].forEach(function(px){
-   ctx.fillStyle='#7a2430';ctx.fillRect(px-34,66,68,150);
-   ctx.strokeStyle='#c8a24a';ctx.lineWidth=2.4;
-   ctx.strokeRect(px-34,66,68,150);
-   ctx.fillStyle='#ffd75e';ctx.font='bold 38px serif';
-   ctx.textAlign='center';ctx.fillText('城',px,142);
-  });
-  /* dais and throne */
-  ctx.fillStyle='#4a3c60';ctx.fillRect(W/2-170,318,340,30);
-  ctx.fillStyle='#5e4c78';ctx.fillRect(W/2-140,292,280,28);
-  ctx.fillStyle='#3a2c50';
-  rr(W/2-92,58,184,252,26);ctx.fill();
-  ctx.strokeStyle='#c8a24a';ctx.lineWidth=4;
-  rr(W/2-92,58,184,252,26);ctx.stroke();
-  circle(W/2,58,30,'#c8a24a');
-  circle(W/2,58,20,'#7a2430');
-  if(kingArtReady()){
-   var kh=252,kw=kh*KING_IMG.naturalWidth/KING_IMG.naturalHeight;
-   ctx.drawImage(KING_IMG,W/2-kw/2,322-kh,kw,kh);
-  }
-  /* Lilith from behind, reporting */
-  var li=heroById('lilith');
-  if(li){
-   var pseudo={};for(var hk in li)pseudo[hk]=li[hk];
-   pseudo.dir='up';pseudo.moving=false;
-   hdSoftShadow(W/2-215,H-58,62,17,0.5);
-   if(!drawHeroSprite(pseudo,W/2-215,H-52,196)){
-    ctx.save();ctx.translate(W/2-215,H-52);ctx.scale(1.65,1.65);
-    ctx.translate(-(W/2-215),-(H-52));
-    drawPerson(W/2-215,H-52,heroOpt(pseudo));ctx.restore();
-   }
-  }
-  var vg2=ctx.createRadialGradient(W/2,H/2,H*0.42,W/2,H/2,H*0.95);
-  vg2.addColorStop(0,'rgba(10,8,26,0)');
-  vg2.addColorStop(1,'rgba(10,8,26,0.4)');
-  ctx.fillStyle=vg2;ctx.fillRect(0,0,W,H);
+ }else{ /* v140: no king report scene/backdrop any more */
+  ctx.restore();drawWorld(now);return;
  }
  ctx.restore();
 }
@@ -27727,6 +27990,13 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
    wallHp:f.wallHp,gateHp:f.gateHp,
    wallWaveCleared:f.wallWaveCleared||0,
    gateWaveCleared:f.gateWaveCleared||0,
+   gateMorale:Math.round(gateMorale()),
+   gateKills:f.gateKills||0,
+   gateSoldiersAlive:gateSoldiersAlive(),
+   gateSoldiers:(G._gateSoldiers||[]).map(function(sol){
+    return {id:sol.id,down:!!sol.down,hp:Math.round(sol.hp),
+     x:Math.round(sol.x),y:Math.round(sol.y)}}),
+   gateSoldierRescued:(f.gateSoldierRescuedIds||[]).slice(),
    defeatedWyvern:!!f.defeatedWyvern,
    lilithWallCleared:!!f.lilithWallCleared,
    kingReportSeen:!!f.kingReportSeen,
@@ -27751,6 +28021,8 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
    cutscene:G._cut9?G._cut9.kind:null,
    wyvernFall:G.wyvernFall?{t:+G.wyvernFall.t.toFixed(2),
     offY:Math.round(G.wyvernFall.boss.wyvernFallOffY||0),
+    alpha:+(G.wyvernFall.boss.wyvernFallAlpha||0).toFixed(2),
+    behindX:Math.round(G.wyvernFall.behindX||0),
     flapRate:+(G.wyvernFall.boss.wyvernFallRate||0).toFixed(1),
     x:Math.round(G.wyvernFall.boss.x),
     y:Math.round(G.wyvernFall.boss.y)}:null,
