@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v188-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v189-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v188-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v189-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -24762,15 +24762,51 @@ var TRAIN_Z_ROW={zombie:0,zombieConductor:1,zombieAxe:2,
 var ZOMBIE_FIG={zombie:'zPassenger',zombieConductor:'zConductor',
  zombieAxe:'zAxe',zombieMutant:'zMutant',zombieWoman:'zWoman',
  zombieBrute:'zCook'};
+/* v189: train battle perf -- same picture, less per-frame work.
+   Packed cells (zombie 260x380, NPC 220x440) are pre-scaled once to
+   1.5x their display height with high-quality smoothing and then
+   blitted, instead of downscaling the big sheet every frame for
+   every figure. The hit-flash brightness filter is baked into a
+   second cached variant, so no ctx.filter runs during play.
+   Nothing about size, pose, timing or colour changes. */
+var TRAIN_CELL_CACHE=[],TRAIN_CELL_COUNT=0;
+function trainCellScaled(img,col,row,cw,ch,h,flash){
+ if(!flash&&ch<=h*1.6)return null;
+ var bucket=Math.round(h/8)*8;
+ var key=col+','+row+','+cw+','+ch+','+bucket+(flash?'F':'');
+ for(var i=0;i<TRAIN_CELL_CACHE.length;i++){
+  var en=TRAIN_CELL_CACHE[i];
+  if(en.img===img){
+   if(en.map[key])return en.map[key];
+   break;
+  }
+ }
+ if(i>=TRAIN_CELL_CACHE.length){
+  en={img:img,map:{}};TRAIN_CELL_CACHE.push(en);
+ }
+ if(TRAIN_CELL_COUNT>260){TRAIN_CELL_CACHE=[en];en.map={};TRAIN_CELL_COUNT=0}
+ var th=Math.max(2,Math.round(bucket*1.5));
+ var tw=Math.max(2,Math.round(th*cw/ch));
+ var c=document.createElement('canvas');c.width=tw;c.height=th;
+ var g=c.getContext('2d');
+ g.imageSmoothingEnabled=true;
+ if('imageSmoothingQuality' in g)g.imageSmoothingQuality='high';
+ if(flash&&'filter' in g)g.filter='brightness(2.1) saturate(0.25)';
+ g.drawImage(img,col*cw,row*ch,cw,ch,0,0,tw,th);
+ en.map[key]=c;TRAIN_CELL_COUNT++;
+ return c;
+}
 /* draw one packed cell, feet baseline at (x,y), height h */
-function drawTrainCell(img,col,row,cw,ch,x,y,h,flip,alpha){
+function drawTrainCell(img,col,row,cw,ch,x,y,h,flip,alpha,flash){
  var w=h*cw/ch;
+ var sc=trainCellScaled(img,col,row,cw,ch,h,flash);
  ctx.save();
  if(alpha!==undefined)ctx.globalAlpha*=alpha;
  ctx.translate(x,y);if(flip)ctx.scale(-1,1);
  ctx.imageSmoothingEnabled=true;
  if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';
- ctx.drawImage(img,col*cw,row*ch,cw,ch,-w/2,-h,w,h);
+ if(sc)ctx.drawImage(sc,-w/2,-h,w,h);
+ else ctx.drawImage(img,col*cw,row*ch,cw,ch,-w/2,-h,w,h);
  ctx.restore();
 }
 /* NPC / portrait figure: height ~112, baseline at origin.
@@ -24894,14 +24930,11 @@ function drawTrainZombie(e,sx,sy,now){
  ctx.save();
  ctx.translate(sx+ox,sy+4+oy);
  ctx.rotate(rot);ctx.scale(scX,scY);
- if(e.flash>0&&'filter' in ctx)
-  ctx.filter='brightness(2.1) saturate(0.25)';
  drawTrainCell(TRAIN_ART.zombie,cols[sw],row,260,380,0,0,H,
-  dir==='left',1-fade);
+  dir==='left',1-fade,e.flash>0);
  if(fade>0.01&&cols[1-sw]!==cols[sw])
   drawTrainCell(TRAIN_ART.zombie,cols[1-sw],row,260,380,0,0,H,
-   dir==='left',fade);
- if('filter' in ctx)ctx.filter='none';
+   dir==='left',fade,e.flash>0);
  ctx.restore();
  /* slash arc on the strike */
  if(pose&&pose.phase==='strike'){
@@ -25128,17 +25161,48 @@ function trainPanoTiles(){
  TRAIN_PANO={far:far,fore:fore,w:W2,h:H2};
  return TRAIN_PANO;
 }
+/* v189: the panorama sheets are far larger than the window strip
+   (3072px painted far layer, 3600px foreground canvas shown ~94px
+   tall), so each crop is pre-scaled once to 1.5x display height
+   and the small strip is tiled per frame. Same artwork, same
+   scroll speed and parallax; tiles that fall wholly off-screen
+   (including the old extra tile left of the clip) are not drawn. */
+var TRAIN_PANO_CACHE={},TRAIN_PANO_SEQ=0;
+function trainPanoScaled(img,sy,sh,h){
+ var iw=img.naturalWidth||img.width;
+ var th=Math.max(2,Math.round(h*1.5/8)*8);
+ if(sh<=th*1.15)return null;
+ if(!img._panoId)img._panoId=++TRAIN_PANO_SEQ;
+ var key=img._panoId+','+Math.round(sy)+','+Math.round(sh)+','+th;
+ if(TRAIN_PANO_CACHE[key])return TRAIN_PANO_CACHE[key];
+ if(Object.keys(TRAIN_PANO_CACHE).length>24)TRAIN_PANO_CACHE={};
+ var tw=Math.max(2,Math.round(iw*th/sh));
+ var c=document.createElement('canvas');c.width=tw;c.height=th;
+ var g=c.getContext('2d');
+ g.imageSmoothingEnabled=true;
+ if('imageSmoothingQuality' in g)g.imageSmoothingQuality='high';
+ g.drawImage(img,0,sy,iw,sh,0,0,tw,th);
+ TRAIN_PANO_CACHE[key]=c;
+ return c;
+}
 /* draw one pano layer into a rect, endless loop, optional source crop */
 function drawTrainPano(img,x,y,w,h,offset,srcYFrac,srcHFrac){
  var iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
  var sy=(srcYFrac||0)*ih,sh=(srcHFrac||1)*ih;
- var scale=h/sh,tileW=iw*scale;
+ var scaled=trainPanoScaled(img,sy,sh,h);
+ var src=scaled||img;
+ var sw=scaled?scaled.width:iw,shh=scaled?scaled.height:sh;
+ var ssy=scaled?0:sy;
+ var scale=h/shh,tileW=sw*scale;
  var start=x-(((offset%tileW)+tileW)%tileW);
  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
  ctx.imageSmoothingEnabled=true;
  if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';
- for(var dx=start-tileW;dx<x+w;dx+=tileW)
-  ctx.drawImage(img,0,sy,iw,sh,dx,y,tileW,h);
+ var dxMax=Math.min(x+w,W+170);
+ for(var dx=start;dx<dxMax;dx+=tileW){
+  if(dx+tileW<-170)continue;
+  ctx.drawImage(src,0,ssy,sw,shh,dx,y,tileW,h);
+ }
  ctx.restore();
 }
 /* north window strip: painted panorama sliding endlessly behind
@@ -25174,6 +25238,13 @@ function drawTrainWindowStrip(camx,camy,now,off,moving,big,south){
  vg.addColorStop(1,'rgba(10,14,34,0.20)');
  ctx.fillStyle=vg;ctx.fillRect(x,y,w,h);
  ctx.restore();
+ /* v189: the wooden frame / mullions / curtains are static and
+    live in the cached carriage background (drawTrainCarBg), drawn
+    over this strip in the same order as before. */
+}
+function drawTrainWindowFrame(camx,camy,big){
+ var x=2*T-camx,w=40*T;
+ var y=1.30*T-camy,h=big?3.1*T:2.95*T;
  /* wooden frame, brass rail, mullions, curtains at the ends */
  ctx.fillStyle='#4a3421';ctx.fillRect(x-4,y-7,w+8,9);
  ctx.fillRect(x-4,y+h-2,w+8,10);
@@ -28038,7 +28109,15 @@ function hdLongShadows(m,camx,camy,cfg){
    list.push([tx*T+16-camx,(ty+1)*T-camy-m.elev[ty][tx]*ELEV_PX,
     len*1.05,42,a*0.85]);}
  }
+ /* v189: in a carriage, long shadows of anything well inside the
+    shell land under the opaque interior and are never seen; only
+    near-door shadows (which can spill past the shell) are kept. */
+ function shadowCovered(wx,wy){
+  return m.id.indexOf('Area_Train_Car')===0&&
+   wx>4*T&&wx<40*T&&wy>6*T&&wy<20*T;
+ }
  if(HD2D.tier>0)(m.decor||[]).forEach(function(dc){
+  if(shadowCovered(dc.x,dc.y))return;
   if(dc.kind==='tree'||dc.kind==='pillar'||dc.kind==='lamp'||
      dc.kind==='sandbag'||dc.kind==='statue'||dc.kind==='desk'||
      dc.kind==='locker'||dc.kind==='tank'||dc.kind==='ac'||
@@ -28052,11 +28131,12 @@ function hdLongShadows(m,camx,camy,cfg){
      dc.kind==='cart'||dc.kind==='wagon'||dc.kind==='bigtree')
    list.push([dc.x-camx,dc.y-camy-(dc.z||0)*ELEV_PX,len*0.85,34,a*0.8]);
  });
- m.npcs.forEach(function(n){if(loaNpcVisible(n))list.push([n.x-camx,n.y-camy-zVisOf(n)*ELEV_PX,
-  len*0.95,34,a])});
- G.enemies.forEach(function(e){if(!e.dead)
+ m.npcs.forEach(function(n){if(loaNpcVisible(n)&&!shadowCovered(n.x,n.y))
+  list.push([n.x-camx,n.y-camy-zVisOf(n)*ELEV_PX,len*0.95,34,a])});
+ G.enemies.forEach(function(e){if(!e.dead&&!shadowCovered(e.x,e.y))
   list.push([e.x-camx,e.y-camy-zVisOf(e)*ELEV_PX,len*0.8,e.r*1.7,a])});
  G.party.forEach(function(h,i){if(i>0&&(m.theme==='modern'||soloAct1())||heroHidden(i))return;
+  if(shadowCovered(h.x,h.y))return;
   list.push([h.x-camx,h.y-camy-zVisOf(h)*ELEV_PX,len,36,a])});
  list.forEach(function(sh){
   if(sh[0]<-sh[2]-90||sh[0]>W+90||sh[1]<-70||sh[1]>H+90)return;
@@ -28076,7 +28156,12 @@ function hdLights(m,camx,camy,cfg,now,pass){
  }
  var pool=cfg.pool;
  var warm=[255,196,110],pts=[];
- if(pool>0.16)(m.lamps||[]).forEach(function(lp){
+ /* v189: carriage lamp pools fall entirely under the opaque
+    interior shell (the visible warm pools are drawn live in
+    drawTrainCarBg), so they are not queued here. Sconce glows,
+    which spill above the window strip, still are. */
+ if(pool>0.16&&m.id.indexOf('Area_Train_Car')!==0)
+  (m.lamps||[]).forEach(function(lp){
   pts.push([lp[0]*T+16-camx,lp[1]*T+2-camy-
    tileHeightCenter(m,lp[0],lp[1],0)*ELEV_PX,98,warm,0.34*pool,0])});
  if(pool>0.3)m.houses.forEach(function(hs){
@@ -28309,17 +28394,26 @@ var TRAIN_ZOMBIES=['zombieConductor','zombieAxe','zombieMutant','zombieWoman']
    and wall, windows only on the north and the Car5 rear.
    ============================================================ */
 function trainCarId(){return G&&G.mapId&&G.mapId.indexOf('Area_Train_Car')===0}
-function drawTrainInterior(m,camx,camy,now){
- var id=m.id;
- var x0=2*T-camx,y0=4.32*T-camy,w=40*T,h=16.68*T; /* floor below the north window */
- if(x0+w<-80||x0>W+80)return;
- var pal={
+function trainPal(id){
+ return {
   Area_Train_Car1:{floor:'#8a6a44',floor2:'#75552f',carpet:'#3a4a6e',wall:'#5e4630',trim:'#c8a83a'},
   Area_Train_Car2:{floor:'#6e5a44',floor2:'#59462f',carpet:'#4a3a34',wall:'#4a4238',trim:'#b87333'},
   Area_Train_Car3:{floor:'#9a7448',floor2:'#82603a',carpet:'#7a2e42',wall:'#6e4e2e',trim:'#e8c85e'},
   Area_Train_Car4:{floor:'#8f6c42',floor2:'#795a34',carpet:'#6e2e3e',wall:'#63482c',trim:'#c8a83a'},
   Area_Train_Car5:{floor:'#a67c4c',floor2:'#8f683c',carpet:'#7a2e42',wall:'#75552f',trim:'#e8c85e'}
  }[id]||{floor:'#8a6a44',floor2:'#75552f',carpet:'#7a2e42',wall:'#5e4630',trim:'#c8a83a'};
+}
+/* v189: the carriage shell (floor planks + grain, carpet, wall
+   paneling, end walls) never changes, so it is rendered once per
+   car into an offscreen canvas (with the window frame and the
+   south floor strip, in the original paint order) and blitted
+   each frame. The animated set pieces and lamp pools below still
+   draw live every frame, exactly as before. */
+function drawTrainInteriorStatic(m,camx,camy){
+ var id=m.id;
+ var x0=2*T-camx,y0=4.32*T-camy,w=40*T,h=16.68*T; /* floor below the north window */
+ if(x0+w<-80||x0>W+80)return;
+ var pal=trainPal(id);
  ctx.save();
  /* ---- floor: wood planks (metal plates in the engine car) ---- */
  var fg=ctx.createLinearGradient(0,y0,0,y0+h);
@@ -28386,7 +28480,37 @@ function drawTrainInterior(m,camx,camy,now){
   for(var bi=0;bi<4;bi++)
    ctx.strokeRect(exx+4+bi*7,3*T-camy+6,1.4*T-8-bi*14,18*T-12);
  });
- /* ---- per-car set pieces ---- */
+ ctx.restore();
+}
+var TRAIN_BG={id:null,cv:null};
+function drawTrainCarBg(m,camx,camy,now){
+ var S=1.5; /* cache supersample: stays crisp at every zoom tier */
+ if(TRAIN_BG.id!==m.id){
+  var c=document.createElement('canvas');
+  c.width=Math.round(44*T*S);c.height=Math.round(24*T*S);
+  var g=c.getContext('2d');
+  var mainCtx=ctx;ctx=g;
+  try{
+   g.scale(S,S);
+   drawTrainWindowFrame(0,0,m.id==='Area_Train_Car5');
+   drawTrainFloorStrip(0,0,0);
+   drawTrainInteriorStatic(m,0,0);
+  }finally{ctx=mainCtx}
+  TRAIN_BG.id=m.id;TRAIN_BG.cv=c;
+ }
+ /* blit only the visible slice of the cached carriage */
+ var vx=Math.max(0,camx-150),vy=Math.max(0,camy-110);
+ var vw=Math.min(44*T,camx+W+150)-vx,vh=Math.min(24*T,camy+H+110)-vy;
+ if(vw>0&&vh>0){
+  ctx.save();
+  ctx.imageSmoothingEnabled=true;
+  if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';
+  ctx.drawImage(TRAIN_BG.cv,vx*S,vy*S,vw*S,vh*S,vx-camx,vy-camy,vw,vh);
+  ctx.restore();
+ }
+ /* animated per-car set pieces + lamp pools, live as before */
+ var id=m.id,pal=trainPal(id);
+ ctx.save();
  if(id==='Area_Train_Car5')drawCar5Observation(camx,camy,now,pal);
  if(id==='Area_Train_Car4')drawCar4Luggage(camx,camy,now);
  if(id==='Area_Train_Car3')drawCar3Dining(camx,camy,now,pal);
@@ -28395,6 +28519,7 @@ function drawTrainInterior(m,camx,camy,now){
  /* warm lamp light pools */
  (m.lamps||[]).forEach(function(lp){
   var lx=(lp[0]+0.5)*T-camx,ly=(lp[1]+0.5)*T-camy;
+  if(lx<-170||lx>W+170||ly<-170||ly>H+170)return;
   var lg=ctx.createRadialGradient(lx,ly,8,lx,ly,150);
   lg.addColorStop(0,'rgba(255,214,150,0.20)');
   lg.addColorStop(1,'rgba(255,214,150,0)');
@@ -29158,8 +29283,7 @@ function drawTrainScenery(m,camx,camy,now){
   /* v102: painted panorama sliding endlessly behind the north
      windows; the south side is wooden floor (no window) */
   drawTrainWindowStrip(camx,camy,now,off,moving,big,false);
-  drawTrainWindowStrip(camx,camy,now,off,moving,big,true);
-  drawTrainInterior(m,camx,camy,now); /* v102 carriage interiors */
+  drawTrainCarBg(m,camx,camy,now); /* v189 cached carriage shell */
   if(moving){ /* light streaks sweeping the aisle */
    ctx.fillStyle='rgba(255,230,190,0.10)';
    for(var li=0;li<7;li++){
@@ -32264,7 +32388,13 @@ function drawWorld(now){
   ctx.fillStyle=m.theme==='interior'?'#241a14':m.theme==='tower'?'#2c2840':m.theme==='forest'?'#2c522e':m.theme==='magma'?'#1c0f0c':m.theme==='cave'?'#20344e':m.theme==='ruins'?'#2a2e24':m.theme==='modern'?'#3a3040':m.theme==='waste'||m.theme==='port'||m.theme==='town'?'#c99a62':m.theme==='snow'?'#cfe2f2':'#4a9440';
   ctx.fillRect(-110,-110,W+220,H+220);
  }
+ var trainCar=m.id.indexOf('Area_Train_Car')===0;
  for(var ty=ty0;ty<=ty1;ty++)for(var tx=tx0;tx<=tx1;tx++){
+  /* v189: inside a carriage the window strip + interior + floor
+     strip paint opaquely over tiles tx 2..41, ty>=2, so drawing
+     those ground tiles first was pure waste. Edge tiles that can
+     actually show (west/east ends, north strip) still draw. */
+  if(trainCar&&tx>=2&&tx<=41&&ty>=2)continue;
   var sx0=tx*T-camx,sy0=ty*T-camy;
   var elev=m.elev[ty][tx],st0=m.stairs[key2(tx,ty)],deck0=m.bridges[key2(tx,ty)];
   var groundE=st0?st0.base:elev;
@@ -32802,6 +32932,13 @@ function drawWorld(now){
  }
  drawables.sort(function(a,b){return a.y-b.y});
  drawables.forEach(function(dr){
+  /* v189: skip figures far off-screen (sprites + rim glow cannot
+     reach the viewport from there at any zoom) */
+  if(dr.kind==='enemy'||dr.kind==='npc'||dr.kind==='hero'||
+     dr.kind==='guest'||dr.kind==='soldier'){
+   var exx=dr.obj.x-camx,eyy=dr.obj.y-camy;
+   if(exx<-260||exx>W+260||eyy<-300||eyy>H+200)return;
+  }
   /* v72: skip scenery far off-screen (dense fields stay light) */
   if(dr.kind==='decor'||dr.kind==='lamp'||dr.kind==='tree'||
      dr.kind==='rock'||dr.kind==='pillar'||dr.kind==='house'||
@@ -33070,6 +33207,7 @@ function drawWorld(now){
  G.parts.forEach(function(p){
   if(p.t<0)return;
   var sx=p.x-camx,sy=p.y-camy-(p.z||0)*ELEV_PX,alpha=1-p.t/p.life;
+  if(sx<-190||sx>W+190||sy<-190||sy>H+190)return; /* v189 offscreen */
   ctx.globalAlpha=clamp(alpha,0,1);
   if(p.slash){
    ctx.save();ctx.translate(sx,sy);ctx.rotate(p.face);
@@ -33099,6 +33237,8 @@ function drawWorld(now){
  });
  /* damage numbers */
  G.floats.forEach(function(f){
+  if(f.x-camx<-190||f.x-camx>W+190||
+     f.y-camy<-190||f.y-camy>H+190)return; /* v189 offscreen */
   ctx.globalAlpha=clamp(1.15-f.t,0,1);
   ctx.font='bold '+(f.big?27:19)+'px sans-serif';ctx.textAlign='center';
   ctx.lineWidth=4;ctx.strokeStyle='rgba(10,10,26,0.85)';
