@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v203-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v204-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v203-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v204-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -2344,7 +2344,7 @@ var ENEMY_DEFS={
  flameMage:{name:'炎術師',hp:1450,atk:122,def:15,exp:1090,gold:990,spd:100,r:17,ai:'flameMage',col:'#ff8a4a',col2:'#6e2430'},
  charredHeavy:{name:'黒焦げの重兵',hp:2450,atk:124,def:28,exp:1310,gold:1120,spd:74,r:25,ai:'charredHeavy',col:'#8a6a58',col2:'#2c1c16'},
  bossDragonewt:{name:'竜人ドラゴニュート',hp:19500,atk:154,def:21,exp:2700,gold:3400,spd:86,r:54,ai:'dragonewtKing',col:'#c83a2e',col2:'#3a1418',boss:true},
- bossKarna:{name:'魔王軍四天王・灰燼将カルナ',hp:40000,atk:166,def:23,exp:3700,gold:5400,spd:68,r:60,ai:'karnaKing',col:'#ff8a4a',col2:'#7a2430',boss:true},
+ bossKarna:{name:'魔王軍四天王・灰燼将カルナ',hp:65000,atk:166,def:23,exp:3700,gold:5400,spd:68,r:60,ai:'karnaKing',col:'#ff8a4a',col2:'#7a2430',boss:true},
  bossNecron:{name:'魔王軍四天王・屍将ネクロン',hp:42000,atk:175,def:24,exp:4200,gold:5200,spd:66,r:58,ai:'necronKing',col:'#b07fe8',col2:'#24183e',boss:true}
 };
 function makeEnemy(type,tx,ty,tier){
@@ -14119,7 +14119,7 @@ function karnaBreakCore(e,how){
  e.karnaState='broken';e.kT=3.4;e.kDur=3.4;e.kCd=1.0;
  e.karnaMoving=false;e.stunT=0;
  e.karnaAlt=0;e.karnaSkyScale=1; /* v203 */
- e.karnaSkyCd=Math.max(e.karnaSkyCd||0,7);
+ e.karnaSkyCd=e.karnaSkyDone?Math.max(e.karnaSkyCd||0,7):0; /* v204 */
  sfx('guard');sfx('impact');G.shake=Math.max(G.shake,14);
  floatText(e.x,e.y-300,'灼熱コアがオーバーヒート！ 体勢崩し！',
   '#ffd75e',true);
@@ -14323,8 +14323,10 @@ function karnaAI(e,target,d,dt){
  if(st!=='greatChant'&&st!=='broken'&&!karnaSkyAirborne(e))
   e.karnaCore=Math.max(0,(e.karnaCore||0)-dt*2.0);
  /* v203: the sky phase comes round on a timer that only
-    ticks while she is on the ground and not broken */
- e.karnaSkyCd=(e.karnaSkyCd===undefined?15:e.karnaSkyCd);
+    ticks while she is on the ground and not broken.
+    v204: the first timer is short (3.5s) so she takes off a
+    few seconds into the fight, before she can be beaten down. */
+ e.karnaSkyCd=(e.karnaSkyCd===undefined?3.5:e.karnaSkyCd);
  if(e.aggro&&st!=='broken'&&st.indexOf('sky')!==0)
   e.karnaSkyCd-=dt;
  e.karnaSkyCastT=Math.max(0,(e.karnaSkyCastT||0)-dt);
@@ -14398,6 +14400,28 @@ function karnaAI(e,target,d,dt){
    e.karnaChantCd=2.2;}
   st='phaseShift';
  }
+ /* v204: the first flight is guaranteed early -- a few
+    seconds in, or as soon as she has lost 15% HP, whichever
+    comes first. It interrupts whatever ground pattern she is
+    in (but waits out a core break / phase shift, flying right
+    after), so she can no longer be defeated before taking off. */
+ var skyHpDue=e.hp<=e.maxHp*0.85;
+ if(e.aggro&&!e.karnaSkyDone&&
+   (e.karnaSkyCd<=0||skyHpDue)&&
+   st!=='broken'&&st!=='phaseShift'&&
+   st.indexOf('sky')!==0&&
+   /* the timer waits for a windup/recovery gap so a swing is
+      not cancelled mid-hit; the HP trigger interrupts at once */
+   (skyHpDue||st==='idle'||st==='recover'||/Wind$/.test(st)||
+    /Rec$/.test(st))){
+  faceSide(target.x);
+  setState('skyWind',0.9);st='skyWind';
+  floatText(e.x,e.y-306,'カルナ「空から、街ごと焼き払うわ！」',
+   '#ff8a7a',true);
+  toast('カルナが飛び上がる！ 空中では攻撃が届かない — 火柱の予告から逃げろ');
+  sfx('boss');sfx('wind');
+  burst(e.x,e.y-6,'#ff7a2e',36,240,0.7,4.6,-40);
+ }
  if(st==='idle'){
   var spd=phase===1?94:phase===2?110:124;
   var wantD=phase===1?205:185;
@@ -14416,7 +14440,8 @@ function karnaAI(e,target,d,dt){
    burst(e.x+rnd(-40,40),e.y-4,'#ffb84a',2,80,0.45,3.4,-40);
   if(e.kCd<=0){
    var pat;
-   if(phase===3&&e.karnaChantCd<=0)pat='greatChant';
+   if(!e.karnaSkyDone&&e.karnaSkyCd<=1.0)pat='sky'; /* v204: do not start another pattern just before takeoff */
+   else if(phase===3&&e.karnaChantCd<=0)pat='greatChant';
    else if(e.karnaSkyCd<=0)pat='sky'; /* v203 */
    else{
     var pats=phase===1?['sweep','ember','sweep','ember']:
@@ -14456,7 +14481,7 @@ function karnaAI(e,target,d,dt){
    else{ /* greatChant */
     faceTo(target.x,target.y);
     setState('greatChant',3.8);e.karnaChantCd=15;
-    e.karnaSkyCd=Math.max(e.karnaSkyCd,6); /* v203 spacing */
+    if(e.karnaSkyDone)e.karnaSkyCd=Math.max(e.karnaSkyCd,6); /* v203/v204 spacing */
     floatText(e.x,e.y-316,'全体焼却の詠唱！ 胸のコアを集中攻撃！',
      '#ff5e5e',true);
     toast('全体焼却の詠唱！ リリスの遠距離＋全員の集中攻撃でコアをブレイクしろ');
@@ -14599,7 +14624,8 @@ function karnaAI(e,target,d,dt){
    burst(e.x+rnd(-58,58),e.y-rnd(0,40),'#ff7a2e',4,150,0.55,4.4,-30);
    burst(e.x+rnd(-40,40),e.y-rnd(120,250),'#ffb84a',3,120,0.5,3.8,-70);}
   if(e.kT<=0){
-   setState('skyRise',1.1);e.karnaSkyAng=rnd(0,Math.PI*2);
+   setState('skyRise',1.1);e.karnaSkyDone=true; /* v204 */
+   e.karnaSkyAng=rnd(0,Math.PI*2);
    e.karnaSkyVolley=0;e.karnaSkyCastT=0;
    sfx('dash');sfx('fire');G.shake=Math.max(G.shake,6);
    burst(e.x,e.y,'#ff7a2e',52,300,0.8,5,30);
@@ -18940,7 +18966,8 @@ function spawnEnemies(){
   ke.karnaKing=true;ke.karnaState='idle';ke.kCd=1.4;ke.kPattern=0;
   ke.karnaCore=0;ke.karnaPhase=1;ke.karnaPhaseSeen=1;
   ke.karnaChantCd=0;ke.karnaSupportT=13;ke.karnaWalk=0; /* v148 */
-  ke.karnaSkyCd=15;ke.karnaAlt=0;ke.karnaSkyScale=1; /* v203 */
+  ke.karnaSkyCd=3.5;ke.karnaSkyDone=false; /* v204: first flight comes a few seconds in */
+  ke.karnaAlt=0;ke.karnaSkyScale=1;
   ke.laneY=12*T;ke.face=Math.PI;ke.dir='left';
   ke.aggro=!!G.flags.karnaIntroSeen;
   /* v147: before her entrance she waits unseen east of the plaza;
@@ -19196,6 +19223,7 @@ function damageEnemy(e,dmg,elem,srcX,srcY,knock,opts){
  }
  var final=Math.max(1,Math.round((dmg-e.def*0.7)*mul*rnd(0.88,1.14)*(crit?1.7:1)));
  e.hp-=final;e.flash=0.14;e.aggro=true;e.hitT=0.22;
+ if(e.karnaKing&&!e.karnaSkyDone&&e.hp<1)e.hp=1; /* v204: she always gets her first flight off */
  if(e.karnaKing&&!G.flags.karnaIntroSeen){
   G.flags.karnaIntroSeen=true;setTrack('shitennoBossBattle');}
  if(e.necronKing&&!G.flags.necronIntroSeen){ /* v164 */
@@ -36727,7 +36755,7 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
      aggro:!!kk.aggro,stunCount:kk.karnaStunCount||0,
      x:Math.round(kk.x),y:Math.round(kk.y),
      waiting:!!kk.karnaWaiting,entering:!!kk.karnaEntering,
-     skyCd:+(kk.karnaSkyCd||0).toFixed(1),
+     skyCd:+(kk.karnaSkyCd||0).toFixed(1),skyDone:!!kk.karnaSkyDone,
      alt:Math.round(kk.karnaAlt||0),
      airborne:karnaSkyAirborne(kk)}:null,
     karnaSkyStrikes:(G.karnaSkyStrikes||[]).length,
