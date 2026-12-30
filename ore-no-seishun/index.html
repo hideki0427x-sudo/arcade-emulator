@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v197-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v198-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v197-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v198-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -10856,7 +10856,7 @@ function sabatoDebugState(){
 function act10Triggers(dt){
  if(!G.party.length||G.mode!=='play'||G.fade||G.dialogue)return;
  if(G._cut9||G._karnaIntro||G._gateReunionWalk)return;
- if(G.birdFall||G.wyvernFall)return;
+ if(G.birdFall||G.wyvernFall||G.dragonewtFall)return; /* v198 */
  var stage=act10Stage();
  if(!stage)return;
  if(G._act10Pending){
@@ -12563,6 +12563,7 @@ function dragonewtKing(){
    dialogue yet). */
 function startGateReunion(){
  var f=G.flags;
+ if(G.dragonewtFall)return; /* v198: Lilith only once it is gone */
  if(f.gateReunionSeen&&f.act9StreetSeen)return;
  if(G._gateReunionWalk)return;
  f.gateReunionSeen=true;
@@ -18555,6 +18556,7 @@ function enterMap(id,tx,ty,quiet){
  G._gateToStreet=false;G._toCelesGate=false;G._gateSoldiers=null;
  G._wallVibe=0;G._grummRoar=false;applyAct8State();applyAct9State(); /* v111/v115 */
  G.act3Cine=null;G.birdFall=null;G.wyvernFall=null;G.camFocus=null;
+ G.dragonewtFall=null; /* v198 */
  G._gateReunionWalk=null; /* v143 */
  G._karnaIntro=null; /* v147 */
  if(id!=='Scene_Sabato_SkyRoute')G._sky=null; /* v151 */
@@ -19252,6 +19254,111 @@ function finishWyvernFall(c){
     refreshControlLabels(true);G.mode='play';saveGame(false);}};
  });
 }
+/* v198: the dragonewt's defeat at the castle gate. It does not
+   vanish into the victory dialogue, and Lilith never walks in
+   while it is still standing there: the mid-boss shudders on
+   its feet, then topples and dissolves into ash and embers
+   until it is completely gone (alpha 0, then a held beat on
+   the empty avenue). Only then is it removed from G.enemies,
+   the flags and rewards land, the closing dialogue plays, and
+   only after that does Lilith walk in from off the top of the
+   screen (startGateReunion). Input is locked exactly like the
+   wyvern fall (mode 'dialogue' with no dialogue yet); the dead
+   boss stays in G.enemies for the duration because
+   updateEnemies -- which filters the dead out -- never runs
+   during the cine, and the field drawables keep only this
+   boss among the dead gate-wave enemies. */
+function startDragonewtFall(e){
+ e.dgState='falling';e.aggro=false;e.atkState=null;
+ e.vx=0;e.vy=0;e.dgT=0;e.dgDur=0;e.dgJumpH=0;
+ e.dgFallAlpha=1;e.dgFallSink=0;e.dgFallTilt=0;e.dgFallShake=0;
+ G.enemies.forEach(function(o){
+  if(o!==e&&o.gateWave&&!o.dead){o.dead=true;
+   burst(o.x,o.y-30,'#ffb84a',26,190,0.8,4,60)}});
+ G.projs=G.projs.filter(function(pr){return pr.from==='hero'});
+ G.tele=[];G._pendingGate=null;G.hitstop=0;
+ G.mode='dialogue'; /* lock input while it collapses */
+ G.dragonewtFall={t:0,boss:e,step:0};
+ G.party.forEach(function(h){if(h.down)return;h.moving=false;
+  h.charging=false;h.guarding=false;h.charge=0;
+  h.face=angTo(h.x,h.y,e.x,e.y);h.dir=dirName(h.face);});
+ (G._gateSoldiers||[]).forEach(function(sol){
+  sol.moving=false;
+  if(!sol.down){sol.face=angTo(sol.x,sol.y,e.x,e.y);
+   sol.dir=dirName(sol.face);}});
+ sfx('boss');G.shake=Math.max(G.shake,9);
+ burst(e.x,e.y-60,'#ffb84a',52,270,1.0,4.4,-50);
+ floatText(e.x,e.y-190,'竜人ドラゴニュート、崩れる！','#ffd8a8',true);
+}
+function updateDragonewtFall(dt){
+ var c=G.dragonewtFall;if(!c)return;
+ c.t+=dt;var e=c.boss,t=c.t;
+ e.flash=Math.max(0,(e.flash||0)-dt);
+ if(G.shake>0)G.shake=Math.max(0,G.shake-dt*30);
+ /* Celes and the soldiers stand and watch it go */
+ G.party.forEach(function(h){if(h.down)return;h.moving=false;
+  h.atkAnim=Math.max(0,h.atkAnim-dt);
+  h.hurtT=Math.max(0,h.hurtT-dt);h.castT=Math.max(0,h.castT-dt);
+  h.face=angTo(h.x,h.y,e.x,e.y);h.dir=dirName(h.face);});
+ (G._gateSoldiers||[]).forEach(function(sol){
+  sol.moving=false;
+  if(sol.flash>0)sol.flash=Math.max(0,sol.flash-dt);
+  if(!sol.down){sol.face=angTo(sol.x,sol.y,e.x,e.y);
+   sol.dir=dirName(sol.face);}});
+ if(t<0.65){
+  /* it hangs on its feet, shuddering, barely sinking */
+  var sh=clamp(t/0.65,0,1);
+  e.dgFallShake=Math.sin(t*38)*3.5*(1-sh*0.4);
+  e.dgFallTilt=0.06*sh;e.dgFallSink=6*sh;e.dgFallAlpha=1;
+ }else{
+  /* then it topples and dissolves into ash: sinking, tilting
+     over, and fading out completely by t=2.25 */
+  var p=clamp((t-0.65)/1.6,0,1);
+  var pe=p*p*(3-2*p);
+  e.dgFallShake=Math.sin(t*30)*2.2*(1-p);
+  e.dgFallTilt=0.06+pe*0.34;
+  e.dgFallSink=6+pe*46;
+  e.dgFallAlpha=p<0.35?1:clamp(1-(p-0.35)/0.65,0,1);
+  if(p<1&&Math.random()<dt*34) /* ash and embers rising off it */
+   G.parts.push({x:e.x+rnd(-72,72),
+    y:e.y-rnd(10,250)*(1-pe*0.55),z:e.z||0,
+    vx:rnd(-26,26),vy:rnd(-92,-34),t:0,life:rnd(0.7,1.3),
+    col:Math.random()<0.45?'#ffb84a':'#9a938c',
+    size:rnd(2.6,5.2),grav:-14});
+  if(c.step===1&&p>=0.85){c.step=2;
+   burst(e.x,e.y-26,'#9a938c',42,200,1.0,4.6,70);
+   burst(e.x,e.y-60,'#ffb84a',26,180,0.8,4.2,-40);
+   sfx('wind');}
+ }
+ if(c.step===0&&t>=0.65){c.step=1;sfx('impact');
+  G.shake=Math.max(G.shake,7);
+  burst(e.x,e.y-40,'#9a938c',36,210,0.9,4.4,80);}
+ /* alpha reached 0 at t=2.25; hold on the empty avenue a beat
+    longer so it is unmistakably, completely gone */
+ if(t>=2.65)finishDragonewtFall(c);
+}
+function finishDragonewtFall(c){
+ var e=c.boss,f=G.flags;
+ G.dragonewtFall=null;
+ e.dgFallAlpha=0;
+ /* gone for good: neither the boss nor its escort can be
+    drawn again during the dialogue or Lilith's entrance */
+ G.enemies=G.enemies.filter(function(o){
+  return o!==e&&!(o.dead&&o.gateWave)});
+ f.defeatedDragonewt=true;f.celesGateCleared=true;
+ f.front_celes='cleared';f.gateWaveCleared=3;
+ f.gateMorale=clamp(gateMorale()+10,0,100); /* v140 */
+ G.gold+=2100;gainExp(1700);
+ sfx('spirit');
+ saveGame(false);
+ startDialogue([
+  {name:'竜人ドラゴニュート',port:'dragonewt',text:'竜人ドラゴニュート「門を……砕けぬとは……。カルナ様……申し訳……」'},
+  {name:'',text:'竜人ドラゴニュートは大槍を落とし、灰の中に崩れ落ちた。地上部隊も散り散りに退いていく。王城正門は守り抜かれた。'},
+  {name:'セレス',port:'celes',text:'セレス「……正門は守った。兵士たち、よく持ちこたえた。あとはリリスと合流し、市街地のソータのもとへ急ぐ」'},
+  {name:'',text:'ゴールド+2100、経験値+1700。'}
+ ],function(){G.transCd=Math.max(G.transCd,1.5);
+  saveGame(false);startGateReunion();},true);
+}
 function onBossDown(e){
  G.boss=null;
  /* v147: the Act 9 fronts keep their own battle recording through
@@ -19323,27 +19430,7 @@ function onBossDown(e){
   return;
  }
  if(e.wyvernKing){startWyvernFall(e);return} /* v138 */
- if(e.dragonewtKing){
-  G.flags.defeatedDragonewt=true;G.flags.celesGateCleared=true;
-  G.flags.front_celes='cleared';G.flags.gateWaveCleared=3;
-  G.flags.gateMorale=clamp(gateMorale()+10,0,100); /* v140 */
-  G.enemies.forEach(function(o){
-   if(o!==e&&o.gateWave)o.dead=true});
-  G.projs=G.projs.filter(function(pr){return pr.from==='hero'});
-  G.tele=[];G._pendingGate=null;
-  G.gold+=2100;gainExp(1700);
-  sfx('spirit');G.shake=Math.max(G.shake,9);
-  burst(e.x,e.y-60,'#ffb84a',72,300,1.1,4.8,-50);
-  saveGame(false);
-  startDialogue([
-   {name:'竜人ドラゴニュート',port:'dragonewt',text:'竜人ドラゴニュート「門を……砕けぬとは……。カルナ様……申し訳……」'},
-   {name:'',text:'竜人ドラゴニュートは大槍を落とし、灰の中に崩れ落ちた。地上部隊も散り散りに退いていく。王城正門は守り抜かれた。'},
-   {name:'セレス',port:'celes',text:'セレス「……正門は守った。兵士たち、よく持ちこたえた。あとはリリスと合流し、市街地のソータのもとへ急ぐ」'},
-   {name:'',text:'ゴールド+2100、経験値+1700。'}
-  ],function(){G.transCd=Math.max(G.transCd,1.5);
-   saveGame(false);startGateReunion();},true);
-  return;
- }
+ if(e.dragonewtKing){startDragonewtFall(e);return} /* v198 */
  if(e.karnaKing){
   G.flags.defeatedKarnaKing=true;G.flags.act9Cleared=true;
   G.flags.front_sota='cleared';G.karnaWaves=[];G.karnaEmbers=[];G.karnaWall=null; /* v148 */
@@ -19983,6 +20070,7 @@ function update(dt){
   updateParts(dt*(G.act3Cine&&G.act3Cine.slow?0.25:1));return}
  if(G.birdFall){updateBirdFall(dt);updateParts(dt);return} /* v110 */
  if(G.wyvernFall){updateWyvernFall(dt);updateParts(dt);return} /* v138 */
+ if(G.dragonewtFall){updateDragonewtFall(dt);updateParts(dt);return} /* v198 */
  if(G._gateReunionWalk){updateGateReunionWalk(dt);
   if(G._gateReunionWalk&&G._gateReunionWalk.phase!=='talk'&&!G.fade){
    updateParts(dt);return}} /* v145: talk/fade fall through below */
@@ -31795,7 +31883,7 @@ function drawDragonewt(e,sx,sy,now,k){
  var anim=enemyAnimState(e,now);
  var fi,useStand=false;
  if(st==='thrustWind'||st==='breathWind'||st==='leapWind'||
-    st==='broken')fi=2;
+    st==='broken'||st==='falling')fi=2; /* v198: collapse pose */
  else if(st==='thrust'||st==='breath'||st==='leap')fi=3;
  else{fi=anim.fi;useStand=anim.stand;}
  var img=useStand?enemyStandFrame('bossDragonewt',sprDir,fi,e.flash>0)
@@ -31804,20 +31892,29 @@ function drawDragonewt(e,sx,sy,now,k){
  var bob=st==='leap'?-(e.dgJumpH||0):
   st==='leapWind'?prog*7:
   st.indexOf('Wind')>0?prog*4:
-  st==='broken'?7:
+  st==='broken'||st==='falling'?7:
   Math.abs(Math.sin(now*2.4))*2.2;
- hdSoftShadow(sx,sy+5,88,20,0.5);
+ /* v198: the defeat dissolve -- sinking, toppling and fading
+    to nothing; at alpha 0 nothing of it is drawn at all */
+ var fallA=st==='falling'?
+  clamp(e.dgFallAlpha===undefined?1:e.dgFallAlpha,0,1):1;
+ if(fallA<=0)return;
+ hdSoftShadow(sx,sy+5,88,20,0.5*fallA);
  if(img){
   ctx.save();
-  ctx.translate(sx,sy+bob);
+  ctx.globalAlpha=fallA;
+  ctx.translate(sx+(st==='falling'?(e.dgFallShake||0):0),
+   sy+bob+(st==='falling'?(e.dgFallSink||0):0));
   if(st==='broken')ctx.rotate(0.10);
+  else if(st==='falling')ctx.rotate((flip?-1:1)*(e.dgFallTilt||0));
   if(flip)ctx.scale(-1,1);
   ctx.imageSmoothingEnabled=true;
   if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';
   ctx.drawImage(img,-w/2,4-h,w,h);
   ctx.restore();
  }
- drawDragonewtFlameFx(e,sx,sy+bob,now,prog,elapsed);
+ if(st!=='falling')
+  drawDragonewtFlameFx(e,sx,sy+bob,now,prog,elapsed);
  if(e.dgEnraged&&!e.dead&&sprDir!=='up'){
   var eg=0.6+0.4*Math.sin(now*9);
   if(sprDir==='side')
@@ -33329,7 +33426,13 @@ function drawWorld(now){
  m.npcs.forEach(function(n){if(loaNpcVisible(n))drawables.push({y:n.y-zVisOf(n)*ELEV_PX,kind:'npc',obj:n})});
  if(G._banquetScene&&m.id==='Area_Capital_Audience')
   banquetGuests().forEach(function(n){drawables.push({y:n.y,kind:'guest',obj:n})}); /* v96: banquet crowd */
- G.enemies.forEach(function(e){drawables.push({y:e.y-zVisOf(e)*ELEV_PX,kind:'enemy',obj:e})});
+ G.enemies.forEach(function(e){
+  /* v198: dead gate-wave enemies are never drawn standing in
+     the avenue during the closing dialogue / Lilith's entrance;
+     only the dragonewt mid-collapse (fading to ash) still is */
+  if(e.dead&&e.gateWave&&
+     !(G.dragonewtFall&&G.dragonewtFall.boss===e))return;
+  drawables.push({y:e.y-zVisOf(e)*ELEV_PX,kind:'enemy',obj:e})});
  if(m.id==='Area_Astel_CastleGate'&&G._gateSoldiers) /* v141 */
   G._gateSoldiers.forEach(function(sol){
    drawables.push({y:sol.y,kind:'soldier',obj:sol})});
@@ -35824,6 +35927,13 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
     flapRate:+(G.wyvernFall.boss.wyvernFallRate||0).toFixed(1),
     x:Math.round(G.wyvernFall.boss.x),
     y:Math.round(G.wyvernFall.boss.y)}:null,
+   dragonewtFall:G.dragonewtFall?{t:+G.dragonewtFall.t.toFixed(2),
+    alpha:+(G.dragonewtFall.boss.dgFallAlpha||0).toFixed(2),
+    sink:Math.round(G.dragonewtFall.boss.dgFallSink||0),
+    tilt:+(G.dragonewtFall.boss.dgFallTilt||0).toFixed(2),
+    inEnemies:G.enemies.indexOf(G.dragonewtFall.boss)>=0,
+    x:Math.round(G.dragonewtFall.boss.x),
+    y:Math.round(G.dragonewtFall.boss.y)}:null, /* v198 */
    fade:G.fade?{phase:G.fade.phase,t:+G.fade.t.toFixed(2)}:null,
    leader:leader()?leader().id:null,
    party:G.party.map(function(h){return h.id}),
