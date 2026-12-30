@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v210-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v211-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v210-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v211-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -8073,9 +8073,12 @@ var SKY206_SHADOW=null; /* island silhouette cast on the sea */
    stops the sea slide stops with it.
    v210: both slides slowed to about two-thirds (sea 95 -> 63,
    island 30 -> 20), still one constant speed each, so the
-   island journey now takes about 35s. */
-var SKY207_SCROLL_SPEED=63; /* sea: 63*0.62 = 39.1 px/s */
-var SKY207_ISLAND_SPEED=20; /* island: 20 px/s, always */
+   island journey now takes about 35s.
+   v211: both slides slowed again to about two-thirds (sea
+   63 -> 42, island 20 -> 13), still one constant speed each,
+   so the island journey now takes about 53s. */
+var SKY207_SCROLL_SPEED=42; /* sea: 42*0.62 = 26.0 px/s */
+var SKY207_ISLAND_SPEED=13; /* island: 13 px/s, always */
 var SKY207_ISLAND_TRAVEL=695; /* v209 island: landTop -481 -> 214 */
 var SKY209_ISLAND_W0=900; /* island plate width at journey 0 */
 var SKY209_ISLAND_W1=1520; /* island plate width at journey 1 */
@@ -11676,16 +11679,7 @@ function drawSkyCastleLayer(sk,prog,now){
   ctx.restore();
  }
 }
-function drawSkyOffsetShadow(x,y,w,alt,alphaMul){
- /* altitude shadow: higher = farther offset, smaller, fainter;
-    diving lower = closer, larger, darker */
- alt=clamp(alt===undefined?0.5:alt,0,1);
- var ox=16+alt*58,oy=30+alt*92;
- var rx=w*(0.44-alt*0.17);
- var ry=Math.max(6,rx*0.20);
- hdSoftShadow(x+ox,y+oy,rx,ry,
-  (0.46-alt*0.26)*(alphaMul===undefined?1:alphaMul));
-}
+/* v211: the ridden wyvern casts no shadow */
 function sky206Ready(){
  return skyArtReady(SKY206_IMG.sky)&&
   skyArtReady(SKY206_IMG.island)&&
@@ -11741,7 +11735,7 @@ function drawSky206Layers(sk,prog,scroll){
     around the land; alpha bbox x80..1146, y31..704) at its
     true aspect. v209: at journey 0 the whole island is
     off-screen above the frame (alpha bottom -7); it slides
-    down at the constant 20 px/s (v210) while gradually zooming
+    down at the constant 13 px/s (v211) while gradually zooming
     (plate width 900 -> 1520), emerging from behind the sky
     layer at the horizon south coast first, and stops with
     Sabato castle at the horizon -- the sea slide stops in
@@ -11963,8 +11957,7 @@ function drawSkyRoute(now){
    386*(0.94+pAlt*0.08)*(sk.dashT>0?1.06:1):pH*704/587;
   var pImgH=sky155Ready('player')?
    pW/sky155Ratio('player',1.45):pH;
-  /* separated altitude shadow under the ridden wyvern */
-  drawSkyOffsetShadow(sk.px,sk.py+bobY+18,pW,pAlt,1);
+  /* v211: no shadow under the ridden wyvern */
   var flap=1+Math.sin(now*7.4)*0.045;
   var pAlpha=(sk.invuln>0&&sk.dashT<=0&&
    Math.floor(now*14)%2===0)?0.55:1;
