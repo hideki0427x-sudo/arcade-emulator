@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v221-20261231</span>
+  <span class="stamp">俺の青春を返せ。 v222-20261231</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v221-20261231',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v222-20261231',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -553,6 +553,12 @@ var STAND_ART={};
 (function(){var img=new Image();
  img.src='assets/stand-karna.webp';
  STAND_ART.karna=img;})();
+/* v222: Necron standing illustration -- the user-supplied art as-is
+   (not mirrored), background cut out on transparency. Shown large
+   on the LEFT half on Necron's own dialogue lines only. */
+(function(){var img=new Image();
+ img.src='assets/stand-necron.webp';
+ STAND_ART.necron=img;})();
 /* v177: which uniform stand Sota gets -- modern maps the buttoned
    uniform, every other-world map the open-front one. */
 function sotaUniformArtKey(){
@@ -33945,7 +33951,8 @@ function act9SpeakerId(){
  var spkId=({'ソータ':'sota','蒼太':'sota','セレス':'celes',
   'リリス':'lilith','芽衣':'mei','白石芽衣':'mei',
   'グルム':'grumm','カルナ':'karna',
-  '灰燼将カルナ':'karna'})[line.name]; /* v191/v200 */
+  '灰燼将カルナ':'karna','ネクロン':'necron',
+  '屍将ネクロン':'necron'})[line.name]; /* v191/v200/v222 */
  if(spkId)return spkId;
  if(line.text&&line.text.indexOf('セレス「')===0)return 'celes';
  if(line.text&&line.text.indexOf('リリス「')===0)return 'lilith';
@@ -33956,6 +33963,9 @@ function act9SpeakerId(){
  if(line.text&&(line.text.indexOf('カルナ「')===0||
     line.text.indexOf('灰燼将カルナ「')===0))
   return 'karna'; /* v200 */
+ if(line.text&&(line.text.indexOf('ネクロン「')===0||
+    line.text.indexOf('屍将ネクロン「')===0))
+  return 'necron'; /* v222 */
  return null;
 }
 function act9SceneProgress(){
@@ -34050,7 +34060,8 @@ function drawTrainTalkStand(now,spk){
  if(!standArtReady(artKey))return;
  /* v135: fixed side per character, no left/right flipping */
  c.standSide=(spk==='lilith'||spk==='mei'||spk==='grumm'||
-   spk==='karna')?'left':'right'; /* v178/v179/v191/v200 */
+   spk==='karna'||spk==='necron')?'left':'right';
+ /* v178/v179/v191/v200/v222 */
  if(c.standSpk!==artKey){
   c.standSpk=artKey;c.standAt=now;
  }
@@ -34071,7 +34082,8 @@ function drawTrainTalkStand(now,spk){
     height) rather than by the feet. Slide-in, fade, glow and
     bob are the shared ones below. */
  var bigBust=(artKey==='sotaUniform'||artKey==='sotaUniformOpen'||
-  artKey==='mei'||artKey==='grumm'||artKey==='karna'); /* v191/v200 */
+  artKey==='mei'||artKey==='grumm'||artKey==='karna'||
+  artKey==='necron'); /* v191/v200/v222 */
  var fieldLeft=!G._cut9&&c.standSide==='left'&&!bigBust;
  var fh=fieldLeft?492:516,fw=fh*img.naturalWidth/img.naturalHeight;
  if(bigBust){fw=240;fh=fw*img.naturalHeight/img.naturalWidth;}
@@ -34083,19 +34095,27 @@ function drawTrainTalkStand(now,spk){
  /* v200: Karna fills the left half at 370px wide, head near the
     top, lower body running behind the dialogue box. */
  if(artKey==='karna'){fw=370;fh=fw*img.naturalHeight/img.naturalWidth;}
+ /* v222: Necron fills the left half at 380px wide (scythe, crown
+    and purple flame included), head near the top, lower body
+    running behind the dialogue box. */
+ if(artKey==='necron'){fw=380;fh=fw*img.naturalHeight/img.naturalWidth;}
  var cx=c.standSide==='right'?732:(fieldLeft?250:228);
  var slide=(1-ease)*76*(c.standSide==='right'?1:-1);
  var bob=Math.sin(now*2.1)*2;
  var x=cx-fw/2+slide,
   y=artKey==='grumm'?16+bob:
    artKey==='karna'?10+bob:
-   (bigBust?30+bob:H+(fieldLeft?20:6)-fh+bob); /* v191/v200 */
+   artKey==='necron'?4+bob:
+   (bigBust?30+bob:H+(fieldLeft?20:6)-fh+bob);
+ /* v191/v200/v222 */
  ctx.save();
  ctx.globalAlpha=ease;
  var glow=ctx.createRadialGradient(cx,H*0.44,30,cx,H*0.44,300);
  glow.addColorStop(0,artKey==='grumm'
   ?'rgba(170,220,255,0.22)':artKey==='karna'
-  ?'rgba(255,122,46,0.26)':'rgba(255,232,190,0.20)'); /* v191/v200 */
+  ?'rgba(255,122,46,0.26)':artKey==='necron'
+  ?'rgba(176,127,232,0.26)':'rgba(255,232,190,0.20)');
+ /* v191/v200/v222 */
  glow.addColorStop(1,'rgba(255,232,190,0)');
  ctx.fillStyle=glow;ctx.fillRect(cx-300,0,600,H);
  ctx.imageSmoothingEnabled=true;
@@ -34322,6 +34342,14 @@ function drawAct9FieldStand(now,front){
     dialogue box still draws last). Narration and everyone
     else's lines show nothing. */
  if(spk0==='karna'){
+  if(front)drawTrainTalkStand(now,spk0);
+  return;
+ }
+ /* v222: Necron's own line shows his standing illustration large
+    on the LEFT half (front pass, after drawHUD, so the top-left
+    HP panels never hide him; the dialogue box still draws last).
+    Narration and everyone else's lines show nothing. */
+ if(spk0==='necron'){
   if(front)drawTrainTalkStand(now,spk0);
   return;
  }
