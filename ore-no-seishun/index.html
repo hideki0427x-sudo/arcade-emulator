@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v217-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v218-20261231</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v217-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v218-20261231',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -9926,12 +9926,12 @@ function startSabatoLanding(){
    lines.push({name:'セレス',port:'celes',
     text:'セレス「空で逃れた魔物が'+leaked+'体、着陸地と城下町へ入り込んでいる。ゾンビの群れも、それだけ厚くなっているはずだ」'});
    lines.push({name:'ソータ',port:'sota',
-    text:'ソータ「逃がした分は、ここで取り返す。第10幕だ。着陸地を安全にして、城下町へ進撃しよう」'});
+    text:'ソータ「逃がした分は、ここで取り返す。まずは着陸地を安全にして、それから城下町へ進撃しよう」'});
   }else{
    lines.push({name:'ソータ',port:'sota',
-    text:'ソータ「空の魔物は一匹も通さなかった。第10幕だな。着陸地の人たちを守って、城下町と城内の王様を救いに行こう」'});
+    text:'ソータ「空の魔物は一匹も通さなかった。よし、着陸地の人たちを守って、城下町と城内の王様を救いに行こう」'});
   }
-  lines.push({name:'',text:'第10幕開始。ワイバーン強行着陸地の生存者を守り、東のサバト城・城下町へ進もう。'});
+  lines.push({name:'',text:'ワイバーン強行着陸地の生存者を守り、東のサバト城・城下町へ進もう。'});
   startDialogue(lines,function(){
    G._act10Flow=null;saveGame(false);toast(objective());
   });
