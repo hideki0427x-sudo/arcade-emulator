@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v206-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v207-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v206-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v207-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -8064,6 +8064,15 @@ var SKY206_IMG={};
   im.src='assets/sprites/'+srcs[k];SKY206_IMG[k]=im;}
 })();
 var SKY206_SHADOW=null; /* island silhouette cast on the sea */
+/* v207: every slide speed is constant. The sea scrolls at one
+   fixed rate and the island slides down at one slow fixed rate
+   -- no dash / clear-phase surge, no kill-driven catch-up, no
+   easing, and no zoom-linked change (the island keeps one
+   fixed size). The sky layer stays put. */
+var SKY207_SCROLL_SPEED=95; /* sea: 95*0.62 = 58.9 px/s, always */
+var SKY207_ISLAND_SPEED=24; /* island: 24 px/s, always */
+var SKY207_ISLAND_TRAVEL=1140; /* landTop -915 -> 225 */
+var SKY207_STREAK_SPEED=255; /* foreground airflow, always */
 function skyArtReady(img){
  return !!(img&&img.complete&&img.naturalWidth);
 }
@@ -10916,7 +10925,7 @@ function startSkyBattle(intro){
  G._sky={t:0,px:W/2,py:H-118,vx:0,vy:0,hp:120,maxHp:120, /* v163: ally HP tightened one step back from v162's 140 (originally 100) */
   dashT:0,dashCd:0,dashVx:0,dashVy:-1,invuln:0,spawnT:0.4,
   spawned:0,kills:0,leakedToSabato:0,total:12,enemies:[],
-  floats:[],parts:[],scroll:0,streakScroll:0,journey:0.04,
+  floats:[],parts:[],scroll:0,streakScroll:0,journey:0, /* v207 */
   phase:'battle',phaseT:0,hintT:6,shake:0,flash:0,face:'up',
    hitstop:0,rings:[]}; /* v153/v155 */
  refreshControlLabels(true);
@@ -10997,24 +11006,24 @@ function updateSky(dt){
  if(sk.hitstop>0){
   sk.hitstop-=dt;
   sk.shake=Math.max(0,sk.shake-dt*16);
+  /* v207: the impact freeze holds the fighters, never the
+     slides -- each layer keeps its one constant speed */
+  sk.scroll+=dt*SKY207_SCROLL_SPEED;
+  sk.streakScroll=(sk.streakScroll||0)+dt*SKY207_STREAK_SPEED;
+  sk.journey=Math.min(1,(sk.journey||0)+
+   dt*SKY207_ISLAND_SPEED/SKY207_ISLAND_TRAVEL);
   return;
  }
  G.playTime+=dt;
  sk.t+=dt;
- sk.scroll+=dt*((sk.phase==='clear'?150:95)+
-  (sk.dashT>0?185:0)); /* v155 ram acceleration */
- sk.streakScroll=(sk.streakScroll||0)+
-  dt*(sk.dashT>0?640:255); /* foreground airflow only */
- /* v156: flight over Sabato island itself -- coast and ruins,
-    red desert and oasis, return gate and Rabat, then the
-    castle. Resolved enemies and elapsed flight both carry
-    the island northward under the wyvern. */
- var journeyTarget=sk.phase==='clear'?1:clamp(0.05+
-  (sk.kills+(sk.leakedToSabato||0))/sk.total*0.82+
-  Math.min(sk.t/150,0.10)+(sk.dashT>0?0.012:0),0,0.96);
- sk.journey=(sk.journey===undefined?0.04:sk.journey)+
-  clamp(journeyTarget-(sk.journey||0.04),
-   -dt*0.020,dt*(sk.phase==='clear'?0.12:0.026)); /* v206 slow island */
+ /* v207: constant slide speeds in every phase (battle, clear,
+    down) and while ramming -- the sea at SKY207_SCROLL_SPEED,
+    the island slowly at SKY207_ISLAND_SPEED until it reaches
+    its final framing. Kills, leaks and dashes change nothing. */
+ sk.scroll+=dt*SKY207_SCROLL_SPEED;
+ sk.streakScroll=(sk.streakScroll||0)+dt*SKY207_STREAK_SPEED;
+ sk.journey=Math.min(1,(sk.journey||0)+
+  dt*SKY207_ISLAND_SPEED/SKY207_ISLAND_TRAVEL);
  sk.shake=Math.max(0,sk.shake-dt*30);
  sk.flash=Math.max(0,sk.flash-dt*3);
  sk.hintT=Math.max(0,sk.hintT-dt);
@@ -11473,7 +11482,7 @@ function drawSkyIslandLayer(sk,prog,scroll){
  if(!sky155Ready('island'))return false;
  var im=SKY155_IMG.island,px=sk?sk.px:W/2;
  var j=skyIslandJourney(sk,prog);
- var ease=j*j*(3-2*j);
+ var ease=j; /* v207: linear -- no easing speed change */
  /* v156: the whole island passes below in one vertical
     journey -- southern coast / ruins first, then red desert
     and oasis, the return gate and Rabat, and finally the
@@ -11580,7 +11589,7 @@ function drawSkyCloudLayer(sk,scroll,width,scrollK,alpha,phase,
 function drawSkyCastleLayer(sk,prog,now){
  var px=sk?sk.px:W/2;
  var journey=skyIslandJourney(sk,prog);
- var ease=journey*journey*(3-2*journey);
+ var ease=journey; /* v207: linear -- no easing speed change */
  var h=lerp(208,478,ease); /* distant silhouette -> approach */
  var w=h*(sky155Ready('castle')?
   sky155Ratio('castle',0.75):900/1171);
@@ -11646,19 +11655,21 @@ function sky206Shadow(){
    Bottom (3rd): two sheets of the looping sea sliding down
    without a break -- the fastest layer, nearest below.
    Middle (2nd): the cut desert island sliding slowly down
-   from off-screen above, growing as it approaches; its south
-   coast and ruins emerge at the horizon first, then the red
-   desert and oasis, the castle town, and finally Sabato
-   castle itself. A soft silhouette shadow on the sea and the
-   growth sell the height. Top (1st): the cut sky, opaque
-   above the horizon and transparent below it, so the island
-   rises out of the horizon haze behind the clouds. Lateral
-   parallax (sea > island > sky) adds the depth when steering. */
+   from off-screen above; its south coast and ruins emerge at
+   the horizon first, then the red desert and oasis, the
+   castle town, and finally Sabato castle itself. A soft
+   silhouette shadow on the sea sells the height. Top (1st):
+   the cut sky, opaque above the horizon and transparent
+   below it, so the island rises out of the horizon haze
+   behind the clouds.
+   v207: each layer's slide speed is constant -- the sea at
+   one fixed rate, the island at one slow fixed rate with a
+   fixed size (no zoom), the sky fixed. No easing, no dash or
+   clear-phase surge, no steering sway: the depth comes from
+   the two different constant speeds alone. */
 function drawSky206Layers(sk,prog,scroll){
  if(!sky206Ready())return false;
- var px=sk?sk.px:W/2;
- var j=skyIslandJourney(sk,prog);
- var ease=j*j*(3-2*j);
+ var j=skyIslandJourney(sk,prog); /* v207: linear, constant */
  ctx.save();
  ctx.imageSmoothingEnabled=true;
  if('imageSmoothingQuality' in ctx)
@@ -11666,7 +11677,7 @@ function drawSky206Layers(sk,prog,scroll){
  /* 3rd layer: sea, two sheets, seamless downward slide */
  var sw=W+70,sh=sw*900/1600;
  var soff=((scroll*0.62)%sh+sh)%sh;
- var sx=(W-sw)/2-(px-W/2)*0.045;
+ var sx=(W-sw)/2; /* v207: no steering sway */
  ctx.drawImage(SKY206_IMG.sea,sx,soff-sh,sw,sh);
  ctx.drawImage(SKY206_IMG.sea,sx,soff,sw,sh);
  /* depth in the water: pale toward the horizon, deep below */
@@ -11675,21 +11686,20 @@ function drawSky206Layers(sk,prog,scroll){
  dg.addColorStop(0.45,'rgba(196,228,255,0)');
  dg.addColorStop(1,'rgba(4,26,74,0.20)');
  ctx.fillStyle=dg;ctx.fillRect(-30,-30,W+60,H+60);
- /* 2nd layer: desert island, slow slide from off-screen */
- var iw=lerp(800,990,ease),ih=iw*2032/1136;
- var landTop=lerp(-915,225,ease);
+ /* 2nd layer: desert island, slow constant slide from
+    off-screen, one fixed size -- no zoom, so the slide
+    speed never changes with approach (v207) */
+ var iw=920,ih=iw*2032/1136;
+ var landTop=-915+j*SKY207_ISLAND_TRAVEL;
  var iy=landTop-135/2032*ih;
- var ix=(W-iw)/2-(px-W/2)*0.030-lerp(0,64,ease);
+ var ix=(W-iw)/2-32;
  ctx.save();ctx.globalAlpha=0.24;
- ctx.drawImage(sky206Shadow(),
-  ix+10+8*ease,iy+16+12*ease,iw,ih);
+ ctx.drawImage(sky206Shadow(),ix+14,iy+22,iw,ih);
  ctx.restore();
- ctx.save();ctx.globalAlpha=lerp(0.94,1,ease);
  ctx.drawImage(SKY206_IMG.island,ix,iy,iw,ih);
- ctx.restore();
  /* 1st layer: cut sky on top, horizon near 45% of the frame */
  var kw=W+50,kh=kw*726/1290;
- var kx=(W-kw)/2-(px-W/2)*0.012+Math.sin(scroll*0.004)*4;
+ var kx=(W-kw)/2; /* v207: sky layer fixed, no sway */
  ctx.drawImage(SKY206_IMG.sky,kx,-108,kw,kh);
  /* horizon haze: the island surfaces through it */
  var hz=ctx.createLinearGradient(0,214,0,276);
@@ -11932,16 +11942,16 @@ function drawSkyRoute(now){
     only surge while the ram acceleration is active. */
  if(!sky206&&!drawSky155CloudPuffs(sk,scroll,0.13,1.05,680,3,720,0.26))
   drawSkyCloudLayer(sk,scroll,W*2.35,1.85,0.36,720,0.26);
- var dashK=sk&&sk.dashT>0?1:0;
  var streakScroll=sk?(sk.streakScroll||0):scroll*2.6;
  ctx.save();
- ctx.strokeStyle='rgba(222,230,250,'+(0.08+dashK*0.28)+')';
+ /* v207: airflow streaks slide at one constant speed too */
+ ctx.strokeStyle='rgba(222,230,250,0.12)';
  ctx.lineWidth=2;ctx.lineCap='round';ctx.beginPath();
  for(var si=0;si<22;si++){
   var sx3=hash2(si,441)*(W+120)-60-
    ((sk?sk.px:W/2)-W/2)*0.20;
   var sy3=((hash2(si,442)*(H+220)+streakScroll)%(H+220))-110;
-  var sl=38+hash2(si,443)*62+dashK*118;
+  var sl=38+hash2(si,443)*62; /* v207: fixed length */
   ctx.moveTo(sx3,sy3);
   ctx.lineTo(sx3+(sk?sk.vx:0)*0.03,sy3+sl);
  }
@@ -11951,7 +11961,7 @@ function drawSkyRoute(now){
   W*0.72);
  vg.addColorStop(0,'rgba(10,6,24,0)');
  vg.addColorStop(1,'rgba(10,6,24,'+
-  ((sky206?0.14:0.30)+dashK*0.20)+')'); /* v206 bright sky */
+  (sky206?0.14:0.30)+')'); /* v207: no dash surge */
  ctx.fillStyle=vg;ctx.fillRect(-30,-30,W+60,H+60);
  if(sk){
   if(sk.flash>0){
