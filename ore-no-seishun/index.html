@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v198-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v199-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v198-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v199-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -24948,6 +24948,11 @@ demonCastle:'data:image/webp;base64,UklGRuo+AgBXRUJQVlA4IN4+AgBwbwedASoABdACPmEs
     asset like the heroes' standing illustrations. */
  var fly=new Image();fly.src='assets/karna-fly.webp';
  ACT9_ART.karnaFly=fly;
+ /* v199: eight-frame sky sheet (back / turning / front / front
+    cast / flap up / flap down / dive / back glide), 4x2 cells
+    of 620x580, generated from the flying sheet above. */
+ var sky=new Image();sky.src='assets/karna-sky.webp';
+ ACT9_ART.karnaSky=sky;
 })();
 function act9ArtReady(k){
  var im=ACT9_ART[k];return !!(im&&im.complete&&im.naturalWidth);
@@ -31365,27 +31370,59 @@ function drawKarna(e,sx,sy,now,k){
    5,'#ffd75e');}
  drawKarnaFlameFx(e,sx,sy+bob,now,h,fr);
 }
-/* v150: during Sota's street rescue, before the reunion, Karna
+/* v199: during Sota's street rescue, before the reunion, Karna
    never stands in the field and is never squeezed into the
-   screen. On an 11-second cycle she crosses the upper sky for
-   about five seconds on her flame wings / mantle (the dedicated
-   four-frame flying sheet: wings raised, wings sweeping, the
-   casting pose, and the folded glide), casts drawn flame down
-   at a visible building twice, then leaves the screen and is
-   absent for the rest of the cycle. The next pass comes from
-   the opposite side. She is not fought until the plaza reunion;
-   the building attacks are scenery and never damage the party
-   or the citizens. Sheet: 4 cells of 540x480, chest-core anchor
-   at (172,244) in each cell, drawn 264x235 -- one size smaller
-   than the old fixed background figure. */
-var KARNA_FLY_PERIOD=11,KARNA_FLY_PASS=5;
+   screen. On a 12-second cycle she crosses the upper sky for
+   about six seconds using the eight-frame sky sheet, staged as
+   a depth pass so she reads as flying over the avenue rather
+   than pasted on it:
+     0.0-1.0  far away and small, BACK view (wings raised, then
+              the folded glide), entering high from one side;
+     1.0-1.6  banking TURN (back three-quarter, rolled);
+     1.6-2.4  FRONT view zooming toward the viewer -- wings
+              spread, growing from far to her largest (still
+              kept modest) while embers gather into her core;
+     2.4-3.4  FRONT cast: arm thrust out, a drawn flame breath
+              stream pours down onto a visible building, which
+              erupts in a fire pillar and keeps burning;
+     3.4-4.3  side view flapping (wings up / down) across;
+     4.3-5.0  DIVE with the greatsword raised, slashing a second
+              flame wave into another building (bigger pillar);
+     5.0-6.2  BACK glide shrinking away out the other side.
+   The next pass comes from the opposite side. She is not fought
+   until the plaza reunion; the building attacks are scenery and
+   never damage the party or the citizens. No flame is baked
+   into the sheet: breath, pillars, embers and smoke are drawn.
+   Sheet: 4x2 cells of 620x580 -- 0 back raised, 1 back turn,
+   2 front spread, 3 front cast, 4 flap up, 5 flap down,
+   6 dive, 7 back glide. Side/back frames face left. */
+var KARNA_FLY_PERIOD=12,KARNA_FLY_PASS=6.2;
 function karnaFlyCastAt(t){
- return (t>=1.82&&t<2.90)||(t>=3.07&&t<4.05);
+ return (t>=2.4&&t<3.4)||(t>=4.3&&t<5.0);
 }
 function karnaFlyFrameAt(t){
- if(karnaFlyCastAt(t))return 2; /* casting pose */
- var seq=[0,1,3,1]; /* raised / sweeping / glide / sweeping */
- return seq[Math.abs(Math.floor(t*5.2))%4];
+ if(t<0.55)return 0;            /* back, wings raised */
+ if(t<1.0)return 7;             /* back glide */
+ if(t<1.6)return 1;             /* banking turn */
+ if(t<2.4)return 2;             /* front, zooming in */
+ if(t<3.4)return 3;             /* front cast / breath */
+ if(t<4.3)return Math.floor((t-3.4)/0.22)%2?5:4; /* flap */
+ if(t<5.0)return 6;             /* dive slash */
+ if(t<5.6)return 7;             /* back glide away */
+ return 0;                      /* back, wings raised, exit */
+}
+function karnaFlyKey(t,keys){
+ /* smooth keyframe track: [[time,value],...] */
+ if(t<=keys[0][0])return keys[0][1];
+ for(var i=1;i<keys.length;i++){
+  if(t<=keys[i][0]){
+   var a=keys[i-1],b=keys[i];
+   var u=clamp((t-a[0])/(b[0]-a[0]),0,1);
+   u=u*u*(3-2*u);
+   return a[1]+(b[1]-a[1])*u;
+  }
+ }
+ return keys[keys.length-1][1];
 }
 function karnaFlyState(){
  var epoch=(G._karnaFlyEpoch===undefined||G._karnaFlyEpoch===null)
@@ -31396,26 +31433,52 @@ function karnaFlyState(){
  var dir=(pass%2===0)?-1:1; /* sprite faces left; flip for +1 */
  var active=t<KARNA_FLY_PASS;
  var p=active?clamp(t/KARNA_FLY_PASS,0,1):1;
- /* a touch slower through the middle, where she casts */
- var travel=clamp(p+0.035*Math.sin(p*Math.PI*2),0,1);
- var x=dir<0?lerp(W+205,-205,travel):lerp(-205,W+205,travel);
- var y=126-Math.sin(p*Math.PI)*14+Math.sin(total*2.2)*3;
- var attack=(t>=2.0&&t<2.90)?0:(t>=3.25&&t<4.05)?1:-1;
+ /* slower through the middle, where she turns, zooms and casts */
+ var travel=karnaFlyKey(t,[[0,0],[1.0,0.20],[1.6,0.34],
+  [2.4,0.50],[3.4,0.60],[4.3,0.74],[5.0,0.85],[6.2,1]]);
+ var x=dir<0?lerp(W+170,-170,travel):lerp(-170,W+170,travel);
+ /* depth: high and far at both ends, lower as she nears, a
+    swoop down for the dive, then climbing away */
+ var y=karnaFlyKey(t,[[0,78],[1.0,92],[1.6,104],[2.4,126],
+  [3.4,120],[4.3,106],[5.0,140],[5.6,104],[6.2,76]])+
+  Math.sin(total*2.2)*3;
+ /* zoom: far small -> front approach largest -> shrink away.
+    Peak stays a touch smaller than the old fixed figure. */
+ var scale=karnaFlyKey(t,[[0,0.38],[1.0,0.50],[1.6,0.60],
+  [2.4,0.95],[3.4,0.88],[4.3,0.78],[5.0,0.84],[5.6,0.62],
+  [6.2,0.36]]);
+ var w=292*scale,h=w*580/620;
+ /* roll: banked through the turn, nose-down in the dive,
+    a gentle sway while she faces the viewer */
+ var bank=0;
+ if(t>=1.0&&t<1.6)bank=Math.sin((t-1.0)/0.6*Math.PI)*0.20;
+ else if(t>=4.3&&t<5.0)bank=Math.sin((t-4.3)/0.7*Math.PI)*0.17;
+ else if(t>=1.6&&t<3.4)bank=Math.sin(total*1.7)*0.035;
+ var angle=(dir<0?-1:1)*bank;
+ var attack=(t>=2.55&&t<3.4)?0:(t>=4.55&&t<5.0)?1:-1;
  var frame=karnaFlyFrameAt(t);
- var prevFrame=karnaFlyFrameAt(Math.max(0,t-0.10));
- var since=(t*5.2)%1/5.2;
- [1.82,2.90,3.07,4.05].forEach(function(bt){
-  if(t>=bt)since=Math.min(since,t-bt);});
+ var prevFrame=karnaFlyFrameAt(Math.max(0,t-0.09));
+ var since=1;
+ [0.55,1.0,1.6,2.4,3.4,3.62,3.84,4.06,4.3,5.0,5.6]
+  .forEach(function(bt){if(t>=bt)since=Math.min(since,t-bt);});
+ /* flame origin: thrust palm (front cast) / sword tip (dive),
+    mirrored with the sprite */
+ var hxOff=frame===3?-0.335:frame===6?-0.44:-0.20;
+ var hyOff=frame===3?-0.10:frame===6?-0.40:-0.05;
+ if(dir>0)hxOff=-hxOff;
  return {pass:pass,t:t,active:active,p:p,dir:dir,x:x,y:y,
-  handX:x+dir*57,handY:y-4,
-  attack:attack,attackStart:attack===0?2.0:attack===1?3.25:-1,
+  scale:scale,w:w,h:h,angle:angle,
+  handX:x+hxOff*w,handY:y+hyOff*h,
+  coreX:x+(dir>0?0.02:-0.02)*w,coreY:y-0.06*h,
+  charge:clamp((t-1.85)/0.7,0,1)*(t<3.4?1:0),
+  attack:attack,attackStart:attack===0?2.55:attack===1?4.55:-1,
   cast:karnaFlyCastAt(t),frame:frame,prevFrame:prevFrame,
-  fade:frame===prevFrame?1:clamp(since/0.09,0,1)};
+  fade:frame===prevFrame?1:clamp(since/0.10,0,1)};
 }
 function karnaBgCycle(){return karnaFlyState().t;}
 function karnaFlyTarget(st){
  /* a visible building ahead of and below her casting hand */
- var desiredX=st.x+st.dir*215,desiredY=st.y+150;
+ var desiredX=st.x+st.dir*215,desiredY=st.y+170;
  var best=null,bestScore=1e9;
  (M().houses||[]).forEach(function(hs){
   if(hs.y>2&&hs.y<18)return; /* street-front rows only */
@@ -31435,7 +31498,7 @@ function updateKarnaFlyover(dt){
   G._karnaFlyEpoch=G.playTime-1.2; /* already crossing on entry */
  var st=karnaFlyState();
  if(st.attack<0){
-  if(G._karnaFlyAttack&&st.t-G._karnaFlyAttack.start>1.25)
+  if(G._karnaFlyAttack&&st.t-G._karnaFlyAttack.start>1.6)
    G._karnaFlyAttack=null;
   return;
  }
@@ -31448,34 +31511,111 @@ function updateKarnaFlyover(dt){
  var atk=G._karnaFlyAttack;
  if(st.t-atk.start>=0.30&&!atk.hit){
   atk.hit=true;
-  burst(atk.x,atk.y,'#ff7a2e',46,285,0.95,5,-70);
+  var big=atk.attack===1;
+  burst(atk.x,atk.y,'#ff7a2e',big?64:46,big?340:285,0.95,5,-90);
+  burst(atk.x,atk.y,'#ffd75e',big?30:20,240,0.7,4,-120);
   burst(atk.x,atk.y,'#3a3236',26,180,1.15,6,-60);
   burst(atk.x,atk.y+22,'#d8c8b0',20,190,0.9,4.4,90);
-  G.shake=Math.max(G.shake,4);sfx('fire');
+  G.shake=Math.max(G.shake,big?6:4);sfx('fire');
   if(Math.random()<0.38)
    floatText(atk.x,atk.y-30,'カルナの炎で建物が燃え崩れる！',
     '#ff8a7a',true);
  }
 }
 function drawKarnaFlyFrame(frame,st,alpha){
- if(act9ArtReady('karnaFly')){
+ if(act9ArtReady('karnaSky')){
   ctx.save();ctx.globalAlpha*=alpha;
   ctx.translate(st.x,st.y);
+  ctx.rotate(st.angle);
   if(st.dir>0)ctx.scale(-1,1); /* sheet faces left */
   ctx.imageSmoothingEnabled=true;
   if('imageSmoothingQuality' in ctx)
    ctx.imageSmoothingQuality='high';
-  if('filter' in ctx)ctx.filter='brightness(0.96) saturate(1.08)';
-  ctx.drawImage(ACT9_ART.karnaFly,frame*540,0,540,480,
-   -84,-120,264,235);
+  if('filter' in ctx)ctx.filter='brightness(0.97) saturate(1.08)';
+  ctx.drawImage(ACT9_ART.karnaSky,(frame%4)*620,
+   Math.floor(frame/4)*580,620,580,
+   -st.w/2,-st.h/2,st.w,st.h);
   if('filter' in ctx)ctx.filter='none';
   ctx.restore();return true;
  }
  /* only while the local sheet is still loading */
+ if(act9ArtReady('karnaFly')){
+  var map=[0,1,2,2,0,1,2,3];
+  ctx.save();ctx.globalAlpha*=alpha;
+  ctx.translate(st.x,st.y);
+  if(st.dir>0)ctx.scale(-1,1);
+  ctx.drawImage(ACT9_ART.karnaFly,map[frame]*540,0,540,480,
+   -st.w*0.32,-st.h*0.51,st.w*0.95,st.h*0.85);
+  ctx.restore();return true;
+ }
  if(act9ArtReady('karna'))
-  return drawKarnaSheetFrame(5,2,st.dir>0,st.x,st.y+92,190,
-   alpha*0.92);
+  return drawKarnaSheetFrame(5,2,st.dir>0,st.x,st.y+92*st.scale,
+   190*st.scale,alpha*0.92);
  return false;
+}
+function drawKarnaFirePillar(ix,iy,now,age,big){
+ /* a building erupts: tapered fire pillar with a soft tip,
+    side tongues, rising embers and smoke -- all drawn, so
+    nothing is cut off square. age 0..1 over the burn. */
+ var grow=clamp(age/0.16,0,1);grow=grow*grow*(3-2*grow);
+ var fade=1-clamp((age-0.62)/0.38,0,1)*0.75;
+ var base=(big?150:112)*grow*fade;
+ if(base<4)return;
+ hdGlowAt(ix,iy-10,(big?150:112)*grow,[255,118,40],
+  0.60*fade);
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ /* central pillar, layered */
+ for(var li=0;li<3;li++){
+  var pw=(big?46:36)-li*11;
+  var ph=base*(1-li*0.16)*
+   (0.92+0.08*Math.sin(now*11+li*2.3));
+  var sway=Math.sin(now*6.5+li*1.4)*7;
+  ctx.fillStyle=li===0?'rgba(255,96,30,'+(0.55*fade).toFixed(3)+')':
+   li===1?'rgba(255,150,52,'+(0.62*fade).toFixed(3)+')':
+   'rgba(255,214,110,'+(0.72*fade).toFixed(3)+')';
+  ctx.beginPath();
+  ctx.moveTo(ix-pw,iy+10);
+  ctx.quadraticCurveTo(ix-pw*0.55+sway*0.4,iy-ph*0.55,
+   ix+sway,iy-ph);
+  ctx.quadraticCurveTo(ix+pw*0.55+sway*0.4,iy-ph*0.55,
+   ix+pw,iy+10);
+  ctx.closePath();ctx.fill();
+ }
+ /* flame tongues licking across the roofline */
+ for(var fi=0;fi<9;fi++){
+  var fx=ix+(fi-4)*15+Math.sin(now*9+fi*2.1)*4;
+  var fh=(46+hash2(fi,361)*54)*grow*fade*
+   (0.86+0.14*Math.sin(now*13+fi*1.9));
+  ctx.fillStyle=fi%2?'rgba(255,170,70,'+(0.72*fade).toFixed(3)+')':
+   'rgba(255,104,34,'+(0.72*fade).toFixed(3)+')';
+  ctx.beginPath();
+  ctx.moveTo(fx-9,iy+8);
+  ctx.quadraticCurveTo(fx-3,iy-fh*0.55,fx,iy-fh);
+  ctx.quadraticCurveTo(fx+4,iy-fh*0.55,fx+9,iy+8);
+  ctx.closePath();ctx.fill();
+ }
+ /* embers spiralling up out of the pillar */
+ for(var ei=0;ei<26;ei++){
+  var ep=(hash2(ei,371)+now*(0.35+hash2(ei,372)*0.4))%1;
+  var ea=hash2(ei,373)*Math.PI*2+ep*4.2;
+  var er=(1-ep)*(big?52:40)+6;
+  circle(ix+Math.cos(ea)*er+ep*26,iy-ep*base*1.25,
+   1.4+2.6*(1-ep),
+   'rgba(255,'+Math.round(190-90*ep)+',60,'+
+   (0.8*fade*(1-ep)).toFixed(3)+')');
+ }
+ ctx.restore();
+ /* smoke column drifting off */
+ ctx.save();
+ for(var sm=0;sm<6;sm++){
+  ctx.fillStyle='rgba(28,22,22,'+
+   (0.20*fade*(1-sm*0.12)).toFixed(3)+')';
+  ctx.beginPath();
+  ctx.ellipse(ix+sm*10-18+age*44,iy-46-age*86-sm*15,
+   24+sm*8+age*24,12+sm*3+age*9,0,0,Math.PI*2);
+  ctx.fill();
+ }
+ ctx.restore();
 }
 function drawKarnaFlyover(now,camx,camy){
  var f=G.flags;
@@ -31484,28 +31624,53 @@ function drawKarnaFlyover(now,camx,camy){
  var L=leader();if(!L||L.x>83*T)return;
  var st=karnaFlyState();
  if(!st.active)return; /* off-screen for most of the cycle */
- /* altitude shadow on the avenue far below her */
- hdSoftShadow(st.x-st.dir*8,st.y+172,112,17,0.16);
- hdGlowAt(st.x-st.dir*18,st.y-6,148,[255,110,40],0.27);
+ /* altitude shadow on the avenue far below her, tightening
+    and darkening as she zooms nearer */
+ hdSoftShadow(st.x-st.dir*8,st.y+150+st.scale*36,
+  60+st.scale*62,9+st.scale*9,0.08+st.scale*0.11);
+ hdGlowAt(st.x-st.dir*14*st.scale,st.y-4,
+  70+st.scale*86,[255,110,40],0.16+st.scale*0.14);
  /* embers streaming off the flame wings / mantle */
  ctx.save();ctx.globalCompositeOperation='lighter';
- for(var i=0;i<20;i++){
-  var back=76+i*10+hash2(i,341)*16;
+ for(var i=0;i<26;i++){
+  var back=(52+i*9+hash2(i,341)*16)*st.scale;
   var ex=st.x-st.dir*back;
-  var ey=st.y+16+i*1.5+Math.sin(now*7+i*1.7)*8+
-   (hash2(i,342)-0.5)*22;
-  circle(ex,ey,3.4*(1-i/24)+0.8,
-   'rgba(255,'+Math.round(165-70*(i/20))+',52,'+
-   (0.62*(1-i/22)).toFixed(3)+')');
+  var ey=st.y+14*st.scale+i*1.3*st.scale+
+   Math.sin(now*7+i*1.7)*7*st.scale+(hash2(i,342)-0.5)*22*st.scale;
+  circle(ex,ey,(3.4*(1-i/30)+0.8)*st.scale,
+   'rgba(255,'+Math.round(165-70*(i/26))+',52,'+
+   (0.62*(1-i/28)).toFixed(3)+')');
  }
  ctx.restore();
+ /* charge: embers spiralling into the chest core while she
+    faces the viewer, before the breath is loosed */
+ if(st.charge>0&&st.attack<0){
+  var ch=st.charge;
+  hdGlowAt(st.coreX,st.coreY,(26+64*ch)*st.scale,
+   [255,122,36],0.22+0.5*ch);
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(var ci=0;ci<30;ci++){
+   var cp=(hash2(ci,381)+now*(0.55+hash2(ci,382)*0.5))%1;
+   var ca=hash2(ci,383)*Math.PI*2+cp*1.6;
+   var cr=((1-cp)*120+12)*st.scale;
+   circle(st.coreX+Math.cos(ca)*cr,
+    st.coreY+Math.sin(ca)*cr*0.72,(1.6+2.8*cp)*st.scale,
+    'rgba(255,'+(140+Math.round(80*cp))+',50,'+
+    (ch*(0.20+0.75*cp)).toFixed(3)+')');
+  }
+  circle(st.coreX,st.coreY,(4+9*ch)*st.scale*
+   (0.9+0.1*Math.sin(now*29)),
+   'rgba(255,224,150,'+(0.35+0.55*ch).toFixed(3)+')');
+  ctx.restore();
+ }
  var atk=G._karnaFlyAttack;
  var atkAge=atk?st.t-atk.start:-1;
  var atkValid=!!(atk&&atk.pass===st.pass&&
-  atkAge>=0&&atkAge<1.25);
+  atkAge>=0&&atkAge<1.6);
  if(atkValid&&st.attack>=0){
-  /* drawn flame from her casting hand down to the building:
-     a fireball head first, then the stream behind it */
+  /* drawn flame breath from her palm / sword tip down to the
+     building: a fireball head first, then the widening stream
+     behind it, with side tongues and streaming embers */
   var tx=atk.x-camx,ty=atk.y-camy;
   var hx=st.handX,hy=st.handY;
   var mx=(hx+tx)/2-st.dir*18+Math.sin(now*17)*7;
@@ -31517,10 +31682,11 @@ function drawKarnaFlyover(now,camx,camy){
   headU=headU*headU*(3-2*headU);
   var inten=clamp(atkAge/0.10,0,1)*
    clamp((0.94-atkAge)/0.20,0,1);
+  var big=atk.attack===1;
   ctx.save();ctx.globalCompositeOperation='lighter';
   ctx.lineCap='round';ctx.lineJoin='round';
-  [[25,'255,92,28',0.30],[15,'255,138,38',0.48],
-   [7,'255,214,92',0.78]].forEach(function(layer){
+  [[big?34:27,'255,92,28',0.30],[big?21:16,'255,138,38',0.48],
+   [big?10:7,'255,214,92',0.78]].forEach(function(layer){
    ctx.strokeStyle='rgba('+layer[1]+','+
     (layer[2]*inten).toFixed(3)+')';
    ctx.lineWidth=layer[0]*(0.82+0.18*Math.sin(now*23));
@@ -31531,20 +31697,42 @@ function drawKarnaFlyover(now,camx,camy){
    }
    ctx.stroke();
   });
-  for(var ei=0;ei<22;ei++){
+  /* breath tongues peeling off the stream */
+  for(var ti=0;ti<7;ti++){
+   var tu=0.25+0.7*((hash2(ti,391)+now*0.9)%1);
+   if(tu>headU)continue;
+   var tp=q(tu),tp2=q(Math.min(1,tu+0.06));
+   var tdx=tp2.x-tp.x,tdy=tp2.y-tp.y;
+   var tl=Math.max(1,Math.hypot(tdx,tdy));
+   var side=ti%2?1:-1;
+   var tlen=(26+hash2(ti,392)*30)*inten;
+   ctx.strokeStyle='rgba(255,'+(120+ti*12)+',40,'+
+    (0.5*inten).toFixed(3)+')';
+   ctx.lineWidth=6-ti*0.5;
+   ctx.beginPath();ctx.moveTo(tp.x,tp.y);
+   ctx.quadraticCurveTo(
+    tp.x+tdx/tl*tlen*0.5-tdy/tl*side*tlen*0.35,
+    tp.y+tdy/tl*tlen*0.5+tdx/tl*side*tlen*0.35,
+    tp.x+tdx/tl*tlen-tdy/tl*side*tlen*0.55,
+    tp.y+tdy/tl*tlen+tdx/tl*side*tlen*0.55);
+   ctx.stroke();
+  }
+  for(var ei=0;ei<30;ei++){
    var eu=(hash2(ei,351)+now*0.72)%1;
    if(eu>headU)continue;
    var ep=q(eu);
-   circle(ep.x+(hash2(ei,352)-0.5)*26,
-    ep.y+(hash2(ei,353)-0.5)*20,
+   circle(ep.x+(hash2(ei,352)-0.5)*30,
+    ep.y+(hash2(ei,353)-0.5)*22,
     1.6+hash2(ei,354)*2.8,
     'rgba(255,'+Math.round(150+70*hash2(ei,355))+',52,'+
     (0.75*inten).toFixed(3)+')');
   }
   var head=q(headU);
-  hdGlowAt(head.x,head.y,54,[255,130,42],0.72*inten);
-  circle(head.x,head.y,10+5*Math.sin(now*27),
+  hdGlowAt(head.x,head.y,big?70:54,[255,130,42],0.72*inten);
+  circle(head.x,head.y,(big?13:10)+5*Math.sin(now*27),
    'rgba(255,226,160,'+(0.82*inten).toFixed(3)+')');
+  /* muzzle glow at the palm / sword tip */
+  hdGlowAt(hx,hy,44*st.scale+18,[255,140,48],0.65*inten);
   ctx.restore();
  }
  if(st.prevFrame!==st.frame)
@@ -31552,34 +31740,9 @@ function drawKarnaFlyover(now,camx,camy){
  drawKarnaFlyFrame(st.frame,st,
   st.fade<1?Math.max(0.35,st.fade):1);
  if(atkValid&&atkAge>=0.30){
-  /* the building catches: flame tongues and rising smoke */
-  var ix=atk.x-camx,iy=atk.y-camy;
-  var ia=clamp((atkAge-0.30)/0.85,0,1);
-  hdGlowAt(ix,iy-8,92,[255,118,40],0.58*(1-ia*0.5));
-  ctx.save();ctx.globalCompositeOperation='lighter';
-  for(var fi=0;fi<8;fi++){
-   var fx=ix+(fi-3.5)*13+Math.sin(now*9+fi*2.1)*4;
-   var fh=(52+hash2(fi,361)*50)*(1-ia*0.35)*
-    (0.86+0.14*Math.sin(now*13+fi*1.9));
-   ctx.fillStyle=fi%2?'rgba(255,170,70,0.72)':
-    'rgba(255,104,34,0.72)';
-   ctx.beginPath();
-   ctx.moveTo(fx-9,iy+8);
-   ctx.quadraticCurveTo(fx-3,iy-fh*0.55,fx,iy-fh);
-   ctx.quadraticCurveTo(fx+4,iy-fh*0.55,fx+9,iy+8);
-   ctx.closePath();ctx.fill();
-  }
-  ctx.restore();
-  ctx.save();
-  for(var sm=0;sm<5;sm++){
-   ctx.fillStyle='rgba(28,22,22,'+
-    (0.20*(1-ia)).toFixed(3)+')';
-   ctx.beginPath();
-   ctx.ellipse(ix+sm*9-16+ia*34,iy-42-ia*72-sm*13,
-    24+sm*7+ia*22,12+sm*3+ia*8,0,0,Math.PI*2);
-   ctx.fill();
-  }
-  ctx.restore();
+  /* the building catches and keeps burning */
+  drawKarnaFirePillar(atk.x-camx,atk.y-camy,now,
+   clamp((atkAge-0.30)/1.25,0,1),atk.attack===1);
  }
 }
 
@@ -35951,7 +36114,7 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
     karnaRescueTotal:karnaRescueTotal(),
     karnaBgCycle:+karnaBgCycle().toFixed(2),
     karnaFly:(function(){var fs=karnaFlyState();return {
-     ready:act9ArtReady('karnaFly'),active:fs.active,
+     ready:act9ArtReady('karnaSky'),active:fs.active,scale:+fs.scale.toFixed(2),
      pass:fs.pass,t:+fs.t.toFixed(2),x:Math.round(fs.x),
      y:Math.round(fs.y),dir:fs.dir,frame:fs.frame,
      attack:fs.attack,cast:fs.cast,
