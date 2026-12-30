@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v200-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v201-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v200-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v201-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -12725,7 +12725,11 @@ function startKarnaRush(){
   h.z=L.z;h.zVis=h.z;h.down=false;
   h.hp=Math.max(h.hp,Math.round(heroMaxHp(h)*0.72));
   h.mp=Math.max(h.mp,Math.round(heroMaxMp(h)*0.72));
-  h.face=0;h.dir='right';h.moving=true;h.invuln=1.2;
+  h.face=0;h.dir='right';h.moving=true;
+  /* v201: no invuln here -- its timer only ticks in play mode,
+     so 1.2 froze through the rush + talk and both blinked
+     (alpha 0.45 at 14Hz). Karna is not aggro yet anyway. */
+  h.invuln=0;h.hurtT=0;
   h.charging=false;h.guarding=false;h.charge=0;});
  w.phase='rush';w.t=0;w.phaseT=0;
  w.rushTo={celes:[Math.max(83.5*T,L.x-78),clamp(L.y+34,5.6*T,18.4*T)],
@@ -12746,6 +12750,7 @@ function karnaIntroTalk2(){
  var rescueTotal=rescued+soldiers;
  var buffN=Math.min(rescueTotal,7);
  G.party.forEach(function(h){
+  h.invuln=0;h.hurtT=0; /* v201: no blink into the battle */
   if(h.down)h.down=false;
   h.hp=Math.min(heroMaxHp(h),h.hp+
    Math.round(heroMaxHp(h)*(0.18+0.09*buffN)));
