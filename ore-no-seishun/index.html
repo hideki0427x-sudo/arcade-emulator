@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v207-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v208-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v207-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v208-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -8071,7 +8071,7 @@ var SKY206_SHADOW=null; /* island silhouette cast on the sea */
    fixed size). The sky layer stays put. */
 var SKY207_SCROLL_SPEED=95; /* sea: 95*0.62 = 58.9 px/s, always */
 var SKY207_ISLAND_SPEED=24; /* island: 24 px/s, always */
-var SKY207_ISLAND_TRAVEL=1140; /* landTop -915 -> 225 */
+var SKY207_ISLAND_TRAVEL=548; /* v208 island: landTop -323 -> 225 */
 var SKY207_STREAK_SPEED=255; /* foreground airflow, always */
 function skyArtReady(img){
  return !!(img&&img.complete&&img.naturalWidth);
@@ -11689,10 +11689,16 @@ function drawSky206Layers(sk,prog,scroll){
  /* 2nd layer: desert island, slow constant slide from
     off-screen, one fixed size -- no zoom, so the slide
     speed never changes with approach (v207) */
- var iw=920,ih=iw*2032/1136;
- var landTop=-915+j*SKY207_ISLAND_TRAVEL;
- var iy=landTop-135/2032*ih;
- var ix=(W-iw)/2-32;
+ /* v208: new island plate (1290x726, transparent around the
+    land) at its true aspect -- wider than the frame so the
+    flight passes over it south to north. Same constant
+    24 px/s slide as v207; only the travel distance matches
+    the new plate: south coast on the sea at the start,
+    Sabato castle at the horizon at the end. */
+ var iw=1440,ih=iw*726/1290;
+ var landTop=-323+j*SKY207_ISLAND_TRAVEL;
+ var iy=landTop-25/726*ih;
+ var ix=(W-iw)/2+36; /* centre the land, not the plate */
  ctx.save();ctx.globalAlpha=0.24;
  ctx.drawImage(sky206Shadow(),ix+14,iy+22,iw,ih);
  ctx.restore();
