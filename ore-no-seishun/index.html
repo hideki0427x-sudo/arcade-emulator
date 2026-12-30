@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v201-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v202-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v201-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v202-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -12688,7 +12688,15 @@ function startKarnaIntro(boss,L){
     (exit -> gap -> descend -> land in updateKarnaIntro, drawn
     by drawKarnaFlyover). The ground boss stays hidden at the
     landing point until touchdown. */
- var tx=clamp(L.x+9*T,90*T,94*T),ty=12*T+16;
+ /* v202: land south-east of Sota, low enough that her whole
+    body fits the frame, and frame the camera on the landing
+    point (feet at screen y 448, head well below the top edge)
+    instead of wherever Sota happened to cross the plaza --
+    at the old fixed ty=12*T+16 with a south-side approach her
+    face landed off the top of the screen. The camera eases to
+    camTX/camTY in updateKarnaIntro while she exits. */
+ var tx=clamp(L.x+9*T,90*T,94*T),
+     ty=clamp(L.y+72,14*T,17.5*T);
  boss.karnaWaiting=true;boss.aggro=false;boss.karnaState='idle';
  boss.x=tx;boss.y=ty;boss.sx=tx;boss.sy=ty;
  boss.face=Math.PI;boss.dir='left';boss.karnaEntering=true;
@@ -12700,7 +12708,9 @@ function startKarnaIntro(boss,L){
   tx:tx,ty:ty,dir:flying?st.dir:-1,
   fromX:flying?st.x:W*0.70,fromY:flying?st.y:112,
   fromScale:flying?st.scale:0.74,
-  fromFrame:flying?st.frame:12,entered:false};
+  fromFrame:flying?st.frame:12,entered:false,
+  camTX:clamp(tx-640,0,Math.max(0,M().w*T-W)),
+  camTY:clamp(ty-448,0,Math.max(0,M().h*T-H))};
  G._karnaFlyAttack=null;
  G.mode='dialogue'; /* lock input through the descent */
  toast('カルナが上空へ去っていく……！');
@@ -12778,6 +12788,13 @@ function updateKarnaIntro(dt){
  w.t+=dt;w.phaseT=(w.phaseT||0)+dt;
  if(G.shake>0)G.shake=Math.max(0,G.shake-dt*26);
  var L=leader(),boss=w.boss;
+ /* v202: ease the camera onto the landing framing while she
+    leaves the screen, so it is settled before the descent and
+    the landing point does not slide under her. */
+ if(w.camTX!==undefined){
+  var ck=1-Math.exp(-dt*3.8);
+  G.cam.x+=(w.camTX-G.cam.x)*ck;
+  G.cam.y+=(w.camTY-G.cam.y)*ck;}
  if(L){L.moving=false;L.face=0;L.dir='right';
   L.atkAnim=Math.max(0,L.atkAnim-dt);
   L.hurtT=Math.max(0,L.hurtT-dt);L.castT=Math.max(0,L.castT-dt);}
@@ -31645,10 +31662,19 @@ function karnaIntroFlyPose(w,now){
   var du=clamp(w.phaseT/2.25,0,1);
   var dx=karnaFlyKey(du,[[0,landX+122],[0.35,landX+74],
    [0.62,landX+30],[0.82,landX-14],[1,landX]]);
-  var dy=karnaFlyKey(du,[[0,-195],[0.35,42],[0.62,142],
-   [0.82,landY-232],[1,landY-178]])+Math.sin(now*7)*2.5*(1-du);
-  var dscale=karnaFlyKey(du,[[0,0.52],[0.35,0.72],[0.62,0.9],
-   [0.82,1.03],[1,1.08]]);
+  /* v202: the descent now ends exactly on the ground sprite's
+     content box. The braking frame's painted body (y 38..541
+     of its 580 cell) at scale 1.11 is the same height as the
+     ground figure (y 72..520 of 540 at 512*0.62), and centring
+     it at landY-143 puts its head and feet on the ground
+     figure's head and feet, so touchdown is a pose cross-fade
+     at one size instead of a smaller figure floating above
+     the spot where a bigger one appears. */
+  var dy=karnaFlyKey(du,[[0,-195],[0.35,landY-380],
+   [0.62,landY-306],[0.82,landY-196],[1,landY-143]])+
+   Math.sin(now*7)*2.5*(1-du);
+  var dscale=karnaFlyKey(du,[[0,0.52],[0.35,0.72],[0.62,0.92],
+   [0.82,1.05],[1,1.11]]);
   var dseq=[[0,14],[0.18,12],[0.34,13],[0.5,12],[0.64,15],
    [0.8,10],[0.92,15]];
   var dframe=14,dprev=14,dsince=1;
@@ -31662,8 +31688,10 @@ function karnaIntroFlyPose(w,now){
  }
  if(w.phase==='land'){
   var lu=clamp(w.phaseT/0.55,0,1);
-  return {x:landX,y:landY-178+12*lu,dir:-1,
-   scale:1.08-0.05*lu,angle:0,frame:15,prevFrame:15,fade:1,
+  /* v202: hold the matched size/position through the fade --
+     no shrink or drift away from the ground figure */
+  return {x:landX,y:landY-143,dir:-1,
+   scale:1.11,angle:0,frame:15,prevFrame:15,fade:1,
    alpha:1-lu,landX:landX,landY:landY,shadow:1,land:lu};
  }
  return null;
