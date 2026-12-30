@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v204-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v205-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v204-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v205-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -14116,10 +14116,16 @@ function karnaRescueTotal(){
 function karnaBreakCore(e,how){
  if(e.dead||e.karnaState==='broken')return;
  e.karnaCore=0;e.karnaBreakCount=(e.karnaBreakCount||0)+1;
- e.karnaState='broken';e.kT=3.4;e.kDur=3.4;e.kCd=1.0;
+ /* v205: kneeling was far too frequent -- the break itself is
+    shorter, the core then refuses to charge again for a long
+    while (karnaBreakCd, see karnaAddCore), and instead of
+    staying on the ground she escapes into the sky shortly
+    after getting back up. */
+ e.karnaState='broken';e.kT=2.2;e.kDur=2.2;e.kCd=1.0;
+ e.karnaBreakCd=22;
  e.karnaMoving=false;e.stunT=0;
  e.karnaAlt=0;e.karnaSkyScale=1; /* v203 */
- e.karnaSkyCd=e.karnaSkyDone?Math.max(e.karnaSkyCd||0,7):0; /* v204 */
+ e.karnaSkyCd=e.karnaSkyDone?2.8:0; /* v205: fly off after recovering */
  sfx('guard');sfx('impact');G.shake=Math.max(G.shake,14);
  floatText(e.x,e.y-300,'灼熱コアがオーバーヒート！ 体勢崩し！',
   '#ffd75e',true);
@@ -14132,7 +14138,16 @@ function karnaBreakCore(e,how){
 function karnaAddCore(e,amt,how){
  if(!e||e.dead||e.karnaState==='broken'||e.hp<=0||
   karnaSkyAirborne(e))return false; /* v203 */
- e.karnaCore=clamp((e.karnaCore||0)+amt,0,100);
+ /* v205: each break hardens the core (0.62x charge per break
+    already suffered), and for 22s after a break it barely
+    charges at all -- only a great-chant interrupt can still
+    build it, at a third of the rate. Kneeling becomes a rare
+    event instead of the rhythm of the fight. */
+ var resist=Math.pow(0.62,e.karnaBreakCount||0);
+ if((e.karnaBreakCd||0)>0){
+  if(e.karnaState!=='greatChant')return false;
+  resist*=0.33;}
+ e.karnaCore=clamp((e.karnaCore||0)+amt*resist,0,100);
  if(e.karnaCore>=100){karnaBreakCore(e,how);return true}
  return false;}
 function updateKarnaWaves(dt){
@@ -14320,8 +14335,13 @@ function karnaAI(e,target,d,dt){
  e.kCd=(e.kCd===undefined?1.1:e.kCd)-dt;
  e.karnaChantCd=Math.max(0,(e.karnaChantCd||0)-dt);
  e.karnaWalk=(e.karnaWalk||0);
- if(st!=='greatChant'&&st!=='broken'&&!karnaSkyAirborne(e))
-  e.karnaCore=Math.max(0,(e.karnaCore||0)-dt*2.0);
+ /* v205: the core cools fast on the ground and faster still
+    in the sky, so charge no longer carries over a flight and
+    breaks her right after landing. */
+ if(st!=='greatChant'&&st!=='broken')
+  e.karnaCore=Math.max(0,(e.karnaCore||0)-
+   dt*(karnaSkyAirborne(e)?7.0:4.5));
+ e.karnaBreakCd=Math.max(0,(e.karnaBreakCd||0)-dt); /* v205 */
  /* v203: the sky phase comes round on a timer that only
     ticks while she is on the ground and not broken.
     v204: the first timer is short (3.5s) so she takes off a
@@ -14358,11 +14378,11 @@ function karnaAI(e,target,d,dt){
     e.karnaEvadeDone=true;h.counterT=Math.max(h.counterT,1.4);
     floatText(h.x,h.y-78,'ソータの機動回避！ コアが露出した',
      '#a8ffc8',true);sfx('dash');
-    karnaAddCore(e,20,'回避でコアが露出した！');return;}
+    karnaAddCore(e,5,'回避でコアが露出した！');return;} /* v205: was 20 */
    var just=justGuarded(h);
    damageHero(h,e.atk*mul,e.x,e.y);hitAny=true;
    if(just){
-    var gain=h.id==='celes'?46:32;
+    var gain=h.id==='celes'?12:8; /* v205: was 46/32 */
     floatText(e.x,e.y-286,(h.id==='celes'?
      'セレスのジャストガード！':'ジャストガード！')+
      ' コアに亀裂','#8fe3ff',true);
@@ -14405,15 +14425,18 @@ function karnaAI(e,target,d,dt){
     comes first. It interrupts whatever ground pattern she is
     in (but waits out a core break / phase shift, flying right
     after), so she can no longer be defeated before taking off. */
- var skyHpDue=e.hp<=e.maxHp*0.85;
- if(e.aggro&&!e.karnaSkyDone&&
-   (e.karnaSkyCd<=0||skyHpDue)&&
+ var skyHpDue=!e.karnaSkyDone&&e.hp<=e.maxHp*0.85;
+ /* v205: the sky phase is now her main rhythm -- every time
+    the (much shorter) sky timer runs out she takes off at the
+    next windup/recovery gap instead of waiting for an idle
+    pattern roll. The first flight keeps its HP guarantee. */
+ if(e.aggro&&(e.karnaSkyCd<=0||skyHpDue)&&
    st!=='broken'&&st!=='phaseShift'&&
    st.indexOf('sky')!==0&&
    /* the timer waits for a windup/recovery gap so a swing is
       not cancelled mid-hit; the HP trigger interrupts at once */
    (skyHpDue||st==='idle'||st==='recover'||/Wind$/.test(st)||
-    /Rec$/.test(st))){
+    /Rec$/.test(st))){ /* v205: all flights, not just the first */
   faceSide(target.x);
   setState('skyWind',0.9);st='skyWind';
   floatText(e.x,e.y-306,'カルナ「空から、街ごと焼き払うわ！」',
@@ -14480,8 +14503,8 @@ function karnaAI(e,target,d,dt){
     burst(e.x,e.y-6,'#ff7a2e',36,240,0.7,4.6,-40);}
    else{ /* greatChant */
     faceTo(target.x,target.y);
-    setState('greatChant',3.8);e.karnaChantCd=15;
-    if(e.karnaSkyDone)e.karnaSkyCd=Math.max(e.karnaSkyCd,6); /* v203/v204 spacing */
+    setState('greatChant',3.8);e.karnaChantCd=22; /* v205: was 15 */
+    if(e.karnaSkyDone)e.karnaSkyCd=Math.min(e.karnaSkyCd,3.5); /* v205: she flies soon after a chant, not later */
     floatText(e.x,e.y-316,'全体焼却の詠唱！ 胸のコアを集中攻撃！',
      '#ff5e5e',true);
     toast('全体焼却の詠唱！ リリスの遠距離＋全員の集中攻撃でコアをブレイクしろ');
@@ -14651,7 +14674,7 @@ function karnaAI(e,target,d,dt){
     '#ff9a3c',3,110,0.55,3.8,26);
   if(!hover){
    if(e.kT<=0){
-    setState('skyHover',phase===1?7.0:phase===2?8.0:9.0);
+    setState('skyHover',phase===1?10.0:phase===2?11.0:12.0); /* v205: longer aloft */
     e.karnaSkyVolleyT=0.55;
     floatText(e.x,e.y-330,'上空から街を焼く炎が降る！',
      '#ff8a7a',true);sfx('boss');}
@@ -14659,7 +14682,7 @@ function karnaAI(e,target,d,dt){
    e.karnaSkyVolleyT=(e.karnaSkyVolleyT===undefined?0.55:
     e.karnaSkyVolleyT)-dt;
    if(e.karnaSkyVolleyT<=0&&e.kT>0.75){
-    e.karnaSkyVolleyT=phase===1?1.7:phase===2?1.55:1.4;
+    e.karnaSkyVolleyT=phase===1?1.25:phase===2?1.15:1.05; /* v205: denser volleys */
     e.karnaSkyCastT=0.5;
     var vol=e.karnaSkyVolley=(e.karnaSkyVolley||0)+1;
     var dirSign=e.karnaAtkDir==='right'?1:-1;
@@ -14686,7 +14709,7 @@ function karnaAI(e,target,d,dt){
       if(h.down||heroHidden(hi))return;
       karnaSkyStrike(h.x,h.y,delay,e.atk*0.95,90,false,
        handX,handY);});
-     var extra=phase===1?0:phase===2?1:2;
+     var extra=phase===1?1:phase===2?2:3; /* v205: one more pillar each phase */
      for(var xi=0;xi<extra;xi++){
       var xa=rnd(0,Math.PI*2),xr=rnd(150,310);
       karnaSkyStrike(L.x+Math.cos(xa)*xr,
@@ -14729,8 +14752,9 @@ function karnaAI(e,target,d,dt){
    e.x=e.karnaLandX;e.y=e.karnaLandY;
    e.karnaAlt=0;e.karnaSkyScale=1;
    setState('skyRec',0.75);
-   e.karnaSkyCd=phase===1?rnd(19,23):
-    phase===2?rnd(16,20):rnd(13,17);
+   /* v205: ground time between flights roughly halved */
+   e.karnaSkyCd=phase===1?rnd(8,11):
+    phase===2?rnd(7,10):rnd(6,8.5);
    sfx('impact');sfx('fire');
    G.shake=Math.max(G.shake,12);
    burst(e.x,e.y,'#ff7a2e',62,330,0.9,5,40);
@@ -18964,7 +18988,8 @@ function spawnEnemies(){
  if(G.mapId==='Area_Astel_Burning'&&!G.flags.defeatedKarnaKing){
   var ke=makeEnemy('bossKarna',92,12,5);
   ke.karnaKing=true;ke.karnaState='idle';ke.kCd=1.4;ke.kPattern=0;
-  ke.karnaCore=0;ke.karnaPhase=1;ke.karnaPhaseSeen=1;
+  ke.karnaCore=0;ke.karnaBreakCount=0;ke.karnaBreakCd=0; /* v205 */
+  ke.karnaPhase=1;ke.karnaPhaseSeen=1;
   ke.karnaChantCd=0;ke.karnaSupportT=13;ke.karnaWalk=0; /* v148 */
   ke.karnaSkyCd=3.5;ke.karnaSkyDone=false; /* v204: first flight comes a few seconds in */
   ke.karnaAlt=0;ke.karnaSkyScale=1;
@@ -19256,11 +19281,14 @@ function damageEnemy(e,dmg,elem,srcX,srcY,knock,opts){
    if(e.hp>0&&e.karnaState!=='broken'){
     var kSrcD=(srcX!==undefined)?dist(e.x,e.y,srcX,srcY):0;
     var kGain;
+    /* v205: charge rates cut to roughly a third -- ordinary
+       hits barely nudge the core now, and even a focused
+       chant interrupt has to be earned. */
     if(e.karnaState==='greatChant')
-     kGain=final/30*(kSrcD>185||elem?1.55:1);
+     kGain=final/85*(kSrcD>185||elem?1.35:1);
     else if(e.karnaState==='emberWind'||e.karnaState==='wallWind')
-     kGain=final/150;
-    else kGain=final/420;
+     kGain=final/420;
+    else kGain=final/1400;
     if(karnaAddCore(e,kGain,
        e.karnaState==='greatChant'?'詠唱を止めた！':null)&&
        e.karnaState==='broken')
