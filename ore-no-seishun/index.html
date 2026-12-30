@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v196-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v197-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v196-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v197-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -30696,24 +30696,35 @@ function drawVerticalWorldItems(proj,now){
   }
  }
 }
-/* v195: climb backdrop -- the supplied snow-mountain
-   illustration fills the whole frame at 120% zoom (1152x648
-   over the 960x540 canvas, so 192x108px of travel is hidden
-   off-screen) and slides up/down/left/right against the
-   party: advancing up the switchbacks (depth progress) drifts
-   it down and across, crossing the slope (lane) sways it the
-   other way, both smoothed so the peaks lag behind the road
-   and the scene reads with depth. The slide is clamped inside
-   the 120% margin, so no edge ever shows. Falls back to the
-   old illustrated sky band until the image has loaded. */
+/* v195/v197: climb backdrop -- the supplied snow-mountain
+   illustration fills the whole frame and slides up/down/
+   left/right against the party: advancing up the switchbacks
+   (depth progress) drifts it down and across, crossing the
+   slope (lane) sways it the other way, both smoothed so the
+   peaks lag behind the road and the scene reads with depth.
+   v197: the zoom itself follows progress along the road --
+   120% at the foot of the climb rising smoothly to 140% at
+   the summit gate, and easing back down toward 120% when
+   the party walks back down, for a gentle sense of closing
+   distance. The slide is clamped inside the zoom margin
+   (192x108px at 120%, 384x216px at 140%), so no edge ever
+   shows. Falls back to the old illustrated sky band until
+   the image has loaded. */
 function drawClimbBackdrop(now,prog){
  var L=leader();
  if(!SNOW_CLIMB_BG_IMG.complete||!SNOW_CLIMB_BG_IMG.naturalWidth){
   drawSnowSky(now,prog);return false;
  }
- var dw=W*1.2,dh=H*1.2; /* 120% zoom */
  var camProg=clamp((G._roofCamX===undefined?L.x:G._roofCamX)
   /(176*T),0,1);
+ /* v197: progress zoom 120% (foot) -> 140% (summit), smoothed
+    so it breathes in as the road is climbed and back out on
+    the way down; snaps only on load / teleport-sized jumps */
+ var zoomT=1.2+0.2*camProg;
+ if(G._climbBgZoom===undefined
+  ||Math.abs(G._climbBgZoom-zoomT)>0.06)G._climbBgZoom=zoomT;
+ G._climbBgZoom+=(zoomT-G._climbBgZoom)*0.06;
+ var dw=W*G._climbBgZoom,dh=H*G._climbBgZoom;
  var laneT=clamp((L.y-12*T)/T,-9,9);
  if(G._climbBgLane===undefined
   ||Math.abs(G._climbBgLane-laneT)>6)G._climbBgLane=laneT;
