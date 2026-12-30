@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v205-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v206-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v205-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v206-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -8051,6 +8051,19 @@ var SKY155_IMG={};
   im.src='assets/sprites/'+srcs[k];SKY155_IMG[k]=im;}
 })();
 function sky155Ready(key){return skyArtReady(SKY155_IMG[key]);}
+/* v206: three-layer parallax for the flight to Sabato, from the
+   cut-out illustrations prepared with the user -- top: the cut
+   sky (transparent below the horizon), middle: the cut desert
+   island (transparent around the land), bottom: the looping
+   sea. Stored locally as WebP, zero external refs. */
+var SKY206_IMG={};
+(function(){
+ var srcs={sky:'sky206_sky.webp',island:'sky206_island.webp',
+  sea:'sky206_sea.webp'};
+ for(var k in srcs){var im=new Image();
+  im.src='assets/sprites/'+srcs[k];SKY206_IMG[k]=im;}
+})();
+var SKY206_SHADOW=null; /* island silhouette cast on the sea */
 function skyArtReady(img){
  return !!(img&&img.complete&&img.naturalWidth);
 }
@@ -11001,7 +11014,7 @@ function updateSky(dt){
   Math.min(sk.t/150,0.10)+(sk.dashT>0?0.012:0),0,0.96);
  sk.journey=(sk.journey===undefined?0.04:sk.journey)+
   clamp(journeyTarget-(sk.journey||0.04),
-   -dt*0.020,dt*(sk.phase==='clear'?0.16:0.050));
+   -dt*0.020,dt*(sk.phase==='clear'?0.12:0.026)); /* v206 slow island */
  sk.shake=Math.max(0,sk.shake-dt*30);
  sk.flash=Math.max(0,sk.flash-dt*3);
  sk.hintT=Math.max(0,sk.hintT-dt);
@@ -11613,6 +11626,79 @@ function drawSkyOffsetShadow(x,y,w,alt,alphaMul){
  hdSoftShadow(x+ox,y+oy,rx,ry,
   (0.46-alt*0.26)*(alphaMul===undefined?1:alphaMul));
 }
+function sky206Ready(){
+ return skyArtReady(SKY206_IMG.sky)&&
+  skyArtReady(SKY206_IMG.island)&&
+  skyArtReady(SKY206_IMG.sea);
+}
+function sky206Shadow(){
+ if(SKY206_SHADOW)return SKY206_SHADOW;
+ var im=SKY206_IMG.island;
+ var c=document.createElement('canvas');
+ c.width=im.naturalWidth;c.height=im.naturalHeight;
+ var g=c.getContext('2d');
+ g.drawImage(im,0,0);
+ g.globalCompositeOperation='source-in';
+ g.fillStyle='rgb(6,32,78)';g.fillRect(0,0,c.width,c.height);
+ SKY206_SHADOW=c;return c;
+}
+/* v206: the flight to Sabato as three parallax layers.
+   Bottom (3rd): two sheets of the looping sea sliding down
+   without a break -- the fastest layer, nearest below.
+   Middle (2nd): the cut desert island sliding slowly down
+   from off-screen above, growing as it approaches; its south
+   coast and ruins emerge at the horizon first, then the red
+   desert and oasis, the castle town, and finally Sabato
+   castle itself. A soft silhouette shadow on the sea and the
+   growth sell the height. Top (1st): the cut sky, opaque
+   above the horizon and transparent below it, so the island
+   rises out of the horizon haze behind the clouds. Lateral
+   parallax (sea > island > sky) adds the depth when steering. */
+function drawSky206Layers(sk,prog,scroll){
+ if(!sky206Ready())return false;
+ var px=sk?sk.px:W/2;
+ var j=skyIslandJourney(sk,prog);
+ var ease=j*j*(3-2*j);
+ ctx.save();
+ ctx.imageSmoothingEnabled=true;
+ if('imageSmoothingQuality' in ctx)
+  ctx.imageSmoothingQuality='high';
+ /* 3rd layer: sea, two sheets, seamless downward slide */
+ var sw=W+70,sh=sw*900/1600;
+ var soff=((scroll*0.62)%sh+sh)%sh;
+ var sx=(W-sw)/2-(px-W/2)*0.045;
+ ctx.drawImage(SKY206_IMG.sea,sx,soff-sh,sw,sh);
+ ctx.drawImage(SKY206_IMG.sea,sx,soff,sw,sh);
+ /* depth in the water: pale toward the horizon, deep below */
+ var dg=ctx.createLinearGradient(0,0,0,H);
+ dg.addColorStop(0,'rgba(196,228,255,0.22)');
+ dg.addColorStop(0.45,'rgba(196,228,255,0)');
+ dg.addColorStop(1,'rgba(4,26,74,0.20)');
+ ctx.fillStyle=dg;ctx.fillRect(-30,-30,W+60,H+60);
+ /* 2nd layer: desert island, slow slide from off-screen */
+ var iw=lerp(800,990,ease),ih=iw*2032/1136;
+ var landTop=lerp(-915,225,ease);
+ var iy=landTop-135/2032*ih;
+ var ix=(W-iw)/2-(px-W/2)*0.030-lerp(0,64,ease);
+ ctx.save();ctx.globalAlpha=0.24;
+ ctx.drawImage(sky206Shadow(),
+  ix+10+8*ease,iy+16+12*ease,iw,ih);
+ ctx.restore();
+ ctx.save();ctx.globalAlpha=lerp(0.94,1,ease);
+ ctx.drawImage(SKY206_IMG.island,ix,iy,iw,ih);
+ ctx.restore();
+ /* 1st layer: cut sky on top, horizon near 45% of the frame */
+ var kw=W+50,kh=kw*726/1290;
+ var kx=(W-kw)/2-(px-W/2)*0.012+Math.sin(scroll*0.004)*4;
+ ctx.drawImage(SKY206_IMG.sky,kx,-108,kw,kh);
+ /* horizon haze: the island surfaces through it */
+ var hz=ctx.createLinearGradient(0,214,0,276);
+ hz.addColorStop(0,'rgba(240,248,255,0)');
+ hz.addColorStop(0.45,'rgba(240,248,255,0.30)');
+ hz.addColorStop(1,'rgba(240,248,255,0)');
+ ctx.fillStyle=hz;ctx.fillRect(-30,214,W+60,62);
+ ctx.restore();return true;
+}
 function drawSkyRoute(now){
  var sk=G._sky;
  ctx.save();
@@ -11633,20 +11719,20 @@ function drawSkyRoute(now){
   progRaw=clamp(0.86+sk.phaseT*0.10,0,1);
  var prog=0.14+0.86*progRaw;
  var scroll=sk?sk.scroll:now*40;
- /* 1: sea plate, gray-blue -> purple-black */
- drawSkySeaLayer(sk,prog,scroll);
- /* 1b: Sabato island itself -- coast, desert, ruins, Rabat
-    and the castle plateau in one vertical 2.5D journey */
- drawSkyIslandLayer(sk,prog,scroll);
- /* 2: far clouds, slow parallax (supplied cloud field) */
- if(!drawSky155CloudField(sk,scroll,0.22,0,0.055,0.16,W*0.98))
-  drawSkyCloudLayer(sk,scroll,W*1.18,0.40,0.34,0,0.06);
- /* 3: Sabato castle, fog transparency + scale approach */
- drawSkyCastleLayer(sk,prog,now);
- /* 4: mid clouds crossing between castle and enemies */
- if(!drawSky155CloudPuffs(sk,scroll,0.20,0.48,500,4,120,0.12))
-  drawSkyCloudLayer(sk,scroll,W*1.72,0.85,0.52,340,0.12);
- drawSky155CloudField(sk,scroll,0.12,620,0.10,0.30,W*1.18);
+ /* v206: sky (top) / desert island (slow) / sea x2 (bottom)
+    three-layer parallax; the v153-v156 plates remain only as
+    the loading fallback until the three cut-outs arrive */
+ var sky206=drawSky206Layers(sk,prog,scroll);
+ if(!sky206){
+  drawSkySeaLayer(sk,prog,scroll);
+  drawSkyIslandLayer(sk,prog,scroll);
+  if(!drawSky155CloudField(sk,scroll,0.22,0,0.055,0.16,W*0.98))
+   drawSkyCloudLayer(sk,scroll,W*1.18,0.40,0.34,0,0.06);
+  drawSkyCastleLayer(sk,prog,now);
+  if(!drawSky155CloudPuffs(sk,scroll,0.20,0.48,500,4,120,0.12))
+   drawSkyCloudLayer(sk,scroll,W*1.72,0.85,0.52,340,0.12);
+  drawSky155CloudField(sk,scroll,0.12,620,0.10,0.30,W*1.18);
+ }
  if(sk){
   /* 5: enemies -- back view or front view, nothing else;
      far (small) first so near ones overlap correctly */
@@ -11844,7 +11930,7 @@ function drawSkyRoute(now){
  /* 7: foreground airflow / fog overlay (fastest, largest).
     Supplied dark clouds sweep closest to camera; streaks
     only surge while the ram acceleration is active. */
- if(!drawSky155CloudPuffs(sk,scroll,0.13,1.05,680,3,720,0.26))
+ if(!sky206&&!drawSky155CloudPuffs(sk,scroll,0.13,1.05,680,3,720,0.26))
   drawSkyCloudLayer(sk,scroll,W*2.35,1.85,0.36,720,0.26);
  var dashK=sk&&sk.dashT>0?1:0;
  var streakScroll=sk?(sk.streakScroll||0):scroll*2.6;
@@ -11864,7 +11950,8 @@ function drawSkyRoute(now){
  var vg=ctx.createRadialGradient(W/2,H/2,H*0.42,W/2,H/2,
   W*0.72);
  vg.addColorStop(0,'rgba(10,6,24,0)');
- vg.addColorStop(1,'rgba(10,6,24,'+(0.30+dashK*0.20)+')');
+ vg.addColorStop(1,'rgba(10,6,24,'+
+  ((sky206?0.14:0.30)+dashK*0.20)+')'); /* v206 bright sky */
  ctx.fillStyle=vg;ctx.fillRect(-30,-30,W+60,H+60);
  if(sk){
   if(sk.flash>0){
