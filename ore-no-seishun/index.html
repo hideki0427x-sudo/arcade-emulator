@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-<meta name="theme-color" content="#0b1026">
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -149,11 +146,14 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
  #rescueWrap.show #rescueImg,#rescueNext{animation:none}
 }
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<meta name="theme-color" content="#0b1026">
 </head>
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v225-20261231</span>
+  <span class="stamp">俺の青春を返せ。 v226-20261231</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v225-20261231',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v226-20261231',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -2521,7 +2521,9 @@ var ENEMY_DEFS={
  charredHeavy:{name:'黒焦げの重兵',hp:2450,atk:124,def:28,exp:1310,gold:1120,spd:74,r:25,ai:'charredHeavy',col:'#8a6a58',col2:'#2c1c16'},
  bossDragonewt:{name:'竜人ドラゴニュート',hp:19500,atk:154,def:21,exp:2700,gold:3400,spd:86,r:54,ai:'dragonewtKing',col:'#c83a2e',col2:'#3a1418',boss:true},
  bossKarna:{name:'魔王軍四天王・灰燼将カルナ',hp:65000,atk:166,def:23,exp:3700,gold:5400,spd:68,r:60,ai:'karnaKing',col:'#ff8a4a',col2:'#7a2430',boss:true},
- bossNecron:{name:'魔王軍四天王・屍将ネクロン',hp:42000,atk:175,def:24,exp:4200,gold:5200,spd:66,r:58,ai:'necronKing',col:'#b07fe8',col2:'#24183e',boss:true}
+ /* v226: Necron strengthened -- HP 42000->80000, atk 175->215,
+   def 24->30, spd 66->74 (see necronAI/burrow for the rest) */
+ bossNecron:{name:'魔王軍四天王・屍将ネクロン',hp:80000,atk:215,def:30,exp:5600,gold:6800,spd:74,r:58,ai:'necronKing',col:'#b07fe8',col2:'#24183e',boss:true}
 };
 function makeEnemy(type,tx,ty,tier){
  var d=ENEMY_DEFS[type],night=isNight();
@@ -10200,7 +10202,7 @@ function spawnSabatoGround(){
   boss.id='boss_necron';
   boss.necronKing=true;boss.necronState='idle';
   boss.necronCd=1.2;boss.necronMarchCd=7;boss.necronSummonN=0;
-   boss.necronBurrowCd=10;boss.necronBeamCd=0;boss.necronBeamT=0; /* v223 */
+   boss.necronBurrowCd=7;boss.necronBeamCd=0;boss.necronBeamT=0; /* v223 */
   boss.necronT=0;boss.necronBreak=0;boss.necronPhase=1;
   boss.hp=boss.maxHp=boss.maxHp+leaked*250;
   boss.atk=boss.atk+leaked*2;
@@ -10665,10 +10667,10 @@ function startNecronIntro(e){
 }
 function startNecronMarch(e){
  e.necronState='march';
- e.necronT=e.necronPhase>=3?2.6:e.necronPhase===2?3.0:3.4;
+ e.necronT=e.necronPhase>=3?2.2:e.necronPhase===2?2.6:3.0; /* v226 */
  e.necronBreak=0;
- e.necronBreakNeed=e.necronPhase>=3?900:
-  e.necronPhase===2?760:620;
+ e.necronBreakNeed=e.necronPhase>=3?1400:
+  e.necronPhase===2?1150:950; /* v226 */
  floatText(e.x,e.y-210,'屍の行進・詠唱中！ 本体を攻撃して止めろ',
   '#b07fe8',true);
  toast('屍の行進が始まった。完成するとゾンビが約5体生み出される。本体を攻撃して中断しよう！');
@@ -10677,9 +10679,9 @@ function startNecronMarch(e){
 }
 function interruptNecronMarch(e){
  if(!e||e.necronState!=='march')return;
- e.necronState='broken';e.necronT=2.6;
+ e.necronState='broken';e.necronT=1.8; /* v226 */
  /* v223: with no zombies left he calls the chant up again sooner */
- e.necronMarchCd=sabatoZombiesLeft()===0?4:8;
+ e.necronMarchCd=sabatoZombiesLeft()===0?3:6; /* v226 */
  e.necronBreak=0;e.atkState=null;
  floatText(e.x,e.y-210,'屍の行進を止めた！','#ffd75e',true);
  toast('屍の行進を中断した。今のうちに攻めよう！');
@@ -10737,8 +10739,8 @@ function completeNecronMarch(e){
  /* v221: the completed chant rings the bell's shockwave and
     creates about five zombies around Necron. */
  e.necronState='idle';
- e.necronMarchCd=e.necronPhase>=3?rnd(6.5,9.5):
-  e.necronPhase===2?rnd(8,11):rnd(9.5,13); /* v223: random timing */
+ e.necronMarchCd=e.necronPhase>=3?rnd(5,7.5):
+  e.necronPhase===2?rnd(6,8.5):rnd(7.5,10.5); /* v226 */ /* v223: random timing */
  e.necronCd=1.0;
  var made=necronSummonZombies(e);
  if(!made&&sabatoZombiesLeft()===0)e.necronMarchCd=2; /* v223 retry */
@@ -10753,8 +10755,8 @@ function completeNecronMarch(e){
  G.parts.push({ring:true,x:e.x,y:e.y,z:e.z||0,r:340,t:0,
   life:0.55,vx:0,vy:0,size:1,col:'#b07fe8'});
  G.party.forEach(function(h){
-  if(!h.down&&dist(e.x,e.y,h.x,h.y)<400)
-   damageHero(h,e.atk*0.7,e.x,e.y);
+  if(!h.down&&dist(e.x,e.y,h.x,h.y)<440)
+   damageHero(h,e.atk*0.95,e.x,e.y); /* v226 */
  });
 }
 function necronUnderground(e){
@@ -10780,7 +10782,7 @@ function necronBeamFx(e,fire){
  /* v223: one frame of the light-particle beam from the shadow.
     Charge = a thin violet sight line; fire = a thick white-violet
     core with light particles streaming along it. */
- var a=e.necronBeamAng||0,len=560;
+ var a=e.necronBeamAng||0,len=650; /* v226 */
  var x2=e.x+Math.cos(a)*len,y2=e.y+Math.sin(a)*len;
  G.parts.push({beam:true,x:e.x,y:e.y-6,x2:x2,y2:y2-6,z:e.z||0,
   t:0,life:0.07,vx:0,vy:0,size:1,col:'#b07fe8',
@@ -10801,17 +10803,17 @@ function necronBeamFx(e,fire){
 function necronBeamHit(e){
  /* v223: the fired beam hurts everyone standing on its line
     (party and survivors alike, like his other magic). */
- var a=e.necronBeamAng||0,len=560;
+ var a=e.necronBeamAng||0,len=650; /* v226 */
  var x2=e.x+Math.cos(a)*len,y2=e.y+Math.sin(a)*len;
- var dmg=e.atk*(e.necronPhase>=3?1.05:0.92);
+ var dmg=e.atk*(e.necronPhase>=3?1.55:e.necronPhase===2?1.34:1.18); /* v226 */
  G.party.forEach(function(h,hi){
   if(!h.down&&!heroHidden(hi)&&!heroEscort(h)&&
      Math.abs((h.z||0)-(e.z||0))<=0.62&&
-     segDist(h.x,h.y,e.x,e.y,x2,y2)<42)
+     segDist(h.x,h.y,e.x,e.y,x2,y2)<50) /* v226 */
    damageHero(h,dmg,e.x,e.y);});
  if(sabatoGroundId())sabatoAliveNpcs().forEach(function(n){
   if(Math.abs((n.z||0)-(e.z||0))<=0.62&&
-     segDist(n.x,n.y,e.x,e.y,x2,y2)<42)
+     segDist(n.x,n.y,e.x,e.y,x2,y2)<50) /* v226 */
    damageSabatoNpc(n,dmg,e.x,e.y,{});});
 }
 function updateNecronBurrow(e,target,d,dt){
@@ -10823,8 +10825,8 @@ function updateNecronBurrow(e,target,d,dt){
    burst(e.x+rnd(-52,52),e.y-2,'#8a6a4a',2,90,0.5,3.8,170);
   if(e.necronT<=0){
    e.necronState='burrow';
-   e.necronT=e.necronBurrowTotal=phase>=3?5.6:phase===2?5.0:4.4;
-   e.necronBeamCd=0.55;e.necronBeamT=0;
+   e.necronT=e.necronBurrowTotal=phase>=3?9.2:phase===2?8.2:7.2; /* v226: longer underground */
+   e.necronBeamCd=0.4;e.necronBeamT=0;
    floatText(e.x,e.y-60,'地中移動中！ 影から光線が来る','#b07fe8',true);
    sfx('magic');
   }
@@ -10836,7 +10838,7 @@ function updateNecronBurrow(e,target,d,dt){
    burst(e.x+rnd(-52,52),e.y-2,'#8a6a4a',2,100,0.5,3.8,170);
   if(e.necronT<=0){
    e.necronState='idle';e.necronCd=0.8;e.actCd=Math.max(e.actCd||0,0.6);
-   e.necronBurrowCd=phase>=3?10:phase===2?12:14;
+   e.necronBurrowCd=phase>=3?7.5:phase===2?9:11; /* v226 */
    e.necronMarchCd=Math.min(e.necronMarchCd||0,4);
    floatText(e.x,e.y-210,'ネクロンが浮上した！','#ffd75e',true);
    sfx('boss');G.shake=Math.max(G.shake,7);
@@ -10853,7 +10855,7 @@ function updateNecronBurrow(e,target,d,dt){
  if(d>300){mx+=Math.cos(toA)*0.95;my+=Math.sin(toA)*0.95}
  else if(d<170){mx-=Math.cos(toA)*0.8;my-=Math.sin(toA)*0.8}
  var ml=Math.sqrt(mx*mx+my*my)||1;
- var spd=phase>=3?218:phase===2?196:176;
+ var spd=phase>=3?256:phase===2?232:208; /* v226 */
  var ox=e.x,oy=e.y;
  moveEntity(e,mx/ml*spd*dt,my/ml*spd*dt,e.r*0.55);
  if(dist(ox,oy,e.x,e.y)<spd*dt*0.25)
@@ -10880,7 +10882,7 @@ function updateNecronBurrow(e,target,d,dt){
   }
   if(e.necronBeamT<=0){
    e.necronBeamT=0;
-   e.necronBeamCd=phase>=3?0.85:phase===2?1.0:1.15;
+   e.necronBeamCd=phase>=3?0.6:phase===2?0.75:0.9; /* v226 */
   }
  }else{
   e.necronBeamCd=Math.max(0,(e.necronBeamCd||0)-dt);
@@ -10940,11 +10942,11 @@ function necronAI(e,target,d,dt,chase,melee){
   startNecronMarch(e);return;
  }
  if(d<e.r+58){
-  melee(e.r+42,1.25,1.05);
+  melee(e.r+42,1.0,1.3); /* v226 */
   return;
  }
  if(e.actCd<=0&&d<560){
-  e.actCd=phase>=3?2.7:3.4;
+  e.actCd=phase>=3?2.1:phase===2?2.4:2.8; /* v226 */
   e.necronPattern=((e.necronPattern||0)+1)%3;
   if(e.necronPattern===0){
    startEnemyAttack(e,'cast',{target:target,
@@ -10952,14 +10954,14 @@ function necronAI(e,target,d,dt,chase,melee){
      sfx('magic');
      var baseA=angTo(e.x,e.y-40,target.x,target.y-12);
      var offs=phase>=3?[-0.42,-0.21,0,0.21,0.42]:
-      [-0.28,0,0.28];
+      phase===2?[-0.36,-0.12,0.12,0.36]:[-0.28,0,0.28]; /* v226 */
      offs.forEach(function(off){
       var pa=baseA+off;
       G.projs.push({x:e.x+Math.cos(pa)*42,
        y:e.y-54+Math.sin(pa)*42,z:e.z,
-       vx:Math.cos(pa)*315,vy:Math.sin(pa)*315,
-       from:'enemy',dmg:e.atk*0.82,elem:'dark',
-       col:'#b07fe8',r:10,life:1.55,
+       vx:Math.cos(pa)*360,vy:Math.sin(pa)*360,
+       from:'enemy',dmg:e.atk*1.02,elem:'dark',
+       col:'#b07fe8',r:11,life:1.7, /* v226 */
        sabatoNpcDamage:true});
      });
      floatText(e.x,e.y-205,'死の弾幕！','#b07fe8',true);
@@ -10969,11 +10971,11 @@ function necronAI(e,target,d,dt,chase,melee){
     windup:0.62,recover:0.4,action:function(){
      sfx('boss');
      G.tele.push({x:target.x,y:target.y,z:target.z,
-      r:104,t:0,delay:0.82,dmg:e.atk*1.22,
+      r:122,t:0,delay:0.72,dmg:e.atk*1.45, /* v226 */
       col:'#b07fe8',sabatoNpcDamage:true});
      var npc=sabatoAliveNpcs()[0];
      if(npc)G.tele.push({x:npc.x,y:npc.y,z:npc.z||0,
-      r:92,t:0,delay:0.98,dmg:e.atk*1.05,
+      r:108,t:0,delay:0.88,dmg:e.atk*1.25, /* v226 */
       col:'#b07fe8',sabatoNpcDamage:true});
      floatText(e.x,e.y-205,'墓標の波！','#b07fe8',true);
     }});
@@ -10982,16 +10984,16 @@ function necronAI(e,target,d,dt,chase,melee){
     windup:0.5,recover:0.25,action:function(){
      var ca=angTo(e.x,e.y,target.x,target.y);
      e.face=ca;e.dir=dirName(ca);
-     e.dashT=0.36;e.dashHit=false;e.dashMul=1.28;
+     e.dashT=0.42;e.dashHit=false;e.dashMul=1.5; /* v226 */
      e.dashCol='#b07fe8';
-     e.dashVx=Math.cos(ca)*455;e.dashVy=Math.sin(ca)*455;
+     e.dashVx=Math.cos(ca)*520;e.dashVy=Math.sin(ca)*520; /* v226 */
      e.atkFxT=0.26;sfx('dash');
      floatText(e.x,e.y-205,'屍鎌の突進！','#b07fe8',true);
     }});
   }
   return;
  }
- chase(e.r+64,e.spd*(phase>=3?1.18:1));
+ chase(e.r+64,e.spd*(phase>=3?1.25:phase===2?1.12:1.05)); /* v226 */
 }
 function updateSabatoGround(dt){
  if(!sabatoGroundId()||G.mode!=='play'||G.fade||G.dialogue)return;
@@ -11231,7 +11233,7 @@ function drawNecron(e,sx,sy,now){
  if(march){
   row=dir==='down'?8:dir==='up'?10:9;
   flip=dir==='left';
-  var total=e.necronPhase>=3?2.6:e.necronPhase===2?3.0:3.4;
+  var total=e.necronPhase>=3?2.2:e.necronPhase===2?2.6:3.0; /* v226 */
   col=Math.min(3,Math.max(0,
    Math.floor((1-(e.necronT||0)/total)*4)));
  }else if(e.atkState&&e.atkState.style==='cast'){
@@ -20040,7 +20042,7 @@ function damageEnemy(e,dmg,elem,srcX,srcY,knock,opts){
   setTrack('shitennoBossBattle');}
  if(e.necronKing&&e.hp>0&&e.necronState==='march'){
   e.necronBreak=(e.necronBreak||0)+final;
-  if(e.necronBreak>=(e.necronBreakNeed||620))
+  if(e.necronBreak>=(e.necronBreakNeed||950))
    interruptNecronMarch(e);
  }
  if(e.wyvernKing&&!G.flags.wyvernIntroSeen)
@@ -35740,9 +35742,9 @@ function drawHUD(now){
      W/2-bw/2+18,by2+55);
     bar(W/2-bw/2+250,by2+45,bw-268,10,
      b.necronState==='burrow'?
-      clamp((b.necronT||0)/(b.necronBurrowTotal||4.4),0,1):
+      clamp((b.necronT||0)/(b.necronBurrowTotal||7.2),0,1):
      b.necronState==='march'?
-      (b.necronBreak||0)/(b.necronBreakNeed||620):
+      (b.necronBreak||0)/(b.necronBreakNeed||950):
       b.necronState==='broken'?1:0,
      b.necronState==='broken'?'#ffd75e':'#a8e86a');
    }
