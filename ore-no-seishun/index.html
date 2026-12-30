@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v202-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v203-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v202-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v203-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -12023,7 +12023,7 @@ function act9Objective(){
    '/6・宿屋/道具屋/民家の中の住人も）';
  if(!f.plazaReunionSeen&&!f.karnaIntroSeen)
   return '中央広場の奥へ進もう';
- return '灰燼将カルナを倒そう（詠唱中は胸のコアを集中攻撃／救出支援あり）'; /* v148 */
+ return '灰燼将カルナを倒そう（詠唱中はコア集中攻撃／空中では無敵・火柱回避／救出支援あり）'; /* v148/v203 */
 }
 function healPartyFull(){
  G.party.forEach(function(h){
@@ -13164,6 +13164,7 @@ function act9Triggers(dt){
  }
  updateKarnaWaves(dt);
   updateKarnaEmbers(dt);updateKarnaWall(dt); /* v148 */
+ updateKarnaSkyStrikes(dt); /* v203 */
   /* v150: while Sota rescues citizens Karna does not stand in
      the field. She crosses the sky on flame wings, casts fire
      down at the buildings, and leaves the screen again
@@ -14117,6 +14118,8 @@ function karnaBreakCore(e,how){
  e.karnaCore=0;e.karnaBreakCount=(e.karnaBreakCount||0)+1;
  e.karnaState='broken';e.kT=3.4;e.kDur=3.4;e.kCd=1.0;
  e.karnaMoving=false;e.stunT=0;
+ e.karnaAlt=0;e.karnaSkyScale=1; /* v203 */
+ e.karnaSkyCd=Math.max(e.karnaSkyCd||0,7);
  sfx('guard');sfx('impact');G.shake=Math.max(G.shake,14);
  floatText(e.x,e.y-300,'灼熱コアがオーバーヒート！ 体勢崩し！',
   '#ffd75e',true);
@@ -14127,7 +14130,8 @@ function karnaBreakCore(e,how){
  G.party.forEach(function(h){h.gauge=clamp(h.gauge+12,0,100)});
 }
 function karnaAddCore(e,amt,how){
- if(!e||e.dead||e.karnaState==='broken'||e.hp<=0)return false;
+ if(!e||e.dead||e.karnaState==='broken'||e.hp<=0||
+  karnaSkyAirborne(e))return false; /* v203 */
  e.karnaCore=clamp((e.karnaCore||0)+amt,0,100);
  if(e.karnaCore>=100){karnaBreakCore(e,how);return true}
  return false;}
@@ -14219,6 +14223,65 @@ function updateKarnaWall(dt){
   }
  });
 }
+/* v203: Karna's sky phase. Periodically she takes off and,
+   from above the plaza, rains the same city-burning fire she
+   used on the rooftops down on Sota / Celes / Lilith as
+   telegraphed fire pillars (hero-targeted volleys alternating
+   with a sweeping lane). While airborne no attack reaches her
+   at all -- damageEnemy and the core both refuse her -- and
+   after a fixed hover she descends back to the ground with a
+   landing shockwave and a vulnerable recovery. Her ground
+   position (e.x/e.y) stays the shadow projection; karnaAlt is
+   the visual height and karnaSkyScale the depth shrink, using
+   the sixteen v199/v200 sky frames (flap 4/12/5/13, front cast
+   3/11, spread 2/10, dive 6/14, braking 15). */
+function karnaSkyAirborne(e){
+ var st=e&&e.karnaState;
+ return st==='skyRise'||st==='skyHover'||st==='skyReturn';}
+function karnaSkyStrike(x,y,delay,dmg,r,big,srcX,srcY){
+ G.karnaSkyStrikes=G.karnaSkyStrikes||[];
+ if(G.karnaSkyStrikes.length>=20)return;
+ G.karnaSkyStrikes.push({x:clamp(x,83.6*T,99.8*T),
+  y:clamp(y,4.2*T,19.8*T),t:0,delay:delay,dmg:dmg,r:r||90,
+  big:!!big,state:'wait',linger:0,tick:0,
+  srcX:srcX,srcY:srcY});}
+function updateKarnaSkyStrikes(dt){
+ if(!G.karnaSkyStrikes||!G.karnaSkyStrikes.length)return;
+ var boss=karnaKing();
+ G.karnaSkyStrikes=G.karnaSkyStrikes.filter(function(s){
+  s.t+=dt;
+  if(s.state==='wait'){
+   if(Math.random()<dt*9)
+    burst(s.x+rnd(-30,30),s.y-6,'#ff9a3c',2,85,0.4,3.4,-55);
+   if(s.t>=s.delay){
+    s.state='linger';s.linger=1.7;s.tick=0.5;
+    sfx('fire');G.shake=Math.max(G.shake,s.big?9:7);
+    burst(s.x,s.y,'#ff7a2e',s.big?64:46,s.big?330:270,0.85,5,-170);
+    burst(s.x,s.y,'#ffd75e',s.big?36:24,200,0.65,4.2,-210);
+    burst(s.x,s.y,'#3a3236',22,170,1.05,5.6,-70);
+    burst(s.x,s.y+16,'#d8c8b0',16,180,0.85,4.2,80);
+    G.parts.push({ring:true,x:s.x,y:s.y-6,z:0,r:s.r,
+     col:'#ffb84a',t:0,life:0.42,vx:0,vy:0,size:1});
+    G.party.forEach(function(h,hi){
+     if(!h.down&&!heroHidden(hi)&&
+        dist(s.x,s.y,h.x,h.y)<s.r)
+      damageHero(h,s.dmg,boss?boss.x:s.x,boss?boss.y:s.y);});
+   }
+   return true;
+  }
+  s.linger-=dt;s.tick-=dt;
+  if(Math.random()<dt*18)
+   burst(s.x+rnd(-36,36),s.y-rnd(0,60),'#ff9a3c',2,95,0.45,3.8,-75);
+  if(s.tick<=0&&boss){
+   s.tick=0.55;
+   G.party.forEach(function(h,hi){
+    if(!h.down&&!heroHidden(hi)&&
+       dist(s.x,s.y,h.x,h.y)<s.r*0.86)
+     damageHero(h,boss.atk*0.34,boss.x,boss.y);});
+  }
+  return s.linger>0;
+ });
+}
 function karnaSupportTick(e,dt){
  var total=karnaRescueTotal();
  if(total<=0||!e.aggro||G._karnaIntro)return;
@@ -14257,8 +14320,14 @@ function karnaAI(e,target,d,dt){
  e.kCd=(e.kCd===undefined?1.1:e.kCd)-dt;
  e.karnaChantCd=Math.max(0,(e.karnaChantCd||0)-dt);
  e.karnaWalk=(e.karnaWalk||0);
- if(st!=='greatChant'&&st!=='broken')
+ if(st!=='greatChant'&&st!=='broken'&&!karnaSkyAirborne(e))
   e.karnaCore=Math.max(0,(e.karnaCore||0)-dt*2.0);
+ /* v203: the sky phase comes round on a timer that only
+    ticks while she is on the ground and not broken */
+ e.karnaSkyCd=(e.karnaSkyCd===undefined?15:e.karnaSkyCd);
+ if(e.aggro&&st!=='broken'&&st.indexOf('sky')!==0)
+  e.karnaSkyCd-=dt;
+ e.karnaSkyCastT=Math.max(0,(e.karnaSkyCastT||0)-dt);
  karnaSupportTick(e,dt);
  function setState(s,dur){e.karnaState=s;e.kT=dur;e.kDur=dur;
   e.karnaHitDone=false;e.karnaEvadeDone=false;}
@@ -14311,7 +14380,8 @@ function karnaAI(e,target,d,dt){
     delayBase+i*0.16,e.atk*0.95,80);}
  }
  /* phase shift: interrupt, roar, deploy the next gimmick */
- if(phase>e.karnaPhaseSeen&&st!=='broken'&&st!=='phaseShift'){
+ if(phase>e.karnaPhaseSeen&&st!=='broken'&&st!=='phaseShift'&&
+  st.indexOf('sky')!==0){ /* v203 */
   e.karnaPhaseSeen=phase;
   setState('phaseShift',1.15);e.kCd=0.7;
   sfx('boss');G.shake=Math.max(G.shake,13);
@@ -14347,6 +14417,7 @@ function karnaAI(e,target,d,dt){
   if(e.kCd<=0){
    var pat;
    if(phase===3&&e.karnaChantCd<=0)pat='greatChant';
+   else if(e.karnaSkyCd<=0)pat='sky'; /* v203 */
    else{
     var pats=phase===1?['sweep','ember','sweep','ember']:
      phase===2?['rush','sweep','ember','wall','rush','ember']:
@@ -14374,9 +14445,18 @@ function karnaAI(e,target,d,dt){
     setState('wallWind',0.82);
     floatText(e.x,e.y-300,'炎の壁で包囲する！','#ff8a7a',true);
     sfx('boss');}
+   else if(pat==='sky'){ /* v203 takeoff */
+    faceSide(target.x);
+    setState('skyWind',0.9);
+    floatText(e.x,e.y-306,'カルナ「空から、街ごと焼き払うわ！」',
+     '#ff8a7a',true);
+    toast('カルナが飛び上がる！ 空中では攻撃が届かない — 火柱の予告から逃げろ');
+    sfx('boss');sfx('wind');
+    burst(e.x,e.y-6,'#ff7a2e',36,240,0.7,4.6,-40);}
    else{ /* greatChant */
     faceTo(target.x,target.y);
     setState('greatChant',3.8);e.karnaChantCd=15;
+    e.karnaSkyCd=Math.max(e.karnaSkyCd,6); /* v203 spacing */
     floatText(e.x,e.y-316,'全体焼却の詠唱！ 胸のコアを集中攻撃！',
      '#ff5e5e',true);
     toast('全体焼却の詠唱！ リリスの遠距離＋全員の集中攻撃でコアをブレイクしろ');
@@ -14513,6 +14593,136 @@ function karnaAI(e,target,d,dt){
     G.karnaWall={t:16,cx:91.5*T,cy:12*T,rx:7.6*T,ry:7.2*T};
     floatText(e.x,e.y-300,'炎の壁が戦場を包んだ！','#ff8a7a',true);}
    setState('recover',0.4);e.kCd=0.55;}
+ }else if(st==='skyWind'){ /* v203: crouch, flame wings spread */
+  faceSide(target.x);e.karnaMoving=false;
+  if(Math.random()<0.95){
+   burst(e.x+rnd(-58,58),e.y-rnd(0,40),'#ff7a2e',4,150,0.55,4.4,-30);
+   burst(e.x+rnd(-40,40),e.y-rnd(120,250),'#ffb84a',3,120,0.5,3.8,-70);}
+  if(e.kT<=0){
+   setState('skyRise',1.1);e.karnaSkyAng=rnd(0,Math.PI*2);
+   e.karnaSkyVolley=0;e.karnaSkyCastT=0;
+   sfx('dash');sfx('fire');G.shake=Math.max(G.shake,6);
+   burst(e.x,e.y,'#ff7a2e',52,300,0.8,5,30);
+   burst(e.x,e.y,'#d8c8b0',30,210,0.9,4.6,60);
+   floatText(e.x,e.y-300,'カルナが空へ舞い上がった！',
+    '#ff8a7a',true);}
+ }else if(st==='skyRise'||st==='skyHover'){
+  /* v203: airborne -- untouchable, raining fire pillars */
+  var hover=st==='skyHover';
+  var rp=hover?1:clamp(1-e.kT/(e.kDur||1.1),0,1);
+  var re=rp*rp*(3-2*rp);
+  e.karnaAlt=175*re+(hover?Math.sin(G.playTime*2.3)*9:0);
+  e.karnaSkyScale=1-0.30*re;
+  e.karnaSkyAng=(e.karnaSkyAng||0)+dt*(phase===3?0.72:0.55);
+  var ax=clamp(L.x+Math.cos(e.karnaSkyAng)*250,85*T,98.5*T);
+  var ay=clamp(L.y+40+Math.sin(e.karnaSkyAng)*42,6*T,18.5*T);
+  var mk=Math.min(1,dt*(hover?1.7:2.4));
+  e.x+=(ax-e.x)*mk;e.y+=(ay-e.y)*mk;
+  e.karnaMoving=false;
+  faceSide(L.x);
+  if(Math.random()<0.9)
+   burst(e.x+rnd(-46,46),e.y-(e.karnaAlt||0)-rnd(40,150),
+    '#ff9a3c',3,110,0.55,3.8,26);
+  if(!hover){
+   if(e.kT<=0){
+    setState('skyHover',phase===1?7.0:phase===2?8.0:9.0);
+    e.karnaSkyVolleyT=0.55;
+    floatText(e.x,e.y-330,'上空から街を焼く炎が降る！',
+     '#ff8a7a',true);sfx('boss');}
+  }else{
+   e.karnaSkyVolleyT=(e.karnaSkyVolleyT===undefined?0.55:
+    e.karnaSkyVolleyT)-dt;
+   if(e.karnaSkyVolleyT<=0&&e.kT>0.75){
+    e.karnaSkyVolleyT=phase===1?1.7:phase===2?1.55:1.4;
+    e.karnaSkyCastT=0.5;
+    var vol=e.karnaSkyVolley=(e.karnaSkyVolley||0)+1;
+    var dirSign=e.karnaAtkDir==='right'?1:-1;
+    var handX=e.x+dirSign*62;
+    var handY=e.y-(e.karnaAlt||0)-118;
+    sfx('fire');sfx('wind');
+    G.shake=Math.max(G.shake,3);
+    if(vol%3===0){
+     /* sweeping lane of pillars through the leader */
+     floatText(e.x,e.y-330,'業火の薙ぎ払い！','#ff5e5e',true);
+     var horiz=(vol/3)%2===1;
+     for(var li2=0;li2<5;li2++){
+      var off=(li2-2)*(horiz?152:134);
+      karnaSkyStrike(horiz?L.x+off:L.x,
+       horiz?L.y:L.y+off*0.82,
+       0.85+Math.abs(li2-2)*0.10,e.atk*1.02,88,li2===2,
+       handX,handY);}
+    }else{
+     /* a pillar for each of Sota / Celes / Lilith */
+     floatText(e.x,e.y-330,'三人まとめて、灰になりなさい！',
+      '#ff8a7a',true);
+     var delay=phase===3?0.95:1.05;
+     G.party.forEach(function(h,hi){
+      if(h.down||heroHidden(hi))return;
+      karnaSkyStrike(h.x,h.y,delay,e.atk*0.95,90,false,
+       handX,handY);});
+     var extra=phase===1?0:phase===2?1:2;
+     for(var xi=0;xi<extra;xi++){
+      var xa=rnd(0,Math.PI*2),xr=rnd(150,310);
+      karnaSkyStrike(L.x+Math.cos(xa)*xr,
+       L.y+Math.sin(xa)*xr*0.72,delay+0.18+xi*0.14,
+       e.atk*0.92,86,false,handX,handY);}
+    }
+   }
+   if(e.kT<=0){
+    /* pick a landing spot clear of the party */
+    var cands=[[215,95],[-215,95],[215,-95],[-215,-95],
+     [0,185],[0,-165],[320,0],[-320,0]];
+    var bestC=null,bestScore=-1;
+    cands.forEach(function(c){
+     var cx=clamp(L.x+c[0],85*T,98.5*T);
+     var cy=clamp(L.y+c[1],5.6*T,18.6*T);
+     var md=1e9;
+     G.party.forEach(function(h,hi){
+      if(!h.down&&!heroHidden(hi))
+       md=Math.min(md,dist(cx,cy,h.x,h.y));});
+     if(md>bestScore){bestScore=md;bestC=[cx,cy];}});
+    e.karnaLandX=bestC[0];e.karnaLandY=bestC[1];
+    e.karnaSkyFromX=e.x;e.karnaSkyFromY=e.y;
+    setState('skyReturn',1.3);
+    e.karnaChantCd=Math.max(e.karnaChantCd,5);
+    floatText(e.x,e.y-330,'カルナが降りてくる！ 着地衝撃に注意',
+     '#ffd75e',true);sfx('wind');}
+  }
+ }else if(st==='skyReturn'){
+  var dp=clamp(1-e.kT/(e.kDur||1.3),0,1);
+  var de=dp*dp*(3-2*dp);
+  e.x=lerp(e.karnaSkyFromX,e.karnaLandX,de);
+  e.y=lerp(e.karnaSkyFromY,e.karnaLandY,de);
+  e.karnaAlt=175*Math.pow(1-dp,1.25);
+  e.karnaSkyScale=0.70+0.30*de;
+  e.karnaMoving=false;faceSide(L.x);
+  if(Math.random()<0.9)
+   burst(e.x+rnd(-40,40),e.y-(e.karnaAlt||0)-rnd(30,130),
+    '#ff9a3c',3,105,0.5,3.8,30);
+  if(e.kT<=0){
+   e.x=e.karnaLandX;e.y=e.karnaLandY;
+   e.karnaAlt=0;e.karnaSkyScale=1;
+   setState('skyRec',0.75);
+   e.karnaSkyCd=phase===1?rnd(19,23):
+    phase===2?rnd(16,20):rnd(13,17);
+   sfx('impact');sfx('fire');
+   G.shake=Math.max(G.shake,12);
+   burst(e.x,e.y,'#ff7a2e',62,330,0.9,5,40);
+   burst(e.x,e.y,'#ffd75e',30,220,0.7,4.2,-60);
+   burst(e.x,e.y,'#d8c8b0',34,230,1.0,4.8,70);
+   G.parts.push({ring:true,x:e.x,y:e.y-6,z:0,r:122,
+    col:'#ffb84a',t:0,life:0.5,vx:0,vy:0,size:1});
+   floatText(e.x,e.y-290,'着地衝撃！ 今が攻撃のチャンス',
+    '#ffd75e',true);
+   G.party.forEach(function(h,hi){
+    if(!h.down&&!heroHidden(hi)&&
+       dist(e.x,e.y,h.x,h.y)<122)
+     damageHero(h,e.atk*0.85,e.x,e.y);});}
+ }else if(st==='skyRec'){
+  faceSide(L.x);e.karnaMoving=false;
+  if(Math.random()<0.8)
+   burst(e.x+rnd(-44,44),e.y-rnd(0,90),'#8a8f98',3,105,0.8,4.8,-60);
+  if(e.kT<=0){setState('idle',0);e.kCd=0.85;}
  }else{ /* recovery states: drift back to pressure range */
   faceTo(target.x,target.y);
   if(d>250)moveToward(target.x,target.y,132);
@@ -14520,7 +14730,7 @@ function karnaAI(e,target,d,dt){
   if(e.kT<=0)setState('idle',0);
  }
  /* phase 3 ash fall: stray embers keep landing */
- if(phase===3&&e.aggro&&st!=='broken'){
+ if(phase===3&&e.aggro&&st!=='broken'&&!karnaSkyAirborne(e)){ /* v203 */
   e.karnaAshT=(e.karnaAshT===undefined?2.4:e.karnaAshT)-dt;
   if(e.karnaAshT<=0){
    e.karnaAshT=rnd(2.4,3.4);
@@ -18606,6 +18816,7 @@ function enterMap(id,tx,ty,quiet){
  if(id==='Area_Train_Car1'&&ceresDefending())placeCelesDefense(); /* v98 */
  G.projs=[];G.tele=[];G.boss=null;G.transCd=1.5;G.cutin=null;G.slide={x:0,y:0};
  G.grummWaves=[];G.karnaWaves=[];G.karnaEmbers=[];G.karnaWall=null;G._pendingGate=null; /* v148 */
+ G.karnaSkyStrikes=[]; /* v203 */
  G._wallActiveWave=0;G._gateActiveWave=0;G._wallDelay=0;G._gateDelay=0;
  G._gateToStreet=false;G._toCelesGate=false;G._gateSoldiers=null;
  G._wallVibe=0;G._grummRoar=false;applyAct8State();applyAct9State(); /* v111/v115 */
@@ -18729,6 +18940,7 @@ function spawnEnemies(){
   ke.karnaKing=true;ke.karnaState='idle';ke.kCd=1.4;ke.kPattern=0;
   ke.karnaCore=0;ke.karnaPhase=1;ke.karnaPhaseSeen=1;
   ke.karnaChantCd=0;ke.karnaSupportT=13;ke.karnaWalk=0; /* v148 */
+  ke.karnaSkyCd=15;ke.karnaAlt=0;ke.karnaSkyScale=1; /* v203 */
   ke.laneY=12*T;ke.face=Math.PI;ke.dir='left';
   ke.aggro=!!G.flags.karnaIntroSeen;
   /* v147: before her entrance she waits unseen east of the plaza;
@@ -18795,6 +19007,17 @@ function updateCamera(snap){
        fyHi=Math.min(baal.y-42,L.y+190);
    fy=(fyLo<=fyHi)?clamp((L.y+baal.y)/2-70,fyLo,fyHi)
     :clamp((L.y+baal.y)/2-70,L.y-190,L.y+190);
+  }
+ }
+ /* v203: while Karna is airborne, lean the camera north and
+    toward her shadow so her whole flying body and the pillar
+    telegraphs on the ground stay framed together */
+ if(!G.camFocus&&G.mapId==='Area_Astel_Burning'){
+  var kk2=karnaKing();
+  if(kk2&&kk2.aggro&&(kk2.karnaAlt||0)>4){
+   var altF=clamp((kk2.karnaAlt||0)/175,0,1);
+   fy-=115*altF;
+   fx=clamp(lerp(L.x,kk2.x,0.35*altF),L.x-380,L.x+380);
   }
  }
  var tx=clamp(fx-W/2,0,Math.max(0,m.w*T-W)),
@@ -18913,6 +19136,12 @@ var WEAK={slime:'ice',wolf:'fire',bee:'thunder',bat:'thunder',ghost:'light',skel
 function damageEnemy(e,dmg,elem,srcX,srcY,knock,opts){
  if(e.dead||e.yielded||e.act3Down)return;
  if(e.gateEnterX!==undefined)return; /* v142: still walking in */
+ if(e.karnaKing&&karnaSkyAirborne(e)){ /* v203: untouchable */
+  if((e._reachFxT||0)<=0){e._reachFxT=1.2;
+   floatText(e.x,e.y-(e.karnaAlt||0)-190,
+    '届かない！ 空中のカルナには攻撃が届かない','#c8d4f5',true);
+   sfx('cancel');}
+  return;}
  var mul=1;
  if(e.birdKing&&e.birdState!=='grounded'){
   /* v98: while it flies, melee cannot reach it at all; magic
@@ -19488,6 +19717,7 @@ function onBossDown(e){
  if(e.karnaKing){
   G.flags.defeatedKarnaKing=true;G.flags.act9Cleared=true;
   G.flags.front_sota='cleared';G.karnaWaves=[];G.karnaEmbers=[];G.karnaWall=null; /* v148 */
+  G.karnaSkyStrikes=[];e.karnaAlt=0;e.karnaSkyScale=1; /* v203 */
   G.projs=G.projs.filter(function(pr){return pr.from==='hero'});
   G.tele=[];
   G.gold+=3400;gainExp(2300);
@@ -20340,7 +20570,44 @@ function updateCompanions(dt){
     var kSweep=kst2==='sweepWind'||kst2==='sweep';
     var kRush=kst2==='rushWind'||kst2==='rush'||
      kst2==='rushSlash2';
-    if(kst2==='greatChant'){
+    if(karnaSkyAirborne(foe)){ /* v203: cannot reach her --
+       scatter out of the pillar telegraphs, stay near leader */
+     birdHandled=true;
+     h.face=angTo(h.x,h.y,foe.x,foe.y);h.dir=dirName(h.face);
+     var danger=null;
+     (G.karnaSkyStrikes||[]).forEach(function(s){
+      if(s.state==='wait'&&dist(s.x,s.y,h.x,h.y)<s.r+34)
+       danger=s;});
+     if(danger){
+      var da2=angTo(danger.x,danger.y,h.x,h.y);
+      if(dist(danger.x,danger.y,h.x,h.y)<26)
+       da2=angTo(L.x,L.y,h.x,h.y)+1.2;
+      tx=clamp(danger.x+Math.cos(da2)*(danger.r+86),84*T,99*T);
+      ty=clamp(danger.y+Math.sin(da2)*(danger.r+86)*0.8,5*T,19*T);
+      if(h.id==='sota'&&(h.stepCd||0)<=0&&
+         danger.delay-danger.t<0.42){
+       h.stepT=0.16;h.stepCd=1.0;
+       h.stepVx=Math.cos(da2)*660;h.stepVy=Math.sin(da2)*660;
+       h.invuln=Math.max(h.invuln,0.38);sfx('dash');
+       burst(h.x,h.y-8,'rgba(190,220,255,0.9)',10,110,0.32,3.4,0);}
+      if(h.id==='celes'&&danger.delay-danger.t<0.5){
+       if(!h.guarding)h.guardAge=0;
+       h.guardT=Math.max(h.guardT||0,0.55);h.guarding=true;}
+     }else{
+      var fo=h.id==='celes'?[66,30]:h.id==='lilith'?[-76,-36]:[-60,44];
+      tx=L.x+fo[0];ty=L.y+fo[1];
+      (G.karnaSkyStrikes||[]).forEach(function(s){
+       if(s.state==='wait'&&dist(s.x,s.y,tx,ty)<s.r+20){
+        var pa5=angTo(s.x,s.y,tx,ty);
+        tx=s.x+Math.cos(pa5)*(s.r+70);
+        ty=s.y+Math.sin(pa5)*(s.r+70)*0.8;}});
+      tx=clamp(tx,84*T,99*T);ty=clamp(ty,5*T,19*T);
+     }
+     if(h.id==='lilith'&&h.mp>=8&&h.aiT<=0&&
+        G.party.some(function(p4,pi4){return !p4.down&&
+         !heroHidden(pi4)&&p4.hp<heroMaxHp(p4)*0.42})){
+      h.aiT=2.6;castRing({id:'lilithheal',caster:'lilith',mp:8});}
+    }else if(kst2==='greatChant'){
      /* everyone concentrates on the chest core; Lilith keeps
         her range and shoots, Sota/Celes rush in (generic) */
      if(h.id==='lilith'){
@@ -31302,6 +31569,8 @@ function karnaFrame(e,now){
   row=chantRow();col=prog<0.3?0:prog<0.62?1:2;flip=dir==='right';}
  else if(st==='greatBlast'||st==='chantRec'){
   row=chantRow();col=3;flip=dir==='right';}
+ else if(st==='skyWind'){row=chantRow();col=2;flip=dir==='right';}
+ else if(st==='skyRec'){row=chantRow();col=3;flip=dir==='right';}
  else if(st==='phaseShift'){
   row=chantRow();col=2;flip=dir==='right';}
  else if(st==='broken'){
@@ -31372,7 +31641,8 @@ function drawKarnaFlameFx(e,sx,sy,now,h,fr){
     dirSign>0);
    ctx.stroke();}
  }
- if(st==='greatChant'||st==='emberWind'||st==='wallWind'){
+ if(st==='greatChant'||st==='emberWind'||st==='wallWind'||
+    st==='skyWind'){ /* v203 */
   var ch=st==='greatChant'?0.35+fr.prog*0.65:fr.prog;
   for(var gi=0;gi<22;gi++){
    var gp=(hash2(gi,311)+now*(0.5+hash2(gi,312)*0.5))%1;
@@ -31403,6 +31673,7 @@ function drawKarnaFlameFx(e,sx,sy,now,h,fr){
 }
 function drawKarna(e,sx,sy,now,k){
  if(e.karnaWaiting)return; /* not in the plaza yet */
+ if(karnaSkyAirborne(e)){drawKarnaSky(e,sx,sy,now,k);return;} /* v203 */
  var fr=karnaFrame(e,now);
  var st=e.karnaState||'idle';
  var moving=e.karnaEntering||e.karnaMoving||
@@ -31435,6 +31706,105 @@ function drawKarna(e,sx,sy,now,k){
   circle(sx+Math.cos(sta)*42,sy-h*0.80+Math.sin(sta)*8,
    5,'#ffd75e');}
  drawKarnaFlameFx(e,sx,sy+bob,now,h,fr);
+}
+/* v203: airborne Karna in the plaza battle -- the v199/v200
+   sky frames cross-faded (flap in-betweens 12/13, front cast
+   3 -> recoil 11, dive/braking on the way down), shrinking
+   with altitude over her ground shadow. The drawn centre is
+   clamped inside the frame so her face never leaves the
+   screen, however far north the party kites. */
+function karnaSkyFrameAt(e,now){
+ var st=e.karnaState,prog=e.kDur?clamp(1-(e.kT||0)/e.kDur,0,1):0;
+ if(st==='skyRise'){
+  var seq=[[0,10],[0.28,2],[0.52,4],[0.72,12],[0.88,5]];
+  var fr=10;seq.forEach(function(s){if(prog>=s[0])fr=s[1];});
+  return fr;}
+ if(st==='skyReturn'){
+  var seq2=[[0,6],[0.22,14],[0.42,12],[0.62,15],[0.82,10],
+   [0.94,15]];
+  var fr2=6;seq2.forEach(function(s){if(prog>=s[0])fr2=s[1];});
+  return fr2;}
+ if((e.karnaSkyCastT||0)>0)
+  return e.karnaSkyCastT>0.18?3:11; /* cast -> recoil */
+ var flap=[4,12,5,13,12,10];
+ return flap[Math.floor(now/0.11)%flap.length];}
+function drawKarnaSky(e,sx,sy,now,k){
+ var alt=e.karnaAlt||0,sc=e.karnaSkyScale||1;
+ var scale=1.11*sc;
+ var w=292*scale,h=w*580/620;
+ var cx=clamp(sx,w/2+6,W-w/2-6);
+ var cy=Math.max(sy-alt-143*sc,h/2+6);
+ /* ground shadow: smaller and fainter the higher she is */
+ hdSoftShadow(sx,sy+8,118-52*clamp(alt/175,0,1),
+  15-6*clamp(alt/175,0,1),0.42-0.20*clamp(alt/175,0,1));
+ hdGlowAt(cx,cy,64+70*sc,[255,110,40],0.20);
+ /* ember trail streaming off the flame mantle */
+ var dir=e.dir==='right'?1:-1;
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ for(var i=0;i<22;i++){
+  var back=(40+i*8+hash2(i,431)*14)*sc;
+  circle(cx-dir*back,
+   cy+16*sc+i*1.6*sc+Math.sin(now*7+i*1.7)*7*sc,
+   (3.0*(1-i/26)+0.8)*sc,
+   'rgba(255,'+Math.round(165-70*(i/22))+',52,'+
+   (0.58*(1-i/24)).toFixed(3)+')');}
+ /* chest core glow, flaring while she casts */
+ var casting=(e.karnaSkyCastT||0)>0;
+ var coreY=cy-0.06*h;
+ hdGlowAt(cx,coreY,(casting?58:34)*sc,[255,122,36],
+  casting?0.62:0.34);
+ circle(cx,coreY,(casting?8:5)*sc*(0.9+0.1*Math.sin(now*29)),
+  'rgba(255,224,150,'+(casting?0.85:0.5)+')');
+ if(casting){
+  var handX=cx+dir*w*0.30,handY=cy-h*0.10;
+  hdGlowAt(handX,handY,52*sc,[255,140,48],0.7);}
+ ctx.restore();
+ var frame=karnaSkyFrameAt(e,now);
+ if(e._skyPoseKey===undefined){e._skyPoseKey=frame;
+  e._skyPosePrev=frame;e._skyPoseT=now;}
+ else if(e._skyPoseKey!==frame){
+  e._skyPosePrev=e._skyPoseCur===undefined?frame:e._skyPoseCur;
+  e._skyPoseKey=frame;e._skyPoseT=now;}
+ e._skyPoseCur=frame;
+ var fade=clamp((now-e._skyPoseT)/0.085,0,1);
+ fade=fade*fade*(3-2*fade);
+ var pose={x:cx,y:cy,dir:dir,scale:scale,w:w,h:h,
+  angle:dir*0.05*Math.sin(now*1.9)+
+   (e.karnaState==='skyReturn'?dir*0.10:0)};
+ if(fade<1&&e._skyPosePrev!==frame)
+  drawKarnaFlyFrame(e._skyPosePrev,pose,1-fade);
+ drawKarnaFlyFrame(frame,pose,fade<1?Math.max(0.35,fade):1);
+}
+/* v203: sky-strike fireballs falling from her casting hand
+   and the erupted pillars, drawn over the field. Telegraph
+   circles are in the ground-effects pass. */
+function drawKarnaSkyStrikeFx(now,camx,camy){
+ (G.karnaSkyStrikes||[]).forEach(function(s){
+  var tx=s.x-camx,ty=s.y-camy;
+  if(tx<-180||tx>W+180||ty<-260||ty>H+120)return;
+  if(s.state==='wait'){
+   var u=clamp(s.t/s.delay,0,1);
+   var eu=u*u*(0.4+0.6*u);
+   var fx2=lerp(s.srcX-camx,tx,eu);
+   var fy2=lerp(s.srcY-camy,ty,eu)-Math.sin(u*Math.PI)*36;
+   ctx.save();ctx.globalCompositeOperation='lighter';
+   for(var i=0;i<12;i++){
+    var tu=Math.max(0,u-i*0.022);
+    var teu=tu*tu*(0.4+0.6*tu);
+    circle(lerp(s.srcX-camx,tx,teu),
+     lerp(s.srcY-camy,ty,teu)-Math.sin(tu*Math.PI)*36,
+     (7-i*0.45)*(s.big?1.25:1),
+     'rgba(255,'+Math.round(150-i*6)+',48,'+
+     (0.55*(1-i/13)).toFixed(3)+')');}
+   hdGlowAt(fx2,fy2,s.big?62:48,[255,130,42],0.75);
+   circle(fx2,fy2,(s.big?12:9)+3*Math.sin(now*27),
+    'rgba(255,226,160,0.9)');
+   ctx.restore();
+  }else{
+   drawKarnaFirePillar(tx,ty,now,
+    clamp(1-s.linger/1.7,0,1)*0.85+0.12,s.big);
+  }
+ });
 }
 /* v199: during Sota's street rescue, before the reunion, Karna
    never stands in the field and is never squeezed into the
@@ -33710,6 +34080,35 @@ function drawWorld(now){
      hdGlowAt(ex,ey-30,86,[255,130,50],0.42*la);
     }
    });
+   (G.karnaSkyStrikes||[]).forEach(function(s){ /* v203 */
+    if(s.state!=='wait')return;
+    var sx3=s.x-camx,sy3=s.y-camy;
+    if(sx3<-140||sx3>W+140||sy3<-160||sy3>H+90)return;
+    var sp=clamp(s.t/s.delay,0,1);
+    ctx.fillStyle='rgba(255,70,40,0.22)';
+    ctx.beginPath();ctx.ellipse(sx3,sy3,s.r,s.r*0.62,0,0,
+     Math.PI*2);ctx.fill();
+    ctx.strokeStyle='rgba(255,120,70,0.95)';ctx.lineWidth=2.8;
+    ctx.beginPath();ctx.ellipse(sx3,sy3,s.r,s.r*0.62,0,0,
+     Math.PI*2);ctx.stroke();
+    ctx.fillStyle='rgba(255,190,90,0.55)';
+    ctx.beginPath();ctx.ellipse(sx3,sy3,s.r*sp,s.r*0.62*sp,0,0,
+     Math.PI*2);ctx.fill();
+    hdGlowAt(sx3,sy3-8,40+sp*44,[255,120,44],0.32+sp*0.42);
+   });
+   if(kb&&kb.karnaState==='skyReturn'){ /* v203 landing marker */
+    var lx2=kb.karnaLandX-camx,ly2=kb.karnaLandY-camy;
+    var lp=kb.kDur?clamp(1-(kb.kT||0)/kb.kDur,0,1):0;
+    ctx.fillStyle='rgba(255,90,50,'+(0.14+0.16*lp).toFixed(3)+')';
+    ctx.beginPath();ctx.ellipse(lx2,ly2,122,76,0,0,
+     Math.PI*2);ctx.fill();
+    ctx.strokeStyle='rgba(255,170,90,0.95)';ctx.lineWidth=3;
+    ctx.beginPath();ctx.ellipse(lx2,ly2,122,76,0,0,
+     Math.PI*2);ctx.stroke();
+    ctx.strokeStyle='rgba(255,220,150,0.8)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.ellipse(lx2,ly2,122*lp,76*lp,0,0,
+     Math.PI*2);ctx.stroke();
+   }
    if(G.karnaWall){
     var kw=G.karnaWall;
     var kcx=kw.cx-camx,kcy=kw.cy-camy;
@@ -34051,6 +34450,7 @@ function drawWorld(now){
  }
  /* v150: Karna crosses the sky over the rooftops */
  if(m.id==='Area_Astel_Burning')drawKarnaFlyover(now,camx,camy);
+ if(m.id==='Area_Astel_Burning')drawKarnaSkyStrikeFx(now,camx,camy); /* v203 */
  /* projectiles */
  G.projs.forEach(function(p){
   var sx=p.x-camx,sy=p.y-camy-(p.z||0)*ELEV_PX;
@@ -34337,6 +34737,9 @@ function drawHUD(now){
   ctx.fillText(b.name+(bird?(b.birdState==='grounded'?'（落下中）':'（飛行中）'):
     karnaB?'（Phase '+(b.karnaPhase||1)+
      (b.karnaState==='broken'?'・ブレイク中！':
+      karnaSkyAirborne(b)?'・空中戦！ 攻撃は届かない':
+      b.karnaState==='skyWind'?'・飛び上がる！':
+      b.karnaState==='skyRec'?'・着地直後！ 攻撃チャンス':
       b.karnaState==='greatChant'?'・全体焼却詠唱中！':'')+'）':
     necronB?'（Phase '+(b.necronPhase||1)+
      (b.necronState==='broken'?'・ブレイク中！':
@@ -34364,7 +34767,8 @@ function drawHUD(now){
    if(karnaB){ /* v148 chest core + rescue support */
     ctx.fillStyle='#ffd8b0';ctx.font='bold 12px sans-serif';
     ctx.textAlign='left';
-    ctx.fillText(b.karnaState==='broken'?'コアブレイク！ 攻撃チャンス':
+    ctx.fillText(karnaSkyAirborne(b)?'空中カルナは無敵 — 火柱の予告から逃げろ':
+     b.karnaState==='broken'?'コアブレイク！ 攻撃チャンス':
      '灼熱コア（救出支援 '+karnaRescueTotal()+'人）',
      W/2-bw/2+18,by2+55);
     bar(W/2-bw/2+250,by2+45,bw-268,10,
@@ -36204,6 +36608,7 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  act8Triggers:act8Triggers,act8Objective:act8Objective,
  act10State:sabatoDebugState,updateSabatoGround:updateSabatoGround,
  act9Triggers:act9Triggers,act9Objective:act9Objective,karnaFlyState:karnaFlyState,
+ karnaSkyAirborne:karnaSkyAirborne,karnaKing:karnaKing,
  act9State:function(){
   var f=G.flags,kk=karnaKing(),wy=wyvernKing(),dg=dragonewtKing();
   return {map:G.mapId,objective:objective(),
@@ -36321,7 +36726,11 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
      breakCount:kk.karnaBreakCount||0,dir:kk.dir,
      aggro:!!kk.aggro,stunCount:kk.karnaStunCount||0,
      x:Math.round(kk.x),y:Math.round(kk.y),
-     waiting:!!kk.karnaWaiting,entering:!!kk.karnaEntering}:null,
+     waiting:!!kk.karnaWaiting,entering:!!kk.karnaEntering,
+     skyCd:+(kk.karnaSkyCd||0).toFixed(1),
+     alt:Math.round(kk.karnaAlt||0),
+     airborne:karnaSkyAirborne(kk)}:null,
+    karnaSkyStrikes:(G.karnaSkyStrikes||[]).length,
     karnaEmbers:(G.karnaEmbers||[]).length,
     karnaWall:G.karnaWall?Math.round(G.karnaWall.t):0,
     karnaRescueTotal:karnaRescueTotal(),
