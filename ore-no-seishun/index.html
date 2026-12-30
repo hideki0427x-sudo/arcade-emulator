@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v218-20261231</span>
+  <span class="stamp">俺の青春を返せ。 v219-20261231</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v218-20261231',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v219-20261231',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -10186,6 +10186,16 @@ function moveSabatoNpc(n,tx,ty,speed,dt){
   moveEntity(n,Math.cos(side)*speed*dt,
    Math.sin(side)*speed*dt,11);
  }
+ /* v219: the frame cycle runs only while the body really moves;
+    wedged against a wall/building the survivor stands still
+    (and a wanderer picks a new leg soon) instead of marching
+    in place. */
+ if(dist(px,py,n.x,n.y)<speed*dt*0.18){
+  n.moving=false;
+  n.sabatoWalkT=Math.min(n.sabatoWalkT||0,0.35);
+  return false;
+ }
+ n.dir=dirName(angTo(px,py,n.x,n.y)); /* face the real step */
  n.moving=true;n.walk+=dt*(4+speed*0.045); /* v170 */
  return true;
 }
@@ -22261,7 +22271,13 @@ function updateNpcs(dt){
  m.npcs.forEach(function(n){
   if(!loaNpcVisible(n))return;
   updateFall(n,dt);
-  n.moving=false;
+  /* v219: Sabato survivors are moved by updateSabatoGround just
+     before this runs (wander / flee / fight / escort), which sets
+     moving + walk for the 4-direction frame cycle. Clearing
+     moving here froze every one of them on the standing frame
+     while they glided across the field, so their walk state is
+     owned by the rescue AI and left alone here. */
+  if(!n.sabatoId)n.moving=false;
   if(n._depart){updateNpcDepart(n,dt);return}
   if(npcScripted(n)){n.tx=n.x;n.ty=n.y;return}
   n.t-=dt;
