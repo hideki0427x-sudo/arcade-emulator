@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v189-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v190-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v189-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v190-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -944,13 +944,10 @@ function drawNpcSprite(n,x,y,height){
   if(trainWalkReady()&&trow!==undefined){
    var tcol=(DIR_ROW[n.dir]||0)*4+
     (n.moving?Math.floor((n.walk||0)*0.8)%4:1);
-   var tw=height*220/440;
-   ctx.imageSmoothingEnabled=true;
-   if('imageSmoothingQuality' in ctx)
-    ctx.imageSmoothingQuality='high';
-   ctx.drawImage(TRAIN_WALK_IMG,tcol*220,trow*440,220,440,
-    Math.round(-tw/2),Math.round(4-height),
-    Math.round(tw),Math.round(height));
+   /* v190: same cell, same size -- blitted from the v189
+      pre-scaled cache instead of downscaling the 220x440 sheet
+      cell with high-quality smoothing every frame. */
+   drawTrainCell(TRAIN_WALK_IMG,tcol,trow,220,440,0,4,height,false);
   }else{
    var tsc=height/112;
    ctx.scale(tsc,tsc);
@@ -20452,7 +20449,10 @@ function updateEnemyAttack(e,dt){
 function updateEnemies(dt){
  var L=leader();
  updateCelesAlly(dt);
- G.enemies=G.enemies.filter(function(e){return !e.dead});
+ var ew=0; /* v190: in-place, no fresh array per frame */
+ for(var ei2=0;ei2<G.enemies.length;ei2++)
+  if(!G.enemies[ei2].dead)G.enemies[ew++]=G.enemies[ei2];
+ G.enemies.length=ew;
  G.enemies.forEach(function(e){
   if(e.yielded){e.flash=Math.max(0,e.flash-dt);
    e.hitT=Math.max(0,(e.hitT||0)-dt);e.atkState=null;return}
@@ -21160,13 +21160,25 @@ function updateTelegraphs(dt){
  });
 }
 function updateParts(dt){
- G.parts=G.parts.filter(function(p){
-  p.t+=dt;if(p.t<0)return true;
-  p.x+=(p.vx||0)*dt;p.y+=(p.vy||0)*dt;p.vy=(p.vy||0)+(p.grav||0)*dt;
-  if(p.sway)p.x+=Math.sin(p.t*3.1+p.sway)*20*dt;
-  return p.t<p.life;
- });
- G.floats=G.floats.filter(function(f){f.t+=dt;f.y-=44*dt;return f.t<1.05});
+ /* v190: in-place compaction instead of two fresh arrays a frame */
+ var pw=0;
+ for(var pi2=0;pi2<G.parts.length;pi2++){
+  var p=G.parts[pi2];
+  p.t+=dt;
+  if(p.t>=0){
+   p.x+=(p.vx||0)*dt;p.y+=(p.vy||0)*dt;p.vy=(p.vy||0)+(p.grav||0)*dt;
+   if(p.sway)p.x+=Math.sin(p.t*3.1+p.sway)*20*dt;
+   if(p.t>=p.life)continue;
+  }
+  G.parts[pw++]=p;
+ }
+ G.parts.length=pw;
+ var fw=0;
+ for(var fi2=0;fi2<G.floats.length;fi2++){
+  var f=G.floats[fi2];f.t+=dt;f.y-=44*dt;
+  if(f.t<1.05)G.floats[fw++]=f;
+ }
+ G.floats.length=fw;
  /* ambient pixel particles, one kind per scene lighting:
     sunset = drifting leaves/dust, magma = rising sparks, moon/torch =
     slow light motes, snow = snow, forest = firefly motes. All drawn as
@@ -24826,14 +24838,43 @@ function drawTrainCell(img,col,row,cw,ch,x,y,h,flip,alpha,flash){
    the hip, the torso bobs on the passing pose and sways, long
    dresses / coats sway as one piece instead of tearing. */
 var TRAIN_DRESS={waitress:1,lady:1,womanP:1,elder:1,merchant:1,traveler:1};
+/* v190: the walk-cycle body parts are fixed rects of the sheet;
+   each is pre-scaled once to 1.5x display size (high-quality
+   smoothing baked in) and blitted, instead of a rotated
+   high-quality downscale of the big sheet three times per NPC
+   per frame. Same artwork, pose and size. */
+var TRAIN_PART_CACHE=[];
+function trainPartScaled(img,col,row,sx0,sy0,sx1,sy1,dw,dh){
+ var key=col+','+row+','+sx0+','+sy0+','+sx1+','+sy1;
+ for(var i=0;i<TRAIN_PART_CACHE.length;i++){
+  var en=TRAIN_PART_CACHE[i];
+  if(en.img===img){
+   if(en.map[key])return en.map[key];
+   break;
+  }
+ }
+ if(i>=TRAIN_PART_CACHE.length){
+  en={img:img,map:{}};TRAIN_PART_CACHE.push(en);
+ }
+ var c=document.createElement('canvas');
+ c.width=Math.max(2,Math.round(dw*1.5));
+ c.height=Math.max(2,Math.round(dh*1.5));
+ var g=c.getContext('2d');
+ g.imageSmoothingEnabled=true;
+ if('imageSmoothingQuality' in g)g.imageSmoothingQuality='high';
+ g.drawImage(img,col*220+sx0,row*440+sy0,sx1-sx0,sy1-sy0,
+  0,0,c.width,c.height);
+ en.map[key]=c;
+ return c;
+}
 function drawTrainCellPart(img,col,row,sx0,sy0,sx1,sy1,dx,dy,rot){
  var dw=56*(sx1-sx0)/220,dh=112*(sy1-sy0)/440;
+ var part=trainPartScaled(img,col,row,sx0,sy0,sx1,sy1,dw,dh);
  ctx.save();ctx.translate(dx,dy);
  ctx.translate(0,-54);if(rot)ctx.rotate(rot);ctx.translate(0,54);
  ctx.imageSmoothingEnabled=true;
  if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';
- ctx.drawImage(img,col*220+sx0,row*440+sy0,sx1-sx0,sy1-sy0,
-  -28+56*sx0/220,-112+112*sy0/440,dw,dh);
+ ctx.drawImage(part,-28+56*sx0/220,-112+112*sy0/440,dw,dh);
  ctx.restore();
 }
 function drawTrainFigure(key,dir,phase,moving,atk,now,seed){
@@ -25232,11 +25273,16 @@ function drawTrainWindowStrip(camx,camy,now,off,moving,big,south){
   ctx.beginPath();ctx.moveTo(gx,y+h);ctx.lineTo(gx+54,y);
   ctx.lineTo(gx+104,y);ctx.lineTo(gx+50,y+h);ctx.closePath();ctx.fill();
  }
- var vg=ctx.createLinearGradient(0,y,0,y+h);
- vg.addColorStop(0,'rgba(10,14,34,0.24)');
- vg.addColorStop(0.35,'rgba(10,14,34,0)');
- vg.addColorStop(1,'rgba(10,14,34,0.20)');
- ctx.fillStyle=vg;ctx.fillRect(x,y,w,h);
+ /* v190: glass shading gradient cached per strip position */
+ var vgKey=Math.round(y)+','+Math.round(h);
+ if(drawTrainWindowStrip._vgKey!==vgKey){
+  var vg=ctx.createLinearGradient(0,y,0,y+h);
+  vg.addColorStop(0,'rgba(10,14,34,0.24)');
+  vg.addColorStop(0.35,'rgba(10,14,34,0)');
+  vg.addColorStop(1,'rgba(10,14,34,0.20)');
+  drawTrainWindowStrip._vg=vg;drawTrainWindowStrip._vgKey=vgKey;
+ }
+ ctx.fillStyle=drawTrainWindowStrip._vg;ctx.fillRect(x,y,w,h);
  ctx.restore();
  /* v189: the wooden frame / mullions / curtains are static and
     live in the cached carriage background (drawTrainCarBg), drawn
@@ -27840,9 +27886,16 @@ function hdPerf(frameMs,workMs){
  if(workMs>=0&&workMs<120)
   HD2D.workEma=HD2D.workEma*0.92+workMs*0.08;
  HD2D.frames++;
- if(HD2D.frames>240&&HD2D.frames%240===0){
-  if(HD2D.workEma>12.5&&HD2D.tier>0){HD2D.tier--;hdApplyTier()}
-  else if(HD2D.workEma<8.5&&HD2D.tier<2){HD2D.tier++;hdApplyTier()}
+ /* v190: judge by frame time as well as JS work time. When the
+    GPU/compositor is the bottleneck the JS work stays small, so
+    the old work-only check never shed load and the scene stayed
+    slow. Check sooner, drop a tier only under a sustained
+    sub-~33fps, and climb back only with clear headroom. */
+ if(HD2D.frames>90&&HD2D.frames%90===0){
+  if((HD2D.workEma>12.5||HD2D.frameEma>30)&&HD2D.tier>0){
+   HD2D.tier--;hdApplyTier()}
+  else if(HD2D.workEma<8.5&&HD2D.frameEma<17.8&&HD2D.tier<2){
+   HD2D.tier++;hdApplyTier()}
  }
 }
 function hdRgba(c,a){return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')'}
@@ -27991,10 +28044,35 @@ function hdGlowSprite(rgb,soft){
 }
 function hdGlowAt(x,y,r,rgb,alpha,soft){
  if(alpha<=0.003||r<=0)return;
- ctx.save();ctx.globalCompositeOperation='lighter';
+ /* v190: manual state restore -- this runs per entity per frame */
+ var pa=ctx.globalAlpha,pc=ctx.globalCompositeOperation;
+ ctx.globalCompositeOperation='lighter';
  ctx.globalAlpha=clamp(alpha,0,1);
  ctx.drawImage(hdGlowSprite(rgb,soft),x-r,y-r,r*2,r*2);
- ctx.restore();
+ ctx.globalAlpha=pa;ctx.globalCompositeOperation=pc;
+}
+/* v190: a plain radial light disc (lamp pools, sconces, crystals)
+   as a cached sprite, replacing a fresh radial-gradient fill --
+   the most expensive fill on mobile Safari -- every frame. The
+   gradient stops and alpha are the ones the live code used. */
+var HD_DISC_CACHE={};
+function hdDisc(x,y,r,rgb,alpha){
+ if(alpha<=0.003||r<=0)return;
+ var key=rgb.join(',');
+ var spr=HD_DISC_CACHE[key];
+ if(!spr){
+  spr=document.createElement('canvas');spr.width=spr.height=256;
+  var g=spr.getContext('2d');
+  var gr=g.createRadialGradient(128,128,4,128,128,128);
+  gr.addColorStop(0,hdRgba(rgb,1));
+  gr.addColorStop(1,hdRgba(rgb,0));
+  g.fillStyle=gr;g.fillRect(0,0,256,256);
+  HD_DISC_CACHE[key]=spr;
+ }
+ var pa=ctx.globalAlpha;
+ ctx.globalAlpha=clamp(alpha,0,1);
+ ctx.drawImage(spr,x-r,y-r,r*2,r*2);
+ ctx.globalAlpha=pa;
 }
 function hdHexRgb(hex){
  if(!hex||hex[0]!=='#'||hex.length<7)return [255,220,160];
@@ -28015,9 +28093,10 @@ function hdShadowSprite(){
  HD2D.shadowSpr=c;return c;
 }
 function hdSoftShadow(x,y,rx,ry,alpha){
- ctx.save();ctx.globalAlpha=clamp(alpha,0,1);
+ var pa=ctx.globalAlpha;
+ ctx.globalAlpha=clamp(alpha,0,1);
  ctx.drawImage(hdShadowSprite(),x-rx,y-ry,rx*2,ry*2);
- ctx.restore();
+ ctx.globalAlpha=pa;
 }
 function hdCastShadow(x,y,len,wid,ang,alpha){
  if(alpha<=0.003)return;
@@ -28084,14 +28163,26 @@ function hdFgSprite(kind,col){
  }
  HD2D.fgCache[key]=c;return c;
 }
+/* v190: the far-fog gradient strip is cached and blitted; the
+   key is quantised so a slowly blending sky rebuilds it only
+   every few seconds, and a fixed interior never does. */
+var HD_FOG_CACHE={key:'',cv:null};
 function hdFarFog(cfg){
  if(HD2D.tier===0)return;
  var a=cfg.fogAlpha*(0.65+0.35*cfg.dof*hdTierScale());
  if(a<=0.004)return;
- var gr=ctx.createLinearGradient(0,-30,0,215);
- gr.addColorStop(0,hdRgba(cfg.fog,clamp(a,0,0.4)));
- gr.addColorStop(1,hdRgba(cfg.fog,0));
- ctx.fillStyle=gr;ctx.fillRect(-90,-40,W+180,260);
+ var key=cfg.fog.join(',')+'|'+clamp(a,0,0.4).toFixed(3);
+ if(HD_FOG_CACHE.key!==key){
+  var c=document.createElement('canvas');
+  c.width=W+180;c.height=260;
+  var g=c.getContext('2d');
+  var gr=g.createLinearGradient(0,10,0,255);
+  gr.addColorStop(0,hdRgba(cfg.fog,clamp(a,0,0.4)));
+  gr.addColorStop(1,hdRgba(cfg.fog,0));
+  g.fillStyle=gr;g.fillRect(0,0,c.width,c.height);
+  HD_FOG_CACHE.key=key;HD_FOG_CACHE.cv=c;
+ }
+ ctx.drawImage(HD_FOG_CACHE.cv,-90,-40);
 }
 function hdLongShadows(m,camx,camy,cfg){
  var ts=hdTierScale(),len=cfg.shadowLen*(0.55+0.45*ts),a=cfg.shadowAlpha;
@@ -28202,22 +28293,47 @@ function hdLights(m,camx,camy,cfg,now,pass){
   hdGlowAt(pt[0],pt[1],pt[2],pt[3],pt[4]*fl*bloom);
  });
 }
-function hdGrade(cfg,now,camx,camy){
- var ts=hdTierScale(),dof=cfg.dof*ts;
- /* colour grade */
- ctx.fillStyle=hdRgba(cfg.tint,cfg.tintAlpha);ctx.fillRect(0,0,W,H);
- var top=ctx.createLinearGradient(0,0,0,H*0.62);
+/* v190: the static part of the grade (colour tint, top light,
+   backlight glow) is rendered once per scene setting into an
+   offscreen canvas and blitted -- three full-screen gradient /
+   additive fills become one drawImage. Stars and the DOF far-fog
+   band still draw live in their original order. */
+var HD_GRADE_CACHE={key:'',cv:null};
+function hdGradeOverlay(cfg,ts){
+ var S=HD2D.rs||1;
+ var key=[cfg.tint.join(','),cfg.tintAlpha.toFixed(3),
+  cfg.back.join(','),(cfg.backAlpha*ts).toFixed(3),
+  cfg.backX,cfg.backY,S].join('|');
+ if(HD_GRADE_CACHE.key===key)return HD_GRADE_CACHE.cv;
+ var c=document.createElement('canvas');
+ c.width=Math.round(W*S);c.height=Math.round(H*S);
+ var g=c.getContext('2d');g.scale(S,S);
+ g.fillStyle=hdRgba(cfg.tint,cfg.tintAlpha);g.fillRect(0,0,W,H);
+ var top=g.createLinearGradient(0,0,0,H*0.62);
  top.addColorStop(0,hdRgba(cfg.back,cfg.backAlpha*0.30));
  top.addColorStop(1,hdRgba(cfg.back,0));
- ctx.fillStyle=top;ctx.fillRect(0,0,W,H*0.62);
+ g.fillStyle=top;g.fillRect(0,0,W,H*0.62);
+ var ga=cfg.backAlpha*0.62*ts;
+ if(ga>0.003){
+  g.globalCompositeOperation='lighter';
+  g.globalAlpha=clamp(ga,0,1);
+  g.drawImage(hdGlowSprite(cfg.back),
+   cfg.backX*W-360,cfg.backY*H-360,720,720);
+ }
+ HD_GRADE_CACHE.key=key;HD_GRADE_CACHE.cv=c;
+ return c;
+}
+var HD_GRADE_FOG={key:'',cv:null};
+function hdGrade(cfg,now,camx,camy){
+ var ts=hdTierScale(),dof=cfg.dof*ts;
+ ctx.drawImage(hdGradeOverlay(cfg,ts),0,0,W,H);
  /* v41: no bottom-edge darkening. The old bottom gradient, near
     DOF band, blurred foreground silhouettes and vignette stacked
     into large dark blobs at the lower left/right corners in every
     scene; the player asked for those shadows gone. In-world cast
     shadows (characters / buildings / long sunset shadows) stay;
     only the drifting cloud shadows were removed (v42, kept v43). */
- /* backlight / moonlight / magma underglow */
- hdGlowAt(cfg.backX*W,cfg.backY*H,360,cfg.back,cfg.backAlpha*0.62*ts);
+ /* backlight glow is baked into the cached overlay above */
  /* pixel stars under moonlight */
  if(cfg.stars>0.03){
   for(var i=0;i<72;i++){
@@ -28234,10 +28350,18 @@ function hdGrade(cfg,now,camx,camy){
  /* DOF far fog only (v41): no near-bottom band, no blurred
     foreground silhouettes at the lower corners, no vignette. */
  if(dof>0.03){
-  var far=ctx.createLinearGradient(0,0,0,150);
-  far.addColorStop(0,hdRgba(cfg.fog,0.30*dof));
-  far.addColorStop(1,hdRgba(cfg.fog,0));
-  ctx.fillStyle=far;ctx.fillRect(0,0,W,150);
+  var fkey=cfg.fog.join(',')+'|'+(0.30*dof).toFixed(3);
+  if(HD_GRADE_FOG.key!==fkey){
+   var fc=document.createElement('canvas');
+   fc.width=W;fc.height=150;
+   var fg=fc.getContext('2d');
+   var far=fg.createLinearGradient(0,0,0,150);
+   far.addColorStop(0,hdRgba(cfg.fog,0.30*dof));
+   far.addColorStop(1,hdRgba(cfg.fog,0));
+   fg.fillStyle=far;fg.fillRect(0,0,W,150);
+   HD_GRADE_FOG.key=fkey;HD_GRADE_FOG.cv=fc;
+  }
+  ctx.drawImage(HD_GRADE_FOG.cv,0,0);
  }
 }
 /* Rooftop slab detail (v27, from the rooftop illustration): concrete
@@ -28520,11 +28644,7 @@ function drawTrainCarBg(m,camx,camy,now){
  (m.lamps||[]).forEach(function(lp){
   var lx=(lp[0]+0.5)*T-camx,ly=(lp[1]+0.5)*T-camy;
   if(lx<-170||lx>W+170||ly<-170||ly>H+170)return;
-  var lg=ctx.createRadialGradient(lx,ly,8,lx,ly,150);
-  lg.addColorStop(0,'rgba(255,214,150,0.20)');
-  lg.addColorStop(1,'rgba(255,214,150,0)');
-  ctx.fillStyle=lg;ctx.beginPath();ctx.arc(lx,ly,150,0,Math.PI*2);
-  ctx.fill();
+  hdDisc(lx,ly,150,[255,214,150],0.20); /* v190 sprite pool */
  });
  ctx.restore();
 }
@@ -28574,11 +28694,7 @@ function drawCar5Observation(camx,camy,now,pal){
   circle(tx,ty,27,'#6e4e2e');circle(tx,ty-3,25,'#8a6238');
   circle(tx,ty-4,19,'#a67c4c');
   var fl=0.85+0.15*Math.sin(now*7+i*2.1);
-  var lg=ctx.createRadialGradient(tx,ty-12,2,tx,ty-12,44);
-  lg.addColorStop(0,'rgba(255,226,170,'+(0.75*fl)+')');
-  lg.addColorStop(1,'rgba(255,226,170,0)');
-  ctx.fillStyle=lg;ctx.beginPath();ctx.arc(tx,ty-12,44,0,Math.PI*2);
-  ctx.fill();
+  hdDisc(tx,ty-12,44,[255,226,170],0.75*fl); /* v190 */
   ctx.fillStyle='#3a2c1c';ctx.fillRect(tx-2,ty-12,4,10);
   ctx.fillStyle='#ffd9a0';ctx.beginPath();
   ctx.moveTo(tx-9,ty-11);ctx.lineTo(tx+9,ty-11);
@@ -28964,7 +29080,45 @@ function drawTrainCrate(x,y,sc,rot){
 }
 /* rich furniture for the authored decor tiles inside the cars.
    ctx is already translated to the tile centre and scaled. */
+/* v190: the static furniture (box seats, tables, counters,
+   crates, barrels, shelf, anvil, rack, hatch) never changes, so
+   each kind/variant is painted once at 1.5x into a sprite and
+   blitted, instead of ~15 path fills per piece per frame.
+   Animated pieces (plant sway, sconce flicker, gear, crystal,
+   forge) still draw live below, exactly as before. */
+var TRAIN_DECOR_CACHE={};
+var TRAIN_DECOR_STATIC={bench:1,itable:1,icounter:1,crates:1,
+ barrels:1,ishelf:1,ianvil:1,irack:1,hatch:1};
 function drawTrainDecorRich(dc,now){
+ var k=dc.kind;
+ if(TRAIN_DECOR_STATIC[k]){
+  var car0=G.mapId;
+  var vkey=k;
+  if(k==='bench')vkey+=(dc.ty<12?'N':'S')+
+   ((car0==='Area_Train_Car4'&&(dc.tx+dc.ty)%3===0)?'T':'');
+  else if(k==='itable')vkey+=(car0==='Area_Train_Car3'?'D':'');
+  var spr=TRAIN_DECOR_CACHE[vkey];
+  if(!spr){
+   spr=document.createElement('canvas');
+   spr.width=390;spr.height=315; /* 260x210 at 1.5x */
+   var g=spr.getContext('2d');
+   var mainCtx=ctx;ctx=g;
+   try{
+    g.scale(1.5,1.5);g.translate(130,115);
+    drawTrainDecorRichLive(dc,0);
+   }finally{ctx=mainCtx}
+   TRAIN_DECOR_CACHE[vkey]=spr;
+  }
+  ctx.save();
+  ctx.imageSmoothingEnabled=true;
+  if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';
+  ctx.drawImage(spr,-130,-115,260,210);
+  ctx.restore();
+  return true;
+ }
+ return drawTrainDecorRichLive(dc,now);
+}
+function drawTrainDecorRichLive(dc,now){
  var k=dc.kind,north=dc.ty<12;
  var car=G.mapId;
  if(k==='bench'){
@@ -29085,11 +29239,7 @@ function drawTrainDecorRich(dc,now){
  }
  if(k==='sconce'){
   var fl=0.85+0.15*Math.sin(now*8+dc.tx);
-  var lg=ctx.createRadialGradient(0,-16,2,0,-16,52);
-  lg.addColorStop(0,'rgba(255,220,160,'+(0.6*fl)+')');
-  lg.addColorStop(1,'rgba(255,220,160,0)');
-  ctx.fillStyle=lg;ctx.beginPath();ctx.arc(0,-16,52,0,Math.PI*2);
-  ctx.fill();
+  hdDisc(0,-16,52,[255,220,160],0.6*fl); /* v190 */
   ctx.fillStyle='#8a6238';rr(-4,-6,8,22,3);ctx.fill();
   ctx.fillStyle='#ffd9a0';ctx.beginPath();
   ctx.moveTo(-13,-14);ctx.lineTo(13,-14);ctx.lineTo(7,-28);
@@ -29113,11 +29263,7 @@ function drawTrainDecorRich(dc,now){
  }
  if(k==='crystal'){
   var pulse=0.7+0.3*Math.sin(now*3.4+dc.tx);
-  var cg2=ctx.createRadialGradient(0,-16,3,0,-16,52);
-  cg2.addColorStop(0,'rgba(140,225,255,'+(0.55*pulse)+')');
-  cg2.addColorStop(1,'rgba(140,225,255,0)');
-  ctx.fillStyle=cg2;ctx.beginPath();ctx.arc(0,-16,52,0,Math.PI*2);
-  ctx.fill();
+  hdDisc(0,-16,52,[140,225,255],0.55*pulse); /* v190 */
   ellipse(0,20,26,8,'rgba(0,0,0,0.32)');
   [[0,-36,13],[ -17,-23,9],[17,-26,10]].forEach(function(cp){
    ctx.fillStyle='#5ab8e8';ctx.beginPath();
@@ -35027,10 +35173,17 @@ function loop(nowMs){
  var showSkip=!!((G.pro||G.cine||G.opening)&&!G.flags.summoned&&G.mode!=='title');
  if(showSkip!==skipBtnShown){skipBtnShown=showSkip;
   document.getElementById('sysSkip').style.display=showSkip?'block':'none';}
- var frameMs=nowMs-lastT;
- var dt=Math.min(0.05,frameMs/1000);lastT=nowMs;
+ var frameMs=nowMs-lastT;lastT=nowMs;
+ /* v190: simulate the real elapsed time in substeps of at most
+    1/30s (capped at 0.1s). Before, dt was clamped to 0.05s, so
+    any dip under 20fps played in slow motion; now the game keeps
+    real-time speed and only the frame rate dips. At 60/30fps this
+    is exactly the old single update. */
+ var simDt=Math.min(0.1,Math.max(0,frameMs/1000));
+ var steps=simDt>1/30?Math.min(3,Math.ceil(simDt*30)):1;
+ var stepDt=simDt/steps;
  var workT0=performance.now();
- update(dt);
+ for(var si=0;si<steps;si++)update(stepDt);
  render(nowMs/1000);
  hdPerf(frameMs,performance.now()-workT0);
 }
