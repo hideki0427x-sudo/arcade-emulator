@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v216-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v217-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v216-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v217-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -1138,87 +1138,110 @@ var TRACKS={
   bass:[48,0,0,55,0,0,48,0,45,0,0,52,0,0,45,0,41,0,0,48,0,0,41,0,43,0,0,50,0,0,43,0,
         48,0,0,55,0,0,48,0,45,0,0,52,0,0,45,0,41,0,0,48,43,0,50,0,48,0,0,0,0,0,0,0],drum:0}
 };
-/* v214: no scene uses the normal generated BGM any more. Wherever a
-   map or event asks for a generated track ('dungeon', 'town', 'port',
-   'snow', 'cave', 'boss', 'finalboss', 'ending', 'train'), the music
-   from the scene before it keeps playing instead: the recording that
-   is already running simply continues (no restart), so e.g. the field
-   recording carries into the forest dungeon and its boss, the town
-   recording into the audience chamber, throne room, ceremonies and
-   the sky ruins, the snow-field recording onto the summit, and the
-   modern recording into the summoning ruins and the ending. A battle
-   recording is the one exception: it ends with its battle, and the
-   scene that follows takes the music that preceded that scene (the
-   town recording after Karna / the Act 9 fronts, the snow-field
-   recording after Grumm). Loading a save straight into such a scene
-   (no previous music in this session, or only the title recording)
-   uses that same preceding-scene music from the table below, and
-   building interiors inherit their parent map's music. The generated
-   tracks remain only as the file-load fallback in musicTick(). */
+/* v217: normal-BGM places are fixed by STORY FLOWCHART order,
+   never by field movement. Walking the flowchart once, each place
+   whose own BGM was a normal generated track ('dungeon', 'town',
+   'port', 'snow', 'cave', 'boss', 'finalboss', 'ending', 'train')
+   is assigned, once and for all, the real music that precedes it
+   in the story; a run of normal places keeps that same preceding
+   music until the flowchart reaches another real track. Dedicated
+   battle recordings are overlays on their battle only and do not
+   become the next place's music: when a battle ends, its map
+   returns to the fixed music below.
+   Main flowchart: modern 'evening' -> summoning ruins (normal)
+   -> Act 1 fields 'field' -> downtown 'townBgm' -> south fields /
+   grassland / waste / fortress 'field' -> Loa interiors (normal)
+   -> forest West/Center/South 'field' -> forest North/East
+   (normal) -> capital districts 'townBgm' -> south harbour and
+   audience chamber (normal) -> sky ruins (normal) -> ceremonies
+   in the audience chamber -> royal station (normal) -> train
+   recordings -> snow fields 'snowField' / snow station
+   'snowStation' -> summit (normal) -> demon-castle cutscene
+   (normal, still on the summit) -> snow station -> return train
+   'returnTrainRide' -> Act 9 wall / gate / burning streets
+   (normal; their battle recordings overlay the battles) ->
+   throne room report (normal) -> capital 'townBgm' -> fields
+   'field' -> Roa barracks (normal) -> Sabato sky route (normal
+   boss cue) -> Sabato ground 'field' -> ending / next-morning
+   school (normal) on the modern recording.
+   Legacy chapter flowchart: summoning temple (normal) on
+   'evening'; capital 'townBgm' -> grassland / fortress 'field'
+   -> old forest (normal) -> shrine 'townBgm' -> volcano, port,
+   south isles, dark fort and snow town (all normal, one chain)
+   -> snowfield 'field' -> ice cave, snow peaks, old ruins, sea,
+   isles, return gate, sky ruins and demon tower (all normal,
+   one chain).
+   resolveTrack() below therefore never looks at the track that
+   happens to be playing or at the direction the player crossed
+   a field boundary: the same place always resolves to the same
+   recording, going, returning, or loading a save straight into
+   it. Building interiors take their parent map's fixed music
+   (the parent's own recording, or the parent's entry in this
+   table), so indoors and outdoors agree. The generated tracks
+   remain only as the file-load fallback in musicTick(). */
 var NORMAL_TRACKS={dungeon:1,cave:1,port:1,snow:1,town:1,boss:1,
  finalboss:1,ending:1,train:1};
-var BATTLE_TRACKS={lilithWallBattle:1,celesGateBattle:1,
- sotaStreetBattle:1,shitennoBossBattle:1};
 var RECORDING_TRACKS={evening:1,field:1,title:1,townBgm:1,
  snowField:1,snowStation:1,trainRide:1,trainZombie:1,
  returnTrainRide:1,lilithWallBattle:1,celesGateBattle:1,
  sotaStreetBattle:1,shitennoBossBattle:1};
-/* the music of the scene before each normal-BGM scene */
-var PREV_TRACK_BY_MAP={
- school:'evening',Area_SummonRuins:'evening',f_temple:'evening',
- f_gate:'field',
- Area_Capital_Audience:'townBgm',Area_Astel_ThroneRoom:'townBgm',
- Area_Train_Station_Royal:'townBgm',Area_Capital_SouthHarbor:'townBgm',
- Area_Astel_Wall_AA:'townBgm',Area_Astel_CastleGate:'townBgm',
- Area_Astel_Burning:'townBgm',ruins:'townBgm',f_skyruins:'townBgm',
- Area_Forest_North:'field',Area_Forest_East:'field',forest:'field',
- field2:'field',tower:'field',f_darkfort:'field',
+/* fixed by flowchart position: the preceding real music */
+var STORY_FIXED_TRACK_BY_MAP={
+ /* modern evening -> summoning ruins; ending -> next morning */
+ Area_SummonRuins:'evening',f_temple:'evening',school:'evening',
+ /* fortress field -> Loa interiors; forest fields -> North/East */
+ Loa_Courtyard:'field',Loa_WarRoom:'field',Loa_Barracks:'field',
+ Loa_Armory:'field',Area_Forest_North:'field',
+ Area_Forest_East:'field',
+ /* capital town recording -> harbour, audience, sky ruins,
+    royal station */
+ Area_Capital_SouthHarbor:'townBgm',
+ Area_Capital_Audience:'townBgm',
+ Area_Ruins_Entrance:'townBgm',Area_Ruins_NorthTower:'townBgm',
+ Area_Ruins_SouthPrison:'townBgm',Area_Ruins_Courtyard:'townBgm',
+ Area_Ruins_Altar:'townBgm',Area_Train_Station_Royal:'townBgm',
+ /* snow-field recording -> summit (and the cutscene on it) */
+ Area_Snow_Summit:'snowField',
+ /* return train -> Act 9 fronts -> throne-room report */
+ Area_Astel_Wall_AA:'returnTrainRide',
+ Area_Astel_CastleGate:'returnTrainRide',
+ Area_Astel_Burning:'returnTrainRide',
+ Area_Astel_Plaza:'returnTrainRide',
+ Area_Astel_ThroneRoom:'returnTrainRide',
+ /* fields -> Roa barracks -> Sabato sky route */
  Area_Roa_Barracks:'field',Scene_Sabato_SkyRoute:'field',
- port:'field',f_portisles:'field',f_sea:'field',f_isles:'field',
- Area_Snow_Summit:'snowField',snowtown:'snowField',
- f_snowpeaks:'snowField',icecave:'snowField'};
-function prevTrackForMap(id,seen){
- if(!id||(seen||0)>4)return null;
- if(PREV_TRACK_BY_MAP[id])return PREV_TRACK_BY_MAP[id];
- if(id.indexOf('Area_Ruins_')===0)return 'townBgm';
+ /* legacy chapters, in flowchart order (see above) */
+ forest:'field',
+ field2:'townBgm',port:'townBgm',f_portisles:'townBgm',
+ f_darkfort:'townBgm',snowtown:'townBgm',
+ icecave:'field',f_snowpeaks:'field',ruins:'field',
+ f_sea:'field',f_isles:'field',f_gate:'field',
+ f_skyruins:'field',tower:'field'};
+function storyFixedTrackForMap(id,seen){
+ if(!id||(seen||0)>6)return null;
+ if(STORY_FIXED_TRACK_BY_MAP[id])
+  return STORY_FIXED_TRACK_BY_MAP[id];
  if(id.indexOf('Mod_')===0)return 'evening';
  var m=(typeof MAPS!=='undefined'&&MAPS)?MAPS[id]:null;
- if(m&&m.parentId){
-  var p=MAPS[m.parentId];
-  if(p&&RECORDING_TRACKS[p.bgm]&&p.bgm!=='title')return p.bgm;
-  return prevTrackForMap(m.parentId,(seen||0)+1);
- }
+ if(!m)return null;
+ /* a place with its own real recording keeps it (a normal boss /
+    town cue there resolves to that place's music, fixed) */
+ if(RECORDING_TRACKS[m.bgm]&&m.bgm!=='title')return m.bgm;
+ /* interiors: the parent place's fixed music, indoors = outdoors */
+ if(m.parentId)return storyFixedTrackForMap(m.parentId,(seen||0)+1);
  return null;
 }
 function resolveTrack(name){
  if(!name||!NORMAL_TRACKS[name])return name;
- var cur=AU.track;
- /* v216: a normal-BGM scene's music is fixed by the scene, not by
-    the direction you arrived from. v214/v215 inherited whatever was
-    playing, so e.g. the forest East ('dungeon') played the field
-    recording coming from the Center but the town recording coming
-    back from the capital gate -- the same field, a different song
-    going and returning, which is the drift seen on the
-    Loa -> forest West/Center/East -> capital gate round trip.
-    The previous-scene table (PREV_TRACK_BY_MAP / parent map) is
-    therefore consulted first: East/North are always the field
-    recording, the audience/throne/south harbour always the town
-    recording, the summit always the snow-field recording, and so
-    on, whichever way you cross. Adjacent fields that resolve to
-    the same recording then never touch the music at all (see
-    setTrack/syncFileBgm), and a genuinely different recording
-    crossfades in from its kept position. The one exception is a
-    boss cue during a battle recording, which keeps that battle
-    recording; a battle recording otherwise ends with its battle
-    and the scene's fixed music takes over. Only a scene with no
-    table entry at all still inherits the playing recording. */
- if(cur&&BATTLE_TRACKS[cur]&&(name==='boss'||name==='finalboss'))
-  return cur;
+ /* v217: fixed by the scene's flowchart position only. The
+    currently playing track and the direction of travel are
+    deliberately not consulted, so crossing a boundary forwards
+    or backwards can never update a place's music. */
  var id=(typeof G!=='undefined'&&G)?G.mapId:null;
- var fixed=prevTrackForMap(id,0);
+ var fixed=storyFixedTrackForMap(id,0);
  if(fixed)return fixed;
- if(cur&&RECORDING_TRACKS[cur]&&cur!=='title'&&!BATTLE_TRACKS[cur])
-  return cur; /* unknown scene: the previous music continues */
+ /* No map context (or an unknown id): a deterministic fallback
+    by cue alone -- still never the playing track. */
  return name==='town'?'townBgm':
   name==='snow'||name==='cave'?'snowField':
   name==='ending'?'evening':
@@ -1238,7 +1261,7 @@ function resolveTrack(name){
    and only loop mechanism. */
 function setTrack(name){
  name=resolveTrack(name);
- /* v216: same recording across a field switch -- no restart, no
+ /* v217: same fixed recording across a field switch -- no restart, no
     fade, no seek. syncFileBgms() is still called so a track paused
     by silence/visibility/autoplay can recover, but syncFileBgm()
     leaves an already-playing track completely untouched. */
