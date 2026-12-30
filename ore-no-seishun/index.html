@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v212-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v213-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v212-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v213-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -8216,7 +8216,7 @@ function act10Pass(){
  m.safe=false;m.tier=5;m.entrance=[15,16];
  finish(m);
  /* ---- Area_Sabato_Gate: before the sealed castle ---- */
- m=base('Area_Sabato_Gate','サバト城前','dungeon',40,26,'S','town');
+ m=base('Area_Sabato_Gate','サバト城前','field',40,26,'S','town');
  m.safe=true;m.tier=5;m.entrance=[20,20];
  rectT(m,0,0,40,4,'X');rectT(m,0,24,40,2,'X');
  rectT(m,0,0,2,26,'X');rectT(m,38,0,2,26,'X');
@@ -8336,7 +8336,7 @@ function act10Pass(){
   /* ---- Area_Sabato_CastleTown: walled desert city in the west.
      Castle in the north-west, fountain plaza in the centre,
      market in the east, houses to the south. 76x50. ---- */
-  m=base('Area_Sabato_CastleTown','サバト城・城下町','dungeon',
+  m=base('Area_Sabato_CastleTown','サバト城・城下町','field',
    76,50,'s','waste');
   m.safe=false;m.tier=5;m.entrance=[38,45];
   borderT(m,'X');
@@ -8412,7 +8412,7 @@ function act10Pass(){
   desertGate.msg='東門は内側から固く閉ざされている。城下町の住人と、城内のサバト王・兵士を救出してから進もう。';
   finish(m);
   /* ---- Area_Sabato_Castle: rescue the king and his soldiers ---- */
-  m=base('Area_Sabato_Castle','サバト城・城内','dungeon',
+  m=base('Area_Sabato_Castle','サバト城・城内','field',
    44,32,'f','interior');
   m.safe=false;m.tier=5;m.interior=true;m.indoor=true;
   m.parentId='Area_Sabato_CastleTown';m.entrance=[22,27];
@@ -8686,7 +8686,7 @@ function act10Pass(){
   finish(m);
   /* ---- Area_Sabato_Ruins_Dungeon: ruined plateau with broken
      columns and courtyards. Trail points in NW / SE / NE. 88x56. ---- */
-  m=base('Area_Sabato_Ruins_Dungeon','古代遺跡跡地','dungeon',
+  m=base('Area_Sabato_Ruins_Dungeon','古代遺跡跡地','field',
    88,56,'o','ruins');
   m.safe=false;m.tier=5;m.entrance=[5,28];m.dungeon=true;
   m.rooms=[
@@ -8769,7 +8769,7 @@ function act10Pass(){
   /* ---- Area_Sabato_Rabat: walled desert city in the east.
      Market and fountain inside the walls, desert outside the
      south and east walls. Oasis SW, port SE. 84x54. ---- */
-  m=base('Area_Sabato_Rabat','砂塵都市ラバト','dungeon',
+  m=base('Area_Sabato_Rabat','砂塵都市ラバト','field',
    84,54,'s','waste');
   m.safe=false;m.tier=5;m.entrance=[5,27];
   borderT(m,'C');
@@ -8850,7 +8850,7 @@ function act10Pass(){
   /* ---- Area_Sabato_Oasis: lake, palm groves, farms and village
      in the west/south, graveyard and Necron arena in the east,
      return gate in the north-east. 88x56. ---- */
-  m=base('Area_Sabato_Oasis','オアシス','dungeon',
+  m=base('Area_Sabato_Oasis','オアシス','field',
    88,56,'s','waste');
   m.safe=false;m.tier=5;m.entrance=[10,8];
   borderT(m,'C');
@@ -9167,7 +9167,7 @@ function act10MapPassV168(){
  /* ---- Area_Sabato_CastleTown: walled town in the north
     centre. Castle in the north-east, houses west and south,
     west gate from the landing, south gate to the desert ---- */
- m=base('Area_Sabato_CastleTown','サバト城・城下町','dungeon',
+ m=base('Area_Sabato_CastleTown','サバト城・城下町','field',
   88,56,'.','town');
  m.safe=false;m.tier=5;m.entrance=[12,28];
  borderT(m,'C');
@@ -9361,7 +9361,7 @@ function act10MapPassV168(){
     the south-east. Trail points in the north-west, north-east
     and south-east courts; the south-west exit follows the
     trail to the oasis ---- */
- m=base('Area_Sabato_Ruins_Dungeon','古代遺跡跡地','dungeon',
+ m=base('Area_Sabato_Ruins_Dungeon','古代遺跡跡地','field',
   112,68,'s','ruins');
  m.safe=false;m.tier=5;m.entrance=[6,10];m.dungeon=true;
  m.rooms=[
@@ -9472,7 +9472,7 @@ function act10MapPassV168(){
  /* ---- Area_Sabato_Oasis: secret oasis in the south-west.
     Lake in the centre, standing stones east and south,
     ruined shrine and Necron in the west ---- */
- m=base('Area_Sabato_Oasis','秘境のオアシス','dungeon',
+ m=base('Area_Sabato_Oasis','秘境のオアシス','field',
   100,62,'.','field');
  m.safe=false;m.tier=5;m.entrance=[92,10];
  borderT(m,'C');
@@ -9745,7 +9745,10 @@ function startSabatoLanding(){
   G.flags.sabatoGateSeen=true; /* legacy save flag */
   G.flags.sabatoRouteV168=true;
   G.leader=0;refreshControlLabels(true);
-  setTrack('field');saveGame(false);
+  setTrack('field');saveGame(false); /* v213: this arrival
+    track is now the BGM for every Sabato ground map -- the
+    castle town, castle interior, ruins and oasis no longer
+    fall back to the normal generated 'dungeon' BGM */
   var leaked=G.flags.leakedToSabato||0;
   var lines=[
    {name:'',text:'空路を切り開いたが、ワイバーンは傷つき、サバト島北西の浜へ強行着陸した。東の森の向こうに、城壁に囲まれたサバト城・城下町が見える。'},
