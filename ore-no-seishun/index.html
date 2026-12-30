@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v215-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v216-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v215-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v216-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -1193,15 +1193,36 @@ function prevTrackForMap(id,seen){
 function resolveTrack(name){
  if(!name||!NORMAL_TRACKS[name])return name;
  var cur=AU.track;
- if(cur&&RECORDING_TRACKS[cur]&&cur!=='title'&&
-    (!BATTLE_TRACKS[cur]||name==='boss'||name==='finalboss'))
-  return cur; /* the previous scene's music continues */
+ /* v216: a normal-BGM scene's music is fixed by the scene, not by
+    the direction you arrived from. v214/v215 inherited whatever was
+    playing, so e.g. the forest East ('dungeon') played the field
+    recording coming from the Center but the town recording coming
+    back from the capital gate -- the same field, a different song
+    going and returning, which is the drift seen on the
+    Loa -> forest West/Center/East -> capital gate round trip.
+    The previous-scene table (PREV_TRACK_BY_MAP / parent map) is
+    therefore consulted first: East/North are always the field
+    recording, the audience/throne/south harbour always the town
+    recording, the summit always the snow-field recording, and so
+    on, whichever way you cross. Adjacent fields that resolve to
+    the same recording then never touch the music at all (see
+    setTrack/syncFileBgm), and a genuinely different recording
+    crossfades in from its kept position. The one exception is a
+    boss cue during a battle recording, which keeps that battle
+    recording; a battle recording otherwise ends with its battle
+    and the scene's fixed music takes over. Only a scene with no
+    table entry at all still inherits the playing recording. */
+ if(cur&&BATTLE_TRACKS[cur]&&(name==='boss'||name==='finalboss'))
+  return cur;
  var id=(typeof G!=='undefined'&&G)?G.mapId:null;
- return prevTrackForMap(id,0)||
-  (name==='town'?'townBgm':
-   name==='snow'||name==='cave'?'snowField':
-   name==='ending'?'evening':
-   name==='train'?'trainRide':'field');
+ var fixed=prevTrackForMap(id,0);
+ if(fixed)return fixed;
+ if(cur&&RECORDING_TRACKS[cur]&&cur!=='title'&&!BATTLE_TRACKS[cur])
+  return cur; /* unknown scene: the previous music continues */
+ return name==='town'?'townBgm':
+  name==='snow'||name==='cave'?'snowField':
+  name==='ending'?'evening':
+  name==='train'?'trainRide':'field';
 }
 /* v215: music no longer drifts on a round trip. Every recording --
    field / town / snow as before, and now also modern, train, battle,
@@ -1217,6 +1238,10 @@ function resolveTrack(name){
    and only loop mechanism. */
 function setTrack(name){
  name=resolveTrack(name);
+ /* v216: same recording across a field switch -- no restart, no
+    fade, no seek. syncFileBgms() is still called so a track paused
+    by silence/visibility/autoplay can recover, but syncFileBgm()
+    leaves an already-playing track completely untouched. */
  if(AU.track===name){syncFileBgms();return}
  if(AU.track)AU.stepByTrack[AU.track]=AU.step;
  AU.track=name;AU.step=(name&&AU.stepByTrack[name])||0;
@@ -1367,8 +1392,11 @@ function settleFileBgm(kind){
  try{el.pause()}catch(e){}
  el.volume=0;
  var pos=BGM_LEAVE_POS[kind];
- if(pos!=null&&isFinite(pos)&&Math.abs(el.currentTime-pos)>0.04){
-  try{el.currentTime=pos}catch(e){}}
+ if(pos!=null&&isFinite(pos)){
+  if(isFinite(el.duration)&&el.duration>0&&pos>=el.duration)
+   pos=pos%el.duration; /* leaving point past a loop wrap */
+  if(Math.abs(el.currentTime-pos)>0.04){
+   try{el.currentTime=pos}catch(e){}}}
 }
 function fadeFileBgmTo(kind,target,sec,done){
  var el=AU[kind+'El'];if(!el){if(done)done();return}
@@ -1389,7 +1417,10 @@ function fadeFileBgmTo(kind,target,sec,done){
  var t0=performance.now(),dur=Math.max(30,(sec||0.4)*1000);
  AU[kind+'Fade']=setInterval(function(){
   var k=Math.min(1,(performance.now()-t0)/dur);
-  el.volume=from+(target-from)*k;
+  /* v216: equal-power curve, so a crossfade between two
+     recordings does not dip in the middle the way two linear
+     ramps do. */
+  el.volume=Math.sqrt(Math.max(0,from*from+(target*target-from*from)*k));
   if(k>=1){clearInterval(AU[kind+'Fade']);AU[kind+'Fade']=null;
    AU[kind+'FadeTarget']=null;el.volume=target;if(done)done()}
  },30);
@@ -1405,21 +1436,41 @@ function syncFileBgm(kind){
  var cfg=FILE_BGMS[kind];
  if(bgmWanted(kind)){
   var el=fileBgmEl(kind);
-  /* Wanted again. If it is still fading out it never paused, so it
-     simply continues from where it is; if it had settled, it is
-     paused at the captured leaving position. Either way there is
-     no rewind and no second start: play() only when paused, and
-     the fade-in is idempotent, so the same track can never be
-     started twice or overlap itself. */
+  /* v216: already playing at full volume (the usual case when
+     crossing between fields that share this recording, and on
+     every tap/key, which re-syncs via audioInit) -- touch
+     nothing: no play(), no fade, no volume or position change,
+     so the music continues exactly as if no switch happened.
+     A fade-in to full volume already running is likewise left
+     alone to finish on its original clock, never restarted. */
+  if(!el.paused&&!AU[kind+'Fade']&&el.volume>=cfg.vol-0.001){
+   BGM_LEAVE_POS[kind]=null;return}
+  if(!el.paused&&AU[kind+'Fade']&&AU[kind+'FadeTarget']===cfg.vol){
+   BGM_LEAVE_POS[kind]=null;return}
+  /* Wanted (again). If it is still fading out it never paused, so
+     it simply continues from where it is; if it had settled, it
+     is paused at the captured leaving position. Either way there
+     is no rewind to the head and no second start: play() only
+     when paused, so the same track can never overlap itself,
+     however fast fields are crossed back and forth. The fade-in
+     is short (0.30s from silence) and proportionally shorter
+     when returning mid-fade-out, so rapid switching cannot dig
+     an audible hole. */
   BGM_LEAVE_POS[kind]=null;
   if(el.paused){var pr=el.play();if(pr&&pr.catch)pr.catch(function(){})}
-  fadeFileBgmTo(kind,cfg.vol,0.45);
+  fadeFileBgmTo(kind,cfg.vol,
+   0.30*Math.max(0.3,1-el.volume/cfg.vol));
  }else{
   var el2=AU[kind+'El'];
   if(!el2||el2.paused)return; /* already settled at its position */
   if(BGM_LEAVE_POS[kind]==null)BGM_LEAVE_POS[kind]=el2.currentTime;
   if(!AU.on||document.hidden){pauseFileBgm(kind);return}
-  fadeFileBgmTo(kind,0,0.35,function(){settleFileBgm(kind)});
+  /* Short crossfade out (0.30s from full volume, proportionally
+     less from a partial fade-in); settleFileBgm then pauses at
+     the captured leaving position, so returning resumes there. */
+  fadeFileBgmTo(kind,0,
+   0.30*Math.max(0.3,el2.volume/cfg.vol),
+   function(){settleFileBgm(kind)});
  }
 }
 function syncModernBgm(){syncFileBgm('modern')}
