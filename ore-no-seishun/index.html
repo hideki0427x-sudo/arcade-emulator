@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v211-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v212-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v211-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v212-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -8076,7 +8076,13 @@ var SKY206_SHADOW=null; /* island silhouette cast on the sea */
    island journey now takes about 35s.
    v211: both slides slowed again to about two-thirds (sea
    63 -> 42, island 20 -> 13), still one constant speed each,
-   so the island journey now takes about 53s. */
+   so the island journey now takes about 53s.
+   v212: the sky layer is zoomed to 120% and slides left/right
+   against the ally's steering (parallax), anchored on the
+   horizon so the sky/sea/island boundary never moves, with
+   the slide clamped so the plate edge never enters the frame;
+   a blurred copy of the sky, masked to the horizon band, is
+   laid over the boundary to soften it. */
 var SKY207_SCROLL_SPEED=42; /* sea: 42*0.62 = 26.0 px/s */
 var SKY207_ISLAND_SPEED=13; /* island: 13 px/s, always */
 var SKY207_ISLAND_TRAVEL=695; /* v209 island: landTop -481 -> 214 */
@@ -11685,6 +11691,40 @@ function sky206Ready(){
   skyArtReady(SKY206_IMG.island)&&
   skyArtReady(SKY206_IMG.sea);
 }
+var SKY206_SKY_BLUR=null; /* v212: horizon-blurred sky plate */
+function sky206SkyBlur(){
+ if(SKY206_SKY_BLUR)return SKY206_SKY_BLUR;
+ var im=SKY206_IMG.sky;
+ var c=document.createElement('canvas');
+ c.width=im.naturalWidth;c.height=im.naturalHeight;
+ var g=c.getContext('2d');
+ /* blur by downscale + upscale (works where ctx.filter does
+    not): the sky's alpha edge at the horizon (y=446 of 726)
+    spreads softly over the sea / island below it */
+ var s=document.createElement('canvas');
+ s.width=Math.max(2,Math.round(c.width/8));
+ s.height=Math.max(2,Math.round(c.height/8));
+ var sg=s.getContext('2d');
+ sg.imageSmoothingEnabled=true;
+ if('imageSmoothingQuality' in sg)
+  sg.imageSmoothingQuality='high';
+ sg.drawImage(im,0,0,s.width,s.height);
+ g.imageSmoothingEnabled=true;
+ if('imageSmoothingQuality' in g)
+  g.imageSmoothingQuality='high';
+ g.drawImage(s,0,0,c.width,c.height);
+ /* keep the blurred plate only around the horizon band,
+    fading out above and below so no seam shows */
+ var hzY=446/726*c.height;
+ var mg=g.createLinearGradient(0,hzY-92,0,hzY+54);
+ mg.addColorStop(0,'rgba(0,0,0,0)');
+ mg.addColorStop(0.44,'rgba(0,0,0,1)');
+ mg.addColorStop(0.78,'rgba(0,0,0,1)');
+ mg.addColorStop(1,'rgba(0,0,0,0)');
+ g.globalCompositeOperation='destination-in';
+ g.fillStyle=mg;g.fillRect(0,0,c.width,c.height);
+ SKY206_SKY_BLUR=c;return c;
+}
 function sky206Shadow(){
  if(SKY206_SHADOW)return SKY206_SHADOW;
  var im=SKY206_IMG.island;
@@ -11711,7 +11751,9 @@ function sky206Shadow(){
    No easing, no dash or clear-phase surge, no steering sway.
    v209: the island starts wholly off-screen above, slides
    down at its constant rate while gradually zooming larger,
-   and when its slide stops the sea slide stops too. */
+   and when its slide stops the sea slide stops too.
+   v212: sky zoomed 120% with steering parallax, horizon
+   anchored and boundary blurred (see the sky draw below). */
 function drawSky206Layers(sk,prog,scroll){
  if(!sky206Ready())return false;
  var j=skyIslandJourney(sk,prog); /* v207: linear, constant */
@@ -11749,10 +11791,26 @@ function drawSky206Layers(sk,prog,scroll){
  ctx.drawImage(sky206Shadow(),ix+10+8*j,iy+16+12*j,iw,ih);
  ctx.restore();
  ctx.drawImage(SKY206_IMG.island,ix,iy,iw,ih);
- /* 1st layer: cut sky on top, horizon near 45% of the frame */
- var kw=W+50,kh=kw*726/1290;
- var kx=(W-kw)/2; /* v207: sky layer fixed, no sway */
- ctx.drawImage(SKY206_IMG.sky,kx,-108,kw,kh);
+ /* 1st layer: cut sky on top, horizon near 45% of the frame.
+    v212: zoomed to 120% of the v207 framing, anchored on the
+    horizon line (alpha bottom, y=446 of 726) so the boundary
+    with the sea and the island stays exactly where it was,
+    and sliding left/right against the ally's steering for
+    parallax depth. The 120% plate leaves a 126px margin each
+    side; the slide is clamped inside it, so the plate edge
+    never enters the frame and the boundary never breaks. */
+ var kw0=W+50,kh0=kw0*726/1290,ky0=-108;
+ var hzFrac=446/726;
+ var horizonY=ky0+kh0*hzFrac; /* v207 horizon, kept fixed */
+ var kw=kw0*1.2,kh=kh0*1.2;
+ var ky=horizonY-kh*hzFrac;
+ var px=sk?sk.px:W/2;
+ var kx=(W-kw)/2-(px-W/2)*0.15;
+ kx=clamp(kx,W-kw,0); /* edge never visible */
+ ctx.drawImage(SKY206_IMG.sky,kx,ky,kw,kh);
+ /* v212: blurred sky over the horizon band, softening the
+    boundary against the sea and the island */
+ ctx.drawImage(sky206SkyBlur(),kx,ky,kw,kh);
  /* horizon haze: the island surfaces through it */
  var hz=ctx.createLinearGradient(0,214,0,276);
  hz.addColorStop(0,'rgba(240,248,255,0)');
