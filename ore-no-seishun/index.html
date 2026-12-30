@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v214-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v215-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v214-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v215-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -1021,23 +1021,20 @@ function fmtTime(s){s=Math.floor(s);var m=Math.floor(s/60);return m+'分'+('0'+(
 
 /* ---------------- Audio (WebAudio, all original) ---------------- */
 var AU={ctx:null,master:null,musicGain:null,sfxGain:null,on:true,track:null,step:0,nextT:0,timer:null,
- modernEl:null,modernFade:null,modernReset:false,modernFailed:false,
- trainEl:null,trainFade:null,trainReset:false,trainFailed:false,
- trainZombieEl:null,trainZombieFade:null,trainZombieReset:false,
- trainZombieFailed:false,
- fieldEl:null,fieldFade:null,fieldReset:false,fieldFailed:false,
- lilithWallEl:null,lilithWallFade:null,lilithWallReset:false,
- lilithWallFailed:false,
- celesGateEl:null,celesGateFade:null,celesGateReset:false,
- celesGateFailed:false,
- sotaStreetEl:null,sotaStreetFade:null,sotaStreetReset:false,
- sotaStreetFailed:false,
- titleEl:null,titleFade:null,titleReset:false,titleFailed:false,
- returnTrainEl:null,returnTrainFade:null,returnTrainReset:false,
- returnTrainFailed:false,
- townEl:null,townFade:null,townReset:false,townFailed:false,
- snowStationEl:null,snowStationFade:null,snowStationReset:false,
- snowStationFailed:false,
+ stepByTrack:{}, /* v215: generated-fallback position, kept per track */
+ modernEl:null,modernFade:null,modernFailed:false,
+ trainEl:null,trainFade:null,trainFailed:false,
+ trainZombieEl:null,trainZombieFade:null,trainZombieFailed:false,
+ fieldEl:null,fieldFade:null,fieldFailed:false,
+ lilithWallEl:null,lilithWallFade:null,lilithWallFailed:false,
+ celesGateEl:null,celesGateFade:null,celesGateFailed:false,
+ sotaStreetEl:null,sotaStreetFade:null,sotaStreetFailed:false,
+ titleEl:null,titleFade:null,titleFailed:false,
+ snowFieldEl:null,snowFieldFade:null,snowFieldFailed:false,
+ returnTrainEl:null,returnTrainFade:null,returnTrainFailed:false,
+ shitennoBossEl:null,shitennoBossFade:null,shitennoBossFailed:false,
+ townEl:null,townFade:null,townFailed:false,
+ snowStationEl:null,snowStationFade:null,snowStationFailed:false,
  silenced:false};
 function audioInit(){
  if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();syncFileBgms();return}
@@ -1206,24 +1203,23 @@ function resolveTrack(name){
    name==='ending'?'evening':
    name==='train'?'trainRide':'field');
 }
+/* v215: music no longer drifts on a round trip. Every recording --
+   field / town / snow as before, and now also modern, train, battle,
+   title and the rest -- keeps its playback position when another
+   track takes over and resumes from exactly there on return; no
+   track is rewound to 0 for leaving its scene, so the start offset
+   is the same going and coming back (0 only the first time a track
+   ever plays). The generated fallback likewise keeps its step per
+   track instead of restarting at step 0. syncFileBgm() below holds
+   the rest of the fix: the position is captured at the moment of
+   leaving (the fade-out tail is rewound, not accumulated), repeated
+   syncs never restart a fade or a play(), and loop=true is the one
+   and only loop mechanism. */
 function setTrack(name){
  name=resolveTrack(name);
  if(AU.track===name){syncFileBgms();return}
- if(AU.track==='evening'&&name!=='evening')AU.modernReset=true;
- if(AU.track==='trainRide'&&name!=='trainRide')AU.trainReset=true;
- if(AU.track==='trainZombie'&&name!=='trainZombie')AU.trainZombieReset=true;
- if(AU.track==='lilithWallBattle'&&name!=='lilithWallBattle')
-  AU.lilithWallReset=true;
- if(AU.track==='celesGateBattle'&&name!=='celesGateBattle')
-  AU.celesGateReset=true;
- if(AU.track==='sotaStreetBattle'&&name!=='sotaStreetBattle')
-  AU.sotaStreetReset=true;
- if(AU.track==='title'&&name!=='title')AU.titleReset=true;
- if(AU.track==='returnTrainRide'&&name!=='returnTrainRide')
-  AU.returnTrainReset=true;
- if(AU.track==='shitennoBossBattle'&&name!=='shitennoBossBattle')
-  AU.shitennoBossReset=true;
- AU.track=name;AU.step=0;
+ if(AU.track)AU.stepByTrack[AU.track]=AU.step;
+ AU.track=name;AU.step=(name&&AU.stepByTrack[name])||0;
  if(AU.ctx)AU.nextT=Math.max(AU.nextT,AU.ctx.currentTime+0.05);
  syncFileBgms();
 }
@@ -1274,13 +1270,13 @@ function setTrack(name){
    chamber and castle events (generated 'town'), port, the generated
    'snow' music elsewhere, dungeon, cave, Baal, the large
    wyvern, the dragonewt, the Act 9 defence recordings and all
-   other boss / mid-boss music are unchanged. The field, snow-field,
-   town and snow-station recordings pause where they are when a
-   boss or another track takes over and resume on return,
-   instead of restarting. Silence rules:
-   silenceAll() fades a recording out and pauses it, restoreMusic()
-   brings it back only while its track is current, and leaving its
-   area stops and rewinds it. If a file cannot load, the generated
+   other boss / mid-boss music are unchanged. Every recording
+   pauses where it is when a boss or another track takes over and
+   resumes from that same position on return, instead of
+   restarting (v215). Silence rules:
+   silenceAll() fades a recording out and pauses it at the position
+   where the silence began, restoreMusic()
+   brings it back only while its track is current. If a file cannot load, the generated
    track that used to play there takes over so it is never silent. */
 var MODERN_BGM_SRC='assets/modern-bgm.mp3',MODERN_BGM_VOL=0.6;
 var TRAIN_BGM_SRC='assets/train-bgm.mp3',TRAIN_BGM_VOL=0.6;
@@ -1329,18 +1325,16 @@ function fileBgmEl(kind){
  if(!AU[key]){
   var el=new Audio();
   el.src=cfg.src;el.loop=true;el.preload='auto';el.volume=0;
+  el.playbackRate=1; /* v215: one element per track, loop=true only */
   el.addEventListener('error',function(){
    AU[kind+'Failed']=true;
    if(AU[kind+'Fade']){clearInterval(AU[kind+'Fade']);AU[kind+'Fade']=null}
    try{el.pause()}catch(e){}
    if(AU.ctx)AU.nextT=Math.max(AU.nextT,AU.ctx.currentTime+0.05);
   });
-  el.addEventListener('ended',function(){ /* loop=true covers this; belt and braces */
-   if(AU.track===cfg.track&&!AU.silenced&&AU.on&&!document.hidden){
-    try{el.currentTime=0}catch(e){}
-    var pr=el.play();if(pr&&pr.catch)pr.catch(function(){});
-   }
-  });
+  /* v215: no 'ended' restart -- with loop=true the seam is the
+     element's own wrap from end back to 0, the same every time;
+     a second restart path could only shift the offset. */
   AU[key]=el;
  }
  return AU[key];
@@ -1358,41 +1352,74 @@ function returnTrainBgmEl(){return fileBgmEl('returnTrain')}
 function shitennoBossBgmEl(){return fileBgmEl('shitennoBoss')}
 function townBgmEl(){return fileBgmEl('town')}
 function snowStationBgmEl(){return fileBgmEl('snowStation')}
+/* v215: position captured the moment a track stops being wanted.
+   The fade-out tail still sounds, but settleFileBgm() rewinds that
+   tail away before pausing, so each round trip resumes from the
+   leaving point instead of accumulating the fade length. */
+var BGM_LEAVE_POS={};
+function bgmWanted(kind){
+ return AU.track===FILE_BGMS[kind].track&&!AU.silenced&&AU.on&&
+  !document.hidden&&!AU[kind+'Failed'];
+}
+function settleFileBgm(kind){
+ if(bgmWanted(kind))return; /* wanted again: sync fades it back in */
+ var el=AU[kind+'El'];if(!el)return;
+ try{el.pause()}catch(e){}
+ el.volume=0;
+ var pos=BGM_LEAVE_POS[kind];
+ if(pos!=null&&isFinite(pos)&&Math.abs(el.currentTime-pos)>0.04){
+  try{el.currentTime=pos}catch(e){}}
+}
 function fadeFileBgmTo(kind,target,sec,done){
  var el=AU[kind+'El'];if(!el){if(done)done();return}
+ /* Already fading to this target: leave it alone. syncFileBgms()
+    runs on every tap/key (audioInit), and restarting the fade each
+    time stretched the outgoing track's tail -- it kept advancing,
+    half-audible, long after leaving, which read as drift and as
+    two tracks at once. The running fade's callback settles by
+    current state, so dropping this duplicate done is safe. */
+ if(AU[kind+'Fade']&&AU[kind+'FadeTarget']===target)return;
  if(AU[kind+'Fade']){clearInterval(AU[kind+'Fade']);AU[kind+'Fade']=null}
- var from=el.volume,steps=Math.max(1,Math.round((sec||0.4)/0.05)),i=0;
- if(Math.abs(from-target)<0.01){el.volume=target;if(done)done();return}
+ AU[kind+'FadeTarget']=target;
+ var from=el.volume;
+ if(Math.abs(from-target)<0.01){el.volume=target;
+  AU[kind+'FadeTarget']=null;if(done)done();return}
+ /* Timestamp-based, not tick-counted: a throttled timer cannot
+    stretch the fade (and with it the position drift) either. */
+ var t0=performance.now(),dur=Math.max(30,(sec||0.4)*1000);
  AU[kind+'Fade']=setInterval(function(){
-  i++;el.volume=from+(target-from)*Math.min(1,i/steps);
-  if(i>=steps){clearInterval(AU[kind+'Fade']);AU[kind+'Fade']=null;
-   el.volume=target;if(done)done()}
- },50);
+  var k=Math.min(1,(performance.now()-t0)/dur);
+  el.volume=from+(target-from)*k;
+  if(k>=1){clearInterval(AU[kind+'Fade']);AU[kind+'Fade']=null;
+   AU[kind+'FadeTarget']=null;el.volume=target;if(done)done()}
+ },30);
 }
 function fadeModernTo(target,sec,done){fadeFileBgmTo('modern',target,sec,done)}
 function pauseFileBgm(kind){
  if(AU[kind+'Fade']){clearInterval(AU[kind+'Fade']);AU[kind+'Fade']=null}
- if(AU[kind+'El']){AU[kind+'El'].volume=0;try{AU[kind+'El'].pause()}catch(e){}}
+ AU[kind+'FadeTarget']=null;
+ settleFileBgm(kind);
 }
 function pauseModernBgm(){pauseFileBgm('modern')}
 function syncFileBgm(kind){
  var cfg=FILE_BGMS[kind];
- var wanted=AU.track===cfg.track&&!AU.silenced&&AU.on&&
-  !document.hidden&&!AU[kind+'Failed'];
- if(wanted){
+ if(bgmWanted(kind)){
   var el=fileBgmEl(kind);
-  if(AU[kind+'Reset']){AU[kind+'Reset']=false;
-   try{el.currentTime=0}catch(e){}}
+  /* Wanted again. If it is still fading out it never paused, so it
+     simply continues from where it is; if it had settled, it is
+     paused at the captured leaving position. Either way there is
+     no rewind and no second start: play() only when paused, and
+     the fade-in is idempotent, so the same track can never be
+     started twice or overlap itself. */
+  BGM_LEAVE_POS[kind]=null;
   if(el.paused){var pr=el.play();if(pr&&pr.catch)pr.catch(function(){})}
-  fadeFileBgmTo(kind,cfg.vol,0.8);
- }else if(AU[kind+'El']&&!AU[kind+'El'].paused){
+  fadeFileBgmTo(kind,cfg.vol,0.45);
+ }else{
+  var el2=AU[kind+'El'];
+  if(!el2||el2.paused)return; /* already settled at its position */
+  if(BGM_LEAVE_POS[kind]==null)BGM_LEAVE_POS[kind]=el2.currentTime;
   if(!AU.on||document.hidden){pauseFileBgm(kind);return}
-  fadeFileBgmTo(kind,0,0.35,function(){
-   var el=AU[kind+'El'];if(!el)return;
-   try{el.pause()}catch(e){}
-   if(AU[kind+'Reset']){AU[kind+'Reset']=false;
-    try{el.currentTime=0}catch(e){}}
-  });
+  fadeFileBgmTo(kind,0,0.35,function(){settleFileBgm(kind)});
  }
 }
 function syncModernBgm(){syncFileBgm('modern')}
@@ -1617,9 +1644,10 @@ function silenceAll(fade){
    'snowStation']
    .forEach(function(kind){
   var el=AU[kind+'El'];
-  if(el&&!el.paused)
-   fadeFileBgmTo(kind,0,fade||0.4,function(){
-    try{el.pause()}catch(e){}});
+  if(el&&!el.paused){
+   if(BGM_LEAVE_POS[kind]==null)BGM_LEAVE_POS[kind]=el.currentTime;
+   fadeFileBgmTo(kind,0,fade||0.4,function(){settleFileBgm(kind)});
+  }
  });
  if(!AU.ctx)return;
  var t=AU.ctx.currentTime;
@@ -37114,7 +37142,7 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  toggleDungeonMap:toggleDungeonMap,toggleWorldMap:toggleWorldMap,toggleWorldZoom:toggleWorldZoom,destinationMapId:destinationMapId,currentRoom:currentRoom,roomVisited:roomVisited,applyDungeonState:applyDungeonState,
  heightAt:heightAt,findPath:findPath,canStand:canStand,moveEntity:moveEntity,
  updateNpcs:updateNpcs,npcRoam:npcRoam,npcSpotOk:npcSpotOk,
- sfx:sfx,gainExp:gainExp,atkFrame:atkFrame,audioInit:audioInit,
+ sfx:sfx,gainExp:gainExp,atkFrame:atkFrame,audioInit:audioInit,setTrack:setTrack,syncFileBgms:syncFileBgms,
  heroKick:heroKick,pressSwitch:pressSwitch,pressSkill:pressSwitch,releaseSwitch:releaseSwitch,heroStep:heroStep,setGuard:setGuard,pressDash:pressDash,
  switchCharacter:switchCharacter,switchToCharacter:switchToCharacter,pressCharaSwitch:pressCharaSwitch,
  heroAvailable:heroAvailable,availableHeroes:availableHeroes,canSwitchCharacter:canSwitchCharacter,
