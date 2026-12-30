@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v199-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v200-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v199-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v200-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -547,6 +547,12 @@ var STAND_ART={};
 (function(){var img=new Image();
  img.src='assets/stand-grumm.webp';
  STAND_ART.grumm=img;})();
+/* v200: Karna standing illustration -- the user-supplied art,
+   mirrored left/right and cut out on transparency. Shown large
+   on the LEFT half on Karna's own dialogue lines only. */
+(function(){var img=new Image();
+ img.src='assets/stand-karna.webp';
+ STAND_ART.karna=img;})();
 /* v177: which uniform stand Sota gets -- modern maps the buttoned
    uniform, every other-world map the open-front one. */
 function sotaUniformArtKey(){
@@ -12676,22 +12682,34 @@ function startKarnaIntro(boss,L){
  if(G._karnaIntro)return;
  var f=G.flags;
  f.front_sota='active';
- sfx('boss');setTrack('shitennoBossBattle');G.shake=Math.max(G.shake,9);
- boss.karnaWaiting=false;boss.aggro=false;boss.karnaState='idle';
- boss.x=G.cam.x+W+260;boss.y=12*T+16;boss.sx=boss.x;boss.sy=boss.y;
+ sfx('boss');setTrack('shitennoBossBattle');G.shake=Math.max(G.shake,7);
+ /* v200: the flying Karna first leaves the screen, then comes
+    back from high above the plaza and descends to the ground
+    (exit -> gap -> descend -> land in updateKarnaIntro, drawn
+    by drawKarnaFlyover). The ground boss stays hidden at the
+    landing point until touchdown. */
+ var tx=clamp(L.x+9*T,90*T,94*T),ty=12*T+16;
+ boss.karnaWaiting=true;boss.aggro=false;boss.karnaState='idle';
+ boss.x=tx;boss.y=ty;boss.sx=tx;boss.sy=ty;
  boss.face=Math.PI;boss.dir='left';boss.karnaEntering=true;
  L.moving=false;L.charging=false;L.guarding=false;L.charge=0;
  L.face=0;L.dir='right';
- G._karnaIntro={phase:'enter',t:0,boss:boss,
-  tx:clamp(L.x+9*T,90*T,94*T),ty:12*T+16,entered:false};
- G.mode='dialogue'; /* lock input while she walks in */
- toast('中央広場の奥から、炎の気配が近づいてくる……！');
+ var st=karnaFlyState();
+ var flying=st.active&&st.x>-90&&st.x<W+90;
+ G._karnaIntro={phase:'exit',t:0,phaseT:0,boss:boss,
+  tx:tx,ty:ty,dir:flying?st.dir:-1,
+  fromX:flying?st.x:W*0.70,fromY:flying?st.y:112,
+  fromScale:flying?st.scale:0.74,
+  fromFrame:flying?st.frame:12,entered:false};
+ G._karnaFlyAttack=null;
+ G.mode='dialogue'; /* lock input through the descent */
+ toast('カルナが上空へ去っていく……！');
 }
 function karnaIntroTalk1(){
  var w=G._karnaIntro;if(!w)return;
- w.phase='talk1';
+ w.phase='talk1';w.phaseT=0;
  startDialogue([
-  {name:'',text:'中央広場。灰と火の粉を切り裂き、深紅の髪をなびかせた女が東の奥から歩いて現れ、ソータの前で止まった。市街地を焼いた張本人だ。'},
+  {name:'',text:'中央広場。画面の外へ去ったはずのカルナが上空から舞い降り、炎と粉塵を巻き上げてソータの前に降り立った。市街地を焼いた張本人だ。'},
   {name:'カルナ',port:'karna',text:'カルナ「あら、ワタクシの炎と猟犬を抜けて来たのね。魔王軍四天王、灰燼将カルナ。燼滅のカルナとも呼ばれるわ」'},
   {name:'ソータ',port:'sota',text:'ソータ「カルナ……！ 上空から街を燃やすのは見てた。市民は全員避難した。お前の炎で焼くものは、もう何もない」'}
  ],function(){startKarnaRush();});
@@ -12709,7 +12727,7 @@ function startKarnaRush(){
   h.mp=Math.max(h.mp,Math.round(heroMaxMp(h)*0.72));
   h.face=0;h.dir='right';h.moving=true;h.invuln=1.2;
   h.charging=false;h.guarding=false;h.charge=0;});
- w.phase='rush';w.t=0;
+ w.phase='rush';w.t=0;w.phaseT=0;
  w.rushTo={celes:[Math.max(83.5*T,L.x-78),clamp(L.y+34,5.6*T,18.4*T)],
   lilith:[Math.max(83*T,L.x-128),clamp(L.y-30,5.6*T,18.4*T)]};
  G.mode='dialogue'; /* lock input while they run in */
@@ -12718,7 +12736,7 @@ function startKarnaRush(){
 function karnaIntroTalk2(){
  var w=G._karnaIntro;if(!w)return;
  var f=G.flags,L=leader(),boss=w.boss;
- w.phase='talk2';
+ w.phase='talk2';w.phaseT=0;
  /* v148 supply buff: rescued citizens + gate soldiers.
     The more of Act 9's people were saved, the stronger the
     opening heal / attack buff -- and the periodic support
@@ -12752,29 +12770,43 @@ function karnaIntroTalk2(){
 }
 function updateKarnaIntro(dt){
  var w=G._karnaIntro;if(!w)return;
- w.t+=dt;
+ w.t+=dt;w.phaseT=(w.phaseT||0)+dt;
  if(G.shake>0)G.shake=Math.max(0,G.shake-dt*26);
  var L=leader(),boss=w.boss;
  if(L){L.moving=false;L.face=0;L.dir='right';
   L.atkAnim=Math.max(0,L.atkAnim-dt);
   L.hurtT=Math.max(0,L.hurtT-dt);L.castT=Math.max(0,L.castT-dt);}
- if(w.phase==='enter'&&boss){
-  var d=dist(boss.x,boss.y,w.tx,w.ty),spd=168;
-  if(!w.entered&&boss.x<G.cam.x+W+90){w.entered=true;
-   sfx('boss');G.shake=Math.max(G.shake,7);
-   burst(boss.x,boss.y-60,'#ff7a2e',46,260,0.9,4.6,-60);}
-  if(Math.random()<dt*9)
-   burst(boss.x+rnd(-36,36),boss.y-4,'#ffb84a',3,90,0.5,3.6,-30);
-  if(d<=Math.max(4,spd*dt)){
-   boss.x=w.tx;boss.y=w.ty;boss.karnaEntering=false;
-   boss.face=Math.PI;boss.dir='left';
-   sfx('impact');G.shake=Math.max(G.shake,6);
-   burst(boss.x,boss.y,'#ff9a3c',40,240,0.8,4.4,50);
-   karnaIntroTalk1();
-  }else{
-   var a=angTo(boss.x,boss.y,w.tx,w.ty);
-   boss.x+=Math.cos(a)*spd*dt;boss.y+=Math.sin(a)*spd*dt;
-   boss.face=Math.PI;boss.dir='left';}
+ if(w.phase==='exit'){
+  /* she keeps flying in her current direction, shrinking and
+     climbing until she is fully off-screen */
+  if(w.phaseT>=1.15){
+   w.phase='gap';w.phaseT=0;sfx('wind');
+   toast('……上空から、炎の気配が近づいてくる！');
+  }
+ }else if(w.phase==='gap'){
+  if(w.phaseT>=0.38){
+   w.phase='descend';w.phaseT=0;
+   sfx('boss');G.shake=Math.max(G.shake,5);
+  }
+ }else if(w.phase==='descend'&&boss){
+  if(Math.random()<dt*14)
+   burst(w.tx+rnd(-70,70),w.ty-rnd(40,220),
+    Math.random()<0.6?'#ff9a3c':'#d8c8b0',3,90,0.55,3.8,-25);
+  if(w.phaseT>=2.25){
+   /* touchdown: the ground boss takes over from the descent
+      frame while flame and dust burst outward */
+   boss.x=w.tx;boss.y=w.ty;boss.sx=w.tx;boss.sy=w.ty;
+   boss.karnaWaiting=false;boss.karnaEntering=false;
+   boss.face=Math.PI;boss.dir='left';boss.aggro=false;
+   w.phase='land';w.phaseT=0;
+   sfx('impact');sfx('fire');G.shake=Math.max(G.shake,12);
+   burst(w.tx,w.ty,'#ff7a2e',72,340,0.95,5,-80);
+   burst(w.tx,w.ty,'#ffd75e',34,240,0.75,4.2,-120);
+   burst(w.tx,w.ty+8,'#d8c8b0',52,280,1.05,5,70);
+   burst(w.tx,w.ty+4,'#3a3236',28,190,1.15,6,-40);
+  }
+ }else if(w.phase==='land'){
+  if(w.phaseT>=0.55)karnaIntroTalk1();
  }else if(w.phase==='rush'){
   var done=true;
   ['celes','lilith'].forEach(function(id){
@@ -20075,7 +20107,10 @@ function update(dt){
   if(G._gateReunionWalk&&G._gateReunionWalk.phase!=='talk'&&!G.fade){
    updateParts(dt);return}} /* v145: talk/fade fall through below */
  if(G._karnaIntro){updateKarnaIntro(dt); /* v147 */
-  if(G._karnaIntro&&(G._karnaIntro.phase==='enter'||
+  if(G._karnaIntro&&(G._karnaIntro.phase==='exit'||
+     G._karnaIntro.phase==='gap'||
+     G._karnaIntro.phase==='descend'||
+     G._karnaIntro.phase==='land'||
      G._karnaIntro.phase==='rush')&&!G.fade){
    updateParts(dt);return}}
  if(G.mode==='opening'){updateOpening(dt);updateParts(dt);return}
@@ -24953,6 +24988,13 @@ demonCastle:'data:image/webp;base64,UklGRuo+AgBXRUJQVlA4IN4+AgBwbwedASoABdACPmEs
     of 620x580, generated from the flying sheet above. */
  var sky=new Image();sky.src='assets/karna-sky.webp';
  ACT9_ART.karnaSky=sky;
+ /* v200: eight in-between sky frames (back half-lowered / bank
+    sweep / front half-down / cast recoil / flap middle / flap
+    fully down / dive transition / upright descent braking),
+    same 4x2 cells of 620x580 as the sheet above. Frames 8-15
+    in karnaFlyFrameAt read from this sheet. */
+ var sky2=new Image();sky2.src='assets/karna-sky-inbetween.webp';
+ ACT9_ART.karnaSkyInbetween=sky2;
 })();
 function act9ArtReady(k){
  var im=ACT9_ART[k];return !!(im&&im.complete&&im.naturalWidth);
@@ -26398,6 +26440,8 @@ function render(now){
  if(G.mode==='opening'){drawOpening(now);return}
  if(G.mode==='cine'){drawCine(now);return}
  if(G._cut9){drawAct9Cutscene(now);
+  if(G._cut9.kind==='demon'&&act9SpeakerId()==='karna')
+   drawTrainTalkStand(now,'karna'); /* v200 */
   if(G.mode==='dialogue')drawDialogue(now);
   if(G.fade)drawFade();
   if(G.toastT>0)drawToast();
@@ -31400,16 +31444,22 @@ var KARNA_FLY_PERIOD=12,KARNA_FLY_PASS=6.2;
 function karnaFlyCastAt(t){
  return (t>=2.4&&t<3.4)||(t>=4.3&&t<5.0);
 }
+/* v200: sixteen frames -- the eight v199 poses plus eight
+   in-betweens (8 back half-lowered, 9 bank sweep, 10 front
+   half-down, 11 cast recoil, 12 flap middle, 13 flap fully
+   down, 14 dive transition, 15 descent braking), so the
+   flap, the turn and the dive read as continuous motion. */
+var KARNA_FLY_FRAMES=[[0,0],[0.35,8],[0.7,7],[1.0,9],[1.3,1],
+ [1.6,10],[1.95,2],[2.4,3],[3.05,11],[3.4,4],[3.55,12],
+ [3.7,5],[3.85,13],[4.0,12],[4.15,4],[4.3,14],[4.55,6],
+ [5.0,12],[5.2,7],[5.45,8],[5.7,0],[5.95,8]];
 function karnaFlyFrameAt(t){
- if(t<0.55)return 0;            /* back, wings raised */
- if(t<1.0)return 7;             /* back glide */
- if(t<1.6)return 1;             /* banking turn */
- if(t<2.4)return 2;             /* front, zooming in */
- if(t<3.4)return 3;             /* front cast / breath */
- if(t<4.3)return Math.floor((t-3.4)/0.22)%2?5:4; /* flap */
- if(t<5.0)return 6;             /* dive slash */
- if(t<5.6)return 7;             /* back glide away */
- return 0;                      /* back, wings raised, exit */
+ var frame=KARNA_FLY_FRAMES[0][1];
+ for(var i=0;i<KARNA_FLY_FRAMES.length;i++){
+  if(t>=KARNA_FLY_FRAMES[i][0])frame=KARNA_FLY_FRAMES[i][1];
+  else break;
+ }
+ return frame;
 }
 function karnaFlyKey(t,keys){
  /* smooth keyframe track: [[time,value],...] */
@@ -31459,12 +31509,14 @@ function karnaFlyState(){
  var frame=karnaFlyFrameAt(t);
  var prevFrame=karnaFlyFrameAt(Math.max(0,t-0.09));
  var since=1;
- [0.55,1.0,1.6,2.4,3.4,3.62,3.84,4.06,4.3,5.0,5.6]
-  .forEach(function(bt){if(t>=bt)since=Math.min(since,t-bt);});
+ KARNA_FLY_FRAMES.forEach(function(fr){
+  if(t>=fr[0])since=Math.min(since,t-fr[0]);}); /* v200 */
  /* flame origin: thrust palm (front cast) / sword tip (dive),
     mirrored with the sprite */
- var hxOff=frame===3?-0.335:frame===6?-0.44:-0.20;
- var hyOff=frame===3?-0.10:frame===6?-0.40:-0.05;
+ var hxOff=frame===3?-0.335:frame===11?-0.27:
+  frame===6?-0.44:-0.20; /* v200 recoil hand */
+ var hyOff=frame===3?-0.10:frame===11?-0.08:
+  frame===6?-0.40:-0.05;
  if(dir>0)hxOff=-hxOff;
  return {pass:pass,t:t,active:active,p:p,dir:dir,x:x,y:y,
   scale:scale,w:w,h:h,angle:angle,
@@ -31473,7 +31525,7 @@ function karnaFlyState(){
   charge:clamp((t-1.85)/0.7,0,1)*(t<3.4?1:0),
   attack:attack,attackStart:attack===0?2.55:attack===1?4.55:-1,
   cast:karnaFlyCastAt(t),frame:frame,prevFrame:prevFrame,
-  fade:frame===prevFrame?1:clamp(since/0.10,0,1)};
+  fade:frame===prevFrame?1:clamp(since/0.085,0,1)}; /* v200 */
 }
 function karnaBgCycle(){return karnaFlyState().t;}
 function karnaFlyTarget(st){
@@ -31523,28 +31575,36 @@ function updateKarnaFlyover(dt){
  }
 }
 function drawKarnaFlyFrame(frame,st,alpha){
- if(act9ArtReady('karnaSky')){
+ /* v200: frames 0-7 on karna-sky, in-betweens 8-15 on
+    karna-sky-inbetween; until the second sheet loads, each
+    in-between falls back to its nearest v199 pose. */
+ var sheet=frame>=8?'karnaSkyInbetween':'karnaSky';
+ var cell=frame%8;
+ if(frame>=8&&!act9ArtReady(sheet)){
+  sheet='karnaSky';cell=[7,1,2,3,4,5,6,2][cell];
+ }
+ if(act9ArtReady(sheet)){
   ctx.save();ctx.globalAlpha*=alpha;
   ctx.translate(st.x,st.y);
-  ctx.rotate(st.angle);
-  if(st.dir>0)ctx.scale(-1,1); /* sheet faces left */
+  ctx.rotate(st.angle||0);
+  if(st.dir>0)ctx.scale(-1,1); /* sheets face left */
   ctx.imageSmoothingEnabled=true;
   if('imageSmoothingQuality' in ctx)
    ctx.imageSmoothingQuality='high';
   if('filter' in ctx)ctx.filter='brightness(0.97) saturate(1.08)';
-  ctx.drawImage(ACT9_ART.karnaSky,(frame%4)*620,
-   Math.floor(frame/4)*580,620,580,
+  ctx.drawImage(ACT9_ART[sheet],(cell%4)*620,
+   Math.floor(cell/4)*580,620,580,
    -st.w/2,-st.h/2,st.w,st.h);
   if('filter' in ctx)ctx.filter='none';
   ctx.restore();return true;
  }
- /* only while the local sheet is still loading */
+ /* only while the local sheets are still loading */
  if(act9ArtReady('karnaFly')){
   var map=[0,1,2,2,0,1,2,3];
   ctx.save();ctx.globalAlpha*=alpha;
   ctx.translate(st.x,st.y);
   if(st.dir>0)ctx.scale(-1,1);
-  ctx.drawImage(ACT9_ART.karnaFly,map[frame]*540,0,540,480,
+  ctx.drawImage(ACT9_ART.karnaFly,map[frame%8]*540,0,540,480,
    -st.w*0.32,-st.h*0.51,st.w*0.95,st.h*0.85);
   ctx.restore();return true;
  }
@@ -31552,6 +31612,107 @@ function drawKarnaFlyFrame(frame,st,alpha){
   return drawKarnaSheetFrame(5,2,st.dir>0,st.x,st.y+92*st.scale,
    190*st.scale,alpha*0.92);
  return false;
+}
+/* v200: the pre-battle descent staging. Exit: the flying Karna
+   continues off-screen. Gap: only her shadow and falling
+   embers over the landing point. Descend: she drops from
+   above the frame through dive / flap / braking in-between
+   frames, slowing as the wings spread. Land: the braking
+   frame fades over the ground boss amid flame and dust. */
+function karnaIntroFlyPose(w,now){
+ var landX=w.tx-G.cam.x,landY=w.ty-G.cam.y;
+ if(w.phase==='exit'){
+  var u=clamp(w.phaseT/1.15,0,1),e=Math.pow(u,1.55);
+  var seq=[w.fromFrame,12,13,7,8,0];
+  var fi=Math.min(seq.length-1,Math.floor(u*seq.length));
+  var scale=w.fromScale*(1-0.38*e);
+  return {x:lerp(w.fromX,w.dir<0?-215:W+215,e),
+   y:w.fromY-52*e+Math.sin(now*6)*3,dir:w.dir,scale:scale,
+   angle:w.dir*0.07*e,frame:seq[fi],
+   prevFrame:seq[Math.max(0,fi-1)],fade:1,alpha:1,
+   landX:landX,landY:landY,shadow:0};
+ }
+ if(w.phase==='gap'){
+  return {gap:true,landX:landX,landY:landY,
+   u:clamp(w.phaseT/0.38,0,1)};
+ }
+ if(w.phase==='descend'){
+  var du=clamp(w.phaseT/2.25,0,1);
+  var dx=karnaFlyKey(du,[[0,landX+122],[0.35,landX+74],
+   [0.62,landX+30],[0.82,landX-14],[1,landX]]);
+  var dy=karnaFlyKey(du,[[0,-195],[0.35,42],[0.62,142],
+   [0.82,landY-232],[1,landY-178]])+Math.sin(now*7)*2.5*(1-du);
+  var dscale=karnaFlyKey(du,[[0,0.52],[0.35,0.72],[0.62,0.9],
+   [0.82,1.03],[1,1.08]]);
+  var dseq=[[0,14],[0.18,12],[0.34,13],[0.5,12],[0.64,15],
+   [0.8,10],[0.92,15]];
+  var dframe=14,dprev=14,dsince=1;
+  dseq.forEach(function(fr){
+   if(du>=fr[0]){dprev=dframe;dframe=fr[1];
+    dsince=Math.min(dsince,(du-fr[0])*2.25);}});
+  return {x:dx,y:dy,dir:-1,scale:dscale,
+   angle:-0.10*(1-du),frame:dframe,prevFrame:dprev,
+   fade:dframe===dprev?1:clamp(dsince/0.085,0,1),alpha:1,
+   landX:landX,landY:landY,shadow:du};
+ }
+ if(w.phase==='land'){
+  var lu=clamp(w.phaseT/0.55,0,1);
+  return {x:landX,y:landY-178+12*lu,dir:-1,
+   scale:1.08-0.05*lu,angle:0,frame:15,prevFrame:15,fade:1,
+   alpha:1-lu,landX:landX,landY:landY,shadow:1,land:lu};
+ }
+ return null;
+}
+function drawKarnaIntroFly(now){
+ var w=G._karnaIntro;if(!w)return false;
+ if(w.phase!=='exit'&&w.phase!=='gap'&&
+    w.phase!=='descend'&&w.phase!=='land')return false;
+ var pose=karnaIntroFlyPose(w,now);if(!pose)return true;
+ if(pose.gap){
+  /* anticipation: a growing shadow and embers raining onto
+     the landing point before she reappears from above */
+  hdSoftShadow(pose.landX,pose.landY+8,52+86*pose.u,
+   10+13*pose.u,0.16+0.30*pose.u);
+  hdGlowAt(pose.landX,pose.landY-24,70+90*pose.u,
+   [255,110,40],0.14+0.22*pose.u);
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(var gi=0;gi<22;gi++){
+   var gp=(hash2(gi,401)+now*(0.55+hash2(gi,402)*0.5))%1;
+   circle(pose.landX+(hash2(gi,403)-0.5)*190,
+    pose.landY-230+gp*225,1.5+2.6*gp,
+    'rgba(255,'+Math.round(150+70*gp)+',52,'+
+    (0.75*gp*pose.u).toFixed(3)+')');
+  }
+  ctx.restore();return true;
+ }
+ pose.w=292*pose.scale;pose.h=pose.w*580/620;
+ if(pose.shadow>0)
+  hdSoftShadow(pose.landX,pose.landY+8,
+   46+96*pose.shadow,9+15*pose.shadow,
+   0.12+0.38*pose.shadow);
+ hdGlowAt(pose.x,pose.y,70+90*pose.scale,[255,110,40],
+  0.20*pose.alpha);
+ /* ember trail streaming behind the wings / mantle */
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ for(var i=0;i<24;i++){
+  var back=(46+i*9+hash2(i,411)*15)*pose.scale;
+  circle(pose.x-pose.dir*back,
+   pose.y+12*pose.scale+i*1.2*pose.scale+
+   Math.sin(now*7+i*1.7)*7*pose.scale,
+   (3.2*(1-i/28)+0.8)*pose.scale,
+   'rgba(255,'+Math.round(165-70*(i/24))+',52,'+
+   (0.60*(1-i/26)*pose.alpha).toFixed(3)+')');
+ }
+ ctx.restore();
+ if(pose.prevFrame!==pose.frame)
+  drawKarnaFlyFrame(pose.prevFrame,pose,
+   (1-pose.fade)*pose.alpha);
+ drawKarnaFlyFrame(pose.frame,pose,
+  (pose.fade<1?Math.max(0.35,pose.fade):1)*pose.alpha);
+ if(pose.land!==undefined)
+  drawKarnaFirePillar(pose.landX,pose.landY,now,
+   clamp(0.16+pose.land*0.72,0,1),true);
+ return true;
 }
 function drawKarnaFirePillar(ix,iy,now,age,big){
  /* a building erupts: tapered fire pillar with a soft tip,
@@ -31618,6 +31779,7 @@ function drawKarnaFirePillar(ix,iy,now,age,big){
  ctx.restore();
 }
 function drawKarnaFlyover(now,camx,camy){
+ if(drawKarnaIntroFly(now))return; /* v200 exit/descent/land */
  var f=G.flags;
  if(G.mapId!=='Area_Astel_Burning'||!f.act9Started||
     f.plazaReunionSeen||f.karnaIntroSeen||f.act9Cleared)return;
@@ -32590,7 +32752,8 @@ function act9SpeakerId(){
     of his (uniform or adventurer) can miss its stand. */
  var spkId=({'ソータ':'sota','蒼太':'sota','セレス':'celes',
   'リリス':'lilith','芽衣':'mei','白石芽衣':'mei',
-  'グルム':'grumm'})[line.name]; /* v191 */
+  'グルム':'grumm','カルナ':'karna',
+  '灰燼将カルナ':'karna'})[line.name]; /* v191/v200 */
  if(spkId)return spkId;
  if(line.text&&line.text.indexOf('セレス「')===0)return 'celes';
  if(line.text&&line.text.indexOf('リリス「')===0)return 'lilith';
@@ -32598,6 +32761,9 @@ function act9SpeakerId(){
   line.text.indexOf('蒼太「')===0))return 'sota'; /* v185 */
  if(line.text&&line.text.indexOf('グルム「')===0)
   return 'grumm'; /* v191 */
+ if(line.text&&(line.text.indexOf('カルナ「')===0||
+    line.text.indexOf('灰燼将カルナ「')===0))
+  return 'karna'; /* v200 */
  return null;
 }
 function act9SceneProgress(){
@@ -32691,8 +32857,8 @@ function drawTrainTalkStand(now,spk){
  var artKey=(spk==='sota'&&!sotaAdvOn())?sotaUniformArtKey():spk;
  if(!standArtReady(artKey))return;
  /* v135: fixed side per character, no left/right flipping */
- c.standSide=(spk==='lilith'||spk==='mei'||spk==='grumm')
-  ?'left':'right'; /* v178/v179/v191 */
+ c.standSide=(spk==='lilith'||spk==='mei'||spk==='grumm'||
+   spk==='karna')?'left':'right'; /* v178/v179/v191/v200 */
  if(c.standSpk!==artKey){
   c.standSpk=artKey;c.standAt=now;
  }
@@ -32713,7 +32879,7 @@ function drawTrainTalkStand(now,spk){
     height) rather than by the feet. Slide-in, fade, glow and
     bob are the shared ones below. */
  var bigBust=(artKey==='sotaUniform'||artKey==='sotaUniformOpen'||
-  artKey==='mei'||artKey==='grumm'); /* v191 */
+  artKey==='mei'||artKey==='grumm'||artKey==='karna'); /* v191/v200 */
  var fieldLeft=!G._cut9&&c.standSide==='left'&&!bigBust;
  var fh=fieldLeft?492:516,fw=fh*img.naturalWidth/img.naturalHeight;
  if(bigBust){fw=240;fh=fw*img.naturalHeight/img.naturalWidth;}
@@ -32722,17 +32888,22 @@ function drawTrainTalkStand(now,spk){
     centred at x=228, horns near the top, waist and hands running
     behind the dialogue box -- no lower body ever shows). */
  if(artKey==='grumm'){fw=440;fh=fw*img.naturalHeight/img.naturalWidth;}
+ /* v200: Karna fills the left half at 370px wide, head near the
+    top, lower body running behind the dialogue box. */
+ if(artKey==='karna'){fw=370;fh=fw*img.naturalHeight/img.naturalWidth;}
  var cx=c.standSide==='right'?732:(fieldLeft?250:228);
  var slide=(1-ease)*76*(c.standSide==='right'?1:-1);
  var bob=Math.sin(now*2.1)*2;
  var x=cx-fw/2+slide,
   y=artKey==='grumm'?16+bob:
-   (bigBust?30+bob:H+(fieldLeft?20:6)-fh+bob); /* v191 */
+   artKey==='karna'?10+bob:
+   (bigBust?30+bob:H+(fieldLeft?20:6)-fh+bob); /* v191/v200 */
  ctx.save();
  ctx.globalAlpha=ease;
  var glow=ctx.createRadialGradient(cx,H*0.44,30,cx,H*0.44,300);
  glow.addColorStop(0,artKey==='grumm'
-  ?'rgba(170,220,255,0.22)':'rgba(255,232,190,0.20)'); /* v191 */
+  ?'rgba(170,220,255,0.22)':artKey==='karna'
+  ?'rgba(255,122,46,0.26)':'rgba(255,232,190,0.20)'); /* v191/v200 */
  glow.addColorStop(1,'rgba(255,232,190,0)');
  ctx.fillStyle=glow;ctx.fillRect(cx-300,0,600,H);
  ctx.imageSmoothingEnabled=true;
@@ -32950,6 +33121,15 @@ function drawAct9FieldStand(now,front){
     and covers his waist). Other speakers and narration show
     nothing, exactly like Mei above. */
  if(spk0==='grumm'){
+  if(front)drawTrainTalkStand(now,spk0);
+  return;
+ }
+ /* v200: Karna's own line shows her mirrored standing
+    illustration large on the LEFT half (front pass, after
+    drawHUD, so the top-left HP panels never hide her; the
+    dialogue box still draws last). Narration and everyone
+    else's lines show nothing. */
+ if(spk0==='karna'){
   if(front)drawTrainTalkStand(now,spk0);
   return;
  }
@@ -36114,7 +36294,9 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
     karnaRescueTotal:karnaRescueTotal(),
     karnaBgCycle:+karnaBgCycle().toFixed(2),
     karnaFly:(function(){var fs=karnaFlyState();return {
-     ready:act9ArtReady('karnaSky'),active:fs.active,scale:+fs.scale.toFixed(2),
+     ready:act9ArtReady('karnaSky'),
+     inbetweenReady:act9ArtReady('karnaSkyInbetween'),
+     standReady:standArtReady('karna'),active:fs.active,scale:+fs.scale.toFixed(2),
      pass:fs.pass,t:+fs.t.toFixed(2),x:Math.round(fs.x),
      y:Math.round(fs.y),dir:fs.dir,frame:fs.frame,
      attack:fs.attack,cast:fs.cast,
@@ -36123,7 +36305,12 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
       y:Math.round(G._karnaFlyAttack.y),
       hit:!!G._karnaFlyAttack.hit}:null}})(),
    karnaIntro:G._karnaIntro?{phase:G._karnaIntro.phase,
-    t:+G._karnaIntro.t.toFixed(2)}:null,
+    t:+G._karnaIntro.t.toFixed(2),
+    phaseT:+(G._karnaIntro.phaseT||0).toFixed(2),
+    pose:(function(){var pp=karnaIntroFlyPose(G._karnaIntro,G.playTime);
+     return pp?{frame:pp.frame===undefined?null:pp.frame,
+      x:pp.x===undefined?null:Math.round(pp.x),
+      y:pp.y===undefined?null:Math.round(pp.y)}:null})()}:null,
    interiorGuards:G.enemies.filter(function(e){
     return e.interiorGuard&&!e.dead}).length,
    dragonewt:dg?{hp:dg.hp,maxHp:dg.maxHp,state:dg.dgState,
