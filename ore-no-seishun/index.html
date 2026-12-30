@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v220-20261231</span>
+  <span class="stamp">俺の青春を返せ。 v221-20261231</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v220-20261231',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v221-20261231',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -9996,7 +9996,9 @@ function sabatoRecordDeadNpcs(){
    empty -- the pack never re-spawns on re-entry. Only a zombie
    biting a survivor can add a zombie, and every survivor who
    turns is replaced by a new one fleeing into the field, so the
-   number of living people never drops. */
+   number of living people never drops. The one exception is
+   Necron himself (v221): his completed chant creates about
+   five zombies around him in the oasis. */
 function sabatoZombiesGone(id){
  var f=G.flags;
  return !!(f.sabatoZombiesGone&&f.sabatoZombiesGone[id||G.mapId]);
@@ -10143,8 +10145,10 @@ function makeSabatoZombieAt(type,x,y,opts){
  e.sabatoZombie=true;e.sabatoFormerId=opts.formerId||null;
  e.sabatoFormerName=opts.formerName||null;
  e.sabatoReanimated=!!opts.reanimated;
+ e.necronSummoned=!!opts.summoned; /* v221 */
  e.sabatoActive=!!opts.active;e.aggro=e.sabatoActive;
- e.exp=opts.reanimated?0:520;e.gold=opts.reanimated?0:430;
+ e.exp=(opts.reanimated||opts.summoned)?0:520;
+ e.gold=(opts.reanimated||opts.summoned)?0:430;
  e.face=Math.PI;e.dir='left';
  G.enemies.push(e);
  return e;
@@ -10222,12 +10226,13 @@ function spawnSabatoGround(){
   G._sabatoHadZombies=sabatoZombiesLeft()>0;
  }
  if(id==='Area_Sabato_Oasis'){
-  /* v220: no fallen bodies waiting to rise -- zombies only
-     ever increase by biting a survivor */
+  /* v220: no fallen bodies waiting to rise -- in the field
+     zombies only increase by biting a survivor; Necron's own
+     chant is the exception (v221, necronSummonZombies) */
   var boss=makeEnemy('bossNecron',19,30,5);
   boss.id='boss_necron';
   boss.necronKing=true;boss.necronState='idle';
-  boss.necronCd=1.2;boss.necronMarchCd=7;
+  boss.necronCd=1.2;boss.necronMarchCd=7;boss.necronSummonN=0;
   boss.necronT=0;boss.necronBreak=0;boss.necronPhase=1;
   boss.hp=boss.maxHp=boss.maxHp+leaked*250;
   boss.atk=boss.atk+leaked*2;
@@ -10550,7 +10555,7 @@ function sabatoIntroIfNeeded(){
   flag='sabatoOasisSeen';
   lines=[
    {name:'',text:'秘境のオアシス。湖と村に生存者が集まっていた。だが、西の崩れた祠から重い鐘の音が響く。'},
-   {name:'セレス',port:'celes',text:'セレス「屍将ネクロンだ。『屍の行進』の鐘で衝撃波を放つ。詠唱中は本体を攻撃して止めろ。ゾンビは人を襲ってだけ増える」'},
+   {name:'セレス',port:'celes',text:'セレス「屍将ネクロンだ。『屍の行進』の詠唱が終わると、ゾンビを約5体生み出す。詠唱中は本体を攻撃して止めろ」'},
    {name:'リリス',port:'lilith',text:'リリス「生存者も狙われます。ゾンビの群れとネクロン、両方を見てください」'},
    {name:'ソータ',port:'sota',text:'ソータ「ここで終わらせる。帰還の門の手がかりも、必ず掴む」'}];
  }else if(id==='Area_Sabato_GateOfReturn'&&!f.sabatoGateReturnSeen){
@@ -10684,8 +10689,8 @@ function startNecronIntro(e){
  burst(e.x,e.y-80,'#b07fe8',54,240,1.0,4.4,-50);
  startDialogue([
   {name:'屍将ネクロン',text:'屍将ネクロン「よくぞ、ここまで死者を踏み越えてきた。だが、このオアシスで列は終わる」'},
-  {name:'屍将ネクロン',text:'屍将ネクロン「我が鐘の音は、貴様らの足を止める。生存者も貴様らも、やがて行進に加わる」'},
-  {name:'セレス',port:'celes',text:'セレス「『屍の行進』の詠唱中は、本体へ攻撃を集中して中断させる。生存者も守るぞ」'},
+  {name:'屍将ネクロン',text:'屍将ネクロン「我が鐘の音は、死者を生み出す。貴様らも生存者も、やがて我が行進に加わる」'},
+  {name:'セレス',port:'celes',text:'セレス「『屍の行進』の詠唱が終わると、ネクロンがゾンビを約5体生み出す。本体へ攻撃を集中して中断させる。生存者も守るぞ」'},
   {name:'リリス',port:'lilith',text:'リリス「帰還の門は、南の海岸を東へ行った先です。ネクロンを倒せば、門への道が開きます」'},
   {name:'ソータ',port:'sota',text:'ソータ「死者を盾にするな。ここで止める。……行くぞ、ネクロン！」'}],
   function(){saveGame(false);toast(objective())});
@@ -10698,7 +10703,7 @@ function startNecronMarch(e){
   e.necronPhase===2?760:620;
  floatText(e.x,e.y-210,'屍の行進・詠唱中！ 本体を攻撃して止めろ',
   '#b07fe8',true);
- toast('屍の行進が始まった。ネクロン本体を攻撃して中断しよう！');
+ toast('屍の行進が始まった。完成するとゾンビが約5体生み出される。本体を攻撃して中断しよう！');
  sfx('boss');sfx('magic');
  burst(e.x,e.y-70,'#b07fe8',44,220,0.9,4.2,-60);
 }
@@ -10711,17 +10716,71 @@ function interruptNecronMarch(e){
  sfx('guard');sfx('boss');G.shake=Math.max(G.shake,8);
  burst(e.x,e.y-80,'#ffd75e',52,260,0.9,4.6,-50);
 }
+function necronSummonZombies(e){
+ /* v221: Necron's own ability -- a completed chant creates
+    zombies around him, about five at a time. This is the one
+    exception to the v220 rule (elsewhere zombies only increase
+    by biting a survivor): each completed chant tops the
+    summoned pack back up to five instead of stacking without
+    limit, and interrupting the chant prevents it. They rise
+    on clear ground in a ring around Necron (never on top of
+    the party or a survivor), shamble with the v220 walk
+    frames and hunt like any sabato zombie, give no exp/gold
+    so the chant cannot be farmed, and collapse with Necron
+    when he falls (onBossDown clears sabato zombies). */
+ var alive=G.enemies.filter(function(o){
+  return o.necronSummoned&&!o.dead}).length;
+ var want=Math.max(0,5-alive);
+ if(!want)return 0;
+ var kinds=['zombie','zombieWoman','zombieAxe','zombieBrute',
+  'zombieConductor','zombieMutant'];
+ var made=0,baseA=rnd(0,Math.PI*2),placed=[];
+ for(var i=0;i<want;i++){
+  var spot=null;
+  for(var k=0;k<24&&!spot;k++){
+   var a=baseA+(i+k*0.618)*Math.PI*2/want+rnd(-0.22,0.22);
+   var r=118+((i*37+k*29)%58); /* a 118..175px ring */
+   var x=e.x+Math.cos(a)*r,y=e.y+Math.sin(a)*r*0.82;
+   if(!npcSpotOk(M(),{z:e.z||0,homeZ:e.z||0},x,y,0))continue;
+   var clear=true;
+   placed.forEach(function(pp){
+    if(dist(x,y,pp.x,pp.y)<54)clear=false});
+   G.party.forEach(function(h){
+    if(!h.down&&dist(x,y,h.x,h.y)<72)clear=false});
+   sabatoAliveNpcs().forEach(function(n){
+    if(dist(x,y,n.x,n.y)<64)clear=false});
+   if(clear)spot={x:x,y:y};
+  }
+  if(!spot)continue;
+  var type=kinds[(e.necronSummonN||0)%kinds.length];
+  e.necronSummonN=(e.necronSummonN||0)+1;
+  var z=makeSabatoZombieAt(type,spot.x,spot.y,{
+   name:'ネクロンのゾンビ',active:true,summoned:true});
+  var L=G.party.length?leader():null;
+  z.face=L?angTo(z.x,z.y,L.x,L.y):angTo(e.x,e.y,z.x,z.y);
+  z.dir=dirName(z.face);z.walk=rnd(0,1); /* desync the shamble */
+  placed.push(spot);made++;
+  burst(z.x,z.y-14,'#b07fe8',26,180,0.8,4.2,-45);
+  burst(z.x,z.y-6,'#a8e86a',14,130,0.6,3.6,60);
+ }
+ if(made)G._sabatoHadZombies=true;
+ return made;
+}
 function completeNecronMarch(e){
- /* v220: the bell's shockwave. It never raises a zombie --
-    zombies increase only by biting a survivor, and a field
-    emptied of zombies stays empty even here. */
+ /* v221: the completed chant rings the bell's shockwave and
+    creates about five zombies around Necron. */
  e.necronState='idle';
  e.necronMarchCd=e.necronPhase>=3?7.5:
   e.necronPhase===2?9:11;
  e.necronCd=1.0;
- floatText(e.x,e.y-210,'屍の行進！ 鐘の衝撃波！','#b07fe8',true);
- toast('屍の行進の衝撃波が放たれた！');
- sfx('boss');sfx('magic');G.shake=Math.max(G.shake,9);
+ var made=necronSummonZombies(e);
+ floatText(e.x,e.y-210,made?
+  '屍の行進！ ゾンビを'+made+'体生み出した！':
+  '屍の行進！ 鐘の衝撃波！','#b07fe8',true);
+ toast(made?'屍の行進が完成し、ネクロンがゾンビを'+made+
+  '体生み出した！':'屍の行進の衝撃波が放たれた！');
+ sfx('boss');sfx('magic');if(made)sfx('zombie');
+ G.shake=Math.max(G.shake,9);
  burst(e.x,e.y-60,'#b07fe8',64,320,0.9,4.6,-40);
  G.parts.push({ring:true,x:e.x,y:e.y,z:e.z||0,r:340,t:0,
   life:0.55,vx:0,vy:0,size:1,col:'#b07fe8'});
@@ -10822,9 +10881,12 @@ function updateSabatoGround(dt){
  /* v220: every zombie in the field defeated (and nobody down
     about to turn) -- the field is emptied for good. The castle
     is the one exception while the king has turned: that rescue
-    is retried by re-entering, so its pack fields again. */
+    is retried by re-entering, so its pack fields again.
+    v221: while Necron lives in the oasis the field is never
+    emptied either -- his completed chant creates more. */
  if(G._sabatoHadZombies&&!sabatoPhaseCleared(G.mapId)&&
-    sabatoZombiesLeft()===0&&sabatoDownNpcs().length===0){
+    sabatoZombiesLeft()===0&&sabatoDownNpcs().length===0&&
+    !(G.mapId==='Area_Sabato_Oasis'&&necronKing())){
   var kingDown=G.mapId==='Area_Sabato_Castle'&&
    sabatoNpcs().some(function(n){
     return n.sabatoId==='castleKing'&&
@@ -10870,7 +10932,7 @@ function act10GroundObjective(){
  if(id==='Area_Sabato_Oasis'){
   var boss=necronKing();
   if(boss&&boss.necronState==='march')
-   return '屍の行進を止めろ。ネクロン本体への攻撃かスタンで詠唱を中断しよう';
+   return '屍の行進を止めろ。完成するとゾンビが約5体増える。本体への攻撃かスタンで中断しよう';
   return '西の祠で屍将ネクロンを倒そう。生存者を守り、屍の行進は本体への攻撃かスタンで止めよう'+counts();
  }
  if(f.oasisTrailFound)
@@ -35481,7 +35543,7 @@ function drawHUD(now){
     ctx.fillStyle='#d8ffd8';ctx.font='bold 12px sans-serif';
     ctx.textAlign='left';
     ctx.fillText(b.necronState==='march'?
-     '屍の行進・中断ゲージ（本体を攻撃）':
+     '屍の行進・中断ゲージ（ゾンビ召喚）':
      b.necronState==='broken'?'ブレイク中！ 攻撃チャンス':
      '屍の行進まで '+Math.max(0,b.necronMarchCd||0).toFixed(1)+'秒',
      W/2-bw/2+18,by2+55);
