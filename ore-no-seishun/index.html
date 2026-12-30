@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v213-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v214-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v213-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v214-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -1141,7 +1141,73 @@ var TRACKS={
   bass:[48,0,0,55,0,0,48,0,45,0,0,52,0,0,45,0,41,0,0,48,0,0,41,0,43,0,0,50,0,0,43,0,
         48,0,0,55,0,0,48,0,45,0,0,52,0,0,45,0,41,0,0,48,43,0,50,0,48,0,0,0,0,0,0,0],drum:0}
 };
+/* v214: no scene uses the normal generated BGM any more. Wherever a
+   map or event asks for a generated track ('dungeon', 'town', 'port',
+   'snow', 'cave', 'boss', 'finalboss', 'ending', 'train'), the music
+   from the scene before it keeps playing instead: the recording that
+   is already running simply continues (no restart), so e.g. the field
+   recording carries into the forest dungeon and its boss, the town
+   recording into the audience chamber, throne room, ceremonies and
+   the sky ruins, the snow-field recording onto the summit, and the
+   modern recording into the summoning ruins and the ending. A battle
+   recording is the one exception: it ends with its battle, and the
+   scene that follows takes the music that preceded that scene (the
+   town recording after Karna / the Act 9 fronts, the snow-field
+   recording after Grumm). Loading a save straight into such a scene
+   (no previous music in this session, or only the title recording)
+   uses that same preceding-scene music from the table below, and
+   building interiors inherit their parent map's music. The generated
+   tracks remain only as the file-load fallback in musicTick(). */
+var NORMAL_TRACKS={dungeon:1,cave:1,port:1,snow:1,town:1,boss:1,
+ finalboss:1,ending:1,train:1};
+var BATTLE_TRACKS={lilithWallBattle:1,celesGateBattle:1,
+ sotaStreetBattle:1,shitennoBossBattle:1};
+var RECORDING_TRACKS={evening:1,field:1,title:1,townBgm:1,
+ snowField:1,snowStation:1,trainRide:1,trainZombie:1,
+ returnTrainRide:1,lilithWallBattle:1,celesGateBattle:1,
+ sotaStreetBattle:1,shitennoBossBattle:1};
+/* the music of the scene before each normal-BGM scene */
+var PREV_TRACK_BY_MAP={
+ school:'evening',Area_SummonRuins:'evening',f_temple:'evening',
+ f_gate:'field',
+ Area_Capital_Audience:'townBgm',Area_Astel_ThroneRoom:'townBgm',
+ Area_Train_Station_Royal:'townBgm',Area_Capital_SouthHarbor:'townBgm',
+ Area_Astel_Wall_AA:'townBgm',Area_Astel_CastleGate:'townBgm',
+ Area_Astel_Burning:'townBgm',ruins:'townBgm',f_skyruins:'townBgm',
+ Area_Forest_North:'field',Area_Forest_East:'field',forest:'field',
+ field2:'field',tower:'field',f_darkfort:'field',
+ Area_Roa_Barracks:'field',Scene_Sabato_SkyRoute:'field',
+ port:'field',f_portisles:'field',f_sea:'field',f_isles:'field',
+ Area_Snow_Summit:'snowField',snowtown:'snowField',
+ f_snowpeaks:'snowField',icecave:'snowField'};
+function prevTrackForMap(id,seen){
+ if(!id||(seen||0)>4)return null;
+ if(PREV_TRACK_BY_MAP[id])return PREV_TRACK_BY_MAP[id];
+ if(id.indexOf('Area_Ruins_')===0)return 'townBgm';
+ if(id.indexOf('Mod_')===0)return 'evening';
+ var m=(typeof MAPS!=='undefined'&&MAPS)?MAPS[id]:null;
+ if(m&&m.parentId){
+  var p=MAPS[m.parentId];
+  if(p&&RECORDING_TRACKS[p.bgm]&&p.bgm!=='title')return p.bgm;
+  return prevTrackForMap(m.parentId,(seen||0)+1);
+ }
+ return null;
+}
+function resolveTrack(name){
+ if(!name||!NORMAL_TRACKS[name])return name;
+ var cur=AU.track;
+ if(cur&&RECORDING_TRACKS[cur]&&cur!=='title'&&
+    (!BATTLE_TRACKS[cur]||name==='boss'||name==='finalboss'))
+  return cur; /* the previous scene's music continues */
+ var id=(typeof G!=='undefined'&&G)?G.mapId:null;
+ return prevTrackForMap(id,0)||
+  (name==='town'?'townBgm':
+   name==='snow'||name==='cave'?'snowField':
+   name==='ending'?'evening':
+   name==='train'?'trainRide':'field');
+}
 function setTrack(name){
+ name=resolveTrack(name);
  if(AU.track===name){syncFileBgms();return}
  if(AU.track==='evening'&&name!=='evening')AU.modernReset=true;
  if(AU.track==='trainRide'&&name!=='trainRide')AU.trainReset=true;
