@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v223-20261231</span>
+  <span class="stamp">俺の青春を返せ。 v224-20261231</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v223-20261231',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v224-20261231',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -8410,7 +8410,6 @@ function act10Pass(){
  addHouse(m,29,17,8,5,'#a89a86','#2e2a3a','');
  addDecor(m,'rubble',14,15,1.1);addDecor(m,'rubble',25,18,1.1);
  addDecor(m,'crates',12,21,0.95);addDecor(m,'barrels',27,21,0.95);
- pickup(m,'sabatoGateSave','trainSave',17,21,'セーブポイントを使う');
  m.chests=[{id:'act10_gate1',x:24*T+16,y:21*T+16,
   loot:{item:'elixir',n:1}}];
  sign(m,18,18,'【サバト城前】');
@@ -8551,8 +8550,6 @@ function act10Pass(){
    ['crates',10,36,0.95],['barrels',24,38,0.95]]);
   m.lamps=[[34,24],[43,24],[34,31],[43,31],[55,25],[66,28],
    [20,31],[38,42],[18,14]];
-  pickup(m,'sabatoCastleSave','trainSave',34,44,'セーブポイントを使う');
-  pickup(m,'sabatoTownPlazaSave','trainSave',34,24,'セーブポイントを使う');
   chestAt(m,'act10_castle1',69,8,{item:'elixir',n:1});
   chestAt(m,'act10_town2',7,46,{gold:1400});
   sign(m,35,43,'【サバト城・城下町】南門・広場');
@@ -8614,8 +8611,6 @@ function act10Pass(){
   m.decor.forEach(function(dc){
    if(dc.kind==='brazier')dc.alwaysLit=true;});
   m.lamps=[[8,8],[35,8],[8,22],[35,22]];
-  pickup(m,'sabatoCastleInteriorSave','trainSave',6,27,
-   'セーブポイントを使う');
   chestAt(m,'act10_castle_interior1',5,11,{gold:1800});
   sign(m,17,26,'【サバト城・城内】');
   survivor(m,'castleKing',22,8,'サバト王','king','#e8e4da','#5a2a72',[
@@ -8673,8 +8668,6 @@ function act10Pass(){
   flatDecor(m,'pebbles',80,29);flatDecor(m,'tuft',17,39);
   flatDecor(m,'tuft',57,39);
   m.lamps=[[16,27],[44,24],[72,25],[90,25],[52,10],[60,47]];
-  pickup(m,'sabatoDesertSave','trainSave',7,32,'セーブポイントを使う');
-  pickup(m,'sabatoDesertCampSave','trainSave',48,36,'セーブポイントを使う');
   chestAt(m,'act10_desert1',32,48,{item:'elixir',n:1});
   chestAt(m,'act10_desert2',93,18,{gold:2000});
   chestAt(m,'act10_desert3',84,52,{item:'revive',n:1});
@@ -8753,8 +8746,6 @@ function act10Pass(){
    if(dc.kind==='brazier')dc.alwaysLit=true;});
   flatDecor(m,'pebbles',38,27);flatDecor(m,'pebbles',59,21);
   m.lamps=[[44,39],[28,34],[52,19],[72,13]];
-  pickup(m,'sabatoMountainsSave','trainSave',41,44,'セーブポイントを使う');
-  pickup(m,'sabatoMountainsCampSave','trainSave',59,27,'セーブポイントを使う');
   chestAt(m,'act10_mountains1',65,36,{item:'elixir',n:1});
   chestAt(m,'act10_mountains2',9,46,{gold:2200});
   sign(m,41,45,'【北の山岳】南：砂漠　東：渓谷');
@@ -8823,8 +8814,6 @@ function act10Pass(){
   flatDecor(m,'reeds',53,26);flatDecor(m,'reeds',61,30);
   flatDecor(m,'pebbles',34,28);flatDecor(m,'pebbles',82,28);
   m.lamps=[[16,26],[37,16],[78,16],[88,26],[30,43],[72,40]];
-  pickup(m,'sabatoCanyonSave','trainSave',7,32,'セーブポイントを使う');
-  pickup(m,'sabatoCanyonEastSave','trainSave',82,31,'セーブポイントを使う');
   chestAt(m,'act10_canyon1',90,7,{item:'revive',n:1});
   chestAt(m,'act10_canyon2',34,50,{gold:2100});
   chestAt(m,'act10_canyon3',68,44,{item:'ether',n:2});
@@ -8905,8 +8894,6 @@ function act10Pass(){
   flatDecor(m,'tuft',66,45);flatDecor(m,'flowers',74,46);
   flatDecor(m,'pebbles',36,30);flatDecor(m,'reeds',34,47);
   m.lamps=[[12,26],[42,21],[72,26],[16,12],[70,42]];
-  pickup(m,'sabatoRuinsSave','trainSave',7,33,'セーブポイントを使う');
-  pickup(m,'sabatoRuinsCenterSave','trainSave',38,31,'セーブポイントを使う');
   pickup(m,'sabatoTrailFootprints','sabatoTrail',16,10,
    '足跡を調べる');
   pickup(m,'sabatoTrailBelongings','sabatoTrail',70,44,
@@ -8986,8 +8973,6 @@ function act10Pass(){
    if(dc.kind==='brazier')dc.alwaysLit=true;});
   flatDecor(m,'pebbles',74,34);flatDecor(m,'tuft',24,45);
   m.lamps=[[24,26],[42,23],[58,26],[42,34],[20,44],[60,44]];
-  pickup(m,'sabatoRabatSave','trainSave',8,31,'セーブポイントを使う');
-  pickup(m,'sabatoRabatPlazaSave','trainSave',38,24,'セーブポイントを使う');
   chestAt(m,'act10_rabat1',67,10,{item:'elixir',n:1});
   chestAt(m,'act10_rabat2',79,44,{gold:2400});
   sign(m,7,24,'【砂塵都市ラバト】');
@@ -9063,8 +9048,6 @@ function act10Pass(){
   flatDecor(m,'crop',30,51);flatDecor(m,'crop',36,51);
   flatDecor(m,'flowers',24,42);flatDecor(m,'tuft',56,40);
   m.lamps=[[12,16],[30,15],[52,17],[24,44],[66,28]];
-  pickup(m,'sabatoOasisSave','trainSave',12,18,'セーブポイントを使う');
-  pickup(m,'sabatoOasisVillageSave','trainSave',24,44,'セーブポイントを使う');
   pickup(m,'sabatoReturnGate','sabatoReturnGate',76,9,
    '帰還の門を調べる');
   chestAt(m,'act10_oasis1',80,42,{item:'elixir',n:1});
@@ -9139,8 +9122,6 @@ function act10Pass(){
   flatDecor(m,'pebbles',24,40);flatDecor(m,'pebbles',62,40);
   flatDecor(m,'reeds',12,43);flatDecor(m,'reeds',84,43);
   m.lamps=[[14,20],[36,26],[56,26],[72,20],[20,37],[70,37]];
-  pickup(m,'sabatoPortSave','trainSave',11,24,'セーブポイントを使う');
-  pickup(m,'sabatoPortEastSave','trainSave',74,24,'セーブポイントを使う');
   chestAt(m,'act10_port1',82,39,{item:'elixir',n:1});
   chestAt(m,'act10_port2',8,38,{gold:2300});
   sign(m,11,9,'【南海岸の港】北西：砂漠　北東：ラバト');
@@ -9311,8 +9292,6 @@ function act10MapPassV168(){
  flatDecor(m,'pebbles',30,25);flatDecor(m,'tuft',46,28);
  flatDecor(m,'flowers',52,31);flatDecor(m,'reeds',14,20);
  m.lamps=[[24,21],[48,23],[62,28]];
- pickup(m,'sabatoLandingSave','trainSave',17,27,
-  'セーブポイントを使う');
  chestAt(m,'act10_landing1',27,40,{item:'elixir',n:1});
  chestAt(m,'act10_landing2',60,11,{gold:1600});
  sign(m,24,19,'【ワイバーン強行着陸地】東：サバト城・城下町');
@@ -9387,10 +9366,6 @@ function act10MapPassV168(){
   ['pine',75,12,1.15]]);
  trees(m,[[11,12],[36,15],[47,31],[74,46],[16,47]],'T');
  m.lamps=[[14,27],[36,26],[42,34],[64,25],[42,45],[70,35]];
- pickup(m,'sabatoCastleSave','trainSave',13,31,
-  'セーブポイントを使う');
- pickup(m,'sabatoTownPlazaSave','trainSave',32,24,
-  'セーブポイントを使う');
  chestAt(m,'act10_town1',73,44,{item:'elixir',n:1});
  chestAt(m,'act10_town2',14,44,{gold:1400});
  sign(m,13,25,'【サバト城・城下町】西門');
@@ -9481,12 +9456,6 @@ function act10MapPassV168(){
  flatDecor(m,'pebbles',28,18);flatDecor(m,'pebbles',76,24);
  flatDecor(m,'tuft',100,20);flatDecor(m,'reeds',100,15);
  m.lamps=[[16,15],[44,18],[72,20],[96,34],[114,46],[56,44]];
- pickup(m,'sabatoDesertSave','trainSave',7,16,
-  'セーブポイントを使う');
- pickup(m,'sabatoDesertCampSave','trainSave',50,33,
-  'セーブポイントを使う');
- pickup(m,'sabatoDesertEastSave','trainSave',104,40,
-  'セーブポイントを使う');
  chestAt(m,'act10_desert1',14,38,{item:'elixir',n:1});
  chestAt(m,'act10_desert2',104,13,{gold:2000});
  chestAt(m,'act10_desert3',98,62,{item:'revive',n:1});
@@ -9589,10 +9558,6 @@ function act10MapPassV168(){
  flatDecor(m,'tuft',88,52);flatDecor(m,'flowers',96,53);
  flatDecor(m,'pebbles',50,37);flatDecor(m,'reeds',44,59);
  m.lamps=[[12,13],[55,29],[92,18],[18,49],[88,50]];
- pickup(m,'sabatoRuinsSave','trainSave',7,14,
-  'セーブポイントを使う');
- pickup(m,'sabatoRuinsCenterSave','trainSave',49,38,
-  'セーブポイントを使う');
  pickup(m,'sabatoTrailFootprints','sabatoTrail',18,10,
   '足跡を調べる');
  pickup(m,'sabatoTrailBelongings','sabatoTrail',92,52,
@@ -9687,10 +9652,6 @@ function act10MapPassV168(){
  flatDecor(m,'crop',36,56);flatDecor(m,'crop',42,56);
  flatDecor(m,'flowers',60,53);flatDecor(m,'tuft',84,46);
  m.lamps=[[90,13],[48,17],[36,45],[72,47],[30,30]];
- pickup(m,'sabatoOasisSave','trainSave',90,14,
-  'セーブポイントを使う');
- pickup(m,'sabatoOasisVillageSave','trainSave',40,47,
-  'セーブポイントを使う');
  chestAt(m,'act10_oasis1',90,55,{item:'elixir',n:1});
  chestAt(m,'act10_oasis2',12,47,{gold:2200});
  sign(m,88,16,'【秘境のオアシス】西：古代の祠');
@@ -9758,8 +9719,6 @@ function act10MapPassV168(){
  flatDecor(m,'pebbles',26,27);flatDecor(m,'tuft',58,27);
  flatDecor(m,'reeds',30,39);flatDecor(m,'flowers',44,33);
  m.lamps=[[12,25],[38,24],[58,24],[48,12]];
- pickup(m,'sabatoGateReturnSave','trainSave',8,30,
-  'セーブポイントを使う');
  pickup(m,'sabatoReturnGate','sabatoReturnGate',48,25,
   '帰還の門を調べる');
  chestAt(m,'act10_return_gate1',65,36,{item:'elixir',n:1});
@@ -36424,8 +36383,7 @@ function drawSabatoOverview(now){
   ctx.fillStyle='#ffd75e';
   ctx.fillRect(MX(ch.x)-3.5,MY(ch.y)-3.5,7,7);});
  (m.pickups||[]).forEach(function(pk){
-  if(pk.kind==='trainSave')circle(MX(pk.x),MY(pk.y),4,'#8fe3ff');
-  else if(pk.kind==='sabatoTrail'&&!G.flags[pk.id])
+  if(pk.kind==='sabatoTrail'&&!G.flags[pk.id])
    circle(MX(pk.x),MY(pk.y),4.5,'#ffffff');
   else if(pk.kind==='sabatoReturnGate')
    circle(MX(pk.x),MY(pk.y),5.5,'#c89aff');});
@@ -36454,7 +36412,7 @@ function drawSabatoOverview(now){
  ctx.fillStyle='#7a4a10';ctx.font='bold 11px sans-serif';
  ctx.textAlign='center';ctx.fillText('今',lx,ly+4);
  ctx.fillStyle='#e8eefc';ctx.font='bold 16px sans-serif';
- ctx.fillText('緑：生存者　赤：ゾンビ　黄：出口・宝箱　水色：セーブ',
+ ctx.fillText('緑：生存者　赤：ゾンビ　黄：出口・宝箱',
   W/2,py+ph-36);
  ctx.fillText('「地図」ボタン / Mキー / A・B で閉じる',W/2,py+ph-14);
  G.clickRects.push({x:0,y:0,w:W,h:H,action:'dmap',index:0});
