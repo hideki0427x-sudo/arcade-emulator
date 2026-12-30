@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v209-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v210-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v209-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v210-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -8070,9 +8070,12 @@ var SKY206_SHADOW=null; /* island silhouette cast on the sea */
    v209: the island starts wholly off-screen above the frame,
    slides down at one constant rate while gradually zooming
    larger (plate width 900 -> 1520), and the moment its slide
-   stops the sea slide stops with it. */
-var SKY207_SCROLL_SPEED=95; /* sea: 95*0.62 = 58.9 px/s */
-var SKY207_ISLAND_SPEED=30; /* island: 30 px/s, always */
+   stops the sea slide stops with it.
+   v210: both slides slowed to about two-thirds (sea 95 -> 63,
+   island 30 -> 20), still one constant speed each, so the
+   island journey now takes about 35s. */
+var SKY207_SCROLL_SPEED=63; /* sea: 63*0.62 = 39.1 px/s */
+var SKY207_ISLAND_SPEED=20; /* island: 20 px/s, always */
 var SKY207_ISLAND_TRAVEL=695; /* v209 island: landTop -481 -> 214 */
 var SKY209_ISLAND_W0=900; /* island plate width at journey 0 */
 var SKY209_ISLAND_W1=1520; /* island plate width at journey 1 */
@@ -10983,6 +10986,19 @@ function skyFloat(x,y,text,col){
  var sk=G._sky;if(!sk)return;
  sk.floats.push({x:x,y:y,text:text,col:col||'#fff',t:0});
 }
+function skyEntryFrom(e){
+ /* v210: the far point an enemy appears from -- pulled toward
+    the centre of the frame and up toward the horizon, where it
+    starts shrunk, faint and blurred, then approaches to its
+    station at normal size as enterT runs 0 -> 1. */
+ e.enterFromX=W/2+(e.x-W/2)*0.22;
+ e.enterFromY=Math.max(52,Math.min(e.y-58,205));
+ e.enterT=0;
+}
+function skyEntryEase(e){
+ var p=clamp(e.enterT===undefined?1:e.enterT,0,1);
+ return p*p*(3-2*p);
+}
 function spawnSkyEnemy(sk){
  var n=sk.spawned;
  /* v155: supplied enemy_front / enemy_back illustrations lead
@@ -11000,7 +11016,10 @@ function spawnSkyEnemy(sk){
  var hpMax=kind==='bird'?1:2;
  var e={kind:kind,
   dir:back?'back':'front',
-  x:rnd(150,W-150),y:back?rnd(120,250):-70,
+  /* v210: nobody enters from above the frame -- front
+     interceptors take station inside the frame and every
+     enemy materialises from far in front (see enterT) */
+  x:rnd(150,W-150),y:back?rnd(120,250):rnd(118,158),
   vx:0,vy:back?-rnd(38,58):
    kind==='wyvern'?rnd(88,112):
    kind==='demon'?rnd(94,120):rnd(105,140),
@@ -11010,13 +11029,15 @@ function spawnSkyEnemy(sk){
       nears the camera plane, alt drives the offset shadow,
       front enemies telegraph (warn) then rush, and the
       defeated fall into the abyss shrinking and fading. */
-   drawScale:back?0.54:0.50,alt:back?0.78:0.85,alpha:1,
+   drawScale:back?0.54:0.62,alt:back?0.78:0.85,alpha:1,
+   enterT:0,enterDur:back?1.5:1.35,enterFromX:0,enterFromY:0,
    rushPhase:'approach',rushT:0,lockX:0,rushVx:0,
    age:0,escape:false,escapeT:0,leaked:false,
    leakT:kind==='bird'?13.5:kind==='demon'?15.5:
     kind==='gargoyle'?16.5:18,
    fallingToAbyss:false,fallT:0,fallAlpha:1,fallShrink:1};
  e.baseX=e.x;
+ skyEntryFrom(e);
  sk.enemies.push(e);sk.spawned++;
 }
 function updateSky(dt){
@@ -11112,6 +11133,7 @@ function updateSky(dt){
  /* contact */
  sk.enemies.forEach(function(e){
   if(e.state!=='fly'||e.hitCd>0)return;
+  if(e.enterT!==undefined&&e.enterT<1)return; /* v210 */
   var dx=e.x-sk.px,dy=(e.y-6)-(sk.py-14);
   var rr2=(e.kind==='wyvern'?98:e.kind==='demon'?94:
     e.kind==='gargoyle'?86:74)*
@@ -11204,6 +11226,13 @@ function updateSkyEnemies(sk,dt,onlyFalling){
    return e.y<H+110&&e.fallAlpha>0.02;
   }
   if(onlyFalling)return true;
+  if(e.enterT!==undefined&&e.enterT<1){
+   /* v210: still approaching from far in front -- it does not
+      move, weave, age toward leaking or lock on until it has
+      arrived at normal size */
+   e.enterT=Math.min(1,e.enterT+dt/(e.enterDur||1.4));
+   return true;
+  }
   if(e.dir==='back'){
    /* ahead of the party, flying for Sabato; it weaves near
       the castle so it can be caught, but v155 it does not
@@ -11264,7 +11293,10 @@ function updateSkyEnemies(sk,dt,onlyFalling){
      e.rushPhase='warn';e.rushT=0.55;e.lockX=sk.px;
     }
     if(e.y>H+86){
-     e.y=-80;e.x=rnd(140,W-140);e.drawScale=0.50;e.alt=0.85;
+     /* v210: slipped past -- it comes round again from far
+        in front, blurred and shrunk, never from above */
+     e.y=rnd(118,158);e.x=rnd(140,W-140);
+     e.drawScale=0.62;e.alt=0.85;skyEntryFrom(e);
     }
    }else if(phase==='warn'){
     e.rushT-=dt;e.y+=34*dt;
@@ -11280,8 +11312,9 @@ function updateSkyEnemies(sk,dt,onlyFalling){
      e.kind==='gargoyle'?440:515)*dt;
     e.x+=e.rushVx*dt;
     if(e.y>H+86){
-     e.y=-80;e.x=rnd(140,W-140);
-     e.rushPhase='approach';e.drawScale=0.50;e.alt=0.85;
+     e.y=rnd(118,158);e.x=rnd(140,W-140);
+     e.rushPhase='approach';e.drawScale=0.62;e.alt=0.85;
+     skyEntryFrom(e); /* v210 */
     }
    }
    var depth=clamp((e.y+70)/(H+40),0,1);
@@ -11708,7 +11741,7 @@ function drawSky206Layers(sk,prog,scroll){
     around the land; alpha bbox x80..1146, y31..704) at its
     true aspect. v209: at journey 0 the whole island is
     off-screen above the frame (alpha bottom -7); it slides
-    down at the constant 30 px/s while gradually zooming
+    down at the constant 20 px/s (v210) while gradually zooming
     (plate width 900 -> 1520), emerging from behind the sky
     layer at the horizon south coast first, and stops with
     Sabato castle at the horizon -- the sea slide stops in
@@ -11787,11 +11820,22 @@ function drawSkyRoute(now){
      e.dir==='back'?h:
      h*(e.kind==='wyvern'?420/340:
       e.kind==='gargoyle'?360/340:520/413); /* v154 */
-    drawSkyOffsetShadow(e.x,e.y,w,e.alt,alpha);
+    /* v210: enemies cast no shadow. While enterT runs, the
+       enemy is drawn from its far point toward its station:
+       shrunk (the zoomed-out far view), faint and blurred,
+       reaching normal size and sharpness on arrival. */
+    var entering=!e.fallingToAbyss&&
+     e.enterT!==undefined&&e.enterT<1;
+    var ee=entering?skyEntryEase(e):1;
+    var rx=entering?lerp(e.enterFromX,e.x,ee):e.x;
+    var ry=entering?lerp(e.enterFromY,e.y,ee):e.y;
+    var rScale=entering?lerp(0.18,1,ee):1;
+    h*=rScale;w*=rScale;
+    var entryAlpha=entering?lerp(0.14,1,ee):1;
     /* rush telegraph: contracting crimson ring, converging
        lines and a warning mark while it locks on */
     if(e.dir==='front'&&e.rushPhase==='warn'&&
-     !e.fallingToAbyss){
+     !e.fallingToAbyss&&!entering){
      var wt=clamp((e.rushT||0)/0.55,0,1);
      var ringR=lerp(h*0.54,h*0.98,wt);
      var pulse=0.65+0.35*Math.sin(now*30+e.seed);
@@ -11832,7 +11876,7 @@ function drawSkyRoute(now){
      ctx.fillText('!',e.x,e.y-h/2-14);
      ctx.restore();
     }
-    if(e.dir==='back'&&!e.fallingToAbyss&&
+    if(e.dir==='back'&&!e.fallingToAbyss&&!entering&&
        (e.escape||(e.leakT||16)-(e.age||0)<4)){
      /* v155: reinforcement about to reach Sabato */
      var lp=0.65+0.35*Math.sin(now*18+e.seed);
@@ -11846,6 +11890,10 @@ function drawSkyRoute(now){
      ctx.fillStyle='#ffb8ec';ctx.fillText(lt,e.x,e.y-h/2-18);
      ctx.restore();
     }
+    ctx.save();
+    ctx.globalAlpha*=entryAlpha;
+    if(entering&&'filter' in ctx)
+     ctx.filter='blur('+((1-ee)*9).toFixed(1)+'px)';
     if(e.kind==='demon'&&
        sky155Ready(e.dir==='back'?'enemyBack':'enemyFront')){
      /* v155 supplied front/back illustration, wing warp by
@@ -11853,41 +11901,43 @@ function drawSkyRoute(now){
      var dflap=1+Math.sin(now*(e.fallingToAbyss?13:8.6)+
       e.seed*3)*0.045;
      drawSky155Centered(e.dir==='back'?'enemyBack':'enemyFront',
-      e.x,e.y,w,h,alpha,
+      rx,ry,w,h,alpha,
       e.fallingToAbyss?e.rot:Math.sin(now*2+e.seed)*0.035,
       2-dflap,dflap);
     }else if(e.dir==='back'){
      /* v154: new back-view flap frames; the old 2-frame
         sheet stays as the loading fallback */
-     if(!drawSkyBackFrame(e,e.x,e.y,h,alpha,
+     if(!drawSkyBackFrame(e,rx,ry,h,alpha,
        e.fallingToAbyss?e.rot:Math.sin(now*2+e.seed)*0.04,now)){
       var row=e.kind==='wyvern'?0:e.kind==='gargoyle'?2:1;
       var col=e.kind==='wyvern'?0:
        Math.floor(now/0.16+e.seed)%2;
       var flapE=1+Math.sin(now*8.2+e.seed*3)*0.04;
-      if(!drawSkyBackCell(col,row,e.x,e.y,h,alpha,
+      if(!drawSkyBackCell(col,row,rx,ry,h,alpha,
         e.fallingToAbyss?e.rot:Math.sin(now*2+e.seed)*0.04,
         flapE,2-flapE))
-       circle(e.x,e.y,34*(e.drawScale||1),'#2a2438');
+       circle(rx,ry,34*(e.drawScale||1)*rScale,'#2a2438');
      }
     }else{
      ctx.save();
+     ctx.globalAlpha*=alpha; /* v210: entry/fall fade applies */
      if(e.fallingToAbyss){
-      ctx.translate(e.x,e.y);ctx.rotate(e.rot);
-      ctx.translate(-e.x,-e.y);ctx.globalAlpha*=alpha;
+      ctx.translate(rx,ry);ctx.rotate(e.rot);
+      ctx.translate(-rx,-ry);
      }
-     drawSkyFront(e,e.x,e.y,h,now);
+     drawSkyFront(e,rx,ry,h,now);
      ctx.restore();
     }
+    ctx.restore(); /* v210 entry alpha / blur */
     if(e.flash>0){
      ctx.save();ctx.globalCompositeOperation='lighter';
      circle(e.x,e.y,46*(e.drawScale||1),
       'rgba(255,220,160,'+(e.flash*1.6)+')');
      ctx.restore();
     }
-    if(e.state==='fly'&&e.hp>1){
+    if(e.state==='fly'&&e.hp>1&&!entering){
      var bw=68*(e.drawScale||1);
-     bar(e.x-bw/2,e.y-h/2-16,bw,8,e.hp/(e.maxHp||2),'#ff8a5e');
+     bar(rx-bw/2,ry-h/2-16,bw,8,e.hp/(e.maxHp||2),'#ff8a5e');
     }
    });
   /* impact shock rings */
@@ -36876,6 +36926,7 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
       age:+(e.age||0).toFixed(2),leakT:e.leakT||null,
       scale:+(e.drawScale||1).toFixed(2),
       alt:+(e.alt||0).toFixed(2),
+      enterT:+(e.enterT===undefined?1:e.enterT).toFixed(2),
       rushPhase:e.rushPhase||null}}),
     px:Math.round(G._sky.px),py:Math.round(G._sky.py)}:null,
    cutscene:G._cut9?G._cut9.kind:null,
