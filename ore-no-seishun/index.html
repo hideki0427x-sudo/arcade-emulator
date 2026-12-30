@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v208-20261230</span>
+  <span class="stamp">俺の青春を返せ。 v209-20261230</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v208-20261230',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v209-20261230',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -8064,15 +8064,36 @@ var SKY206_IMG={};
   im.src='assets/sprites/'+srcs[k];SKY206_IMG[k]=im;}
 })();
 var SKY206_SHADOW=null; /* island silhouette cast on the sea */
-/* v207: every slide speed is constant. The sea scrolls at one
-   fixed rate and the island slides down at one slow fixed rate
-   -- no dash / clear-phase surge, no kill-driven catch-up, no
-   easing, and no zoom-linked change (the island keeps one
-   fixed size). The sky layer stays put. */
-var SKY207_SCROLL_SPEED=95; /* sea: 95*0.62 = 58.9 px/s, always */
-var SKY207_ISLAND_SPEED=24; /* island: 24 px/s, always */
-var SKY207_ISLAND_TRAVEL=548; /* v208 island: landTop -323 -> 225 */
+/* v207: every slide speed is constant -- no dash / clear-phase
+   surge, no kill-driven catch-up, no easing. The sky layer
+   stays put.
+   v209: the island starts wholly off-screen above the frame,
+   slides down at one constant rate while gradually zooming
+   larger (plate width 900 -> 1520), and the moment its slide
+   stops the sea slide stops with it. */
+var SKY207_SCROLL_SPEED=95; /* sea: 95*0.62 = 58.9 px/s */
+var SKY207_ISLAND_SPEED=30; /* island: 30 px/s, always */
+var SKY207_ISLAND_TRAVEL=695; /* v209 island: landTop -481 -> 214 */
+var SKY209_ISLAND_W0=900; /* island plate width at journey 0 */
+var SKY209_ISLAND_W1=1520; /* island plate width at journey 1 */
+var SKY209_ISLAND_TOP0=-481; /* landTop at journey 0: the whole
+   island (alpha bottom -7) is off-screen above the frame */
 var SKY207_STREAK_SPEED=255; /* foreground airflow, always */
+function advanceSkySlides(sk,dt){
+ /* v209: island and sea slide together at their constant
+    speeds; when the island reaches its final framing and
+    stops, the sea stops in the same instant (the last frame
+    is trimmed so neither overshoots). */
+ var j=sk.journey||0;
+ if(j<1){
+  var remain=(1-j)*SKY207_ISLAND_TRAVEL/SKY207_ISLAND_SPEED;
+  var sdt=Math.min(dt,remain);
+  sk.scroll+=sdt*SKY207_SCROLL_SPEED;
+  sk.journey=Math.min(1,j+
+   sdt*SKY207_ISLAND_SPEED/SKY207_ISLAND_TRAVEL);
+ }
+ sk.streakScroll=(sk.streakScroll||0)+dt*SKY207_STREAK_SPEED;
+}
 function skyArtReady(img){
  return !!(img&&img.complete&&img.naturalWidth);
 }
@@ -11006,24 +11027,21 @@ function updateSky(dt){
  if(sk.hitstop>0){
   sk.hitstop-=dt;
   sk.shake=Math.max(0,sk.shake-dt*16);
-  /* v207: the impact freeze holds the fighters, never the
-     slides -- each layer keeps its one constant speed */
-  sk.scroll+=dt*SKY207_SCROLL_SPEED;
-  sk.streakScroll=(sk.streakScroll||0)+dt*SKY207_STREAK_SPEED;
-  sk.journey=Math.min(1,(sk.journey||0)+
-   dt*SKY207_ISLAND_SPEED/SKY207_ISLAND_TRAVEL);
+  /* v207/v209: the impact freeze holds the fighters, never
+     the slides -- island and sea keep their constant speeds
+     until the island stops, then the sea stops too */
+  advanceSkySlides(sk,dt);
   return;
  }
  G.playTime+=dt;
  sk.t+=dt;
- /* v207: constant slide speeds in every phase (battle, clear,
-    down) and while ramming -- the sea at SKY207_SCROLL_SPEED,
-    the island slowly at SKY207_ISLAND_SPEED until it reaches
-    its final framing. Kills, leaks and dashes change nothing. */
- sk.scroll+=dt*SKY207_SCROLL_SPEED;
- sk.streakScroll=(sk.streakScroll||0)+dt*SKY207_STREAK_SPEED;
- sk.journey=Math.min(1,(sk.journey||0)+
-  dt*SKY207_ISLAND_SPEED/SKY207_ISLAND_TRAVEL);
+ /* v207/v209: constant slide speeds in every phase (battle,
+    clear, down) and while ramming -- the sea at
+    SKY207_SCROLL_SPEED, the island at SKY207_ISLAND_SPEED
+    while zooming in, until it reaches its final framing;
+    then the sea slide stops with it. Kills, leaks and dashes
+    change nothing. */
+ advanceSkySlides(sk,dt);
  sk.shake=Math.max(0,sk.shake-dt*30);
  sk.flash=Math.max(0,sk.flash-dt*3);
  sk.hintT=Math.max(0,sk.hintT-dt);
@@ -11662,11 +11680,11 @@ function sky206Shadow(){
    the cut sky, opaque above the horizon and transparent
    below it, so the island rises out of the horizon haze
    behind the clouds.
-   v207: each layer's slide speed is constant -- the sea at
-   one fixed rate, the island at one slow fixed rate with a
-   fixed size (no zoom), the sky fixed. No easing, no dash or
-   clear-phase surge, no steering sway: the depth comes from
-   the two different constant speeds alone. */
+   v207: each layer's slide speed is constant, the sky fixed.
+   No easing, no dash or clear-phase surge, no steering sway.
+   v209: the island starts wholly off-screen above, slides
+   down at its constant rate while gradually zooming larger,
+   and when its slide stops the sea slide stops too. */
 function drawSky206Layers(sk,prog,scroll){
  if(!sky206Ready())return false;
  var j=skyIslandJourney(sk,prog); /* v207: linear, constant */
@@ -11686,21 +11704,22 @@ function drawSky206Layers(sk,prog,scroll){
  dg.addColorStop(0.45,'rgba(196,228,255,0)');
  dg.addColorStop(1,'rgba(4,26,74,0.20)');
  ctx.fillStyle=dg;ctx.fillRect(-30,-30,W+60,H+60);
- /* 2nd layer: desert island, slow constant slide from
-    off-screen, one fixed size -- no zoom, so the slide
-    speed never changes with approach (v207) */
- /* v208: new island plate (1290x726, transparent around the
-    land) at its true aspect -- wider than the frame so the
-    flight passes over it south to north. Same constant
-    24 px/s slide as v207; only the travel distance matches
-    the new plate: south coast on the sea at the start,
-    Sabato castle at the horizon at the end. */
- var iw=1440,ih=iw*726/1290;
- var landTop=-323+j*SKY207_ISLAND_TRAVEL;
+ /* 2nd layer: desert island plate (1290x726, transparent
+    around the land; alpha bbox x80..1146, y31..704) at its
+    true aspect. v209: at journey 0 the whole island is
+    off-screen above the frame (alpha bottom -7); it slides
+    down at the constant 30 px/s while gradually zooming
+    (plate width 900 -> 1520), emerging from behind the sky
+    layer at the horizon south coast first, and stops with
+    Sabato castle at the horizon -- the sea slide stops in
+    the same instant (advanceSkySlides). */
+ var iw=SKY209_ISLAND_W0+(SKY209_ISLAND_W1-SKY209_ISLAND_W0)*j;
+ var ih=iw*726/1290;
+ var landTop=SKY209_ISLAND_TOP0+j*SKY207_ISLAND_TRAVEL;
  var iy=landTop-25/726*ih;
- var ix=(W-iw)/2+36; /* centre the land, not the plate */
+ var ix=W/2-613/1290*iw; /* centre the land, not the plate */
  ctx.save();ctx.globalAlpha=0.24;
- ctx.drawImage(sky206Shadow(),ix+14,iy+22,iw,ih);
+ ctx.drawImage(sky206Shadow(),ix+10+8*j,iy+16+12*j,iw,ih);
  ctx.restore();
  ctx.drawImage(SKY206_IMG.island,ix,iy,iw,ih);
  /* 1st layer: cut sky on top, horizon near 45% of the frame */
