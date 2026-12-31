@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v233-20261231</span>
+  <span class="stamp">俺の青春を返せ。 v234-20261231</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v233-20261231',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v234-20261231',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -2117,7 +2117,9 @@ var ENEMY_MOTION={
  bossDragonewt:{plan:'heavy',cycle:78,bob:1.5,shift:1.9},
  ashHound:{plan:'quad',cycle:44,bob:2.1,shift:0.7},
  flameMage:{plan:'biped',cycle:50,bob:1.4,shift:1.1,robe:true},
- charredHeavy:{plan:'heavy',cycle:70,bob:1.3,shift:1.8}
+ charredHeavy:{plan:'heavy',cycle:70,bob:1.3,shift:1.8},
+ boss_xenos:{plan:'heavy',cycle:80,bob:1.3,shift:1.9},
+ xenosCore:{plan:'heavy',cycle:999,bob:0,shift:0}
 };
 function enemyMotion(e){
  var key=e.type==='bossDragon'&&e.form===2?'bossDragon2':e.type;
@@ -2528,7 +2530,13 @@ var ENEMY_DEFS={
    v231: atk 300 was too strong -- lowered to 175 (HP 140000,
    def/spd and every attack pattern unchanged), so his beams /
    barrage / telegraphs / dash all scale down with e.atk. */
- bossNecron:{name:'魔王軍四天王・屍将ネクロン',hp:140000,atk:175,def:42,exp:5600,gold:6800,spd:86,r:58,ai:'necronKing',col:'#b07fe8',col2:'#24183e',boss:true}
+ bossNecron:{name:'魔王軍四天王・屍将ネクロン',hp:140000,atk:175,def:42,exp:5600,gold:6800,spd:86,r:58,ai:'necronKing',col:'#b07fe8',col2:'#24183e',boss:true},
+ /* v234: the final boss (three phases, see xenosKingAI) and the
+    destructible control core / summit control devices that feed
+    the culture capsules. The device is fought like an enemy so
+    every hero skill, companion AI and projectile can break it. */
+ boss_xenos:{name:'魔王ゼノス',hp:165000,atk:182,def:38,exp:8000,gold:10000,spd:94,r:52,ai:'xenosKing',kind:'demon',col:'#4a2438',col2:'#200c18',boss:true},
+ xenosCore:{name:'制御コア',hp:15000,atk:118,def:12,exp:0,gold:0,spd:0,r:36,ai:'xenosDevice',kind:'demon',col:'#2e8a6e',col2:'#123a30'}
 };
 function makeEnemy(type,tx,ty,tier){
  var d=ENEMY_DEFS[type],night=isNight();
@@ -9929,6 +9937,282 @@ function act11Pass(){
  }
 }
 act11Pass();
+/* ============================================================
+   v234: the final advance. Four wide areas --
+   volcano approach (lava, broken bridges, black-iron gate,
+   waves of heavy mage-soldiers) -> grand corridor (the pulse
+   from below) -> incubation facility (the culture capsules are
+   first disclosed here; destroy the control core) -> throne ->
+   summit (red moon, reserve capsules, control devices, the
+   three-phase final battle) -- then the escape, the report in
+   Astel and the farewell at the Gate of Return. The v233 outer
+   wall stays on the route between the volcano and the grand
+   corridor; the v233 corridor stays reachable only for a save
+   already standing in it, and its exits now lead onward.
+   Every exit is an interact gate, so the shared 1.5s
+   transition cooldown covers the whole route.
+   ============================================================ */
+function act11FinalPass(){
+ function base(id,name,bgm,w,h,tile,theme){
+  var m=MapDef(id,name,bgm,w,h,tile,theme);
+  fillMap(m);ensureElev(m);m.fallSet={};m.pickups=[];m.heals=[];
+  m.safe=false;m.tier=6;MAPS[id]=m;return m;
+ }
+ function gate(m,x,y,w,h,to,tx,ty,label,action){
+  var ex={x:x,y:y,w:w,h:h,to:to,tx:tx,ty:ty,req:null,msg:'',
+   kind:'gate',label:label,interact:true};
+  if(action)ex.actionLabel=action;
+  m.exits.push(ex);rectT(m,x,y,w,h,'S');return ex;
+ }
+ function sign(m,tx,ty,text){
+  m.signs.push({x:tx*T+16,y:ty*T+16,z:0,zVis:0,homeZ:0,text:text});
+  addDecor(m,'signpost',tx+1,ty,1.1);
+ }
+ function pickup(m,id,kind,tx,ty,label){
+  var pk={id:id,kind:kind,x:tx*T+16,y:ty*T+16,z:0,label:label};
+  m.pickups.push(pk);return pk;
+ }
+ function lit(m){m.decor.forEach(function(dc){
+  if(dc.kind==='brazier')dc.alwaysLit=true;});}
+ function finish(m){
+  m.npcs.concat(m.chests,m.signs,m.pickups).forEach(function(o){
+   o.z=tileHeightCenter(m,Math.floor(o.x/T),Math.floor(o.y/T),0);
+   o.zVis=o.z;o.homeZ=o.z;});
+  (m.decor||[]).forEach(function(dc){
+   dc.z=tileHeightCenter(m,dc.tx,dc.ty,0);dc.zVis=dc.z;});
+ }
+ var m;
+ /* ---- 1. Area_Xenos_VolcanoApproach: the burning advance ---- */
+ m=base('Area_Xenos_VolcanoApproach','終焉の灼熱火山〜黒鉄の外郭',
+  'shitennoBossBattle',64,48,'k','magma');
+ m.entrance=[32,43];
+ rectT(m,0,0,64,48,'k');
+ rectT(m,0,0,64,2,'X');rectT(m,0,46,64,2,'X');
+ rectT(m,0,0,2,48,'X');rectT(m,62,0,2,48,'X');
+ /* two lava channels crossed only by bridges */
+ rectT(m,2,28,60,3,'L');rectT(m,30,28,4,3,'B'); /* broken bridge */
+ rectT(m,2,14,60,3,'L');rectT(m,14,14,4,3,'B');
+ /* lava pools in the corners */
+ rectT(m,4,4,12,6,'L');rectT(m,48,4,12,6,'L');
+ rectT(m,4,36,10,7,'L');rectT(m,50,36,10,7,'L');
+ rectT(m,44,20,14,5,'L');rectT(m,6,20,8,4,'L');
+ /* the advance road, serpentine between the bridges */
+ rectT(m,30,31,4,15,'o');           /* south road to bridge 1 */
+ rectT(m,16,20,18,3,'o');           /* west along the mid field */
+ rectT(m,14,17,4,6,'o');            /* up to bridge 2 */
+ rectT(m,14,10,20,3,'o');           /* east to the black gate */
+ rectT(m,30,2,4,11,'o');            /* gate road */
+ rectT(m,24,38,16,4,'o');           /* muster ground */
+ scatter(m,'r',34,2341,['k']);
+ addDecor(m,'volcano',8,5,1.9);
+ addDecor(m,'castlegate',31,3,1.8);
+ addDecor(m,'statue',26,5,1.4);addDecor(m,'statue',37,5,1.4);
+ addDecor(m,'banner',27,8,1.3);addDecor(m,'banner',36,8,1.3);
+ addDecor(m,'brazier',28,12,1.2);addDecor(m,'brazier',35,12,1.2);
+ addDecor(m,'brazier',27,33,1.2);addDecor(m,'brazier',36,33,1.2);
+ addDecor(m,'brazier',28,42,1.2);addDecor(m,'brazier',35,42,1.2);
+ addDecor(m,'rubble',29,29,1.2);addDecor(m,'rubble',34,30,1.1);
+ addDecor(m,'rubble',13,15,1.1);addDecor(m,'rubble',19,27,1.15);
+ addDecor(m,'deadtree',22,36,1.25);addDecor(m,'deadtree',42,34,1.2);
+ addDecor(m,'deadtree',24,18,1.2);addDecor(m,'gravestone',20,40,1.05);
+ addDecor(m,'crates',24,43,0.95);addDecor(m,'barrels',40,43,0.95);
+ addDecor(m,'brokenpillar',46,32,1.3);addDecor(m,'pillar',18,24,1.3);
+ lit(m);
+ m.lamps=[[28,12],[35,12],[27,33],[36,33],[32,41]];
+ m.chests=[{id:'xenos_volc1',x:6*T+16,y:33*T+16,loot:{item:'revive',n:1}},
+  {id:'xenos_volc2',x:57*T+16,y:33*T+16,loot:{item:'elixir',n:1}},
+  {id:'xenos_volc3',x:57*T+16,y:10*T+16,loot:{gold:3200}}];
+ m.spawns=[['emberKnight',24,35],['flameMage',40,35],
+  ['charredHeavy',32,24],['abyssMage',22,21],
+  ['darkKnight',38,11],['shadowArcher',25,11],
+  ['emberKnight',16,19],['flameMage',48,27]];
+ pickup(m,'xenosVolcSave','trainSave',25,42,'セーブポイントを使う');
+ pickup(m,'xenosVolcSave2','trainSave',26,6,'セーブポイントを使う');
+ sign(m,27,44,'【終焉の灼熱火山】北：黒鉄の城門');
+ sign(m,25,32,'【崩れた橋】溶岩流を渡る');
+ gate(m,30,0,4,2,'Area_Xenos_OuterWall',24,31,
+  '魔王城ゼノス・外壁','黒鉄の城門から外壁へ進む');
+ gate(m,30,46,4,2,'Area_Capital_Gate',22,30,
+  '王都アステル・正門','南の街道から王都方面へ戻る');
+ finish(m);
+ /* ---- 2. Area_Xenos_GrandCorridor: the great stone hall ---- */
+ m=base('Area_Xenos_GrandCorridor','魔王城ゼノス・大回廊〜地下昇降路',
+  'shitennoBossBattle',44,52,'D','tower');
+ m.entrance=[22,47];
+ rectT(m,0,0,44,52,'D');
+ rectT(m,0,0,44,2,'X');rectT(m,0,50,44,2,'X');
+ rectT(m,0,0,2,52,'X');rectT(m,42,0,2,52,'X');
+ rectT(m,20,2,4,48,'c');
+ rectT(m,4,16,36,3,'S');rectT(m,4,34,36,3,'S');
+ rectT(m,2,12,16,2,'X');rectT(m,26,12,16,2,'X'); /* hall division */
+ rectT(m,2,26,16,2,'X');rectT(m,26,26,16,2,'X');
+ rectT(m,2,42,12,2,'X');rectT(m,30,42,12,2,'X');
+ scatter(m,'r',22,2342,['D']);
+ [8,20,31,45].forEach(function(py){
+  addDecor(m,'pillar',10,py,1.4);addDecor(m,'pillar',33,py,1.4);});
+ addDecor(m,'arch',21,4,1.7);
+ addDecor(m,'statue',15,5,1.45);addDecor(m,'statue',28,5,1.45);
+ addDecor(m,'banner',17,7,1.3);addDecor(m,'banner',26,7,1.3);
+ addDecor(m,'banner',17,23,1.25);addDecor(m,'banner',26,23,1.25);
+ addDecor(m,'banner',17,39,1.25);addDecor(m,'banner',26,39,1.25);
+ addDecor(m,'brazier',17,15,1.2);addDecor(m,'brazier',26,15,1.2);
+ addDecor(m,'brazier',17,33,1.2);addDecor(m,'brazier',26,33,1.2);
+ addDecor(m,'brazier',17,48,1.2);addDecor(m,'brazier',26,48,1.2);
+ addDecor(m,'rubble',7,22,1.15);addDecor(m,'rubble',36,29,1.15);
+ addDecor(m,'crates',6,47,0.95);addDecor(m,'barrels',37,47,0.95);
+ addDecor(m,'gear',6,6,1.15);addDecor(m,'gear',37,6,1.15);
+ lit(m);
+ m.lamps=[[17,15],[26,15],[17,33],[26,33],[22,8]];
+ m.chests=[{id:'xenos_grand1',x:5*T+16,y:49*T+16,loot:{item:'elixir',n:1}},
+  {id:'xenos_grand2',x:38*T+16,y:49*T+16,loot:{item:'revive',n:1}},
+  {id:'xenos_grand3',x:38*T+16,y:5*T+16,loot:{gold:3600}}];
+ m.spawns=[['darkKnight',14,20],['darkKnight',29,20],
+  ['abyssMage',22,17],['shadowArcher',8,30],
+  ['shadowArcher',35,30],['charredHeavy',22,38],
+  ['emberKnight',14,45],['flameMage',29,45]];
+ pickup(m,'xenosGrandSave','trainSave',17,48,'セーブポイントを使う');
+ sign(m,17,49,'【魔王城ゼノス・大回廊】');
+ gate(m,20,0,4,2,'Area_Xenos_IncubationFacility',28,43,
+  '地下昇降路','地下昇降路で下層へ降りる');
+ gate(m,20,50,4,2,'Area_Xenos_OuterWall',24,4,
+  '魔王城ゼノス・外壁','南の門から外壁へ戻る');
+ finish(m);
+ /* ---- 3. Area_Xenos_IncubationFacility: first disclosure ---- */
+ m=base('Area_Xenos_IncubationFacility','培養プラント・魔物量産区画',
+  'shitennoBossBattle',56,48,'D','tower');
+ m.entrance=[28,43];
+ rectT(m,0,0,56,48,'D');
+ rectT(m,0,0,56,2,'X');rectT(m,0,46,56,2,'X');
+ rectT(m,0,0,2,48,'X');rectT(m,54,0,2,48,'X');
+ rectT(m,26,2,4,44,'c');
+ rectT(m,4,22,48,3,'S');rectT(m,18,6,20,5,'S'); /* core dais */
+ scatter(m,'r',16,2343,['D']);
+ [8,14,20,30,36,42].forEach(function(cy){
+  [6,11,16,39,44,49].forEach(function(cx){
+   addDecor(m,'capsule',cx,cy,1.35);});});
+ addDecor(m,'capsule',20,9,1.5);addDecor(m,'capsule',35,9,1.5);
+ addDecor(m,'altar',27,5,1.7);
+ addDecor(m,'pillar',22,14,1.35);addDecor(m,'pillar',33,14,1.35);
+ addDecor(m,'pillar',22,33,1.35);addDecor(m,'pillar',33,33,1.35);
+ addDecor(m,'banner',24,17,1.25);addDecor(m,'banner',31,17,1.25);
+ addDecor(m,'brazier',24,26,1.15);addDecor(m,'brazier',31,26,1.15);
+ addDecor(m,'brazier',24,44,1.15);addDecor(m,'brazier',31,44,1.15);
+ addDecor(m,'rubble',20,27,1.1);addDecor(m,'rubble',35,27,1.1);
+ lit(m);
+ m.lamps=[[24,26],[31,26],[24,44],[31,44],[28,12]];
+ m.chests=[{id:'xenos_incu1',x:4*T+16,y:45*T+16,loot:{item:'revive',n:2}},
+  {id:'xenos_incu2',x:51*T+16,y:45*T+16,loot:{item:'elixir',n:2}},
+  {id:'xenos_incu3',x:51*T+16,y:4*T+16,loot:{gold:4200}}];
+ m.spawns=[['emberKnight',20,30],['flameMage',35,30],
+  ['darkKnight',14,24],['abyssMage',41,24],
+  ['shadowArcher',24,38],['emberKnight',32,38]];
+ pickup(m,'xenosCapsulePlant','xenosCapsule',16,26,
+  '培養液カプセルを調べる');
+ pickup(m,'xenosIncuSave','trainSave',23,44,'セーブポイントを使う');
+ sign(m,23,45,'【培養プラント・魔物量産区画】');
+ var lift=gate(m,26,0,4,2,'Area_Xenos_Throne',22,31,
+  '魔王城ゼノス・玉座の間','昇降路で最上階・玉座へ昇る');
+ lift.req='xenosCoreDestroyed';
+ lift.msg='昇降路は制御コアの脈動に封じられている。まず中枢の培養槽を止めよう。';
+ gate(m,26,46,4,2,'Area_Xenos_GrandCorridor',22,4,
+  '魔王城ゼノス・大回廊','南の昇降路から大回廊へ戻る');
+ finish(m);
+ /* ---- 4b. Area_Xenos_Summit: the collapsing keep ---- */
+ m=base('Area_Xenos_Summit','魔王城・崩落の天守',
+  'shitennoBossBattle',56,44,'D','tower');
+ m.entrance=[28,38];
+ rectT(m,0,0,56,44,'L');            /* lava lake on every side */
+ rectT(m,6,8,44,32,'D');            /* the open arena */
+ rectT(m,26,12,4,32,'c');
+ rectT(m,10,24,36,3,'S');
+ rectT(m,18,10,20,6,'c');           /* dais under the red moon */
+ scatter(m,'r',18,2344,['D']);
+ addDecor(m,'volcano',5,4,1.7);addDecor(m,'volcano',50,4,1.5);
+ [8,14,20,35,41,47].forEach(function(cx){
+  addDecor(m,'capsule',cx,10,1.4);});
+ [18,26,34].forEach(function(cy){
+  addDecor(m,'capsule',8,cy,1.35);
+  addDecor(m,'capsule',47,cy,1.35);});
+ addDecor(m,'statue',16,13,1.4);addDecor(m,'statue',39,13,1.4);
+ addDecor(m,'pillar',12,20,1.35);addDecor(m,'pillar',43,20,1.35);
+ addDecor(m,'pillar',12,30,1.35);addDecor(m,'pillar',43,30,1.35);
+ addDecor(m,'banner',23,16,1.3);addDecor(m,'banner',32,16,1.3);
+ addDecor(m,'brazier',22,36,1.2);addDecor(m,'brazier',33,36,1.2);
+ addDecor(m,'brazier',16,24,1.15);addDecor(m,'brazier',39,24,1.15);
+ addDecor(m,'rubble',18,32,1.15);addDecor(m,'rubble',37,32,1.15);
+ addDecor(m,'brokenpillar',24,20,1.3);
+ lit(m);
+ m.lamps=[[22,36],[33,36],[16,24],[39,24],[28,14]];
+ m.chests=[];m.spawns=[];
+ sign(m,23,38,'【崩落の天守】');
+ gate(m,26,42,4,2,'Area_Xenos_Throne',22,5,
+  '魔王城ゼノス・玉座の間','南の階段から玉座の間へ戻る');
+ finish(m);
+ /* ---- epilogue: Area_GateOfReturn ---- */
+ m=base('Area_GateOfReturn','帰還の門','field',44,36,'s','waste');
+ m.safe=true;m.tier=0;m.entrance=[22,26];
+ rectT(m,0,0,44,36,'s');
+ rectT(m,0,0,44,2,'C');rectT(m,0,34,44,2,'C');
+ rectT(m,0,0,2,36,'C');rectT(m,42,0,2,36,'C');
+ rectT(m,14,8,16,16,'S');           /* gate plaza */
+ rectT(m,20,24,4,12,'o');
+ scatter(m,'r',20,2345,['s']);
+ addDecor(m,'stonegate',21,10,2.2);
+ addDecor(m,'pillar',15,14,1.4);addDecor(m,'pillar',28,14,1.4);
+ addDecor(m,'pillar',15,21,1.3);addDecor(m,'pillar',28,21,1.3);
+ addDecor(m,'brazier',17,18,1.15);addDecor(m,'brazier',26,18,1.15);
+ addDecor(m,'arch',21,24,1.4);
+ addDecor(m,'crystal',11,12,1.1);addDecor(m,'crystal',32,12,1.1);
+ addDecor(m,'bench',17,27,1.1);addDecor(m,'bench',26,27,1.1);
+ addDecor(m,'deadtree',8,26,1.2);addDecor(m,'pine',35,26,1.2);
+ lit(m);
+ m.lamps=[[17,18],[26,18],[22,12]];
+ m.chests=[];m.spawns=[];
+ sign(m,18,29,'【帰還の門】');
+ var back=gate(m,20,34,4,2,'Area_Capital_Gate',22,30,
+  '王都アステル・正門','南の街道から王都方面へ戻る');
+ back.req='act11Cleared';
+ back.msg='門の光が収まるまで、ここを離れられない。';
+ finish(m);
+ /* ---- rewire the v233 route onto the final advance ---- */
+ function retarget(mapId,to,newTo,tx,ty,label,action){
+  var mm=MAPS[mapId];if(!mm)return;
+  mm.exits.forEach(function(ex){
+   if(ex.to===to){ex.to=newTo;ex.tx=tx;ex.ty=ty;
+    if(label)ex.label=label;
+    if(action)ex.actionLabel=action;}});
+ }
+ retarget('Area_Capital_Gate','Area_Xenos_OuterWall',
+  'Area_Xenos_VolcanoApproach',32,43,'魔王城ゼノス',
+  '南の街道から終焉の灼熱火山へ進む');
+ retarget('Area_Xenos_OuterWall','Area_Xenos_Corridor',
+  'Area_Xenos_GrandCorridor',22,47,'魔王城ゼノス・大回廊',
+  '北の城門から大回廊へ進む');
+ retarget('Area_Xenos_OuterWall','Area_Capital_Gate',
+  'Area_Xenos_VolcanoApproach',32,4,'終焉の灼熱火山',
+  '南の門から灼熱火山へ戻る');
+ retarget('Area_Xenos_Corridor','Area_Xenos_Throne',
+  'Area_Xenos_IncubationFacility',28,43,'培養プラント',
+  '北の昇降路から下層へ降りる');
+ retarget('Area_Xenos_Throne','Area_Xenos_Corridor',
+  'Area_Xenos_IncubationFacility',28,5,'培養プラント',
+  '南の昇降路から培養プラントへ戻る');
+ var th=MAPS.Area_Xenos_Throne;
+ if(th){
+  th.spawns=[]; /* the king himself waits here now */
+  if(!th.exits.some(function(ex){
+    return ex.to==='Area_Xenos_Summit'})){
+   var tex={x:20,y:0,w:4,h:2,to:'Area_Xenos_Summit',tx:28,ty:38,
+    req:'xenosSummitOpen',
+    msg:'玉座の奥は、重い結界に閉ざされている。',
+    kind:'gate',label:'崩落の天守',interact:true,
+    actionLabel:'玉座の奥から天守へ上がる'};
+   th.exits.push(tex);rectT(th,20,0,4,2,'S');
+  }
+ }
+ MAPS.Area_Xenos_Castle=MAPS.Area_Xenos_VolcanoApproach;
+}
+act11FinalPass();
 function act10Stage(){
  var f=G.flags;
  if(!f.act9Cleared&&!f.defeatedKarnaKing)return null;
@@ -9980,18 +10264,52 @@ function restDelayTick(dt){
 }
 function restObjective(){
  var f=G.flags,id=G.mapId;
+ if(f.act11Cleared)
+  return 'ソータは帰還の門から現代へ旅立った。門の光は静かに収まっている';
  if(f.act11Started){
-  if(id==='Area_Xenos_Throne')
+  if(f.defeatedXenos){
+   if(!f.xenosEscapeDone)return '崩れゆく魔王城ゼノスから脱出しよう';
+   if(!f.reportedXenosToKing)
+    return '王都アステルへ凱旋し、国王に討伐を報告しよう';
+   return '帰還の門で、セレスとリリスに答えを伝えよう';
+  }
+  if(id==='Area_Xenos_Summit'){
+   if(f.xenosBarrierBroken)
+    return '供給を絶たれた魔王ゼノスの最後の魔力解放を押し切ろう';
+   var devLeft=G.enemies.filter(function(e){
+    return e.xenosDevice&&!e.dead}).length;
+   return '天守外周の制御装置を破壊して結界を割ろう（残り'+
+    devLeft+'基）。量産体の奔流に注意';
+  }
+  if(id==='Area_Xenos_Throne'){
+   if((f.xenosBossPhase||1)>=2)
+    return '玉座の奥から崩落の天守へ上がり、魔王ゼノスを追おう';
    return f.xenosThroneSeen?
-    '玉座の奥、魔王ゼノスの気配と対峙しよう。決戦の備えを整えよう':
-    '玉座の間を北へ進み、魔王ゼノスの気配を確かめよう';
+    '魔王ゼノスを倒そう。重厚な剣撃と広域魔導を三人の連携で突破しよう':
+    '玉座の間を北へ進み、魔王ゼノスと対峙しよう';
+  }
+  if(id==='Area_Xenos_IncubationFacility'){
+   if(!f.xenosFactoryDisclosed)
+    return '培養プラントの奥を確かめよう';
+   return f.xenosCoreDestroyed?
+    '北の昇降路で最上階・玉座へ昇ろう':
+    '制御コアを破壊して中枢の培養槽を停止させよう';
+  }
+  if(id==='Area_Xenos_GrandCorridor')
+   return f.xenosPulseSeen?
+    '北の地下昇降路で下層へ降り、脈動の正体を確かめよう':
+    '大回廊を北へ進もう。地下から異様な脈動が響いている';
   if(id==='Area_Xenos_Corridor')
    return f.xenosFactoryDisclosed?
-    '回廊を北へ抜け、玉座の間へ進もう':
+    '北の昇降路から下層へ降り、装置の中枢を探そう':
     '回廊を北へ進み、魔王城の奥を確かめよう';
   if(id==='Area_Xenos_OuterWall')
-   return '外壁の守備隊を退け、北の城門から回廊へ進もう';
-  return '王都アステル正門の南の街道から、魔王城ゼノスへ進もう';
+   return '外壁の守備隊を退け、北の城門から大回廊へ進もう';
+  if(id==='Area_Xenos_VolcanoApproach')
+   return '溶岩流と崩れた橋を渡り、重装魔導兵の波状攻撃を突破して北の黒鉄の城門へ進もう';
+  if(id==='Area_GateOfReturn')
+   return '帰還の門で、セレスとリリスに答えを伝えよう';
+  return '王都アステル正門の南の街道から、終焉の灼熱火山へ進もう';
  }
  if(f.restAwaitSleep)
   return '宿屋で休んで、翌日を迎えよう（市場広場の宿屋、または下町の宿屋）';
@@ -10172,15 +10490,15 @@ function finishRestDay(day){
 function startXenosDeparture(){
  G._restFlow='depart';
  G.leader=0;refreshControlLabels(true);
- act10Fade('Area_Xenos_OuterWall',24,31,function(){
-  G.time=9.4;setTrack('shitennoBossBattle');
+ act10Fade('Area_Xenos_VolcanoApproach',32,43,function(){
+  G.time=16.8;setTrack('shitennoBossBattle');
   saveGame(false);
   startDialogue([
-   {name:'',text:'魔王城ゼノス・外壁。黒い城壁が、空を覆うようにそびえていた。城門の向こうは、静まり返っている。'},
-   {name:'セレス',port:'celes',text:'セレス「静かすぎる。……だが、守備隊の気配はある。油断するな」'},
-   {name:'リリス',port:'lilith',text:'リリス「魔力の流れが、城の奥へ集まっています。ゼノスは、玉座の間にいます」'},
-   {name:'ソータ',port:'sota',text:'ソータ「北の城門から回廊へ進むぞ。……ここからは、一歩も引かない」'},
-   {name:'',text:'外壁の守備隊を退け、北の城門から回廊へ進もう。'}
+   {name:'',text:'終焉の灼熱火山。溶岩流が大地を裂き、崩れた橋の向こうに、黒鉄の城門と魔王城ゼノスがそびえていた。'},
+   {name:'セレス',port:'celes',text:'セレス「主力が集結しているな。重装魔導兵の波状攻撃が来る。隊列を崩すな」'},
+   {name:'リリス',port:'lilith',text:'リリス「魔力の流れが、城の奥へ集まっています。ゼノスは、最上階の玉座にいます」'},
+   {name:'ソータ',port:'sota',text:'ソータ「溶岩も橋も、全部越えて行く。……ここからは、一歩も引かない」'},
+   {name:'',text:'溶岩流と崩れた橋を渡り、北の黒鉄の城門から魔王城へ進もう。'}
   ],function(){
    G.flags.xenosOuterSeen=true;
    G._restFlow=null;saveGame(false);toast(objective());
@@ -10199,7 +10517,7 @@ function startXenosFactoryReveal(){
   {name:'ソータ',port:'sota',text:'ソータ「四天王を倒しても、魔物が尽きなかった理由がこれか。……ゼノスは、命を部品みたいに作ってたんだな」'},
   {name:'リリス',port:'lilith',text:'リリス「培養液カプセルによる、魔物の量産装置。……こんなもの、誰も知りませんでした。父上も、私たちも」'},
   {name:'',text:'その時、カプセルの一つに亀裂が走り、培養液とともに魔物が這い出してきた！'},
-  {name:'セレス',port:'celes',text:'セレス「来るぞ！ 装置ごと止めるには、ゼノス本人を倒すしかない。北の玉座の間へ進むぞ！」'}
+  {name:'セレス',port:'celes',text:'セレス「来るぞ！ 装置の中枢を止めなければ、魔物は尽きない。北の昇降路から下層へ降りるぞ！」'}
  ],function(){
   var f=G.flags;
   f.partyKnowsXenosFactory=true;
@@ -10217,24 +10535,301 @@ function startXenosThroneScene(){
  if(G.flags.xenosThroneSeen||G._restFlow)return;
  G._restFlow='throneScene';
  G.leader=0;refreshControlLabels(true);
+ G.time=19.6;
  sfx('boss');G.shake=Math.max(G.shake,8);
  startDialogue([
-  {name:'',text:'玉座の間。玉座は深い闇に沈み、魔王の姿はまだ見えない。だが、重い声が石壁を震わせた。'},
-  {name:'魔王ゼノス',text:'魔王ゼノス「四天王を討ち、我が城の奥まで来たか。……培養の回廊も、見たようだな」'},
-  {name:'ソータ',port:'sota',text:'ソータ「見たよ。命を量産する装置も、お前のやり方も。……全部、ここで終わらせる」'},
-  {name:'セレス',port:'celes',text:'セレス「ゼノス、姿を現せ。王都も、サバトも、もうお前の魔物には渡さない」'},
+  {name:'',text:'魔王城・最奥玉座。赤い月の光が窓を染め、玉座の闇から、重い足音とともに魔王ゼノスが姿を現した。'},
+  {name:'魔王ゼノス',text:'魔王ゼノス「四天王を討ち、培養プラントまで見たか。……ならば分かるはずだ。魔物は尽きぬ。命は、量産できる」'},
+  {name:'魔王ゼノス',text:'魔王ゼノス「培養液カプセルは世界を覆う。兵も、獣も、王も、すべて我が装置から生まれ、我に従う。それが新しい秩序だ」'},
+  {name:'ソータ',port:'sota',text:'ソータ「命を部品みたいに作って、支配するのが秩序かよ。……そんな世界、認めない」'},
+  {name:'セレス',port:'celes',text:'セレス「ゼノス、ここで終わらせる。王都も、サバトも、もうお前の魔物には渡さない」'},
   {name:'リリス',port:'lilith',text:'リリス「帰還の門の光も、ここに繋がっています。ソータを帰す道も、決戦の先にあります」'},
-  {name:'魔王ゼノス',text:'魔王ゼノス「帰還の代償を恐れるか、拳聖。……来い。第三の道とやら、踏み込んで掴んでみせよ」'},
+  {name:'魔王ゼノス',text:'魔王ゼノス「帰還の代償を恐れるか、拳聖。……来い。覇王の試練を越えてみせよ」'},
   {name:'ソータ',port:'sota',text:'ソータ「ああ、行くぞ二人とも。俺の青春を返してもらう！」'}
  ],function(){
   G.flags.xenosThroneSeen=true;
+  G.flags.xenosBossPhase=1;
+  var b=xenosKing();if(b)b.aggro=true;
+  setTrack('shitennoBossBattle');
   G._restFlow=null;saveGame(false);toast(objective());
  });
+}
+function xenosKing(){
+ return G.enemies.find(function(e){
+  return e.xenosKing&&!e.dead})||null;
+}
+function startXenosPulseScene(){
+ if(G.flags.xenosPulseSeen||G._restFlow)return;
+ G._restFlow='pulseScene';
+ G.leader=0;refreshControlLabels(true);
+ sfx('boss');G.shake=Math.max(G.shake,5);
+ startDialogue([
+  {name:'',text:'大回廊の石床の下から、異様な機械音が響いていた。一定の間隔で、城全体が脈打つように震える。'},
+  {name:'リリス',port:'lilith',text:'リリス「……聞こえますか。地下から、脈動が。魔力の流れも、下層へ吸い込まれています」'},
+  {name:'セレス',port:'celes',text:'セレス「玉座は上だ。だが、この音を放っておくわけにはいかないな」'},
+  {name:'ソータ',port:'sota',text:'ソータ「ああ。北の地下昇降路で下へ降りよう。城の心臓部が、下にある」'}
+ ],function(){
+  G.flags.xenosPulseSeen=true;
+  G._restFlow=null;saveGame(false);toast(objective());
+ });
+}
+function startXenosPlantReveal(){
+ if(G.flags.xenosPlantSeen||G._restFlow)return;
+ G._restFlow='plantReveal';
+ G.leader=0;refreshControlLabels(true);
+ sfx('boss');G.shake=Math.max(G.shake,7);
+ var known=!!G.flags.xenosFactoryDisclosed;
+ var lines=known?[
+  {name:'',text:'培養プラント・魔物量産区画。回廊の比ではない。無数の培養液カプセルが、緑の光の中で脈打っていた。'},
+  {name:'リリス',port:'lilith',text:'リリス「ここが中枢です。奥の制御コアが、すべての培養槽を動かしています」'},
+  {name:'セレス',port:'celes',text:'セレス「コアを破壊して、中枢の培養槽を止めるぞ。その先に玉座への昇降路がある」'},
+  {name:'ソータ',port:'sota',text:'ソータ「量産の心臓を止める。……行くぞ、二人とも」'}
+ ]:[
+  {name:'',text:'培養プラント・魔物量産区画。下層に広がっていたのは、無数の「培養液で満たされたガラスカプセル」だった。緑の光の中で、形の定まらない何かが蠢いている。'},
+  {name:'リリス',port:'lilith',text:'リリス「……嘘。カプセルの中身、魔物です。まだ形も定まっていない、魔物の幼体が、無数に……」'},
+  {name:'セレス',port:'celes',text:'セレス「まさか。魔王軍の魔物は、ここで造られていたのか。無から、量産されていたというのか」'},
+  {name:'ソータ',port:'sota',text:'ソータ「四天王を倒しても、魔物が尽きなかった理由がこれか。……ゼノスは、命を部品みたいに作ってたんだな」'},
+  {name:'リリス',port:'lilith',text:'リリス「培養液カプセルによる、魔物の量産装置。……こんなもの、誰も知りませんでした。父上も、私たちも」'},
+  {name:'',text:'その時、カプセルの一つに亀裂が走り、培養液とともに魔物が這い出してきた！'},
+  {name:'セレス',port:'celes',text:'セレス「来るぞ！ 奥の制御コアを破壊して、中枢の培養槽を止める。それが玉座への道だ！」'}
+ ];
+ startDialogue(lines,function(){
+  var f=G.flags;
+  f.partyKnowsXenosFactory=true;
+  f.xenosFactoryDisclosed=true;
+  f.xenosPlantSeen=true;
+  f.xenosPulseSeen=true;
+  G._restFlow=null;
+  [['emberKnight',22,34],['flameMage',33,34],
+   ['charredHeavy',28,32]].forEach(function(p){
+   var e=makeEnemy(p[0],p[1],p[2],6);
+   e.aggro=true;e.xenosAdd=true;G.enemies.push(e);
+   burst(e.x,e.y-30,'#7dffc8',30,200,0.8,4.2,-50);});
+  sfx('boss');saveGame(false);toast(objective());
+ });
+}
+function startXenosSummitIntro(){
+ if(G.flags.xenosSummitSeen||G._restFlow)return;
+ G._restFlow='summitIntro';
+ G.leader=0;refreshControlLabels(true);
+ G.time=20.4;
+ sfx('boss');G.shake=Math.max(G.shake,8);
+ startDialogue([
+  {name:'',text:'崩落の天守。赤い月と黒雲、燃える火山を背に、吹きさらしの広大な決戦場が広がっていた。天守の外周では、予備培養槽が次々にせり上がっている。'},
+  {name:'魔王ゼノス',text:'魔王ゼノス「玉座は通過点に過ぎぬ。ここが、量産体の奔流の源だ。結界に守られた我に、刃は届かぬ」'},
+  {name:'リリス',port:'lilith',text:'リリス「外周の制御装置が、カプセルへの供給源です。あれをすべて壊せば、結界は割れます」'},
+  {name:'セレス',port:'celes',text:'セレス「量産体は私とソータで引き受ける。装置を壊して、ゼノスを引きずり出すぞ」'},
+  {name:'ソータ',port:'sota',text:'ソータ「結界ごと、全部ぶち壊す。……行くぞ！」'}
+ ],function(){
+  G.flags.xenosSummitSeen=true;
+  var b=xenosKing();if(b)b.aggro=true;
+  setTrack('shitennoBossBattle');
+  G._restFlow=null;saveGame(false);toast(objective());
+ });
+}
+function startXenosPhase2Transition(b){
+ if(G._restFlow)return;
+ G._restFlow='phase2Transition';
+ G.leader=0;refreshControlLabels(true);
+ b.aggro=false;b.atkState=null;
+ G.projs=G.projs.filter(function(pr){return pr.from==='hero'});
+ G.tele=[];
+ sfx('boss');G.shake=Math.max(G.shake,10);
+ burst(b.x,b.y-60,'#ff5ea8',60,280,1.0,4.6,-40);
+ startDialogue([
+  {name:'魔王ゼノス',text:'魔王ゼノス「……ほう。覇王の試練を越えるか。ならば、天守で量産体の奔流に呑まれるがいい」'},
+  {name:'',text:'ゼノスは玉座の奥へ退き、重い扉が開いた。赤い月の光と、培養槽の脈動が、天守から流れ込んでくる。'},
+  {name:'セレス',port:'celes',text:'セレス「逃がすな。玉座の奥から天守へ上がるぞ」'},
+  {name:'ソータ',port:'sota',text:'ソータ「ああ。決着は、あの赤い月の下だ」'}
+ ],function(){
+  var f=G.flags;
+  f.xenosBossPhase=2;f.xenosSummitOpen=true;
+  healPartyFull();
+  G._restFlow='phase2Move';saveGame(false);
+  queueRest(function(){
+   act10Fade('Area_Xenos_Summit',28,38,function(){
+    G.time=20.4;setTrack('shitennoBossBattle');
+    G._restFlow=null;saveGame(false);
+    startXenosSummitIntro();
+   });
+  });
+ });
+}
+function startXenosBarrierBreak(b){
+ if(G._restFlow)return;
+ G._restFlow='barrierBreak';
+ G.leader=0;refreshControlLabels(true);
+ G.enemies.forEach(function(e){
+  if(e.xenosAdd&&!e.dead){e.dead=true;
+   burst(e.x,e.y-24,'#7dffc8',26,200,0.8,4,-40);}});
+ G.projs=G.projs.filter(function(pr){return pr.from==='hero'});
+ G.tele=[];
+ sfx('boss');G.shake=Math.max(G.shake,12);
+ if(b)burst(b.x,b.y-70,'#ffd75e',80,320,1.1,5,-50);
+ startDialogue([
+  {name:'',text:'最後の制御装置が砕け、天守外周の培養槽が次々に沈黙した。ゼノスを守っていた結界に、大きな亀裂が走る――！'},
+  {name:'リリス',port:'lilith',text:'リリス「供給が絶たれました。結界が、割れます！」'},
+  {name:'魔王ゼノス',text:'魔王ゼノス「装置を……我が秩序を、よくも。ならば最後の魔力を解放し、貴様らごと天守を焼き尽くす！」'},
+  {name:'セレス',port:'celes',text:'セレス「来るぞ。ここからは、押し切るだけだ」'},
+  {name:'ソータ',port:'sota',text:'ソータ「ああ。極限の連撃で、決着をつける！」'}
+ ],function(){
+  var f=G.flags;
+  f.xenosBarrierBroken=true;f.xenosBossPhase=3;
+  var bb=xenosKing();
+  if(bb){bb.xenosPhase=3;bb.form=2;bb.aggro=true;
+   bb.atk=Math.round(bb.atk*1.12);bb.spd=Math.round(bb.spd*1.18);
+   bb.xCd=1.2;}
+  setTrack('shitennoBossBattle');
+  G._restFlow=null;saveGame(false);toast(objective());
+ });
+}
+function startXenosEscape(){
+ if(G.flags.xenosEscapeDone||G._restFlow==='escape')return;
+ G._restFlow='escape';
+ G.leader=0;refreshControlLabels(true);
+ act10Fade('Area_Xenos_VolcanoApproach',32,36,function(){
+  G.time=6.4;setTrack('field');
+  G.shake=Math.max(G.shake,9);sfx('boss');
+  saveGame(false);
+  startDialogue([
+   {name:'',text:'培養液カプセルの稼働が停止し、魔王城ゼノスは崩れ始めた。三人は崩落する回廊を駆け抜け、灼熱火山の麓へ脱出した。'},
+   {name:'',text:'背後で、黒鉄の城門が音を立てて崩れ落ちた。培養槽の緑の光は、もうどこにもない。'},
+   {name:'セレス',port:'celes',text:'セレス「……終わったな。量産装置も、ゼノスも。魔物は、もう生まれない」'},
+   {name:'リリス',port:'lilith',text:'リリス「夜が明けます。王都へ帰りましょう。父上に、報告しなければ」'},
+   {name:'ソータ',port:'sota',text:'ソータ「ああ。……帰ろう。王都アステルへ」'}
+  ],function(){
+   G.flags.xenosEscapeDone=true;
+   healPartyFull();
+   G._restFlow='escapeDone';saveGame(false);
+   queueRest(startXenosKingReport);
+  });
+ });
+}
+function startXenosKingReport(){
+ if(G.flags.reportedXenosToKing||G._restFlow==='kingReport')return;
+ G._restFlow='kingReport';
+ G.leader=0;refreshControlLabels(true);
+ act10Fade('Area_Astel_ThroneRoom',18,14,function(){
+  G.time=10.6;setTrack('town');
+  saveGame(false);
+  startDialogue([
+   {name:'',text:'王都アステル、アステル城・玉座の間。凱旋した三人は、玉座の前に膝をついた。'},
+   {name:'セレス',port:'celes',text:'セレス「陛下、ご報告いたします。魔王ゼノスは、討ち果たしました」'},
+   {name:'リリス',port:'lilith',text:'リリス「父上、魔王軍の魔物は、培養液カプセルで無から量産されていました。その装置も、制御コアごと完全に破壊しました」'},
+   {name:'ソータ',port:'sota',text:'ソータ「カプセルの稼働は止まって、魔王城も崩れた。もう、魔物は生まれてこない」'},
+   {name:'国王',text:'国王「……量産装置とは。知らぬまま戦っていたのか、我らは。よくぞ、その真実ごと断ち切ってくれた」'},
+   {name:'国王',text:'国王「ソータよ。アステルの英雄として、栄誉と領地を受けよ」'},
+   {name:'ソータ',port:'sota',text:'ソータ「ありがとうございます。でも、栄誉は辞退します。……俺には、帰る場所があるんです」'},
+   {name:'セレス',port:'celes',text:'セレス「陛下、ソータは帰還の門へ向かいます。私たちが、見送ります」'},
+   {name:'リリス',port:'lilith',text:'リリス「門の光は、もう安定しています。……行きましょう、ソータ」'},
+   {name:'国王',text:'国王「……そうか。ならば、せめて門まで見送らせよ。アステルは、お前を忘れん」'}
+  ],function(){
+   G.flags.reportedXenosToKing=true;
+   healPartyFull();
+   G._restFlow='reportDone';saveGame(false);
+   queueRest(startGateFarewell);
+  });
+ });
+}
+function startGateFarewell(){
+ if(G.flags.act11Cleared||G._restFlow==='farewell')return;
+ G._restFlow='farewell';
+ G.leader=0;refreshControlLabels(true);
+ act10Fade('Area_GateOfReturn',22,25,function(){
+  G.time=17.8;setTrack('field');
+  saveGame(false);
+  startDialogue([
+   {name:'',text:'帰還の門。夕日の光の中で、門は静かに輝いていた。ソータ、セレス、リリス。三人きりの、最後の時間だった。'},
+   {name:'ソータ',port:'sota',text:'ソータ「セレス、リリス。……答えを、伝える。休養の二日目と三日目、二人の言葉は本物だった。だから、ごまかさない」'},
+   {name:'ソータ',port:'sota',text:'ソータ「俺は、元の世界へ帰る。逃げ道としてこの世界は選べない。芽衣への返事の続きも、日常も、全部俺の人生だ」'},
+   {name:'セレス',port:'celes',text:'セレス「……分かっていた。お前は、そういう男だ。騎士として、背中を押そう。行け、ソータ」'},
+   {name:'セレス',port:'celes',text:'セレス「だが、忘れるな。ここにも、お前の帰る場所はある。……また会おう、相棒」'},
+   {name:'',text:'リリスは涙を堪え、旅の栞を胸に当てた。押し花の栞が、夕日に透けていた。'},
+   {name:'リリス',port:'lilith',text:'リリス「この栞、読みかけの物語の続きの場所に挟みます。……あなたの物語が、幸せに続きますように」'},
+   {name:'ソータ',port:'sota',text:'ソータ「ありがとう、二人とも。ここで戦ったことも、笑ったことも、全部持って帰る」'},
+   {name:'',text:'門が光に包まれた。ソータは一歩を踏み出し、光の中へ旅立っていった。'}
+  ],function(){
+   var f=G.flags;
+   f.gateFarewellDone=true;
+   f.act11Cleared=true;
+   f.modernReturnStarted=true; /* next chapter: modern return */
+   G._restFlow='transfer';saveGame(false);
+   queueRest(function(){
+    G.transCd=Math.max(G.transCd,1.5);
+    G.mode='dialogue';
+    G.fade={t:0,phase:'out',dur:1.1,hold:true,white:true,
+     to:'Area_GateOfReturn',tx:22,ty:25,
+     after:function(){
+      G.mode='play';G._restFlow=null;
+      setTrack('field');saveGame(false);
+      toast('ソータは現代へ旅立った');
+     }};
+   });
+  });
+ });
+}
+/* volcano waves + incubation capsule adds, in play only */
+function xenosFieldTick(dt){
+ var f=G.flags,id=G.mapId,L=leader();
+ if(!L||f.defeatedXenos)return;
+ if(id==='Area_Xenos_VolcanoApproach'&&f.act11Started){
+  var waves=[
+   ['volcanoWave1',36,[['emberKnight',18,34],['flameMage',46,34],
+     ['charredHeavy',32,33],['abyssMage',24,32]]],
+   ['volcanoWave2',23,[['darkKnight',10,21],['emberKnight',28,19],
+     ['flameMage',36,19],['shadowArcher',44,21]]],
+   ['volcanoWave3',11,[['charredHeavy',24,9],['emberKnight',40,9],
+     ['abyssMage',32,8],['flameMage',18,10]]]];
+  waves.forEach(function(w){
+   if(f[w[0]]||L.y>=w[1]*T)return;
+   f[w[0]]=true;sfx('boss');
+   toast('重装魔導兵の波状攻撃だ！ 三人の連携で突破しよう');
+   w[2].forEach(function(p){
+    var e=makeEnemy(p[0],p[1],p[2],6);
+    e.aggro=true;G.enemies.push(e);
+    burst(e.x,e.y-24,'#ff9a3c',22,170,0.7,4,-40);});
+   saveGame(false);
+  });
+ }
+ if(id==='Area_Xenos_IncubationFacility'&&
+    f.xenosFactoryDisclosed&&!f.xenosCoreDestroyed){
+  G._xenosAddT=(G._xenosAddT===undefined?9:G._xenosAddT)-dt;
+  var adds=G.enemies.filter(function(e){
+   return e.xenosAdd&&!e.dead}).length;
+  if(G._xenosAddT<=0&&adds<5&&L.y<36*T){
+   G._xenosAddT=14;
+   var kinds=['emberKnight','flameMage','darkKnight',
+    'abyssMage','charredHeavy'];
+   var kind=kinds[(f.xenosAddCount||0)%kinds.length];
+   f.xenosAddCount=(f.xenosAddCount||0)+1;
+   var side=(f.xenosAddCount%2)?16:39;
+   var e2=makeEnemy(kind,side,20+((f.xenosAddCount*7)%16),6);
+   e2.aggro=true;e2.xenosAdd=true;G.enemies.push(e2);
+   burst(e2.x,e2.y-30,'#7dffc8',30,200,0.8,4.2,-50);
+   sfx('boss');
+   toast('カプセルから量産体が這い出してきた！');
+  }
+ }
 }
 function act11Triggers(dt){
  if(!G.party.length||G.mode!=='play'||G.fade||G.dialogue)return false;
  if(G._restFlow||G._restNextFn)return false;
  var f=G.flags,id=G.mapId,L=leader();
+ /* epilogue rescue: a save left between the final blow and the
+    farewell is walked forward through escape -> report ->
+    farewell, each scene change behind the 1.5s cooldown */
+ if(f.defeatedXenos&&!f.act11Cleared){
+  if(!f.xenosEscapeDone){
+   G._restFlow='escapeQueued';queueRest(startXenosEscape);
+   return true;
+  }
+  if(!f.reportedXenosToKing){
+   G._restFlow='reportQueued';queueRest(startXenosKingReport);
+   return true;
+  }
+  G._restFlow='farewellQueued';queueRest(startGateFarewell);
+  return true;
+ }
  /* old save: gate already examined, report still owed */
  if(f.defeatedNecron&&f.returnGateClueSeen&&
     !f.reportedGateToKing&&!f.act11Started){
@@ -10257,6 +10852,17 @@ function act11Triggers(dt){
   queueRest(startXenosDeparture);
   return true;
  }
+ xenosFieldTick(dt); /* volcano waves / capsule adds */
+ if(id==='Area_Xenos_GrandCorridor'&&!f.xenosPulseSeen&&
+    L.y<32*T&&G.transCd<=0){
+  startXenosPulseScene();
+  return true;
+ }
+ if(id==='Area_Xenos_IncubationFacility'&&!f.xenosPlantSeen&&
+    L.y<41*T&&G.transCd<=0){
+  startXenosPlantReveal();
+  return true;
+ }
  if(id==='Area_Xenos_Corridor'&&!f.xenosFactoryDisclosed&&
     L.y<37*T&&G.transCd<=0){
   startXenosFactoryReveal();
@@ -10265,6 +10871,11 @@ function act11Triggers(dt){
  if(id==='Area_Xenos_Throne'&&!f.xenosThroneSeen&&
     L.y<17*T&&G.transCd<=0){
   startXenosThroneScene();
+  return true;
+ }
+ if(id==='Area_Xenos_Summit'&&!f.xenosSummitSeen&&
+    !f.defeatedXenos&&G.transCd<=0){
+  startXenosSummitIntro();
   return true;
  }
  return false;
@@ -12062,6 +12673,23 @@ function sabatoDebugState(){
   lilithConfessed:!!G.flags.lilithConfessed,
   sotaDecidedToReturn:!!G.flags.sotaDecidedToReturn,
   act11Started:!!G.flags.act11Started,
+   xenosPulseSeen:!!G.flags.xenosPulseSeen,
+   xenosPlantSeen:!!G.flags.xenosPlantSeen,
+   xenosCoreDestroyed:!!G.flags.xenosCoreDestroyed,
+   xenosBossPhase:G.flags.xenosBossPhase||0,
+   xenosSummitOpen:!!G.flags.xenosSummitOpen,
+   xenosBarrierBroken:!!G.flags.xenosBarrierBroken,
+   defeatedXenos:!!G.flags.defeatedXenos,
+   xenosFactoryDestroyed:!!G.flags.xenosFactoryDestroyed,
+   xenosEscapeDone:!!G.flags.xenosEscapeDone,
+   reportedXenosToKing:!!G.flags.reportedXenosToKing,
+   act11Cleared:!!G.flags.act11Cleared,
+   modernReturnStarted:!!G.flags.modernReturnStarted,
+   xenos:(function(){var xb=xenosKing();
+    return xb?{hp:xb.hp,maxHp:xb.maxHp,phase:xb.xenosPhase,
+     aggro:xb.aggro}:null})(),
+   xenosDevices:G.enemies.filter(function(e){
+    return e.xenosDevice&&!e.dead}).length,
   defeatedNecron:!!G.flags.defeatedNecron,
   act10Cleared:!!G.flags.act10Cleared,
   leakedToSabato:G.flags.leakedToSabato||0,
@@ -20414,6 +21042,50 @@ function spawnEnemies(){
   }
  }
  if(sabatoGroundId())spawnSabatoGround(); /* v164 */
+ /* v234 final advance: control core, the three-phase king and
+    the summit control devices. Leaving and returning re-fields
+    each fight (phase 2/3 resume from the summit, never the
+    throne) until defeatedXenos is set. */
+ if(G.mapId==='Area_Xenos_IncubationFacility'&&
+    !G.flags.xenosCoreDestroyed&&!G.flags.defeatedXenos){
+  var core=makeEnemy('xenosCore',28,10,6);
+  core.xenosDevice=true;core.xenosCore=true;
+  core.name='制御コア';core.hp=core.maxHp=16000;
+  core.aggro=true;core.xPulseT=4.5;
+  core.face=Math.PI/2;core.dir='down';
+  G.enemies.push(core);
+ }
+ if(G.mapId==='Area_Xenos_Throne'&&G.flags.act11Started&&
+    !G.flags.defeatedXenos&&(G.flags.xenosBossPhase||1)<2){
+  var xk=makeEnemy('boss_xenos',22,9,6);
+  xk.xenosKing=true;xk.xenosPhase=1;xk.xCd=1.6;xk.xPattern=0;
+  xk.face=Math.PI/2;xk.dir='down';
+  xk.aggro=!!G.flags.xenosThroneSeen;
+  G.enemies.push(xk);
+ }
+ if(G.mapId==='Area_Xenos_Summit'&&!G.flags.defeatedXenos){
+  var phase=G.flags.xenosBarrierBroken?3:2;
+  var xk2=makeEnemy('boss_xenos',28,14,6);
+  xk2.xenosKing=true;xk2.xenosPhase=phase;
+  xk2.hp=Math.round(xk2.maxHp*0.66);
+  xk2.xCd=1.6;xk2.xPattern=0;xk2.xSummonT=7;
+  xk2.face=Math.PI/2;xk2.dir='down';
+  if(phase===3){xk2.form=2;
+   xk2.atk=Math.round(xk2.atk*1.12);
+   xk2.spd=Math.round(xk2.spd*1.18);}
+  xk2.aggro=!!G.flags.xenosSummitSeen;
+  G.enemies.push(xk2);
+  if(phase===2){
+   [[10,13],[45,13],[10,33],[45,33]].forEach(function(pt){
+    var dev=makeEnemy('xenosCore',pt[0],pt[1],6);
+    dev.xenosDevice=true;dev.name='制御装置';
+    dev.hp=dev.maxHp=9500;dev.atk=96;dev.r=32;
+    dev.aggro=true;dev.xPulseT=rnd(3.5,6);
+    dev.face=Math.PI/2;dev.dir='down';
+    G.enemies.push(dev);
+   });
+  }
+ }
  if(G.mapId==='Area_Snow_Summit'&&!G.flags.defeatedGrummKing){
   var gk=makeEnemy('bossGrumm',38,12,5);
   gk.grummKing=true;gk.grummState='idle';gk.gCd=1.1;gk.gPattern=0;
@@ -20577,7 +21249,7 @@ function gainExp(n){
 var WEAK={slime:'ice',wolf:'fire',bee:'thunder',bat:'thunder',ghost:'light',skeleton:'light',
  archer:'fire',cultist:'light',golem:'ice',bossGolem:'fire',bossFlame:'ice',bossDragon:'light',bossStorm:'thunder',
  crab:'thunder',pirate:'wind',snowwolf:'fire',icebat:'fire',yeti:'fire',bossIce:'fire',bossBaal:'light',
- darkKnight:'light',shadowArcher:'fire',abyssMage:'light',ancientGuardian:'thunder',bossBirdKing:'wind',frostWolf:'fire',snowGolem:'fire',bossGrumm:'fire',iceBear:'fire',frostKnight:'fire',blizzardWitch:'fire',blizzardHarpy:'fire',emberKnight:'ice',flameWitch:'ice',magmaHound:'ice',ashHarpy:'wind',ashBird:'wind',gargoyle:'wind',bossWyvern:'wind',flameSoldier:'ice',siegeOgre:'ice',ashArcher:'ice',bossDragonewt:'ice',bossKarna:'ice',bossNecron:'light',ashHound:'ice',flameMage:'ice',charredHeavy:'ice'};
+ darkKnight:'light',shadowArcher:'fire',abyssMage:'light',ancientGuardian:'thunder',bossBirdKing:'wind',frostWolf:'fire',snowGolem:'fire',bossGrumm:'fire',iceBear:'fire',frostKnight:'fire',blizzardWitch:'fire',blizzardHarpy:'fire',emberKnight:'ice',flameWitch:'ice',magmaHound:'ice',ashHarpy:'wind',ashBird:'wind',gargoyle:'wind',bossWyvern:'wind',flameSoldier:'ice',siegeOgre:'ice',ashArcher:'ice',bossDragonewt:'ice',bossKarna:'ice',bossNecron:'light',ashHound:'ice',flameMage:'ice',charredHeavy:'ice',boss_xenos:'light',xenosCore:'thunder'};
 function damageEnemy(e,dmg,elem,srcX,srcY,knock,opts){
  if(e.dead||e.yielded||e.act3Down)return;
  if(e.gateEnterX!==undefined)return; /* v142: still walking in */
@@ -20585,6 +21257,13 @@ function damageEnemy(e,dmg,elem,srcX,srcY,knock,opts){
   if((e._reachFxT||0)<=0){e._reachFxT=1.2;
    floatText(e.x,e.y-70,'地中だ！ 攻撃が届かない','#c8d4f5',true);
    sfx('cancel');}
+  return;}
+ if(e.xenosKing&&e.xenosPhase===2){ /* v234: supply barrier */
+  if((e._reachFxT||0)<=0){e._reachFxT=1.4;
+   floatText(e.x,e.y-120,'結界に阻まれた！ 制御装置を破壊しろ',
+    '#c8d4f5',true);
+   sfx('guard');}
+  burst(e.x+rnd(-40,40),e.y-rnd(30,110),'#7dffc8',8,140,0.4,3.4,-30);
   return;}
  if(e.karnaKing&&karnaSkyAirborne(e)){ /* v203: untouchable */
   if((e._reachFxT||0)<=0){e._reachFxT=1.2;
@@ -20646,6 +21325,16 @@ function damageEnemy(e,dmg,elem,srcX,srcY,knock,opts){
  }
  var final=Math.max(1,Math.round((dmg-e.def*0.7)*mul*rnd(0.88,1.14)*(crit?1.7:1)));
  e.hp-=final;e.flash=0.14;e.aggro=true;e.hitT=0.22;
+ if(e.xenosKing&&e.xenosPhase===1&&e.hp<=e.maxHp*0.66){
+  /* v234: phase 1 ends at two-thirds -- he retreats to the
+     summit and the reserve capsules rise (phase 2) */
+  e.hp=Math.round(e.maxHp*0.66);
+  floatText(e.x,e.y-120,final+'!','#ffd75e',true);
+  burst(e.x,e.y-40,'#ff5ea8',36,240,0.8,4.4,-40);
+  sfx('crit');
+  startXenosPhase2Transition(e);
+  return;
+ }
  if(e.karnaKing&&!e.karnaSkyDone&&e.hp<1)e.hp=1; /* v204: she always gets her first flight off */
  if(e.karnaKing&&!G.flags.karnaIntroSeen){
   G.flags.karnaIntroSeen=true;setTrack('shitennoBossBattle');}
@@ -20723,7 +21412,19 @@ function damageEnemy(e,dmg,elem,srcX,srcY,knock,opts){
     e.necronStunCount=(e.necronStunCount||0)+1;
     floatText(e.x,e.y-210,'体勢を崩した！','#ffd75e',true);}
   }
- }else if(!guarded&&!e.birdKing){e.stagger+=final/(e.boss?14:3.2);
+ }else if(!guarded&&e.xenosKing){
+   /* v234: the demon king barely flinches -- a huge poise pool,
+      a 0.12s flinch at most once per 10s, never mid-attack */
+   if(e.hp>0&&!e.atkState&&!(e.xenosStunCd>0)){
+    e.stagger+=final/(340+(e.xenosStunCount||0)*230);
+    if(e.stagger>45){e.stagger=0;e.stunT=0.12;
+     e.xenosStunCd=10;
+     e.xenosStunCount=(e.xenosStunCount||0)+1;
+     floatText(e.x,e.y-150,'体勢を崩した！','#ffd75e',true);}
+   }
+  }else if(e.xenosDevice){
+   /* v234: a machine does not flinch */
+  }else if(!guarded&&!e.birdKing){e.stagger+=final/(e.boss?14:3.2);
   if(e.stagger>26){e.stagger=0;e.stunT=e.boss?0.35:0.85;
    floatText(e.x,e.y,'のけぞり！','#ffd75e');if(e.state==='windup')e.state='idle';}}
  if(crit||final>=70)G.hitstop=Math.max(G.hitstop,crit?0.05:0.035);
@@ -20755,6 +21456,34 @@ function killEnemy(e){
  sfx('die');G.shake=Math.max(G.shake,e.boss?14:3);
  if(e.type==='wolf'&&!G.quest.wolfDone){G.quest.wolf++;
   if(G.quest.wolf>=8)toast('依頼達成！ 狩人ゴードに報告しよう')}
+ if(e.xenosDevice){ /* v234: control core / control device */
+  burst(e.x,e.y-40,'#7dffc8',64,300,1.0,4.8,-50);
+  burst(e.x,e.y-80,'#ffd75e',36,220,0.9,4.2,-70);
+  sfx('boss');G.shake=Math.max(G.shake,10);
+  if(e.xenosCore){
+   G.flags.xenosCoreDestroyed=true;
+   G.flags.partyKnowsXenosFactory=true;
+   G.flags.xenosFactoryDisclosed=true;
+   saveGame(false);
+   startDialogue([
+    {name:'',text:'制御コアが砕け、中枢の培養槽が次々に停止した。培養液の脈動が止み、プラントに静寂が戻る。'},
+    {name:'リリス',port:'lilith',text:'リリス「止まりました。もう、新しい魔物は生まれません」'},
+    {name:'セレス',port:'celes',text:'セレス「北の昇降路で最上階へ昇るぞ。玉座で、ゼノスと決着をつける」'},
+    {name:'ソータ',port:'sota',text:'ソータ「ああ。最後の戦いだ」'}
+   ],function(){G.transCd=Math.max(G.transCd,1.5);
+    saveGame(false);toast(objective());});
+  }else{
+   var left=G.enemies.filter(function(o){
+    return o.xenosDevice&&!o.dead}).length;
+   if(left>0){
+    toast('制御装置を破壊した！ 結界が弱まる（残り'+left+'基）');
+    saveGame(false);
+   }else{
+    startXenosBarrierBreak(xenosKing());
+   }
+  }
+  return;
+ }
  if(e.boss){onBossDown(e);return}
  if(e.gateWave&&G.mapId==='Area_Astel_CastleGate'){ /* v140 */
   var gf=G.flags;gf.gateKills=(gf.gateKills||0)+1;
@@ -21116,7 +21845,7 @@ function onBossDown(e){
     (or Karna's defeat callback) is what changes the music. */
  if(e.wyvernKing)setTrack('lilithWallBattle');
  else if(e.dragonewtKing)setTrack('celesGateBattle');
- else if(e.karnaKing||e.necronKing)setTrack('shitennoBossBattle');
+ else if(e.karnaKing||e.necronKing||e.xenosKing)setTrack('shitennoBossBattle');
  else setTrack(M().bgm);
  if(e.necronKing){ /* v164 Act 10 clear */
   var nf=G.flags;
@@ -21159,6 +21888,36 @@ function onBossDown(e){
    function(){G.transCd=Math.max(G.transCd,1.5);
     setTrack(M().bgm||'dungeon');saveGame(false);
     toast(objective());},true);
+  return;
+ }
+ if(e.xenosKing){ /* v234: the demon king falls; no ending yet */
+  var xf=G.flags;
+  xf.defeatedXenos=true;xf.xenosFactoryDestroyed=true;
+  xf.xenosCoreDestroyed=true;xf.xenosBarrierBroken=true;
+  xf.xenosBossPhase=3;xf.xenosSummitOpen=true;
+  xf.partyKnowsXenosFactory=true;
+  xf.xenosFactoryDisclosed=true;
+  G.enemies.forEach(function(o){
+   if(o!==e&&(o.xenosAdd||o.xenosDevice))o.dead=true;});
+  G.projs=G.projs.filter(function(pr){return pr.from==='hero'});
+  G.tele=[];
+  G.gold+=e.gold;gainExp(e.exp);healPartyFull();
+  sfx('spirit');G.shake=Math.max(G.shake,14);
+  burst(e.x,e.y-70,'#ff5ea8',84,320,1.2,5,-50);
+  burst(e.x,e.y-130,'#ffd75e',56,260,1.0,4.4,-70);
+  saveGame(false);
+  startDialogue([
+   {name:'魔王ゼノス',text:'魔王ゼノス「供給を絶たれ……我が秩序が、崩れる……。量産なき世界で、貴様らは何を守る……」'},
+   {name:'ソータ',port:'sota',text:'ソータ「守るんじゃない。生きるんだ。命は、作るものじゃなくて、育つものだ」'},
+   {name:'',text:'魔王ゼノスは崩れ落ち、培養槽の光がすべて消えた。天守が大きく震え、崩落が始まる――！'},
+   {name:'セレス',port:'celes',text:'セレス「城が崩れる。脱出するぞ、二人とも！」'},
+   {name:'リリス',port:'lilith',text:'リリス「こちらです。崩れる前に、麓まで駆け抜けましょう！」'},
+   {name:'',text:'ゴールド+'+e.gold+'、経験値+'+e.exp+'。魔王ゼノスを討ち果たし、魔物量産装置を完全に破壊した。'}
+  ],function(){
+   G.transCd=Math.max(G.transCd,1.5);
+   G._restFlow='escapeQueued';saveGame(false);
+   queueRest(startXenosEscape);
+  });
   return;
  }
  if(e.grummKing){ /* v111 Act 8 clear */
@@ -21600,7 +22359,9 @@ function heroSpecial(h){
 }
 function nearestEnemy(x,y,maxD,fromEnt){
  var best=null,bd=maxD||1e9,bestSame=null,bdSame=maxD||1e9;
- G.enemies.forEach(function(e){if(e.dead||e.yielded)return;var d=dist(x,y,e.x,e.y);
+ G.enemies.forEach(function(e){if(e.dead||e.yielded)return;
+  if(e.xenosKing&&e.xenosPhase===2)return; /* v234: barrier */
+  var d=dist(x,y,e.x,e.y);
   if(d<bd){bd=d;best=e}
   if(fromEnt&&sameHeight(fromEnt,e)&&d<bdSame){bdSame=d;bestSame=e}});
  return bestSame||best;
@@ -22392,7 +23153,7 @@ var ENEMY_ATK_STYLE={skeleton:'slash',pirate:'slash',archer:'shoot',
  shadowArcher:'shoot',abyssMage:'cast',ancientGuardian:'slam',
  zombie:'slash',zombieWoman:'slash',zombieConductor:'slash',
  zombieAxe:'slash',zombieMutant:'slam',zombieBrute:'slam',
- frostWolf:'bite',snowGolem:'slam',bossGrumm:'slam',iceBear:'slam',frostKnight:'slash',blizzardWitch:'cast',blizzardHarpy:'slash',emberKnight:'slash',flameWitch:'cast',magmaHound:'bite',ashHarpy:'slash',ashBird:'slash',gargoyle:'slash',flameSoldier:'slash',siegeOgre:'slam',ashArcher:'shoot',bossDragonewt:'slam',ashHound:'bite',flameMage:'cast',charredHeavy:'slam',bossNecron:'cast'};
+ frostWolf:'bite',snowGolem:'slam',bossGrumm:'slam',iceBear:'slam',frostKnight:'slash',blizzardWitch:'cast',blizzardHarpy:'slash',emberKnight:'slash',flameWitch:'cast',magmaHound:'bite',ashHarpy:'slash',ashBird:'slash',gargoyle:'slash',flameSoldier:'slash',siegeOgre:'slam',ashArcher:'shoot',bossDragonewt:'slam',ashHound:'bite',flameMage:'cast',charredHeavy:'slam',bossNecron:'cast',boss_xenos:'slash',xenosCore:'cast'};
 function enemyAtkStyle(e){
  if(e.type==='bossDragon'&&e.form===2)return 'bite';
  return ENEMY_ATK_STYLE[e.type]||null;
@@ -22544,6 +23305,7 @@ function updateEnemies(dt){
   e.dodgeCd=Math.max(0,(e.dodgeCd||0)-dt);
   e.blinkCd=Math.max(0,(e.blinkCd||0)-dt);
   e.atkFxT=Math.max(0,(e.atkFxT||0)-dt);
+  e.xenosStunCd=Math.max(0,(e.xenosStunCd||0)-dt); /* v234 */
   if(e.type==='slime'){
    e.walk+=Math.min(dt*15,dt*1.2+moved*0.052);
   }else if(!e.atkState){
@@ -22692,6 +23454,7 @@ function updateEnemies(dt){
    if(e.streetZone){e.face=Math.PI;e.dir='left';return} /* v144 */
    if(e.act3Boss){e.face=Math.PI;e.dir='left';return}
    if(e.necronKing){e.face=0;e.dir='right';return}
+   if(e.xenosKing||e.xenosDevice){e.face=Math.PI/2;e.dir='down';return} /* v234 */
    if(e.karnaKing||e.wyvernKing){e.face=Math.PI;e.dir='left';return}
    if(e.t<=0){e.t=rnd(1.2,2.6);e.wa=rnd(0,Math.PI*2)}
    if(dist(e.x,e.y,e.sx,e.sy)>90){
@@ -22978,6 +23741,8 @@ function updateEnemies(dt){
    case 'ashHound':ashHoundAI(e,target,d,dt);break; /* v117 */
    case 'flameMage':flameMageAI(e,target,d,dt);break;
    case 'charredHeavy':charredHeavyAI(e,target,d,dt);break;
+   case 'xenosKing':xenosKingAI(e,target,d,dt,chase,melee);break; /* v234 */
+   case 'xenosDevice':xenosDeviceAI(e,target,d,dt);break; /* v234 */
    case 'boss1':bossAI1(e,target,d,dt,chase,melee);break;
    case 'boss2':bossAI2(e,target,d,dt,chase,melee);break;
   }
@@ -23212,6 +23977,150 @@ function bossAI2(e,target,d,dt,chase,melee){
     }
    }});
   }
+ }
+}
+/* v234: 魔王ゼノス, three phases.
+   Phase 1 (throne): heavy sword + wide magic, frontal battle.
+   Phase 2 (summit): barriered behind the control devices;
+   reserve capsules pour out mass-produced monsters while he
+   bombards from the dais. Phase 3: supply cut, last magic
+   released -- faster, harder, chained dashes. */
+function xenosKingAI(e,target,d,dt,chase,melee){
+ var phase=e.xenosPhase||1;
+ e.xCd=(e.xCd===undefined?1.6:e.xCd)-dt;
+ if(phase===3&&!e.xEnraged&&e.hp<e.maxHp*0.25){
+  e.xEnraged=true;
+  floatText(e.x,e.y-150,'ゼノスの魔力が暴走する！','#ff8a7a',true);
+  sfx('boss');G.shake=Math.max(G.shake,9);
+  burst(e.x,e.y-60,'#ff5ea8',50,280,1.0,4.6,-40);
+ }
+ var enraged=!!e.xEnraged;
+ function teleOnHeroes(n,r,mul,col){
+  var av=availableHeroes();if(!av.length)av=[G.leader];
+  for(var i=0;i<n;i++){var p=G.party[av[i%av.length]];
+   G.tele.push({x:p.x+rnd(-40,40),y:p.y+rnd(-26,26),z:p.z,
+    r:r,t:-i*0.24,delay:0.82,dmg:e.atk*mul,col:col});}
+  sfx('boss');
+ }
+ function radial(n,spd,mul,col,elem){
+  for(var k=0;k<n;k++){var a=k/n*Math.PI*2+G.playTime*1.2;
+   G.projs.push({x:e.x,y:e.y-40,z:e.z,
+    vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,from:'enemy',
+    dmg:e.atk*mul,elem:elem||'dark',col:col,r:10,life:1.7});}
+  sfx('magic');
+ }
+ function aimed(n,mul,col,elem,spd){
+  for(var s2=0;s2<n;s2++){
+   var off=(s2-(n-1)/2)*0.22;
+   var pa=angTo(e.x,e.y,target.x,target.y-10)+off;
+   G.projs.push({x:e.x,y:e.y-36,z:e.z,
+    vx:Math.cos(pa)*(spd||400),vy:Math.sin(pa)*(spd||400),
+    from:'enemy',dmg:e.atk*mul,elem:elem||'fire',
+    col:col,r:12,life:1.5});}
+  sfx('fire');
+ }
+ if(phase===2){
+  /* hold the dais, bombard, and feed the torrent of copies */
+  e.face=angTo(e.x,e.y,target.x,target.y);
+  e.dir=dirName(e.face);
+  if(d>300)chase(280,e.spd*0.55);
+  e.xSummonT=(e.xSummonT===undefined?7:e.xSummonT)-dt;
+  var adds=G.enemies.filter(function(o){
+   return o.xenosAdd&&!o.dead}).length;
+  if(e.xSummonT<=0&&adds<5){
+   e.xSummonT=11;
+   var kinds=['emberKnight','flameMage','darkKnight',
+    'abyssMage','charredHeavy'];
+   for(var si=0;si<2;si++){
+    var kind=kinds[((e.xPattern||0)+si)%kinds.length];
+    var pt=[[10,18],[45,18],[10,28],[45,28]][
+     ((e.xPattern||0)+si)%4];
+    var add=makeEnemy(kind,pt[0],pt[1],6);
+    add.aggro=true;add.xenosAdd=true;G.enemies.push(add);
+    burst(add.x,add.y-30,'#7dffc8',28,190,0.8,4.2,-50);
+   }
+   e.xPattern=(e.xPattern||0)+1;
+   sfx('boss');
+   toast('予備培養槽から量産体が出現した！');
+  }
+  if(e.xCd<=0&&!e.atkState){
+   e.xPattern=(e.xPattern||0)+1;
+   if(e.xPattern%3===0){
+    e.xCd=3.4;
+    startEnemyAttack(e,'cast',{target:target,action:function(){
+     teleOnHeroes(3,98,1.15,'#7dffc8');
+     toast('ゼノスの広域魔導！ 円から離れろ！');
+    }});
+   }else if(e.xPattern%3===1){
+    e.xCd=3.0;
+    startEnemyAttack(e,'cast',{target:target,action:function(){
+     aimed(3,0.95,'#ff9a3c','fire',390);
+    }});
+   }else{
+    e.xCd=3.8;
+    startEnemyAttack(e,'cast',{target:target,action:function(){
+     radial(12,250,0.8,'#7dffc8','dark');
+    }});
+   }
+  }
+  return;
+ }
+ /* phases 1 and 3: the frontal duel */
+ chase(e.r+42,e.spd*(phase===3?1.22:1)*(enraged?1.18:1));
+ melee(e.r+48,phase===3?0.95:1.1,phase===3?1.25:1.15);
+ if(e.xCd>0||e.atkState)return;
+ e.xPattern=(e.xPattern||0)+1;
+ var pat=e.xPattern%(phase===3?4:3);
+ if(pat===0){
+  e.xCd=phase===3?2.3:2.9;
+  startEnemyAttack(e,'cast',{target:target,action:function(){
+   teleOnHeroes(phase===3?5:3,phase===3?104:96,1.3,'#ff5ea8');
+   toast('ゼノスの広域魔導！ 円から離れろ！');
+  }});
+ }else if(pat===1){
+  e.xCd=phase===3?2.5:3.2;
+  startEnemyAttack(e,'cast',{target:target,action:function(){
+   radial(phase===3?16:12,265,0.85,'#ff8ad8','dark');
+  }});
+ }else if(pat===2){
+  e.xCd=phase===3?2.4:3.0;
+  startEnemyAttack(e,'slash',{target:target,windup:0.46,
+   recover:0.14,action:function(){
+    var ca=angTo(e.x,e.y,target.x,target.y);
+    e.face=ca;e.dir=dirName(ca);
+    e.dashT=0.36;e.dashHit=false;
+    e.dashMul=phase===3?1.65:1.5;e.dashCol='#ff5ea8';
+    e.dashVx=Math.cos(ca)*560;e.dashVy=Math.sin(ca)*560;
+    e.atkFxT=0.26;sfx('dash');
+    floatText(e.x,e.y-110,'覇王の突進斬り！','#ff8a7a',true);
+   }});
+ }else{
+  /* phase 3 only: chained magic, then a second dash */
+  e.xCd=enraged?2.0:2.6;
+  startEnemyAttack(e,'cast',{target:target,action:function(){
+   aimed(5,1.0,'#ff9a3c','fire',430);
+   teleOnHeroes(3,92,1.2,'#ff5ea8');
+  }});
+ }
+}
+/* v234: control core / device -- stationary, pulses magic at
+   the party while it feeds the capsules */
+function xenosDeviceAI(e,target,d,dt){
+ e.face=angTo(e.x,e.y,target.x,target.y);
+ e.dir=dirName(e.face);
+ e.xPulseT=(e.xPulseT===undefined?4.5:e.xPulseT)-dt;
+ if(e.xPulseT<=0&&!e.atkState){
+  e.xPulseT=e.xenosCore?5.2:6.4;
+  startEnemyAttack(e,'cast',{target:target,action:function(){
+   var av=availableHeroes();if(!av.length)av=[G.leader];
+   var p=G.party[av[Math.floor(Math.random()*av.length)]];
+   G.tele.push({x:p.x,y:p.y,z:p.z,r:96,t:0,delay:0.85,
+    dmg:e.atk*0.85,col:'#7dffc8'});
+   sfx('magic');
+   floatText(e.x,e.y-110,
+    (e.xenosCore?'制御コア':'制御装置')+'の魔力パルス！',
+    '#a8ffc8',true);
+  }});
  }
 }
 function updateProjectiles(dt){
@@ -24007,7 +24916,7 @@ function doInteract(t){
   startDialogue([
    {name:'培養液カプセル',text:'緑色の培養液の中で、形の定まらない魔物が蠢いている。管が何本も繋がり、脈打つように光が明滅していた。'},
    {name:'リリス',port:'lilith',text:'リリス「命を、こんなふうに造るなんて。……止めなければ、魔物は尽きません」'},
-   {name:'ソータ',port:'sota',text:'ソータ「装置を止めるには、ゼノス本人を倒すしかない。北の玉座の間へ進もう」'}]);
+   {name:'ソータ',port:'sota',text:'ソータ「中枢の培養槽を止めなきゃな。装置の心臓部を探そう」'}]);
   return;
  }
  if(t.kind==='trainTalk'){trainTalkEvent();return} /* v100 Act 7 */
@@ -24682,6 +25591,35 @@ if(!G.flags.sabatoRouteV168){
   G.flags.sotaDecidedToReturn=true;
   G.flags.restDay=5;G.flags.restDayPending=false;
   G.flags.restAwaitSleep=false;G.flags.restParty=null;
+ }
+ /* v234 final-advance save compatibility: later flags imply
+    every earlier disclosure / destruction, so a save left in
+    any phase resumes in that phase and never replays a reveal */
+ if(G.flags.xenosCoreDestroyed||G.flags.xenosSummitOpen||
+    (G.flags.xenosBossPhase||1)>=2||G.flags.xenosBarrierBroken||
+    G.flags.defeatedXenos||G.flags.act11Cleared){
+  G.flags.partyKnowsXenosFactory=true;
+  G.flags.xenosFactoryDisclosed=true;
+  G.flags.xenosPlantSeen=true;G.flags.xenosPulseSeen=true;
+  G.flags.xenosThroneSeen=true;
+ }
+ if(G.flags.xenosBarrierBroken||G.flags.defeatedXenos||
+    G.flags.act11Cleared){
+  G.flags.xenosCoreDestroyed=true;
+  G.flags.xenosSummitOpen=true;G.flags.xenosSummitSeen=true;
+  G.flags.xenosBossPhase=3;
+ }
+ if(G.flags.defeatedXenos||G.flags.act11Cleared){
+  G.flags.xenosFactoryDestroyed=true;
+  G.flags.xenosBarrierBroken=true;
+ }
+ if(G.flags.reportedXenosToKing||G.flags.act11Cleared)
+  G.flags.xenosEscapeDone=true;
+ if(G.flags.act11Cleared){
+  G.flags.defeatedXenos=true;
+  G.flags.reportedXenosToKing=true;
+  G.flags.gateFarewellDone=true;
+  G.flags.modernReturnStarted=true;
  }
  if(G.flags.act10Started){
   G.flags.sabatoAirCleared=true;
@@ -27809,6 +28747,82 @@ function drawBirdWindowFlight(x,y,w,h,now){
  return p;
 }
 
+/* v234: control core / summit control device -- a glass
+   capsule of culture fluid on an iron pedestal, ringed by a
+   rotating supply ring; cracks spread as its HP falls */
+function drawXenosDevice(e,sx,sy,now){
+ var flash=e.flash>0;
+ function C(col){return flash?'#ffffff':col}
+ ctx.save();ctx.translate(sx,sy);
+ hdSoftShadow(0,4,44,14,0.44);
+ var pulse=0.5+0.5*Math.sin(now*4.4+(e.sx||0)*0.01);
+ circle(0,-62,52,'rgba(110,255,190,'+(0.10+pulse*0.08)+')');
+ ctx.fillStyle=C('#1c2430');rr(-30,-8,60,12,4);ctx.fill();
+ ctx.fillStyle=C('#2e3a4a');rr(-24,-18,48,12,4);ctx.fill();
+ ctx.fillStyle=C('#39465c');rr(-27,-128,54,13,5);ctx.fill();
+ circle(0,-121,4,C('#ffd75e'));
+ var lg=ctx.createLinearGradient(0,-118,0,-14);
+ lg.addColorStop(0,flash?'#ffffff':'rgba(140,255,215,0.72)');
+ lg.addColorStop(0.6,flash?'#ffffff':'rgba(46,205,150,0.55)');
+ lg.addColorStop(1,flash?'#ffffff':'rgba(18,120,96,0.68)');
+ ctx.fillStyle=lg;rr(-23,-116,46,102,20);ctx.fill();
+ /* the core: a pulsing heart of the plant */
+ circle(0,-66,17+pulse*3,C('#0e3a2e'));
+ circle(0,-66,11+pulse*2,C('#35e8a8'));
+ circle(0,-66,5+pulse*1.6,'#eafff4');
+ ctx.strokeStyle=C('rgba(16,52,42,0.75)');ctx.lineWidth=3.4;
+ ctx.lineCap='round';
+ [[-8,-78,-18,-58],[-18,-58,-12,-40],[9,-80,18,-60],
+  [18,-60,11,-42],[0,-52,-4,-34]].forEach(function(vn){
+  ctx.beginPath();ctx.moveTo(vn[0],vn[1]);
+  ctx.lineTo(vn[2],vn[3]);ctx.stroke();});
+ for(var bi=0;bi<6;bi++){
+  var by=-20-((now*0.3+bi*0.17+(e.sx||0)*0.001)%1)*86;
+  circle(-14+((bi*29)%27),by,1.6+(bi%3)*0.8,
+   'rgba(225,255,242,0.8)');}
+ ctx.strokeStyle=C('rgba(200,245,255,0.9)');ctx.lineWidth=2.8;
+ rr(-23,-116,46,102,20);ctx.stroke();
+ ctx.strokeStyle='rgba(255,255,255,0.55)';ctx.lineWidth=3.4;
+ ctx.beginPath();ctx.moveTo(-14,-106);
+ ctx.quadraticCurveTo(-18,-64,-13,-26);ctx.stroke();
+ /* rotating supply ring */
+ ctx.save();ctx.translate(0,-66);ctx.rotate(now*0.9);
+ ctx.strokeStyle=C('#c8a83a');ctx.lineWidth=4;
+ ctx.beginPath();ctx.ellipse(0,0,38,15,0,0,Math.PI*2);ctx.stroke();
+ for(var gt=0;gt<6;gt++){
+  var ga=gt*Math.PI/3;
+  circle(Math.cos(ga)*38,Math.sin(ga)*15,3.4,C('#ffd75e'));}
+ ctx.restore();
+ /* cracks as HP falls */
+ var ratio=clamp(e.hp/e.maxHp,0,1);
+ if(ratio<0.66){
+  ctx.strokeStyle='rgba(240,255,250,0.85)';ctx.lineWidth=1.8;
+  ctx.beginPath();ctx.moveTo(-16,-104);ctx.lineTo(-4,-82);
+  ctx.lineTo(-12,-60);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(15,-96);ctx.lineTo(5,-74);
+  ctx.lineTo(13,-50);ctx.stroke();
+ }
+ if(ratio<0.33){
+  ctx.beginPath();ctx.moveTo(-20,-70);ctx.lineTo(-2,-64);
+  ctx.lineTo(16,-72);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(2,-112);ctx.lineTo(-3,-88);
+  ctx.lineTo(7,-66);ctx.stroke();
+ }
+ ctx.restore();
+ var label=e.name;
+ ctx.font='bold 13px sans-serif';ctx.textAlign='center';
+ var nw=ctx.measureText(label).width+16;
+ ctx.fillStyle='rgba(10,36,28,0.78)';rr(sx-nw/2,sy-158,nw,20,10);
+ ctx.fill();
+ ctx.strokeStyle='rgba(125,255,200,0.85)';ctx.lineWidth=1.4;
+ rr(sx-nw/2,sy-158,nw,20,10);ctx.stroke();
+ ctx.fillStyle='#d8ffe9';ctx.fillText(label,sx,sy-144);
+ var bw=76;
+ ctx.fillStyle='rgba(0,0,0,0.55)';rr(sx-bw/2,sy-134,bw,7,3.5);
+ ctx.fill();
+ ctx.fillStyle=ratio>0.35?'#35e8a8':'#ff5e5e';
+ rr(sx-bw/2+1,sy-133,(bw-2)*ratio,5,2.5);ctx.fill();
+}
 function drawEnemy(e,sx,sy,now){
  if(e.celesDuel){
   /* v71: the training opponent is Celes herself -- her own hero
@@ -27837,6 +28851,25 @@ function drawEnemy(e,sx,sy,now){
    rr(sx-bw2/2+1,sy-101,(bw2-2)*clamp(e.hp/e.maxHp,0,1),5,2.5);ctx.fill();
   }
   return;
+ }
+ if(e.xenosDevice){drawXenosDevice(e,sx,sy,now);return} /* v234 */
+ if(e.xenosKing){ /* v234: barrier ring / released-magic aura */
+  var xph=e.xenosPhase||1;
+  if(xph===2){
+   ctx.save();
+   ctx.strokeStyle='rgba(125,255,200,'+
+    (0.55+0.3*Math.sin(now*5)).toFixed(3)+')';
+   ctx.lineWidth=3.4;
+   ctx.beginPath();ctx.ellipse(sx,sy-72,74,104,0,0,Math.PI*2);
+   ctx.stroke();
+   ctx.strokeStyle='rgba(190,255,225,0.35)';ctx.lineWidth=1.8;
+   ctx.beginPath();ctx.ellipse(sx,sy-72,62,92,0,0,Math.PI*2);
+   ctx.stroke();
+   ctx.restore();
+  }else if(xph===3){
+   circle(sx,sy-72,86,'rgba(255,60,120,'+
+    (0.10+0.05*Math.sin(now*6)).toFixed(3)+')');
+  }
  }
  if(e.birdKing){drawBirdKing(e,sx,sy,now);return}
  if(e.necronKing){drawNecron(e,sx,sy,now);return} /* v164 */
@@ -27867,6 +28900,7 @@ function drawEnemy(e,sx,sy,now){
  hdSoftShadow(0,4,e.type==='bossBaal'?126:e.r*1.25,e.type==='bossBaal'?34:e.r*0.45,0.44);
  ctx.translate(0,-bob);
  if(e.type==='charredHeavy')ctx.scale(1.20,1.20); /* v117 */
+ if(e.type==='boss_xenos')ctx.scale(1.32,1.32); /* v234 */
  if(e.type==='ashHound'&&e.streetState==='dash')ctx.scale(1.16,0.92);
  if(e.type==='ashHound'&&e.streetState==='windup')ctx.scale(1.08,0.86);
  if(e.act3Boss){ctx.scale(1.16,1.16);
@@ -27874,7 +28908,8 @@ function drawEnemy(e,sx,sy,now){
  var flash=e.flash>0;
  function C(col){return flash?'#ffffff':col}
  var kind=d.kind||e.type;
- var sprKey=e.type==='bossDragon'&&e.form===2?'bossDragon2':
+ var sprKey=e.type==='boss_xenos'?(e.form===2?'bossDragon2':'bossDragon'):
+  e.type==='bossDragon'&&e.form===2?'bossDragon2':
   e.type==='frostWolf'?'snowwolf':
   e.type==='emberKnight'?'frostKnight':
   e.type==='flameWitch'?'blizzardWitch':
@@ -28395,7 +29430,8 @@ function drawFade(){
  var fdur=G.fade.dur||0.35;
  var fa=G.fade.phase==='out'?clamp(G.fade.t/fdur,0,1)
   :1-clamp(G.fade.t/fdur,0,1);
- ctx.fillStyle='rgba(4,6,18,'+fa.toFixed(3)+')';
+ ctx.fillStyle=G.fade.white?'rgba(255,252,244,'+fa.toFixed(3)+')'
+  :'rgba(4,6,18,'+fa.toFixed(3)+')'; /* v234 transfer */
  ctx.fillRect(0,0,W,H);
 }
 /* ---------------- Rendering: scene ---------------- */
@@ -28872,13 +29908,16 @@ function drawDecor(dc,sx,sy,now){
   ctx.fillStyle='rgba(90,70,40,0.85)';rr(-4,-8,8,10,2);ctx.fill();
  }else if(k==='capsule'){ /* v233 culture capsule, Xenos corridor */
   var bub=(now*0.35+hash2(dc.tx||0,dc.ty||0))%1;
-  circle(0,-52,30,'rgba(110,255,190,'+(0.10+0.05*Math.sin(now*2.6+dc.tx))+')');
+  var stopped=!!(G.flags&&(G.flags.xenosFactoryDestroyed||
+   G.flags.xenosCoreDestroyed)); /* v234 */
+  if(!stopped)
+   circle(0,-52,30,'rgba(110,255,190,'+(0.10+0.05*Math.sin(now*2.6+dc.tx))+')');
   ctx.fillStyle='#1c2430';rr(-17,-6,34,9,3);ctx.fill();
   ctx.fillStyle='#2e3a4a';rr(-13,-12,26,7,3);ctx.fill();
   var lg=ctx.createLinearGradient(0,-104,0,-8);
-  lg.addColorStop(0,'rgba(120,255,205,0.55)');
-  lg.addColorStop(0.6,'rgba(46,190,140,0.42)');
-  lg.addColorStop(1,'rgba(20,110,90,0.55)');
+  lg.addColorStop(0,stopped?'rgba(120,130,135,0.45)':'rgba(120,255,205,0.55)');
+  lg.addColorStop(0.6,stopped?'rgba(90,100,105,0.38)':'rgba(46,190,140,0.42)');
+  lg.addColorStop(1,stopped?'rgba(60,70,75,0.5)':'rgba(20,110,90,0.55)');
   ctx.fillStyle=lg;rr(-15,-102,30,94,14);ctx.fill();
   /* the thing inside: a curled silhouette, barely formed */
   ctx.fillStyle='rgba(16,34,30,0.78)';
@@ -28889,7 +29928,7 @@ function drawDecor(dc,sx,sy,now){
   ctx.beginPath();ctx.moveTo(7,-64);ctx.quadraticCurveTo(13,-52,9,-40);ctx.stroke();
   ctx.beginPath();ctx.moveTo(-3,-44);ctx.quadraticCurveTo(-6,-32,-2,-24);ctx.stroke();
   ctx.beginPath();ctx.moveTo(4,-44);ctx.quadraticCurveTo(8,-33,5,-25);ctx.stroke();
-  for(var bi=0;bi<5;bi++){
+  for(var bi=0;bi<(stopped?0:5);bi++){
    var by=-14-((bub+bi*0.21)%1)*80;
    circle(-8+((bi*37+dc.tx*13)%15),by,1.4+(bi%3)*0.7,'rgba(220,255,240,0.75)');}
   ctx.strokeStyle='rgba(190,240,255,0.85)';ctx.lineWidth=2.4;
@@ -28897,7 +29936,7 @@ function drawDecor(dc,sx,sy,now){
   ctx.strokeStyle='rgba(255,255,255,0.5)';ctx.lineWidth=3;
   ctx.beginPath();ctx.moveTo(-9,-94);ctx.quadraticCurveTo(-12,-58,-9,-22);ctx.stroke();
   ctx.fillStyle='#39465c';rr(-17,-110,34,10,4);ctx.fill();
-  ctx.fillStyle='#ffd75e';circle(0,-105,2.6,'#ffd75e');
+  circle(0,-105,2.6,stopped?'#6a747c':'#ffd75e');
   ctx.strokeStyle='rgba(90,110,140,0.9)';ctx.lineWidth=2.6;
   ctx.beginPath();ctx.moveTo(0,-110);ctx.quadraticCurveTo(10,-122,20,-120);ctx.stroke();
  }else if(k==='lilithCage'){ /* Lilith stays in the cage until the talk rescue */
@@ -35364,6 +36403,31 @@ function drawAct9Cutscene(now){
  ctx.restore();
 }
 
+/* v234: the summit backdrop -- a red moon and black clouds
+   over the lava lake north of the arena, drawn in world space
+   under the entities */
+function drawXenosSummitSky(camx,camy,now){
+ var mx=47*T-camx,my=2.6*T-camy;
+ if(mx>-220&&mx<W+220&&my>-220&&my<H+220){
+  circle(mx,my,96,'rgba(255,70,60,0.16)');
+  circle(mx,my,68,'rgba(255,90,70,0.22)');
+  circle(mx,my,46,'#c83a34');
+  circle(mx-14,my-10,9,'rgba(120,24,24,0.55)');
+  circle(mx+16,my+14,7,'rgba(120,24,24,0.5)');
+  circle(mx+6,my-22,5,'rgba(120,24,24,0.45)');
+ }
+ ctx.fillStyle='rgba(16,14,26,0.82)';
+ for(var ci=0;ci<7;ci++){
+  var cx=((ci*263+now*14)%(56*T+360))-180-camx;
+  var cy=(1.2+ (ci%3)*1.5)*T-camy;
+  if(cx<-260||cx>W+260)continue;
+  ctx.beginPath();
+  ctx.ellipse(cx,cy,120,24,0,0,Math.PI*2);
+  ctx.ellipse(cx+70,cy+8,90,19,0,0,Math.PI*2);
+  ctx.ellipse(cx-78,cy+9,84,17,0,0,Math.PI*2);
+  ctx.fill();
+ }
+}
 function drawWorld(now){
  var m=M(),camx=G.cam.x,camy=G.cam.y;
  if(m.id==='Scene_Sabato_SkyRoute'){drawSkyRoute(now);return} /* v151 */
@@ -35458,6 +36522,7 @@ function drawWorld(now){
   drawGroundTile(dc.g,dc.tx,dc.ty,dc.tx*T-camx,
    dc.ty*T-camy-(dc.z||0)*ELEV_PX,m.theme,now);
   drawDecor(dc,dc.x-camx,dc.y-camy-(dc.z||0)*ELEV_PX,now);});
+ if(m.id==='Area_Xenos_Summit')drawXenosSummitSky(camx,camy,now);
  if(m.whirl)drawWhirlpool(m.whirl.x-camx,m.whirl.y-camy,now);
  /* v42/v43: no drifting cloud shadows. Their large thin
     horizontal ovals read as unexplained dark blobs on the ground
@@ -36495,8 +37560,9 @@ function drawHUD(now){
  /* boss bar */
  if(G.boss&&!G.boss.dead){
   var b=G.boss,bw=560,bird=!!b.birdKing,karnaB=!!b.karnaKing,
-   necronB=!!b.necronKing,
-   bh=(bird||karnaB||necronB)?62:44,by2=H-14-bh-(bird?48:0); /* v164 */
+   necronB=!!b.necronKing,xenosB=!!b.xenosKing,
+   bh=(bird||karnaB||necronB||xenosB)?62:44,
+   by2=H-14-bh-(bird?48:0); /* v164/v234 */
   ctx.fillStyle='rgba(20,8,24,0.88)';rr(W/2-bw/2,by2,bw,bh,14);ctx.fill();
   ctx.strokeStyle='#ff5ea8';ctx.lineWidth=2;rr(W/2-bw/2,by2,bw,bh,14);ctx.stroke();
   ctx.fillStyle='#ffd8ec';ctx.font='bold 17px sans-serif';ctx.textAlign='center';
@@ -36510,7 +37576,11 @@ function drawHUD(now){
     necronB?'（Phase '+(b.necronPhase||1)+
      (b.necronState==='broken'?'・ブレイク中！':
       b.necronState==='march'?'・屍の行進 詠唱中！':
-       necronUnderground(b)?'・地中移動中！ 攻撃は届かない':'')+'）':''),W/2,by2+22);
+       necronUnderground(b)?'・地中移動中！ 攻撃は届かない':'')+'）':
+    xenosB?'（Phase '+(b.xenosPhase||1)+
+     (b.xenosPhase===2?'・結界中！ 制御装置を破壊しろ':
+      b.xenosPhase===3?'・供給遮断！ 押し切れ':'・覇王の試練')+'）':
+    ''),W/2,by2+22);
   bar(W/2-bw/2+18,by2+28,bw-36,11,b.hp/b.maxHp,'#ff3a7a');
   if(bird){
    ctx.fillStyle='#d8ffd8';ctx.font='bold 12px sans-serif';ctx.textAlign='left';
@@ -36534,6 +37604,21 @@ function drawHUD(now){
       (b.necronBreak||0)/(b.necronBreakNeed||950):
       b.necronState==='broken'?1:0,
      b.necronState==='broken'?'#ffd75e':'#a8e86a');
+   }
+   if(xenosB){ /* v234 phase / device gauge */
+    var devLeft=G.enemies.filter(function(e2){
+     return e2.xenosDevice&&!e2.dead}).length;
+    ctx.fillStyle='#d8ffe9';ctx.font='bold 12px sans-serif';
+    ctx.textAlign='left';
+    ctx.fillText(b.xenosPhase===2?
+     '結界中 — 制御装置を破壊しろ（残り'+devLeft+'基）':
+     b.xenosPhase===3?'供給遮断 — 最後の魔力解放を押し切れ':
+     '覇王の試練 — 重厚な剣撃と広域魔導を突破しろ',
+     W/2-bw/2+18,by2+55);
+    bar(W/2-bw/2+330,by2+45,bw-348,10,
+     b.xenosPhase===2?1-devLeft/4:
+     b.xenosPhase===3?1:clamp(1-b.hp/b.maxHp,0,1),
+     b.xenosPhase===3?'#ffd75e':'#35e8a8');
    }
    if(karnaB){ /* v148 chest core + rescue support */
     ctx.fillStyle='#ffd8b0';ctx.font='bold 12px sans-serif';
