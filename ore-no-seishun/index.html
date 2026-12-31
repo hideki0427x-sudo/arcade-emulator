@@ -168,7 +168,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v250-20261231</span>
+  <span class="stamp">俺の青春を返せ。 v251-20261231</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -220,7 +220,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v250-20261231',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v251-20261231',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -622,6 +622,10 @@ var STAND_ART={};
    fills the sky half of the lava field (drawXenosLavaField). */
 var XENOS_FORM2_IMG=new Image();
 XENOS_FORM2_IMG.src='assets/xenos-form2.webp';
+/* v251: ground-shatter impact illustration for the giant arm
+   slam (drawn with 'screen' so its black ground vanishes) */
+var XENOS_IMPACT_IMG=new Image();
+XENOS_IMPACT_IMG.src='assets/xenos-slam-impact.webp';
 function xenosForm2Ready(){
  return !!(XENOS_FORM2_IMG.complete&&XENOS_FORM2_IMG.naturalWidth);}
 /* v250: illustrated scenery for the Xenos finale -- collapsing
@@ -773,17 +777,20 @@ function xenosF2BuildParts(){
    holds at the bottom, then eases back -- detailed frames
    between the painted poses instead of a two-pose switch. */
 function xenosF2Action(e){
- if(!e||!e.atkState)return {lift:0,phase:'idle',k:0};
- var a=e.atkState;
+ if(!e||!e.atkState)return {lift:0,phase:'idle',k:0,giant:null};
+ var a=e.atkState,g=a.giant||null;
  if(a.t<a.windup){
   var k=a.windup>0?a.t/a.windup:1;
-  return {lift:f2ss(k),phase:'windup',k:k};}
+  /* v251: giant attacks rear back in held in-between frames --
+     rise, tremble at the top, then fall */
+  var trem=g&&k>0.72?Math.sin(a.t*46)*0.035*(k-0.72)/0.28:0;
+  return {lift:f2ss(k)+trem,phase:'windup',k:k,giant:g};}
  if(a.t<a.windup+0.16){
   var k2=(a.t-a.windup)/0.16;
-  return {lift:1-2*Math.pow(k2,1.55),phase:'strike',k:k2};}
+  return {lift:1-2*Math.pow(k2,1.55),phase:'strike',k:k2,giant:g};}
  var rec=Math.max(0.05,a.recover-0.06);
  var k3=clamp((a.t-a.windup-0.16)/rec,0,1);
- return {lift:-1+f2ss((k3-0.30)/0.70),phase:'recover',k:k3};
+ return {lift:-1+f2ss((k3-0.30)/0.70),phase:'recover',k:k3,giant:g};
 }
 function drawXenosForm2(now,sway,bob,defeated,layer){
  if(!xenosForm2Ready())return null;
@@ -846,20 +853,34 @@ function drawXenosForm2(now,sway,bob,defeated,layer){
   return {rot:0.006*Math.sin(now*0.9),dx:sway*0.25,
    dy:3*breath+4*Math.max(0,-actC.lift),s:swell,
    sy:1+0.014*breath+0.02*casting};}
- function trHead(lift){
-  return {rot:0.016*Math.sin(now*1.3)+0.022*lift,
-   dx:sway*0.45,dy:-13*lift+2.5*Math.sin(now*1.7+0.6),
-   s:1-0.016*lift+0.012*eyeK};}
- function trArm(side,lift,phaseOff){
+ function trHead(lift,act){
+  var g=act&&act.giant?1:0; /* v251: roar / breath rears huge */
+  return {rot:0.016*Math.sin(now*1.3)+(0.022+0.075*g)*lift,
+   dx:sway*0.45,dy:-(13+52*g)*lift+2.5*Math.sin(now*1.7+0.6),
+   s:1-0.016*lift+0.012*eyeK+0.075*g*Math.max(0,-lift)};}
+ function trArm(side,lift,phaseOff,act){
   var idle=0.030*Math.sin(now*1.9+phaseOff)+0.012*breath;
+  var g=act?act.giant:null;
+  if(g==='sweep'){ /* v251: pulled far out, then raked across */
+   return {rot:-side*(idle+0.34*lift),
+    dx:side*(64*lift-26)+2*Math.sin(now*1.4+phaseOff),
+    dy:-38*lift+34*Math.max(0,-lift),
+    s:1+0.13*Math.max(0,-lift)+0.05*Math.max(0,lift)};}
+  if(g){ /* v251 slam / both / grab: raised to the sky, then
+            driven down into the ground, swelling toward viewer */
+   return {rot:-side*(idle+0.50*lift),
+    dx:side*(42*lift)+2*Math.sin(now*1.4+phaseOff),
+    dy:-78*lift+30*Math.max(0,-lift)
+     +3*Math.sin(now*2.3+phaseOff),
+    s:1+0.20*Math.max(0,-lift)+0.07*Math.max(0,lift)};}
   return {rot:-side*(idle+0.175*lift),
    dx:side*(9*lift+2*Math.sin(now*1.4+phaseOff)),
    dy:-17*lift+3*Math.sin(now*2.3+phaseOff),
    s:1+0.035*Math.max(0,-lift)+0.012*Math.max(0,lift)};}
  var TR={
   wingL:trWing(-1),wingR:trWing(1),torso:trTorso(),
-  head:trHead(actH.lift),
-  armL:trArm(-1,actL.lift,0),armR:trArm(1,actR.lift,2.4)};
+  head:trHead(actH.lift,actH),
+  armL:trArm(-1,actL.lift,0,actL),armR:trArm(1,actR.lift,2.4,actR)};
  function drawPart(key,tr,alpha,flash){
   var part=XENOS_F2_PARTS[key];if(!part)return;
   ctx.save();
@@ -868,7 +889,8 @@ function drawXenosForm2(now,sway,bob,defeated,layer){
   if('imageSmoothingQuality' in ctx)
    ctx.imageSmoothingQuality='high';
   if(flash&&'filter' in ctx)
-   ctx.filter='brightness(1.6) saturate(0.55)';
+   ctx.filter=typeof flash==='string'?flash
+    :'brightness(1.6) saturate(0.55)';
   ctx.translate(ox+part.pivot[0]*sc+tr.dx,
    oy+part.pivot[1]*sc+tr.dy);
   ctx.rotate(tr.rot);
@@ -895,15 +917,18 @@ function drawXenosForm2(now,sway,bob,defeated,layer){
   }
   drawPart('wingL',TR.wingL,1,false);
   drawPart('wingR',TR.wingR,1,false);
-  drawPart('torso',TR.torso,1,!!(coreE&&coreE.flash>0));
-  if(hornE||defeated){
-   /* head thrust ghost frames on the breath strike */
-   if(actH.phase==='strike'||(actH.phase==='recover'&&actH.k<0.35)){
-    drawPart('head',trHead(actH.lift+0.55),0.16,false);
-    drawPart('head',trHead(actH.lift+0.28),0.24,false);
-   }
-   drawPart('head',TR.head,1,!!(hornE&&hornE.flash>0));
+  drawPart('torso',TR.torso,1,
+   (coreE&&coreE.flash>0)?true:'brightness(1.10) saturate(1.08)');
+  /* v251: the head/face is ALWAYS drawn and kept bright --
+     breaking the horns stops the breath, it must not make the
+     face go dark or vanish partway through the fight */
+  if(actH.phase==='strike'||(actH.phase==='recover'&&actH.k<0.35)){
+   drawPart('head',trHead(actH.lift+0.55,actH),0.16,false);
+   drawPart('head',trHead(actH.lift+0.28,actH),0.24,false);
   }
+  drawPart('head',TR.head,1,
+   (hornE&&hornE.flash>0)?true
+    :'brightness(1.24) saturate(1.12)');
  }else{ /* arms layer: in front of the ground, reaching in */
   [['armL',armLE,actL,-1,0],['armR',armRE,actR,1,2.4]]
   .forEach(function(cfg){
@@ -919,11 +944,13 @@ function drawXenosForm2(now,sway,bob,defeated,layer){
    }
    /* slam ghost in-betweens trailing the falling arm */
    if(act.phase==='strike'||(act.phase==='recover'&&act.k<0.4)){
-    drawPart(key,trArm(side,act.lift+0.62,off),0.13,false);
-    drawPart(key,trArm(side,act.lift+0.34,off),0.20,false);
-    drawPart(key,trArm(side,act.lift+0.15,off),0.28,false);
+    drawPart(key,trArm(side,act.lift+0.78,off,act),0.10,false);
+    drawPart(key,trArm(side,act.lift+0.58,off,act),0.14,false);
+    drawPart(key,trArm(side,act.lift+0.38,off,act),0.19,false);
+    drawPart(key,trArm(side,act.lift+0.18,off,act),0.26,false);
    }else if(act.phase==='windup'&&act.k>0.45){
-    drawPart(key,trArm(side,act.lift-0.22,off),0.16,false);
+    drawPart(key,trArm(side,act.lift-0.30,off,act),0.13,false);
+    drawPart(key,trArm(side,act.lift-0.15,off,act),0.18,false);
    }
    drawPart(key,TR[key],1,!!(e&&e.flash>0));
   });
@@ -11942,14 +11969,14 @@ function xenosArmsAlive(){
    !e.dead}).length;}
 function spawnXenosForm2(){
  var defs=[
-  {part:'armL',name:'ゼノス第二形態・左腕',x:150,y:336,hp:15000,
-   atk:190,def:24,r:74},
-  {part:'armR',name:'ゼノス第二形態・右腕',x:810,y:336,hp:15000,
-   atk:190,def:24,r:74},
-  {part:'horns',name:'ゼノス第二形態・角と頭部',x:480,y:224,hp:18000,
-   atk:175,def:26,r:72},
-  {part:'core',name:'魔王ゼノス第二形態',x:480,y:292,hp:26000,
-   atk:185,def:28,r:64}];
+  {part:'armL',name:'ゼノス第二形態・左腕',x:150,y:336,hp:46000,
+   atk:272,def:34,r:74},
+  {part:'armR',name:'ゼノス第二形態・右腕',x:810,y:336,hp:46000,
+   atk:272,def:34,r:74},
+  {part:'horns',name:'ゼノス第二形態・角と頭部',x:480,y:224,hp:56000,
+   atk:248,def:36,r:72},
+  {part:'core',name:'魔王ゼノス第二形態',x:480,y:292,hp:115000,
+   atk:268,def:38,r:64}]; /* v251: far tougher giant */
  defs.forEach(function(pd){
   var e=makeEnemy('boss_xenos',Math.floor(pd.x/T),
    Math.floor(pd.y/T),6);
@@ -25238,6 +25265,7 @@ function startEnemyAttack(e,style,opts){
  e.atkState={style:style,t:0,windup:windup,recover:recover,
   dur:windup+0.10+recover,struck:false,
   target:opts.target||null,range:opts.range||0,mul:opts.mul||1,
+  giant:opts.giant||null,
   action:opts.action||null,face:e.face,dir:e.dir};
  return true;
 }
@@ -26503,8 +26531,8 @@ function xenosKingAI(e,target,d,dt,chase,melee){
     e.xBigPending=false;
     startEnemyAttack(e,'cast',{target:target,windup:0.22,
      recover:0.3,action:function(){
-     teleOnHeroes(arms===2?5:4,104,1.3*magicMul,'#ff5ea8');
-     radial(arms===2?10:7,240,0.8*magicMul,'#ff8ad8','dark');
+     teleOnHeroes(arms===2?6:5,118,1.6*magicMul,'#ff5ea8');
+     radial(arms===2?14:10,265,1.0*magicMul,'#ff8ad8','dark');
      floatText(480,196,'終焉魔導！','#ff8ad8',true);
      G.shake=Math.max(G.shake,10);
      toast('第二形態の大技・終焉魔導！ 円から離れろ！');
@@ -26514,8 +26542,8 @@ function xenosKingAI(e,target,d,dt,chase,melee){
   }
   if(e.xCd<=0&&!e.atkState){
    e.xPattern=(e.xPattern||0)+1;
-   var pat4=e.xPattern%3;
-   e.xCd=(hornsUp?2.7:3.7)+(2-arms)*0.55;
+   var pat4=e.xPattern%4; /* v251: + both-arms slam */
+   e.xCd=(hornsUp?2.15:3.0)+(2-arms)*0.5; /* v251 */
    if(pat4===1){
     e.xEyeT=1.05;e.xBigPending=true;e.xCd+=1.05;
     sfx('eyeGlow');
@@ -26525,14 +26553,26 @@ function xenosKingAI(e,target,d,dt,chase,melee){
     burst(507,107,'#ff5ea8',16,120,0.7,3.6,-20);
     return;
    }
+   if(pat4===3&&arms===2){
+    /* v251: BOTH giant arms rise together and smash the ground */
+    var aL=xenosPart('armL'),aR=xenosPart('armR');
+    if(aL&&aR&&!aL.atkState&&!aR.atkState){
+     floatText(480,150,'双腕が天を衝く……！','#ffb37a',true);
+     toast('双腕叩き付けが来る！ 大きな円から離れろ！');
+     sfx('boss');G.shake=Math.max(G.shake,9);
+     xenosGiantSlam(aL,target,'both');
+     xenosGiantSlam(aR,target,'both');
+     return;
+    }
+   }
    startEnemyAttack(e,'cast',{target:target,action:function(){
-    if(pat4===0){
-     radial(arms===2?14:arms===1?10:6,255,
-      0.85*magicMul,'#ff8ad8','dark');
+    if(pat4===0||pat4===3){
+     radial(arms===2?18:arms===1?13:8,275,
+      1.05*magicMul,'#ff8ad8','dark');
      floatText(e.x,e.y-110,'胸のコアが魔力を放つ！',
       '#ff8ad8',true);
     }else{
-     aimed(arms===2?5:3,1.0*magicMul,'#ff9a3c','fire',420);
+     aimed(arms===2?7:4,1.2*magicMul,'#ff9a3c','fire',460);
     }
    }});
   }
@@ -26670,57 +26710,140 @@ function xenosKingAI(e,target,d,dt,chase,melee){
   }});
  }
 }
-/* v241: second-form arms and horns/head. An arm slams the ground
-   and a shockwave spreads left and right along the ground;
-   breaking an arm removes that slam (attacks decrease), and
-   breaking the horns stops the breath and weakens core magic. */
+/* v251: giant-only attacks. The arm illustration itself is the
+   frame art: it rears to the sky in trembling in-betweens, falls
+   with ghost frames, swells toward the viewer and smashes the
+   ground apart (impact illustration + fissures + shockwaves). */
+function xenosImpactFx(x,y,big,delay){
+ G._f2Impacts=G._f2Impacts||[];
+ G._f2Impacts.push({x:x,y:y,big:big||1,
+  t0:(G.playTime||0)+(delay||0),rot:rnd(-0.5,0.5)});
+}
+function xenosGiantSlam(e,target,kind){
+ var side=e.xenosPart==='armL'?-1:1;
+ var both=kind==='both';
+ startEnemyAttack(e,'slam',{target:target,giant:kind,
+  windup:both?1.0:0.88,recover:0.62,action:function(){
+   var ix=clamp(target.x+(both?side*150:0),110,850);
+   var iy=clamp(target.y,9.7*T,15.5*T);
+   floatText(ix,iy-120,both?'双腕叩き付け！'
+    :(side<0?'左腕':'右腕')+'が地面ごと叩き付けた！',
+    '#ffb37a',true);
+   sfx('boss');G.shake=Math.max(G.shake,both?20:17);
+   xenosImpactFx(ix,iy,both?1.25:1.1,0);
+   burst(ix,iy,'#ff9a3c',70,380,1.0,5.4,120);
+   burst(ix,iy-20,'#8a7a6a',44,300,1.1,5,60);
+   G.parts.push({ring:true,x:ix,y:iy,z:0,r:170,
+    col:'#ffb37a',t:0,life:0.55,vx:0,vy:0,size:1});
+   G.parts.push({ring:true,x:ix,y:iy,z:0,r:250,
+    col:'#ff7a2e',t:-0.14,life:0.6,vx:0,vy:0,size:1});
+   /* the ground itself is smashed: centre + fissure lines */
+   G.tele.push({x:ix,y:iy,z:0,r:both?150:138,t:0,delay:0.38,
+    dmg:e.atk*(both?1.85:1.7),col:'#ff7a2e'});
+   for(var fd=0;fd<4;fd++){
+    var fa=fd*Math.PI/2+0.4;
+    for(var fs=1;fs<=3;fs++){
+     G.tele.push({x:clamp(ix+Math.cos(fa)*fs*128,60,900),
+      y:clamp(iy+Math.sin(fa)*fs*82,9.4*T,15.8*T),z:0,
+      r:80,t:-fs*0.24,delay:0.42,
+      dmg:e.atk*1.05,col:'#ffb37a'});
+    }
+   }
+   toast('地面が砕けた！ 亀裂と衝撃波から離れろ！');
+  }});
+}
+/* v241/v251: second-form arms and horns/head. Arms cycle giant
+   attacks -- ground-shattering slam, raking sweep, bedrock throw;
+   horns alternate breath and a giant roar. Breaking an arm
+   removes its attacks; breaking the horns stops breath/roar and
+   weakens core magic (the face itself stays bright and drawn). */
 function xenosPartAI(e,target,d,dt){
  e.face=Math.PI/2;e.dir='down';
  e.xPartCd=(e.xPartCd===undefined?2.4:e.xPartCd)-dt;
  if(e.xPartCd>0||e.atkState)return;
  if(e.xenosPart==='horns'){
-  e.xPartCd=rnd(4.2,5.4);
-  startEnemyAttack(e,'cast',{target:target,action:function(){
+  e.xPartCd=rnd(3.4,4.4);
+  e.xGiantPat=((e.xGiantPat||0)+1)%2;
+  if(e.xGiantPat===0){ /* giant roar: shockwave rings */
+   startEnemyAttack(e,'cast',{target:target,giant:'roar',
+    windup:0.8,recover:0.6,action:function(){
+     floatText(480,170,'巨人の咆哮！','#c9a8ff',true);
+     sfx('boss');G.shake=Math.max(G.shake,16);
+     for(var ri=0;ri<3;ri++)
+      G.parts.push({ring:true,x:480,y:330,z:0,r:200+ri*130,
+       col:'#b07fe8',t:-ri*0.18,life:0.7,vx:0,vy:0,size:1});
+     var av2=availableHeroes();if(!av2.length)av2=[G.leader];
+     av2.forEach(function(hi,idx){
+      var p=G.party[hi];
+      G.tele.push({x:p.x,y:p.y,z:p.z,r:118,t:-idx*0.16,
+       delay:0.85,dmg:e.atk*1.35,col:'#b07fe8'});});
+     toast('咆哮の衝撃波！ 円から離れろ！');
+    }});
+   return;
+  }
+  startEnemyAttack(e,'cast',{target:target,giant:'breath',
+   windup:0.72,recover:0.5,action:function(){
    floatText(e.x,e.y-90,'化け物の吐息！','#c9a8ff',true);
-   sfx('boss');G.shake=Math.max(G.shake,7);
-   for(var i=0;i<7;i++){
-    var off=(i-3)*0.17;
+   sfx('boss');G.shake=Math.max(G.shake,10);
+   for(var i=0;i<11;i++){
+    var off=(i-5)*0.15;
     var pa=angTo(480,210,target.x,target.y-10)+off;
     G.projs.push({x:480,y:238,z:0,
-     vx:Math.cos(pa)*390,vy:Math.sin(pa)*390,from:'enemy',
-     dmg:e.atk*0.92,elem:'dark',col:'#b07fe8',r:13,life:1.6});
+     vx:Math.cos(pa)*440,vy:Math.sin(pa)*440,from:'enemy',
+     dmg:e.atk*1.05,elem:'dark',col:'#b07fe8',r:14,life:1.7});
    }
    var av=availableHeroes();if(!av.length)av=[G.leader];
    av.forEach(function(hi,idx){
     var p=G.party[hi];
-    G.tele.push({x:p.x,y:p.y,z:p.z,r:88,t:-idx*0.22,
-     delay:0.9,dmg:e.atk*1.05,col:'#b07fe8'});});
+    G.tele.push({x:p.x,y:p.y,z:p.z,r:100,t:-idx*0.2,
+     delay:0.85,dmg:e.atk*1.25,col:'#b07fe8'});});
   }});
   return;
  }
- /* arm slam + left/right shockwave */
- e.xPartCd=rnd(4.6,6.0);
+ /* arm: cycle the three giant attacks */
+ e.xPartCd=rnd(3.6,4.8);
+ e.xGiantPat=((e.xGiantPat===undefined
+  ?(e.xenosPart==='armL'?0:1):e.xGiantPat)+1)%3;
  var side=e.xenosPart==='armL'?-1:1;
- startEnemyAttack(e,'slam',{target:target,windup:0.62,
-  recover:0.18,action:function(){
-   var ix=clamp(target.x,120,840),iy=clamp(target.y,9.7*T,15.5*T);
-   floatText(e.x,e.y-110,
-    (side<0?'左腕':'右腕')+'が地面を叩く！','#ffb37a',true);
-   sfx('boss');G.shake=Math.max(G.shake,11);
-   burst(ix,iy,'#ff9a3c',44,300,0.8,4.8,80);
-   G.parts.push({ring:true,x:ix,y:iy,z:0,r:110,
-    col:'#ffb37a',t:0,life:0.45,vx:0,vy:0,size:1});
-   /* impact, then the shockwave spreads left and right */
-   G.tele.push({x:ix,y:iy,z:0,r:104,t:0,delay:0.55,
-    dmg:e.atk*1.25,col:'#ff7a2e'});
-   [-1,1].forEach(function(dir){
-    for(var step=1;step<=3;step++){
-     G.tele.push({x:clamp(ix+dir*step*150,70,890),y:iy,z:0,
-      r:86,t:-step*0.30,delay:0.55,
-      dmg:e.atk*0.95,col:'#ffb37a'});
+ if(e.xGiantPat===0){xenosGiantSlam(e,target,'slam');return;}
+ if(e.xGiantPat===1){ /* raking sweep across the whole ground */
+  startEnemyAttack(e,'slam',{target:target,giant:'sweep',
+   windup:0.78,recover:0.55,action:function(){
+    var iy2=clamp(target.y,9.7*T,15.5*T);
+    floatText(480,iy2-120,'巨腕の薙ぎ払い！','#ffb37a',true);
+    sfx('boss');G.shake=Math.max(G.shake,15);
+    for(var sx2=0;sx2<6;sx2++){
+     var step=side<0?sx2:5-sx2;
+     var wx=110+sx2*148;
+     G.tele.push({x:wx,y:iy2,z:0,r:96,t:-step*0.17,
+      delay:0.45,dmg:e.atk*1.5,col:'#ff7a2e'});
+     xenosImpactFx(wx,iy2,0.62,step*0.17);
     }
-   });
-   toast('衝撃波が左右に広がる！ 円から離れろ！');
+    burst(480,iy2,'#ff9a3c',60,360,0.9,5,100);
+    toast('腕が地面を薙ぐ！ 列から離れろ！');
+   }});
+  return;
+ }
+ /* bedrock throw: she tears up the ground and hurls it */
+ startEnemyAttack(e,'slam',{target:target,giant:'grab',
+  windup:0.95,recover:0.6,action:function(){
+   var ix3=clamp(target.x,120,840);
+   var iy3=clamp(target.y,9.7*T,15.5*T);
+   floatText(e.x,e.y-130,'岩盤を掴んで投げ付けた！',
+    '#ffb37a',true);
+   sfx('boss');G.shake=Math.max(G.shake,12);
+   xenosImpactFx(ix3,iy3,1.3,0.8);
+   G._f2Impacts.push({x:ix3,y:iy3,big:1,rock:true,
+    t0:G.playTime||0,rot:0});
+   G.tele.push({x:ix3,y:iy3,z:0,r:142,t:0,delay:0.82,
+    dmg:e.atk*2.0,col:'#ff7a2e'});
+   for(var rd=0;rd<6;rd++){
+    var ra=rd/6*Math.PI*2;
+    G.tele.push({x:clamp(ix3+Math.cos(ra)*165,60,900),
+     y:clamp(iy3+Math.sin(ra)*105,9.4*T,15.8*T),z:0,
+     r:76,t:-0.82,delay:0.95,dmg:e.atk*1.0,col:'#ffb37a'});
+   }
+   toast('岩盤が落ちてくる！ 大きな円から離れろ！');
   }});
 }
 /* v234: control core / device -- stationary, pulses magic at
@@ -40486,6 +40609,34 @@ function drawXenosParty(now,camx,camy,h,proj){
 }
 function drawXenosFx(now,camx,camy,proj){
  function P(x,y){return proj?proj(x,y):{x:x-camx,y:y-camy,s:1};}
+ /* v251: ground-shatter impact frames + falling bedrock */
+ if(G._f2Impacts&&G._f2Impacts.length){
+  var pt=G.playTime||0;
+  G._f2Impacts=G._f2Impacts.filter(function(im){
+   return pt-im.t0<1.25;});
+  G._f2Impacts.forEach(function(im){
+   var age=pt-im.t0;if(age<0)return;
+   var ip=P(im.x,im.y);
+   if(im.rock){ /* bedrock falling, growing toward the ground */
+    var rk=clamp(age/0.8,0,1);
+    drawXenosRock(1,ip.x,ip.y-330*(1-rk*rk)+30,
+     90+190*rk,0.98,im.x>480);
+    return;
+   }
+   if(!xenosArtReady(XENOS_IMPACT_IMG))return;
+   var grow=0.35+0.65*f2ss(clamp(age/0.42,0,1));
+   var iw2=560*im.big*grow,ih2=iw2*0.58;
+   ctx.save();
+   ctx.globalCompositeOperation='screen';
+   ctx.globalAlpha=clamp(1.15-age/1.05,0,1)*0.96;
+   ctx.translate(ip.x,ip.y);ctx.rotate(im.rot);
+   ctx.imageSmoothingEnabled=true;
+   if('imageSmoothingQuality' in ctx)
+    ctx.imageSmoothingQuality='high';
+   ctx.drawImage(XENOS_IMPACT_IMG,-iw2/2,-ih2/2,iw2,ih2);
+   ctx.restore();
+  });
+ }
  G.tele.forEach(function(t){
   if(t.t<0)return;
   var tp=P(t.x,t.y),sx=tp.x,sy=tp.y,prog=clamp(t.t/t.delay,0,1);
@@ -40723,13 +40874,11 @@ function drawXenosDescent(now){
  ctx.moveTo(farL.x,farL.y);ctx.lineTo(farR.x,farR.y);
  ctx.lineTo(nearR.x,nearR.y);ctx.lineTo(nearL.x,nearL.y);
  ctx.closePath();ctx.fill();
- var groundPat=xenosPattern('ground'),magmaPat=xenosPattern('magma');
- [groundPat,magmaPat].forEach(function(pat){
-  if(pat&&pat.setTransform&&typeof DOMMatrix!=='undefined'){
-   try{pat.setTransform(new DOMMatrix()
-    .translate(0,-((L0.y*0.8)%190)));}catch(err){}
-  }
- });
+ /* v251: the illustrated slab pattern mixed into the ground made
+    footing hard to read. The path is now crisp PIXEL-ART basalt
+    and pixel magma in the illustration's palette (dark cracked
+    rock, glowing orange veins); only the magma seas on BOTH
+    SIDES stay illustrated, as asked. */
  var ty0=Math.max(0,Math.floor((L0.y-13*T)/T));
  var ty1=Math.min(m.h-1,Math.ceil((L0.y+9*T)/T));
  for(var ty=ty0;ty<=ty1;ty++)for(var tx=0;tx<m.w;tx++){
@@ -40743,24 +40892,43 @@ function drawXenosDescent(now){
   ctx.lineTo(cc.x,cc.y);ctx.lineTo(dd.x,dd.y);
   ctx.closePath();
    if(c==='L'){
-   /* v250: lava gaps are the magma-sea illustration itself */
-   if(magmaPat){ctx.fillStyle=magmaPat;ctx.fill();}
-   var lp=0.5+0.5*Math.sin(now*5+tx*1.7+ty);
-   ctx.fillStyle='rgba(255,'+Math.round(110+60*lp)+',30,'+
-    (magmaPat?0.28:0.92)+')';
-   ctx.fill();
-   ctx.fillStyle='rgba(255,215,94,0.85)';
-   var ctr=proj((tx+0.5)*T,(ty+0.5)*T);
-   ctx.fillRect(ctr.x-6*ctr.s,ctr.y-1.5,12*ctr.s,3);
-  }else{
-   /* v250: cracked basalt ground-slab illustration, scrolling
-      with the descent; checker kept faint for footing */
-   if(groundPat){ctx.fillStyle=groundPat;ctx.fill();}
-   ctx.fillStyle=(tx+ty)%2?'rgba(120,84,64,0.20)':
-    'rgba(30,18,20,0.22)';
-   ctx.fill();
-   ctx.strokeStyle='rgba(16,10,12,0.5)';ctx.lineWidth=1;
+   /* v251: pixel-art magma -- chunky lava pixels, bright crust
+      spots, dark rock flecks; unmistakably not footing */
+   ctx.fillStyle='#c8480f';ctx.fill();
+   for(var py2=0;py2<4;py2++)for(var px2=0;px2<4;px2++){
+    var hv=hash2(tx*4+px2,ty*4+py2);
+    var pulse=0.5+0.5*Math.sin(now*4.2+hv*9+tx+ty);
+    var pp=proj((tx+(px2+0.5)/4)*T,(ty+(py2+0.5)/4)*T);
+    var psz=Math.max(2,(b.x-a.x)/4+1);
+    ctx.fillStyle=hv<0.16?'#5a2410'
+     :pulse>0.72?'#ffd75e':pulse>0.42?'#ff9a2e':'#e85e14';
+    ctx.fillRect(pp.x-psz/2,pp.y-psz*0.31,psz,psz*0.62);
+   }
+   ctx.strokeStyle='rgba(60,16,4,0.85)';ctx.lineWidth=1.6;
    ctx.stroke();
+  }else{
+   /* v251: pixel-art basalt slab, coloured like the illustration:
+      near-black rock, warm rim light on the north edge, sparse
+      glowing crack pixels -- flat and readable underfoot */
+   var gh=hash2(tx,ty);
+   ctx.fillStyle=gh<0.33?'#2c1e24':gh<0.66?'#33222a':'#281a20';
+   ctx.fill();
+   for(var py3=0;py3<4;py3++)for(var px3=0;px3<4;px3++){
+    var hv2=hash2(tx*7+px3*3,ty*7+py3*5);
+    if(hv2<0.52)continue;
+    var pp2=proj((tx+(px3+0.5)/4)*T,(ty+(py3+0.5)/4)*T);
+    var psz2=Math.max(1.6,(b.x-a.x)/4*0.72);
+    ctx.fillStyle=hv2>0.93?'rgba(255,122,46,0.95)'
+     :hv2>0.78?'#4a3038':'#3a2830';
+    ctx.fillRect(pp2.x-psz2/2,pp2.y-psz2*0.31,psz2,psz2*0.62);
+   }
+   /* warm rim on the far edge + dark seam: slab reads as a slab */
+   ctx.strokeStyle='rgba(255,150,80,0.34)';ctx.lineWidth=1.6;
+   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+   ctx.stroke();
+   ctx.strokeStyle='rgba(8,4,8,0.9)';ctx.lineWidth=1.4;
+   ctx.beginPath();ctx.moveTo(dd.x,dd.y);ctx.lineTo(cc.x,cc.y);
+   ctx.lineTo(b.x,b.y);ctx.stroke();
   }
  }
  /* v250: illustrated rock pillars / boulders / cliffs lining
@@ -40893,9 +41061,13 @@ function drawXenosLavaField(now){
   var px=pv.x+sway*0.6;
   if(!e){
    if(!defeated){
-    ctx.fillStyle='rgba(10,6,12,0.58)';
-    ctx.beginPath();ctx.ellipse(px,pv.y,pv.rx,pv.ry,0,0,
-     Math.PI*2);ctx.fill();
+    /* v251: NO dark veil over a broken part -- it made the face
+       go dark partway through. Cracks and smoke only. */
+    if(key!=='horns'){
+     ctx.fillStyle='rgba(10,6,12,0.30)';
+     ctx.beginPath();ctx.ellipse(px,pv.y,pv.rx*0.8,pv.ry*0.8,0,0,
+      Math.PI*2);ctx.fill();
+    }
     for(var sm=0;sm<5;sm++){
      var smy=pv.y-30-((now*26+sm*29)%86);
      circle(px-36+sm*18+Math.sin(now*2+sm)*7,smy,
@@ -40940,6 +41112,16 @@ function drawXenosLavaField(now){
   bar(px-42,ly+7,84,7,clamp(e.hp/e.maxHp,0,1),
    e.hp/e.maxHp>0.35?'#ff5ea8':'#ff3a3a');
  });
+ /* v251: a steady light on the face so it never reads dark */
+ if(f2info&&!defeated){
+  var fg=ctx.createRadialGradient(480+sway*0.6,140,10,
+   480+sway*0.6,140,190);
+  fg.addColorStop(0,'rgba(255,226,255,0.20)');
+  fg.addColorStop(0.55,'rgba(216,160,255,0.10)');
+  fg.addColorStop(1,'rgba(216,160,255,0)');
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  ctx.fillStyle=fg;ctx.fillRect(250,-40,460,380);ctx.restore();
+ }
  /* v247: eyes, horns, mouth and chest core glow, all riding
     on the moving parts. Eyes smoulder at rest and flare wide
     before the big move; horn light runs along the arcs while
@@ -40948,7 +41130,7 @@ function drawXenosLavaField(now){
  if(f2info&&!defeated){
   var ek=f2info.eyeK;
   var epulse=0.75+0.25*Math.sin(now*26);
-  if(xenosPart('horns')){
+  { /* v251: eyes lit even with horns broken */
    [f2info.eyeL,f2info.eyeR].forEach(function(ep){
     var er=13+58*ek;
     var eg=ctx.createRadialGradient(ep.x,ep.y,1,ep.x,ep.y,er);
