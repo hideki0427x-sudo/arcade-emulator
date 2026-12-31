@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <!-- v246: static references so export bundles the dynamically loaded Xenos building illustrations -->
 <link rel="preload" as="image" href="assets/ending-town-dusk.webp">
 <link rel="preload" as="image" href="assets/xenos-bld-castle.webp">
@@ -175,14 +177,11 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
  #rescueWrap.show #rescueImg,#rescueNext{animation:none}
 }
 </style>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-<meta name="theme-color" content="#0b1026">
 </head>
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v267-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v268-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -234,7 +233,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v267-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v268-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -8629,6 +8628,7 @@ function act9InteriorId(id){
 }
 function act9SoloIndex(){
  if(!G)return -1;
+ if(postClear()&&!rematchActive())return -1; /* v268: post-clear free roam is a trio; solo fronts only in the Karna rematch */
  if(G.flags&&G.flags.restParty)return -1; /* v233 rest scenes */
  /* v239: awaiting sleep after a rest day is not an Act 9 front,
     even on a save left standing on a battlefield map */
@@ -20999,7 +20999,7 @@ function ceresDefending(){return !!(G&&G.flags&&G.flags.ceresDefendingCar1)}
 function heroHidden(i){if(G&&(G.mapId==='Area_WorldMap_Flight'||G._dragonRide)&&i!==G.leader)return true;
  if(G&&G._gateReunionWalk&&i===2)return false; /* v143 */
  var rp233=G&&G.flags&&G.flags.restParty; /* v233 rest-day party */
- if(rp233){var inc233=rp233==='celes'?[0,1]:rp233==='lilith'?[0,2]:
+ if(rp233&&!postClearIsekai()){var inc233=rp233==='celes'?[0,1]:rp233==='lilith'?[0,2]:
   rp233==='solo'?[0]:[0,1,2];return inc233.indexOf(i)<0}
  var solo9=act9SoloIndex();if(solo9>=0)return i!==solo9;return (i>=2&&!(G&&G.flags&&(G.flags.lilithJoined||G.flags.lilithRescued)))||(soloAct1()&&i>0)||(trainingDuel()&&i>0)||(i===1&&ceresDefending())}
 /* v63 playable-character switching: the leader is whoever the player
@@ -21015,7 +21015,7 @@ function heroAvailable(i){
  var h=G&&G.party?G.party[i]:null;if(!h||h.down)return false;
  if(h.id==='lilith'&&!G.flags.lilithJoined)return false;
  var rp233b=G.flags&&G.flags.restParty; /* v233 */
- if(rp233b){var inc233b=rp233b==='celes'?[0,1]:rp233b==='lilith'?[0,2]:
+ if(rp233b&&!postClearIsekai()){var inc233b=rp233b==='celes'?[0,1]:rp233b==='lilith'?[0,2]:
   rp233b==='solo'?[0]:[0,1,2];if(inc233b.indexOf(i)<0)return false}
  var solo9b=act9SoloIndex();if(solo9b>=0&&i!==solo9b)return false;
  if(h.id==='celes'&&ceresDefending())return false; /* v98: holding the Car1 door */
@@ -22625,6 +22625,51 @@ function trainTalkEvent(){
 function postClear(){
  var f=G&&G.flags;
  return !!(f&&(f.endingCompleted||f.gameCleared));
+}
+/* v268: after the ending Celes and Lilith travel with Sota in
+ the other world; he crosses to the modern era alone
+ (restParty 'solo') and they wait in Aster. A save loaded in
+ the other world used to be forced back to 'solo' by the
+ act11Cleared load compatibility, so the pair vanished from
+ the field, HUD and switching until the next gate crossing.
+ postClearIsekai() is the one place that decides: cleared,
+ not mid-rematch, and standing on a non-modern map. */
+function postClearIsekai(){
+ if(!G||!G.flags||rematchActive())return false;
+ var f=G.flags;
+ if(!(f.postEndingStarted||f.endingCompleted||f.gameCleared||
+  f.act11Cleared))return false;
+ var m=G.mapId&&MAPS[G.mapId];
+ return !!(m&&m.theme!=='modern');
+}
+function snapCompanionsToLeader(){
+ if(!G||!G.party||G.party.length<2)return;
+ var L=leader();if(!L)return;var m=M();if(!m)return;
+ G.party.forEach(function(h,i){
+  if(h===L||dist(h.x,h.y,L.x,L.y)<=170)return;
+  var off=i===1?[-36,12]:[36,12];
+  var st=safeSpawnTile(m,Math.floor((L.x+off[0])/T),
+   Math.floor((L.y+off[1])/T));
+  h.x=st[0]*T+16;h.y=st[1]*T+22;
+  h.z=heightAt(m,h.x,h.y,L.z);h.zVis=h.z;
+  h.moving=false;h.path=null;h.navT=0;});
+}
+/* returns 0 = not post-clear isekai, 1 = trio already intact,
+ 2 = a leaked solo / unjoined state was repaired */
+function restorePostClearParty(){
+ if(!postClearIsekai())return 0;
+ if(G.fade||G._restFlow)return 0; /* never fight a scene change */
+ /* loadGame runs in title mode: still rescue there */
+ var f=G.flags,changed=false;
+ if(f.restParty){f.restParty=null;changed=true}
+ if(!f.companionsJoined){f.companionsJoined=true;changed=true}
+ if(!f.lilithJoined){f.lilithJoined=true;changed=true}
+ if(!f.lilithRescued){f.lilithRescued=true;changed=true}
+ f.hasCeles=true;f.hasCeress=true;f.hasLilith=true;
+ if(!changed)return 1;
+ snapCompanionsToLeader();
+ refreshControlLabels(true);
+ return 2;
 }
 function rematchActive(kind){
  return !!(G&&G._rematch&&(!kind||G._rematch.kind===kind));
@@ -26272,6 +26317,8 @@ function castRing(opt){
 
 /* ---------------- Update ---------------- */
 function update(dt){
+ if(restorePostClearParty()===2&&G.party.length>=3)
+  saveGame(false); /* v268: persist the repaired trio */
  xenosSuppressShake(); /* v254: none after the royal castle */
  updateXenosFall(dt); /* v254: defeat vanish / fallen / fade */
  updateXenosRise(dt); /* v259: second-form entrance */
@@ -30930,7 +30977,12 @@ if(!G.flags.sabatoRouteV168){
   if(!G.flags.modernStage)
    G.flags.modernStage=G.flags.modernStreetSeen?2:1;
   if(G.flags.modernStage>=2)G.flags.modernReturnStarted=true;
-  G.flags.restParty='solo'; /* Celes and Lilith stayed in Aster */
+  /* v268: solo only in the modern era, where Celes and Lilith
+  stayed in Aster; a post-clear save standing in the other
+  world keeps the trio (old saves included) */
+  var v268Restore=restorePostClearParty();
+  if(!v268Restore)G.flags.restParty='solo';
+  else if(v268Restore===2)v268PartyRescue=true;
   G.flags.sotaAdventurer=true; /* the gear he came home in */
  }
  if(G.flags.act10Started){
@@ -31095,7 +31147,9 @@ if(!G.flags.sabatoRouteV168){
     h.x=safe[0]*T+16;h.y=safe[1]*T+22;
     h.z=heightAt(m,h.x,h.y,undefined);h.zVis=h.z;
     h.dir='down';h.face=Math.PI/2;h.moving=false;}});
-  if(gateReunionRescue){G.leader=0;
+  if(typeof v268PartyRescue!=='undefined'&&v268PartyRescue)
+  snapCompanionsToLeader(); /* v268 */
+ if(gateReunionRescue){G.leader=0;
    G.party.forEach(function(h,i){
     h.x=5*T+16+(i===0?0:i===1?-36:36);
     h.y=12*T+22+(i===0?0:12);
