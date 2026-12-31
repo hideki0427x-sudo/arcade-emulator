@@ -182,7 +182,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v264-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v265-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -234,7 +234,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v264-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v265-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -3162,6 +3162,53 @@ var ENEMY_DEFS={
  boss_xenos:{name:'魔王ゼノス',hp:120000,atk:205,def:44, /* v247: first form much tougher */exp:8000,gold:10000,spd:94,r:52,ai:'xenosKing',kind:'demon',col:'#4a2438',col2:'#200c18',boss:true}, /* v241: first form; clones + summit + second-form parts carry the rest */
  xenosCore:{name:'制御コア',hp:15000,atk:118,def:12,exp:0,gold:0,spd:0,r:36,ai:'xenosDevice',kind:'demon',col:'#2e8a6e',col2:'#123a30'}
 };
+/* v265: act-by-act enemy scaling (acts 1-11). Regular enemies get
+   steadily tougher HP/ATK as the acts advance so the late game keeps
+   its bite; bosses keep their tuned baseline and only gain a small
+   per-act bonus. Scaling is by the act of the map the enemy spawns
+   on, so returning to an early area still feels easy once the party
+   has grown. Gained EXP is halved (see makeEnemy / gainExp sites). */
+var ACT_HP_MUL=[0,1.20,1.30,1.45,1.55,1.70,1.85,2.00,2.15,2.30,2.50,2.70];
+var ACT_ATK_MUL=[0,1.10,1.15,1.20,1.25,1.30,1.35,1.40,1.45,1.50,1.58,1.65];
+function actOfMap(id){
+ if(!id)return 1;
+ if(id.indexOf('Area_Xenos_')===0||id==='tower')return 11;
+ if(id.indexOf('Area_Sabato_')===0||id==='Scene_Sabato_SkyRoute'||
+    id==='Area_GateOfReturn'||id==='Area_WorldMap_Flight')return 10;
+ if(id.indexOf('Area_Astel_Burning')===0||id==='Area_Astel_CastleGate'||
+    id==='Area_Astel_Wall_AA'||id.indexOf('Area_Astel_Home9')===0||
+    id.indexOf('Area_Astel_Inn9')===0||id.indexOf('Area_Astel_Shop9')===0)return 9;
+ if(id.indexOf('Area_Snow_')===0||id==='Area_Ice_Maze'||
+    id==='Area_Frontier_Snowfield'||id==='snowfield'||id==='icecave'||
+    id==='snowtown'||id==='f_snowpeaks')return 8;
+ if(id.indexOf('Area_Train_')===0)return 7;
+ if(id==='port'||id==='field2'||id==='ruins'||id==='f_portisles'||
+    id==='f_sea'||id==='f_isles'||id==='f_desertcity'||id==='f_reddesert'||
+    id==='f_skyruins'||id==='f_gate'||id==='f_darkfort')return 6;
+ if(id.indexOf('Area_Ruins_')===0)return 5;
+ if(id.indexOf('Area_Capital_')===0||id==='Area_Astel_ThroneRoom')return 4;
+ if(id.indexOf('Area_Forest_')===0||id==='forest'||id==='shrine'||
+    id==='f_forestvillage')return 3;
+ if(id==='Area_GrasslandRoad'||id==='Area_FrontierWaste'||
+    id==='Area_FortressLoa'||id==='Area_Roa_Barracks'||
+    id.indexOf('Loa_')===0)return 2;
+ var m=(typeof MAPS!=='undefined')?MAPS[id]:null;
+ if(m&&m.parentId&&m.parentId!==id)return actOfMap(m.parentId);
+ return 1;
+}
+function actScaleMul(act,isBoss){
+ act=Math.max(1,Math.min(11,act||1));
+ if(isBoss)return{act:act,hp:1+0.035*(act-1),atk:1+0.015*(act-1)};
+ return{act:act,hp:ACT_HP_MUL[act],atk:ACT_ATK_MUL[act]};
+}
+/* scale an enemy whose stats were overridden after makeEnemy */
+function scaleEnemyAct(e,act,isBoss){
+ var sc=actScaleMul(act,isBoss);
+ e.actScale=sc.act;
+ e.hp=e.maxHp=Math.max(1,Math.round(e.maxHp*sc.hp));
+ e.atk=e.atk*sc.atk;
+ return e;
+}
 function makeEnemy(type,tx,ty,tier){
  var d=ENEMY_DEFS[type],night=isNight();
  /* relocate out of walls/trees */
@@ -3173,13 +3220,16 @@ function makeEnemy(type,tx,ty,tier){
   }
  }
  var mul=d.boss?1:(1+(tier||0)*0.11)*(night?1.22:1);
+ var asc=actScaleMul(actOfMap(G?G.mapId:''),!!d.boss); /* v265 */
  var fly=(type==='bee'||type==='bat'||type==='icebat'||type==='ghost'||type==='bossBirdKing'||type==='blizzardHarpy'||type==='ashHarpy'||type==='ashBird'||type==='gargoyle'||type==='bossWyvern');
  var ez=0;
  if(G&&MAPS[G.mapId]&&MAPS[G.mapId].elev)ez=tileHeightCenter(MAPS[G.mapId],tx,ty,0);
  return {type:type,name:d.name,x:tx*T+16,y:ty*T+16,sx:tx*T+16,sy:ty*T+16,z:ez,zVis:ez,
   fallT:0,fallFrom:ez,fallDur:0.38,fly:fly,
-  hp:Math.round(d.hp*mul),maxHp:Math.round(d.hp*mul),atk:d.atk*mul,def:d.def,
-  exp:Math.round(d.exp*(1+(tier||0)*0.2)),gold:Math.round(d.gold*(1+(tier||0)*0.2)),
+  hp:Math.round(d.hp*mul*asc.hp),maxHp:Math.round(d.hp*mul*asc.hp),
+  atk:d.atk*mul*asc.atk,def:d.def,actScale:asc.act,
+  exp:Math.round(d.exp*(1+(tier||0)*0.2)*0.5), /* v265: EXP halved */
+  gold:Math.round(d.gold*(1+(tier||0)*0.2)),
   spd:d.spd,r:d.r,ai:d.ai,boss:!!d.boss,dir:'down',face:Math.PI/2,walk:rnd(0,6),
   state:'idle',t:rnd(0,1),atkCd:rnd(0.4,1.2),flash:0,slowT:0,stunT:0,vx:0,vy:0,
   phase:1,form:1,dead:false,aggro:false,stagger:0,hitT:0,guardT:0,blinkT:rnd(2,4),
@@ -12142,8 +12192,9 @@ function splitXenosClones(b){
   e.sx=e.x;e.sy=e.y;
   /* one-third ability, exactly as specified */
   e.maxHp=Math.max(6000,Math.round(G._xenosMainHp/3));
-  e.hp=e.maxHp;e.atk=68;e.def=15;e.spd=34; /* v247: 1/3 of the stronger body */
-  if(G._xenosClonePhase===3){e.atk=82;e.def=18;e.spd=41;} /* v247 */
+  e.hp=e.maxHp;e.atk=Math.round(68*actScaleMul(11,true).atk); /* v265 */
+  e.def=15;e.spd=34; /* v247: 1/3 of the stronger body */
+  if(G._xenosClonePhase===3){e.atk=Math.round(82*actScaleMul(11,true).atk);e.def=18;e.spd=41;} /* v247 */
   e.exp=0;e.gold=0;e.aggro=true;e.xCd=1.1+i*0.7;
   e.xPattern=i;e.face=Math.PI/2;e.dir='down';
   e.xFlyAlt=0;e.xFlyState=null;e.xShadowState=null;e.atkState=null; /* v249 */
@@ -12266,13 +12317,14 @@ function spawnXenosForm2(){
    Math.floor(pd.y/T),6);
   e.x=pd.x;e.y=pd.y;e.sx=pd.x;e.sy=pd.y;
   e.name=pd.name;e.hp=e.maxHp=pd.hp;e.atk=pd.atk;e.def=pd.def;
+   scaleEnemyAct(e,11,true); /* v265 */
   e.r=pd.r;e.spd=0;e.exp=0;e.gold=0;
   e.xenosPart=pd.part;e.xPartCd=rnd(1.6,3.2);
   e.face=Math.PI/2;e.dir='down';
   e.aggro=!!G.flags.xenosForm2Seen;
   if(pd.part==='core'){
    e.xenosKing=true;e.xenosPhase=4;e.form=2;
-   e.exp=8000;e.gold=10000;e.xCd=2.2;xPatternInit(e);
+   e.exp=4000;e.gold=10000; /* v265: EXP halved */e.xCd=2.2;xPatternInit(e);
   }else{e.boss=false;e.ai='xenosPart';}
   G.enemies.push(e);
  });
@@ -13582,15 +13634,15 @@ function makeSabatoZombieAt(type,x,y,opts){
  }[type]||{hp:1450,atk:104,spd:82,name:'ラバトのゾンビ'};
  var mul=(1+sabatoLeakCount()*0.025)*
   (opts.formerId?1.12:1)*(opts.reanimated?1.18:1);
- e.hp=e.maxHp=Math.round(base.hp*mul);
- e.atk=base.atk*mul;e.spd=base.spd;e.def=18;
+ e.hp=e.maxHp=Math.round(base.hp*mul*ACT_HP_MUL[10]); /* v265 */
+ e.atk=base.atk*mul*ACT_ATK_MUL[10];e.spd=base.spd;e.def=18;e.actScale=10;
  e.name=opts.name||base.name;
  e.sabatoZombie=true;e.sabatoFormerId=opts.formerId||null;
  e.sabatoFormerName=opts.formerName||null;
  e.sabatoReanimated=!!opts.reanimated;
  e.necronSummoned=!!opts.summoned; /* v221 */
  e.sabatoActive=!!opts.active;e.aggro=e.sabatoActive;
- e.exp=(opts.reanimated||opts.summoned)?0:520;
+ e.exp=(opts.reanimated||opts.summoned)?0:260; /* v265: EXP halved */
  e.gold=(opts.reanimated||opts.summoned)?0:430;
  e.face=Math.PI;e.dir='left';
  G.enemies.push(e);
@@ -15484,7 +15536,7 @@ function updateSky(dt){
   G.flags.sabatoAirCleared=true;G.flags.act10Started=true;
   G.flags.leakedToSabato=sk.leakedToSabato||0; /* v155 */
   G.gold+=Math.max(800,1600-(sk.leakedToSabato||0)*140);
-  gainExp(1200);healPartyFull();
+  gainExp(600); /* v265: EXP halved */healPartyFull();
   sfx('spirit');saveGame(false);
   skyFloat(W/2,190,sk.leakedToSabato?
    '空路を切り開いた！ 島へ逃れた'+sk.leakedToSabato+
@@ -23657,7 +23709,8 @@ function spawnEnemies(){
   var sb=makeEnemy('skeleton',46,17,2);
   sb.name='魔王軍の斥候隊長 ガルム・ド・ヴァール';
   sb.boss=true;sb.act3Boss=true;sb.ai='act3boss';
-  sb.hp=sb.maxHp=680;sb.atk=27;sb.def=7;sb.exp=320;sb.gold=520;
+  sb.hp=sb.maxHp=680;sb.atk=27;sb.def=7;sb.exp=160;sb.gold=520;
+   scaleEnemyAct(sb,3,true); /* v265 */
   sb.r=24;sb.spd=94;sb.face=Math.PI;sb.dir='left';sb.phase=1;
   G.enemies.push(sb); }
  if(G.mapId==='forest'&&!G.flags.midboss&&chapterStage()>=2){
@@ -23675,7 +23728,7 @@ function spawnEnemies(){
  if(G.mapId==='Area_Ruins_Altar'&&!G.flags.act5Cleared&&!G.flags.baalDefeated){
   var bb=makeEnemy('bossBaal',24,12,2);bb.act5Boss=true;
   bb.name='魔将軍バアル・ゴル';bb.hp=bb.maxHp=1680;bb.atk=38;bb.def=10;bb.r=50;
-  bb.exp=650;bb.gold=900;bb.spd=62;bb.ai='boss1';
+  bb.exp=325;bb.gold=900;scaleEnemyAct(bb,5,true); /* v265 */bb.spd=62;bb.ai='boss1';
   bb.face=Math.PI/2;bb.dir='down';G.enemies.push(bb); }
  if(G.mapId==='tower'&&!G.flags.finalboss&&chapterStage()>=7){
   var d=makeEnemy('bossDragon',22,6,3);d.aggro=false;G.enemies.push(d);
@@ -23752,7 +23805,7 @@ function spawnEnemies(){
     !G.flags.xenosCoreDestroyed&&!G.flags.defeatedXenos){
   var core=makeEnemy('xenosCore',28,10,6);
   core.xenosDevice=true;core.xenosCore=true;
-  core.name='制御コア';core.hp=core.maxHp=16000;
+  core.name='制御コア';core.hp=core.maxHp=Math.round(16000*ACT_HP_MUL[11]); /* v265 */
   core.aggro=true;core.xPulseT=4.5;
   core.face=Math.PI/2;core.dir='down';
   G.enemies.push(core);
@@ -23790,7 +23843,8 @@ function spawnEnemies(){
    [[10,13],[45,13],[10,33],[45,33]].forEach(function(pt){
     var dev=makeEnemy('xenosCore',pt[0],pt[1],6);
     dev.xenosDevice=true;dev.name='制御装置';
-    dev.hp=dev.maxHp=9500;dev.atk=96;dev.r=32;
+    dev.hp=dev.maxHp=Math.round(9500*ACT_HP_MUL[11]); /* v265 */
+    dev.atk=96*ACT_ATK_MUL[11];dev.r=32;
     dev.aggro=true;dev.xPulseT=rnd(3.5,6);
     dev.face=Math.PI/2;dev.dir='down';
     G.enemies.push(dev);
@@ -24471,7 +24525,7 @@ function finishWyvernFall(c){
  G.wyvernFall=null;
  G.flags.defeatedWyvern=true;G.flags.lilithWallCleared=true;
  G.flags.front_lilith='cleared';G.flags.wallWaveCleared=4;
- G.gold+=1800;gainExp(1500);
+ G.gold+=1800;gainExp(750); /* v265 */
  saveGame(false);
  /* Lilith closes her front: her standing illustration on the
     left half over the wall field on her own line only (v149),
@@ -24481,7 +24535,7 @@ function finishWyvernFall(c){
  startDialogue([
   {name:'',text:'灰燼の大型ワイバーンは、リリスの立つ城壁の奥へ真下に墜ちていき、奥の灰煙に消えた。空を覆っていた編隊も、散り散りに退いていく。'},
   {name:'リリス',port:'lilith',text:'リリス「城壁は守った…！ 次はセレスの正門です。セレス、任せましたよ」'},
-  {name:'',text:'ゴールド+1800、経験値+1500。'}
+  {name:'',text:'ゴールド+1800、経験値+750。'}
  ],function(){
   G.transCd=Math.max(G.transCd,1.5);
   G.flags.kingReportSeen=true; /* legacy flag: past this point */
@@ -24587,14 +24641,14 @@ function finishDragonewtFall(c){
  f.defeatedDragonewt=true;f.celesGateCleared=true;
  f.front_celes='cleared';f.gateWaveCleared=3;
  f.gateMorale=clamp(gateMorale()+10,0,100); /* v140 */
- G.gold+=2100;gainExp(1700);
+ G.gold+=2100;gainExp(850); /* v265 */
  sfx('spirit');
  saveGame(false);
  startDialogue([
   {name:'竜人ドラゴニュート',port:'dragonewt',text:'竜人ドラゴニュート「門を……砕けぬとは……。カルナ様……申し訳……」'},
   {name:'',text:'竜人ドラゴニュートは大槍を落とし、灰の中に崩れ落ちた。地上部隊も散り散りに退いていく。王城正門は守り抜かれた。'},
   {name:'セレス',port:'celes',text:'セレス「……正門は守った。兵士たち、よく持ちこたえた。あとはリリスと合流し、市街地のソータのもとへ急ぐ」'},
-  {name:'',text:'ゴールド+2100、経験値+1700。'}
+  {name:'',text:'ゴールド+2100、経験値+850。'}
  ],function(){G.transCd=Math.max(G.transCd,1.5);
   saveGame(false);startGateReunion();},true);
 }
@@ -24808,7 +24862,7 @@ function onBossDown(e){
   G.karnaSkyStrikes=[];e.karnaAlt=0;e.karnaSkyScale=1; /* v203 */
   G.projs=G.projs.filter(function(pr){return pr.from==='hero'});
   G.tele=[];
-  G.gold+=3400;gainExp(2300);
+  G.gold+=3400;gainExp(1150); /* v265 */
   saveGame(false);
   startDialogue([
    {name:'カルナ',port:'karna',text:'カルナ「……ワタクシの炎が……灰に、還る……。だが、これは時間稼ぎに過ぎぬ」'},
@@ -24817,7 +24871,7 @@ function onBossDown(e){
    {name:'セレス',port:'celes',text:'セレス「……守り切った。王都アステルは、落ちていない。だが、カルナの言い残したラバトの異変が気になる」'},
    {name:'ソータ',port:'sota',text:'ソータ「市民も無事だ。……まず王様のところへ報告に戻ろう。ラバトのことも、王様なら何か知っているはずだ」'},
    {name:'リリス',port:'lilith',text:'リリス「三戦線とも制圧完了。玉座の間へ戻り、父上に報告しましょう」'},
-   {name:'',text:'ゴールド+3400、経験値+2300。王都アステル防衛戦を制した。'}
+   {name:'',text:'ゴールド+3400、経験値+1150。王都アステル防衛戦を制した。'}
   ],function(){G.transCd=Math.max(G.transCd,1.5);
    setTrack(M().bgm||'town');
    if(rematchActive('karna')){ /* v263: restore clear flags */
@@ -24884,7 +24938,7 @@ function onBossDown(e){
   G.flags.finalboss=true;G.flags.cleared=true;G.clearTime=G.playTime;
   G.cutin={t:0,hero:G.party[0],name:'渾身の正拳突き',col:'#ffd75e'};
   burst(e.x,e.y-20,'#ffd75e',80,320,1.2,5,40);sfx('charged');
-  gainExp(600);
+  gainExp(300); /* v265: EXP halved */
   startDialogue([
    {name:'',text:'剣と拳が交錯する極限の戦いの末、ソータは呼吸を整え、渾身の正拳突きを放った。'},
    {name:'ゼノス',text:'ゼノス「素手の……高校生に、我が核が砕かれるだと……！」'},
