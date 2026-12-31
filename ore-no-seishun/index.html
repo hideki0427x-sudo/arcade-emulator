@@ -33,6 +33,7 @@
 <link rel="preload" as="image" href="assets/sprites/npc_karate_f_v254.webp">
 <link rel="preload" as="image" href="assets/sprites/npc_modern_woman_v260.webp">
 <link rel="preload" as="image" href="assets/sprites/npc_modern_man_v260.webp">
+<link rel="preload" as="image" href="assets/sprites/flight_wyvern_v262.webp">
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
@@ -181,7 +182,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v261-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v262-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -233,7 +234,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v261-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v262-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -8097,7 +8098,6 @@ function act7Pass(){
  addDecor(m,'ianvil',16,17);
  addDecor(m,'sconce',20,3,1.1);addDecor(m,'sconce',28,3,1.1);
  /* v109: the train's only save point, before the boss. */
- pickup(m,'trainSaveCar1','trainSave',29,9,'セーブポイントを使う');
  n=addNpc(m,26,10,'車掌','villager','#2a2a3a','#5a3a6e',[
   '車掌「1号車、運転室です。ここはまだ安全ですよ」']);
  n.stationary=true;n.trainLook='conductor';
@@ -8277,7 +8277,6 @@ function act8Pass(){
  addDecor(m,'pine',8,29,1.3);addDecor(m,'pine',50,29,1.3);
  addDecor(m,'brazier',20,12,1.25);
  m.decor[m.decor.length-1].alwaysLit=true;
- pickup(m,'snowStationSave','trainSave',22,14,'セーブポイントを使う');
  m.chests=[{id:'act8_station1',x:52*T+16,y:30*T+16,loot:{gold:500}}];
  m.lamps=[[8,14],[24,14],[38,14],[50,14],[14,28],[42,28]];
  sign(m,10,14,'【極北忘却駅】');
@@ -8401,7 +8400,6 @@ function act8Pass(){
  addDecor(m,'frozenDoor',54,22,1.6);addDecor(m,'frozenDoor',54,24,1.6);
  rectT(m,53,22,3,4,'Q');
  pickup(m,'frozenDoor','frozenDoor',52,23,'凍結した大扉を調べる');
- pickup(m,'snowMazeSave','trainSave',62,20,'セーブポイントを使う');
  brazier(m,'snowBrazier4',64,27);
  m.spawns=[['blizzardHarpy',18,12],['blizzardWitch',44,18],
   ['frostWolf',34,36],['frostKnight',48,40],['snowGolem',34,24],
@@ -8458,7 +8456,6 @@ function act8Pass(){
  brazier(m,'snowBrazier7',88,12);
  brazier(m,'snowBrazier8',124,8);
  brazier(m,'snowBrazier9',164,5);
- pickup(m,'snowClimbSave','trainSave',164,10,'セーブポイントを使う');
  m.spawns=[['frostWolf',22,10],['frostWolf',24,14],
   ['iceBear',32,7],['blizzardHarpy',40,5],['frostKnight',44,14],
   ['blizzardWitch',52,6],['snowGolem',60,12],['iceBear',68,18],
@@ -8503,7 +8500,6 @@ function act8Pass(){
  addDecor(m,'crystal',40,6,1.3);addDecor(m,'crystal',40,18,1.3);
  addDecor(m,'brazier',6,8,1.25);
  m.decor[m.decor.length-1].alwaysLit=true;
- pickup(m,'snowSummitSave','trainSave',6,16,'セーブポイントを使う');
  sign(m,6,10,'【雪山頂上】');
  gate(m,1,10,2,4,'Area_Snow_Climb',164,8,
   '雪山登山道','登山道へ戻る',null,'','gate');
@@ -8624,7 +8620,6 @@ function act9Pass(){
  m.decor[m.decor.length-2].alwaysLit=true;
  addDecor(m,'crates',6,6);addDecor(m,'barrels',6,17);
  addDecor(m,'rubble',30,7,1.1);addDecor(m,'rubble',30,16,1.1);
- pickup(m,'wallSave','trainSave',5,15,'セーブポイントを使う');
  m.chests=[{id:'act9_wall1',x:5*T+16,y:8*T+16,loot:{item:'ether',n:2}}];
  sign(m,7,16,'【王都アステル城壁】');
  gate(m,1,10,2,4,'Area_Snow_Station',27,11,
@@ -8666,7 +8661,6 @@ function act9Pass(){
  addDecor(m,'brazier',24,10,1.15);addDecor(m,'brazier',37,14,1.15);
  m.decor[m.decor.length-1].alwaysLit=true;
  m.decor[m.decor.length-2].alwaysLit=true;
- pickup(m,'gateSave','trainSave',6,15,'セーブポイントを使う');
  m.chests=[{id:'act9_gate1',x:6*T+16,y:8*T+16,loot:{item:'potion',n:3}}];
  sign(m,8,16,'【王城正門】');
  sign(m,24,16,'【城門前】');
@@ -8701,8 +8695,6 @@ function act9Pass(){
  addDecor(m,'crates',14,16);addDecor(m,'barrels',28,7);
  addDecor(m,'crates',52,7);addDecor(m,'barrels',76,17);
  addDecor(m,'statue',99,12,1.3); /* v147: off Karna's mark */
- pickup(m,'burnSave1','trainSave',7,15,'セーブポイントを使う');
- pickup(m,'burnSave2','trainSave',66,16,'セーブポイントを使う');
  pickup(m,'flameValve','flameValve',40,6,'放水弁を回す');
  m.chests=[
   {id:'act9_burn1',x:18*T+16,y:16*T+16,loot:{item:'elixir',n:1}},
@@ -10503,7 +10495,6 @@ function act11Pass(){
   ['abyssMage',20,12],['shadowArcher',8,24],
   ['shadowArcher',31,24],['emberKnight',20,30]];
  pickup(m,'xenosCapsule1','xenosCapsule',10,22,'培養液カプセルを調べる');
- pickup(m,'xenosSave','trainSave',20,39,'セーブポイントを使う');
  sign(m,16,40,'【魔王城ゼノス・回廊】');
  gate(m,18,0,4,2,'Area_Xenos_Throne',22,31,
   '魔王城ゼノス・玉座の間','北の大扉から玉座の間へ進む');
@@ -10538,7 +10529,6 @@ function act11Pass(){
   {id:'xenos_throne2',x:38*T+16,y:32*T+16,loot:{gold:3400}}];
  m.spawns=[['darkKnight',15,15],['darkKnight',28,15],
   ['abyssMage',22,13],['charredHeavy',22,20]];
- pickup(m,'xenosThroneSave','trainSave',22,32,'セーブポイントを使う');
  sign(m,18,30,'【魔王城ゼノス・玉座の間】');
  gate(m,20,34,4,2,'Area_Xenos_Corridor',20,4,
   '魔王城ゼノス・回廊','南の大扉から回廊へ戻る');
@@ -10652,8 +10642,6 @@ function act11FinalPass(){
   ['charredHeavy',32,24],['abyssMage',22,21],
   ['darkKnight',38,11],['shadowArcher',25,11],
   ['emberKnight',16,19],['flameMage',48,27]];
- pickup(m,'xenosVolcSave','trainSave',25,42,'セーブポイントを使う');
- pickup(m,'xenosVolcSave2','trainSave',26,6,'セーブポイントを使う');
  sign(m,27,44,'【終焉の灼熱火山】北：黒鉄の城門');
  sign(m,25,32,'【崩れた橋】溶岩流を渡る');
  gate(m,30,0,4,2,'Area_Xenos_OuterWall',24,31,
@@ -10696,7 +10684,6 @@ function act11FinalPass(){
   ['abyssMage',22,17],['shadowArcher',8,30],
   ['shadowArcher',35,30],['charredHeavy',22,38],
   ['emberKnight',14,45],['flameMage',29,45]];
- pickup(m,'xenosGrandSave','trainSave',17,48,'セーブポイントを使う');
  sign(m,17,49,'【魔王城ゼノス・大回廊】');
  gate(m,20,0,4,2,'Area_Xenos_IncubationFacility',28,43,
   '地下昇降路','地下昇降路で下層へ降りる');
@@ -10734,7 +10721,6 @@ function act11FinalPass(){
   ['shadowArcher',24,38],['emberKnight',32,38]];
  pickup(m,'xenosCapsulePlant','xenosCapsule',16,26,
   '培養液カプセルを調べる');
- pickup(m,'xenosIncuSave','trainSave',23,44,'セーブポイントを使う');
  sign(m,23,45,'【培養プラント・魔物量産区画】');
  var lift=gate(m,26,0,4,2,'Area_Xenos_Throne',22,31,
   '魔王城ゼノス・玉座の間','昇降路で最上階・玉座へ昇る');
@@ -10932,8 +10918,6 @@ function act11FinalPass(){
    ['darkKnight',68,44],['shadowArcher',74,41],
    ['emberKnight',16,28],['flameMage',22,16],
    ['darkKnight',81,36],['abyssMage',81,44]];
-  pickup(m,'xenosFieldSave','trainSave',7,50,'セーブポイントを使う');
-  pickup(m,'xenosFieldSave2','trainSave',56,47,'セーブポイントを使う');
   sign(m,13,50,'【帰還の門】東：魔王エリア');
   sign(m,18,38,'【終焉の灼熱火山】北：進軍路');
   sign(m,35,38,'【溶岩の渓谷】橋を渡る');
@@ -19225,7 +19209,7 @@ function act8Objective(){
  if(id==='Area_Snow_Summit')
   return f.grummIntroSeen?'白夜将グルムを倒そう':'祭壇の奥の気配を確かめよう';
  if(id==='Area_Snow_Climb')
-  return f.snowBrazier9?'頂上は目の前だ。セーブして、雪山頂上へ進もう':
+  return f.snowBrazier9?'頂上は目の前だ。雪山頂上へ進もう':
    'つづら折りの雪道を登り、かがり火を頼りに頂上を目指そう';
  if(id==='Area_Ice_Maze'){
   if(!f.icePillarBroken)return '氷床を抜け、行く手を塞ぐ氷柱を砕こう';
@@ -28127,7 +28111,6 @@ function doInteract(t){
  }
  if(t.kind==='trainTalk'){trainTalkEvent();return} /* v100 Act 7 */
  if(t.kind==='flameValve'){useFlameValve(t.obj);return}
- if(t.kind==='trainSave'){sfx('save');openSaveSlots('save','play');return}
  if(t.kind==='swordTraining'){startSwordTraining();return}
  if(t.kind==='npc')talkNpc(t.obj);
 }
@@ -38162,22 +38145,6 @@ function drawVerticalWorldItems(proj,now){
    ctx.textAlign='center';
    ctx.fillText(G.flags.flameGateOpen?'放水弁（開）':'放水弁',
     pv.x,pv.y+18*pv.k);
-  }else if(it.kind==='pickup'){
-   var pk=it.obj,pk2=proj(pk.x,pk.y);
-   var pu=0.5+0.5*Math.sin(now*4.2);
-   circle(pk2.x,pk2.y-20*pk2.k,22*pk2.k,
-    'rgba(140,220,255,'+(0.16+pu*0.14)+')');
-   ctx.fillStyle='#2e5aa8';
-   rr(pk2.x-13*pk2.k,pk2.y-32*pk2.k,26*pk2.k,32*pk2.k,4*pk2.k);
-   ctx.fill();
-   ctx.fillStyle='#fff6e0';
-   rr(pk2.x-9*pk2.k,pk2.y-28*pk2.k,18*pk2.k,24*pk2.k,3*pk2.k);
-   ctx.fill();
-   circle(pk2.x,pk2.y-16*pk2.k,6*pk2.k,'#8fe3ff');
-   ctx.fillStyle='#fff3d8';
-   ctx.font='bold '+Math.max(9,Math.round(12*pk2.k))+'px sans-serif';
-   ctx.textAlign='center';
-   ctx.fillText('セーブポイント',pk2.x,pk2.y+18*pk2.k);
   }else if(it.kind==='chest'){
    var ch2=it.obj,pc=proj(ch2.x,ch2.y);
    hdSoftShadow(pc.x,pc.y+4*pc.k,30*pc.k,9*pc.k,0.45);
@@ -41791,9 +41758,50 @@ function drawXenosLavaField(now){
  ctx.restore();
 }
 /* v261: the top-down world-map illustration the wyvern flies
-   over, with every visited place named on it. */
+   over, with every visited place named on it.
+   v262: the sky-moving character is now one frame-illustration
+   sheet (assets/sprites/flight_wyvern_v262.webp, 880x700
+   cells, 4 flap frames x front / back / side rows) redrawn
+   from the supplied front and back illustrations with the
+   riders at the field sprites' 4-head proportions: down =
+   front, up = back, left/right = true side profile (flipped
+   for left). The cell anchor (440,300) sits on the riders. */
 var WORLD_MAP_IMG=new Image();
 WORLD_MAP_IMG.src='assets/world-map-topdown.webp';
+var FLIGHT_IMG=new Image();
+FLIGHT_IMG.src='assets/sprites/flight_wyvern_v262.webp';
+function drawFlightParty(L,fsx,fsy,now){
+ /* shadow on the map below the dragon */
+ ctx.fillStyle='rgba(10,16,40,0.28)';
+ ctx.beginPath();ctx.ellipse(fsx+8,fsy+88,108,19,0,0,Math.PI*2);
+ ctx.fill();
+ if(FLIGHT_IMG.complete&&FLIGHT_IMG.naturalWidth){
+  var dir=L.dir||'down';
+  var row=dir==='up'?1:(dir==='left'||dir==='right')?2:0;
+  var frame=Math.floor(now/0.15)%4; /* raised / spread / down / half */
+  var bob=Math.sin(now*Math.PI*2/0.6+0.7)*5;
+  var dw=424,dh=dw*700/880;
+  ctx.save();
+  ctx.translate(fsx,fsy-86+bob);
+  if(dir==='left')ctx.scale(-1,1);
+  ctx.imageSmoothingEnabled=true;
+  if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';
+  ctx.drawImage(FLIGHT_IMG,frame*880,row*700,880,700,
+   -dw/2,-300*dh/700,dw,dh);
+  ctx.restore();
+  ctx.imageSmoothingEnabled=false;
+  return;
+ }
+ /* sheet still loading: the previous wyvern + riders */
+ drawWyvern(G._flightWyvern||(G._flightWyvern={}),fsx,fsy-26,now,0.40);
+ G.party.forEach(function(ph,pi){
+  if(pi===G.leader)return;
+  var ox=pi===1?-40:40;
+  if(!drawHeroSprite(ph,fsx+ox,fsy-92,72))
+   drawPerson(fsx+ox,fsy-92,heroOpt(ph));});
+ if(!drawHeroSprite(L,fsx,fsy-104,84))
+  drawPerson(fsx,fsy-104,heroOpt(L));
+}
 function drawFlightMap(now,camx,camy){
  var m=M(),L=leader();
  ctx.fillStyle='#0a4a7d';ctx.fillRect(0,0,W,H); /* sea beyond the map */
@@ -41804,7 +41812,9 @@ function drawFlightMap(now,camx,camy){
   ctx.imageSmoothingEnabled=false;
  }
  /* named places: a gold ring on the spot, the name above it;
-    the name the wyvern is over lights up with the landing key */
+    the name the wyvern is over lights up with the landing key.
+    Rings go under the wyvern, name pills over it (v262). */
+ var flightLabels=[];
  m.exits.forEach(function(ex){
   var cx=(ex.x+ex.w/2)*T-camx,cy=(ex.y+ex.h/2)*T-camy;
   if(cx<-190||cx>W+190||cy<-120||cy>H+120)return;
@@ -41823,32 +41833,23 @@ function drawFlightMap(now,camx,camy){
   ctx.fillStyle=near?'rgba(255,215,94,0.30)':'rgba(255,215,94,0.13)';
   ctx.beginPath();
   ctx.ellipse(cx,cy,near?58:48,near?20:16,0,0,Math.PI*2);ctx.fill();
-  var label=ex.label+(near?'　A：着陸':'');
-  ctx.font='bold '+(near?19:16)+'px sans-serif';ctx.textAlign='center';
-  var lw=ctx.measureText(label).width+26,lh=near?30:26;
-  var lx=clamp(cx,lw/2+6,W-lw/2-6),ly=cy-(near?74:62);
-  ctx.fillStyle=near?'rgba(64,44,6,0.92)':'rgba(10,16,40,0.78)';
-  rr(lx-lw/2,ly,lw,lh,lh/2);ctx.fill();
-  ctx.strokeStyle=near?'#ffd75e':'rgba(255,215,94,0.75)';
-  ctx.lineWidth=near?2:1.3;rr(lx-lw/2,ly,lw,lh,lh/2);ctx.stroke();
-  ctx.fillStyle=near?'#fff3c8':'#fff3d8';
-  ctx.fillText(label,lx,ly+lh/2+(near?7:6));
+  flightLabels.push({cx:cx,cy:cy,near:near,label:ex.label});
  });
- /* the wyvern and its three riders, shadow on the map below */
- if(L){
-  var fsx=L.x-camx,fsy=L.y-camy;
-  ctx.fillStyle='rgba(10,16,40,0.30)';
-  ctx.beginPath();ctx.ellipse(fsx,fsy+34,64,15,0,0,Math.PI*2);
-  ctx.fill();
-  drawWyvern(G._flightWyvern||(G._flightWyvern={}),fsx,fsy-26,now,0.40);
-  G.party.forEach(function(ph,pi){
-   if(pi===G.leader)return;
-   var ox=pi===1?-40:40;
-   if(!drawHeroSprite(ph,fsx+ox,fsy-92,72))
-    drawPerson(fsx+ox,fsy-92,heroOpt(ph));});
-  if(!drawHeroSprite(L,fsx,fsy-104,84))
-   drawPerson(fsx,fsy-104,heroOpt(L));
- }
+ /* the wyvern and its three riders, flapping over the map */
+ if(L)drawFlightParty(L,L.x-camx,L.y-camy,now);
+ flightLabels.forEach(function(fl){
+  var label=fl.label+(fl.near?'　A：着陸':'');
+  ctx.font='bold '+(fl.near?19:16)+'px sans-serif';ctx.textAlign='center';
+  var lw=ctx.measureText(label).width+26,lh=fl.near?30:26;
+  var lx=clamp(fl.cx,lw/2+6,W-lw/2-6),
+      ly=Math.max(6,fl.cy-(fl.near?168:62)); /* v262: clear of the riders */
+  ctx.fillStyle=fl.near?'rgba(64,44,6,0.92)':'rgba(10,16,40,0.78)';
+  rr(lx-lw/2,ly,lw,lh,lh/2);ctx.fill();
+  ctx.strokeStyle=fl.near?'#ffd75e':'rgba(255,215,94,0.75)';
+  ctx.lineWidth=fl.near?2:1.3;rr(lx-lw/2,ly,lw,lh,lh/2);ctx.stroke();
+  ctx.fillStyle=fl.near?'#fff3c8':'#fff3d8';
+  ctx.fillText(label,lx,ly+lh/2+(fl.near?7:6));
+ });
 }
 function drawWorld(now){
  var m=M(),camx=G.cam.x,camy=G.cam.y;
@@ -42094,15 +42095,11 @@ function drawWorld(now){
    }
    return;
   }
-  if(pk.kind==='trainSave'||pk.kind==='trainTalk'){ /* v100 Act 7 */
+  if(pk.kind==='trainTalk'){ /* v100 Act 7; v262: no save points */
    var tx7=pk.x-camx,ty7=pk.y-camy-(pk.z||0)*ELEV_PX;
    var pulse7=0.5+0.5*Math.sin(now*4.2);
    circle(tx7,ty7-20-pulse7*3,22,'rgba(140,220,255,'+(0.14+pulse7*0.12)+')');
-   if(pk.kind==='trainSave'){
-    ctx.fillStyle='#2e5aa8';rr(tx7-13,ty7-30-pulse7*3,26,32,4);ctx.fill();
-    ctx.fillStyle='#fff6e0';rr(tx7-9,ty7-26-pulse7*3,18,24,3);ctx.fill();
-    circle(tx7,ty7-16-pulse7*3,6,'#8fe3ff');circle(tx7,ty7-16-pulse7*3,2.6,'#ffffff');
-   }else if(pk.kind==='trainTalk'){
+   if(pk.kind==='trainTalk'){
     ctx.fillStyle='#5e4028';rr(tx7-20,ty7-34,40,30,4);ctx.fill();
     var wg7=ctx.createLinearGradient(0,ty7-34,0,ty7-4);
     wg7.addColorStop(0,'#2a3a7a');wg7.addColorStop(0.62,'#e88a5a');wg7.addColorStop(1,'#ffd9a0');
@@ -42111,7 +42108,7 @@ function drawWorld(now){
     ctx.strokeStyle='#5e4028';ctx.lineWidth=2.4;ctx.beginPath();
     ctx.moveTo(tx7,ty7-30);ctx.lineTo(tx7,ty7-8);ctx.stroke();
    }
-   var label7=pk.kind==='trainSave'?'セーブポイント':'ボックス席';
+   var label7='ボックス席';
    ctx.fillStyle='#fff3d8';ctx.font='bold 12px sans-serif';ctx.textAlign='center';
    ctx.fillText(label7,tx7,ty7+18);
    return;
@@ -42641,18 +42638,7 @@ function drawWorld(now){
   }
   else if(dr.kind==='hero'){var h=dr.obj,hsy=h.y-camy-zVisOf(h)*ELEV_PX;
    if(G.mapId==='Area_WorldMap_Flight'&&h===leader()){
-    var fsx=h.x-camx,fsy=h.y-camy;
-    ctx.fillStyle='rgba(10,16,40,0.30)';
-    ctx.beginPath();ctx.ellipse(fsx,fsy+34,64,15,0,0,Math.PI*2);
-    ctx.fill();
-    drawWyvern(G._flightWyvern||(G._flightWyvern={}),fsx,fsy-26,now,0.40);
-    G.party.forEach(function(ph,pi){
-     if(pi===G.leader)return;
-     var ox=pi===1?-40:40;
-     if(!drawHeroSprite(ph,fsx+ox,fsy-92,72))
-      drawPerson(fsx+ox,fsy-92,heroOpt(ph));});
-    if(!drawHeroSprite(h,fsx,fsy-104,84))
-     drawPerson(fsx,fsy-104,heroOpt(h));
+    drawFlightParty(h,h.x-camx,h.y-camy,now); /* v262 */
     ctx.globalAlpha=1;
    }else{
    if(G.mode==='play'&&h.invuln>0&&Math.floor(now*14)%2===0)ctx.globalAlpha=0.45; /* v245 */
