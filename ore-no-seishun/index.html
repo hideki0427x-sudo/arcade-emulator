@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v238-20261231</span>
+  <span class="stamp">俺の青春を返せ。 v239-20261231</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v238-20261231',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v239-20261231',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -7940,6 +7940,9 @@ function act9InteriorId(id){
 function act9SoloIndex(){
  if(!G)return -1;
  if(G.flags&&G.flags.restParty)return -1; /* v233 rest scenes */
+ /* v239: awaiting sleep after a rest day is not an Act 9 front,
+    even on a save left standing on a battlefield map */
+ if(G.flags&&G.flags.restAwaitSleep)return -1;
  if(G.mapId==='Area_Astel_Wall_AA')return 2; /* Lilith alone */
  if(G.mapId==='Area_Astel_CastleGate')return 1; /* Celes alone */
  /* v117 Area_Astel_Streets: Sota alone until the plaza reunion
@@ -10419,7 +10422,12 @@ function act10Stage(){
 function act10Fade(to,tx,ty,after){
  G.transCd=Math.max(G.transCd,1.5);
  G.mode='dialogue'; /* lock input through the fade */
- G.fade={t:0,phase:'out',dur:0.65,hold:true,to:to,tx:tx,ty:ty,
+ /* v239: if queueRest already faded to black and held it (sleep ->
+    next rest day, step -> step), stay black through the map swap
+    instead of flashing the old field back in for the fade-out. */
+ var wasBlack=!!(G.fade&&G.fade.restHold);
+ G.fade={t:0,phase:'out',dur:wasBlack?0.15:0.65,hold:true,
+  startAlpha:wasBlack?1:0,to:to,tx:tx,ty:ty,
   after:function(){G.mode='play';if(after)after();}};
 }
 function queueAct10(next){
@@ -10445,9 +10453,19 @@ function queueRest(fn){
  G._restNextFn=fn;G._restDelayT=1.5;
  G.transCd=Math.max(G.transCd,1.5);
  G.mode='dialogue'; /* input locked through the wait */
+ /* v239: fade to black at once and hold it through the 1.5s
+    cooldown. The old flow left the frozen field (and the party /
+    HUD change for the next scene) on screen, then faded out and
+    in again -- the flicker seen between sleeping at the inn and
+    the next rest day starting. A nested queueRest keeps the
+    black instead of restarting the fade. */
+ if(!G.fade)
+  G.fade={t:0,phase:'out',dur:0.45,hold:true,cutOnly:true,
+   restHold:true,startAlpha:0};
 }
 function restDelayTick(dt){
- if(G.dialogue||G.fade)return;
+ if(G.dialogue)return;
+ if(G.fade&&!G.fade.restHold)return; /* v239: black hold may tick */
  if(G._restDelayT===undefined||G._restDelayT===null)return;
  G._restDelayT-=dt;
  if(G._restDelayT>0)return;
@@ -10455,6 +10473,10 @@ function restDelayTick(dt){
  G._restDelayT=null;G._restNextFn=null;
  if(G.mode==='dialogue')G.mode='play';
  if(fn)fn();
+ /* v239 safety: a scene that declined to start must not leave
+    the held black screen up forever */
+ if(G.fade&&G.fade.restHold&&!G._restNextFn)
+  G.fade={t:0,phase:'in',dur:0.45,hold:true};
 }
 function modernObjective(){
  var f=G.flags,st=f.modernStage||1;
@@ -10592,7 +10614,7 @@ function restDaySteps(day){
    {name:'',text:'夕方。鍛冶場の前。セレスは研ぎ上がった剣を受け取り、刃を夕日に透かした。'},
    {name:'セレス',port:'celes',text:'セレス「刃は整った。……ソータ、少し歩かないか。東の城壁まで」'},
    {name:'ソータ',port:'sota',text:'ソータ「ああ、行こう。夕焼けがきれいだ」'}]),
-  S('Area_Astel_Wall_AA',32,12,18.6,'celes',[
+  S('Area_Capital_Castle',38,24,18.6,'celes',[ /* v239: castle courtyard by the east wall -- never the Act 9 vertical-angle wall battlefield */
    {name:'',text:'東側城壁。街の灯りが、一つ、また一つと点り始めていた。セレスは城壁に手をつき、しばらく黙って街を見下ろした。'},
    {name:'セレス',port:'celes',text:'セレス「ソータ。……魔王を倒した後、元の世界には帰らず、私と共に生きていかないか」'},
    {name:'ソータ',port:'sota',text:'ソータ「……セレス」'},
@@ -10663,9 +10685,10 @@ function runRestStep(day,stage){
  var steps=restDaySteps(day);
  if(stage>=steps.length){finishRestDay(day);return}
  var step=steps[stage],f=G.flags;
- f.restParty=step.party||'trio';
- G.leader=0;refreshControlLabels(true);
+ /* v239: restParty changes only under the black fade, so a
+    companion never pops in/out of the field or HUD on screen */
  act10Fade(step.map,step.tx,step.ty,function(){
+  f.restParty=step.party||'trio';
   G.time=step.time;G.leader=0;
   refreshControlLabels(true);saveGame(false);
   startDialogue(step.lines,function(){
@@ -10677,15 +10700,25 @@ function runRestStep(day,stage){
 }
 function finishRestDay(day){
  var f=G.flags;
- f.restParty=null;healPartyFull();
- G.leader=0;refreshControlLabels(true);
+ healPartyFull();
  if(day<5){
   f.restDay=day+1;f.restStage=0;
   f.restDayPending=false;f.restAwaitSleep=true;
-  G._restFlow=null;saveGame(false);
-  toast(objective());
+  /* v239: never leave the player free-roaming on the scene map.
+    Day 2 used to end on the Act 9 wall battlefield, whose exits
+    and triggers led back into the train / snow / Karna fronts.
+    Return to the market plaza by the inn instead, trio restored
+    under the black fade, and sleep there for the next day. */
+  G._restFlow='restReturn';saveGame(false);
+  act10Fade('Area_Capital_Market',24,22,function(){
+   f.restParty=null;G.leader=0;refreshControlLabels(true);
+   G.time=19.4;setTrack('townBgm');
+   G._restFlow=null;saveGame(false);
+   toast(objective());
+  });
   return;
  }
+ f.restParty=null;G.leader=0;refreshControlLabels(true);
  f.restStage=0;f.restDayPending=false;f.restAwaitSleep=false;
  f.act11Started=true;f.act11Ready=true;
  G._restFlow='depart';saveGame(false);
@@ -11027,6 +11060,7 @@ function startModernReturn(){
  G.transCd=Math.max(G.transCd,1.5);
  G.mode='dialogue'; /* input locked through the white-out */
  G.fade={t:0,phase:'out',dur:1.1,hold:true,white:true,
+  startAlpha:(G.fade&&G.fade.restHold)?1:0, /* v239 */
   to:'Area_Modern_Street',tx:6,ty:27,
   after:function(){
    var f=G.flags;
@@ -11282,6 +11316,22 @@ function act11Triggers(dt){
     !f.reportedGateToKing&&!f.act11Started){
   G._restFlow='reportQueued';
   queueRest(startGateReport);
+  return true;
+ }
+ /* v239 rescue: a save left awaiting sleep on an Act 9 front /
+    train / snow map (day 2 used to end on the wall battlefield,
+    whose exits led back there) returns to the market inn plaza
+    instead of wandering those fronts again. */
+ if(f.reportedGateToKing&&f.restAwaitSleep&&!f.act11Started&&
+    (act9Map(id)||act9InteriorId(id)||
+     id.indexOf('Area_Train_')===0||id.indexOf('Area_Snow_')===0||
+     id==='Area_Frontier_Snowfield')){
+  G._restFlow='restRescue';
+  act10Fade('Area_Capital_Market',24,22,function(){
+   f.restParty=null;G.leader=0;refreshControlLabels(true);
+   G.time=19.4;setTrack('townBgm');
+   G._restFlow=null;saveGame(false);toast(objective());
+  });
   return true;
  }
  /* a rest day is due (report done, or slept at the inn, or a
@@ -21394,6 +21444,10 @@ function enterMap(id,tx,ty,quiet){
  var spawnX=tx*T+16,spawnY=ty*T+22;
  var spawnZ=heightAt(m,spawnX,spawnY,undefined);
  var sideOffs=[[-36,12],[36,12],[-36,-10],[36,-10],[0,34],[0,-28],[-54,20],[54,20],[-54,-16],[54,-16]];
+ /* v239: each companion takes a different spot. Both used to take
+    the first free offset, so on rest day 1 Celes stood exactly
+    under Lilith for the whole dialogue and never appeared. */
+ var takenSpots=[[spawnX,spawnY]];
  G.party.forEach(function(h,i){
   h.dir='down';h.face=Math.PI/2;h.down=h.hp<=0;
   h.fallT=0;h.path=null;h.navT=0;h.moving=false;h.walk=0;
@@ -21402,12 +21456,16 @@ function enterMap(id,tx,ty,quiet){
   for(var oi=0;oi<sideOffs.length&&!placed;oi++){
    var cx2=spawnX+sideOffs[oi][0],cy2=spawnY+sideOffs[oi][1];
    if(cx2<16||cy2<16||cx2>m.w*T-16||cy2>m.h*T-16)continue;
+   if(takenSpots.some(function(sp){
+     return Math.abs(sp[0]-cx2)<30&&Math.abs(sp[1]-cy2)<30}))continue;
    if(isSolid(m,cx2,cy2))continue;
    var cz=heightAt(m,cx2,cy2,spawnZ);
    if(Math.abs(cz-spawnZ)>0.56)continue;
    h.x=cx2;h.y=cy2;h.z=cz;h.zVis=h.z;placed=true;
+   takenSpots.push([cx2,cy2]);
   }
-  if(!placed){h.x=spawnX;h.y=spawnY+18;h.z=spawnZ;h.zVis=h.z}
+  if(!placed){h.x=spawnX+(i===1?-36:36);h.y=spawnY+18;
+   h.z=spawnZ;h.zVis=h.z;takenSpots.push([h.x,h.y])}
  });
  if(id==='Area_Train_Car1'&&ceresDefending())placeCelesDefense(); /* v98 */
  G.projs=[];G.tele=[];G.boss=null;G.transCd=1.5;G.cutin=null;G.slide={x:0,y:0};
@@ -23170,6 +23228,11 @@ function update(dt){
    var fd=G.fade;
    /* cutOnly fades swap cutscenes in place without entering
       another map (the Lilith wall end fades to the gate map) */
+   if(fd.restHold){ /* v239: hold full black until queueRest fires */
+    G.fade={t:fdur,phase:'out',dur:fdur,hold:true,cutOnly:true,
+     restHold:true,startAlpha:1};
+    updateParts(dt);return;
+   }
    if(!fd.cutOnly)enterMap(fd.to,fd.tx,fd.ty);
    if(fd.after)fd.after();
    if(!G.fade||G.fade===fd)
@@ -25711,11 +25774,16 @@ function talkNpc(n){
      }
      G.flags.restAwaitSleep=false;
      G.flags.restDayPending=true;
-     reviveParty(true);G.time=7.2;
+     reviveParty(true);
      G.weekday=(G.weekday+1)%7;sfx('heal');
-     G.enemies=[];spawnEnemies();
-     toast('ゆっくり休んだ。'+WEEKDAYS[G.weekday]+'曜日の朝！ HP・MP全回復');
+     /* v239: no visible morning jump / enemy respawn / toast in
+        the inn, then a frozen field, then another fade -- that
+        sequence flickered. One black fade (queueRest) carries
+        straight into the next rest day's first scene, which sets
+        its own time under the black. */
+     G._restFlow='dayQueued';
      saveGame(true);
+     queueRest(startRestDayCurrent);
     }}]);
    return;
   }
@@ -30003,7 +30071,8 @@ function drawEnemy(e,sx,sy,now){
 function drawFade(){
  if(!G.fade)return;
  var fdur=G.fade.dur||0.35;
- var fa=G.fade.phase==='out'?clamp(G.fade.t/fdur,0,1)
+ var sa=G.fade.startAlpha||0; /* v239: already-black stays black */
+ var fa=G.fade.phase==='out'?sa+(1-sa)*clamp(G.fade.t/fdur,0,1)
   :1-clamp(G.fade.t/fdur,0,1);
  ctx.fillStyle=G.fade.white?'rgba(255,252,244,'+fa.toFixed(3)+')'
   :'rgba(4,6,18,'+fa.toFixed(3)+')'; /* v234 transfer */
