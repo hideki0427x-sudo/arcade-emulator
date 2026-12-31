@@ -14,6 +14,7 @@
 <link rel="preload" as="image" href="assets/xenos-bld-pillar.webp">
 <link rel="preload" as="image" href="assets/xenos-bld-statue.webp">
 <link rel="preload" as="image" href="assets/xenos-bld-brazier.webp">
+<link rel="preload" as="image" href="assets/xenos-form2.webp">
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
@@ -162,7 +163,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v246-20261231</span>
+  <span class="stamp">俺の青春を返せ。 v247-20261231</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -214,7 +215,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v246-20261231',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v247-20261231',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -612,6 +613,221 @@ var XENOS_FORM2_IMG=new Image();
 XENOS_FORM2_IMG.src='assets/xenos-form2.webp';
 function xenosForm2Ready(){
  return !!(XENOS_FORM2_IMG.complete&&XENOS_FORM2_IMG.naturalWidth);}
+/* ============================================================
+   v247: second-form frame animation. The SAME illustration
+   (assets/xenos-form2.webp) is cut once into feather-masked
+   parts -- both wings, torso with the chest core, both arms,
+   head with the great horns -- and every part is then moved
+   on its own joint with continuous in-between motion:
+   wings flap and spread, arms raise high and slam down with
+   ghost in-between frames, the head rears back and thrusts
+   for the breath, the chest core swells and pulses while
+   casting, horns and eyes glow. A broken arm / broken horns
+   simply stop being drawn. Idle life (breathing, wing sway,
+   arm bob, head sway) runs between attacks, all eased, so
+   nothing hard-switches pose to pose.
+   ============================================================ */
+function f2ss(k){k=clamp(k,0,1);return k*k*(3-2*k);}
+function f2Mirror(poly){
+ return poly.map(function(pt){return [1-pt[0],pt[1]];}).reverse();}
+var XENOS_F2_DEFS=(function(){
+ var wingL=[[0.005,0.10],[0.10,0.045],[0.22,0.03],[0.33,0.06],
+  [0.385,0.16],[0.36,0.30],[0.30,0.44],[0.24,0.56],[0.16,0.52],
+  [0.10,0.42],[0.03,0.34],[0.005,0.24]];
+ var armL=[[0.005,0.52],[0.03,0.42],[0.09,0.38],[0.14,0.42],
+  [0.17,0.50],[0.24,0.54],[0.30,0.62],[0.29,0.78],[0.22,0.88],
+  [0.12,0.86],[0.05,0.76],[0.01,0.64]];
+ return {
+  wingL:{poly:wingL,pivot:[0.34,0.30]},
+  wingR:{poly:f2Mirror(wingL),pivot:[0.66,0.30]},
+  torso:{poly:[[0.30,0.30],[0.40,0.26],[0.60,0.26],[0.70,0.30],
+   [0.74,0.40],[0.715,0.48],[0.76,0.58],[0.78,0.70],[0.74,1.0],
+   [0.26,1.0],[0.22,0.70],[0.24,0.58],[0.285,0.48],[0.26,0.40]],
+   pivot:[0.50,0.62]}, /* v247: notched so no claw stays behind */
+  armL:{poly:armL,pivot:[0.285,0.56]},
+  armR:{poly:f2Mirror(armL),pivot:[0.715,0.56]},
+  head:{poly:[[0.315,0.03],[0.38,0.005],[0.50,0.0],[0.62,0.005],
+   [0.685,0.03],[0.70,0.16],[0.665,0.32],[0.62,0.46],[0.56,0.54],
+   [0.44,0.54],[0.38,0.46],[0.335,0.32],[0.30,0.16]],
+   pivot:[0.50,0.44]}
+ };
+})();
+var XENOS_F2_PARTS=null;
+function xenosF2BuildParts(){
+ var iw=XENOS_FORM2_IMG.naturalWidth,ih=XENOS_FORM2_IMG.naturalHeight;
+ var out={_w:iw,_h:ih};
+ Object.keys(XENOS_F2_DEFS).forEach(function(key){
+  var def=XENOS_F2_DEFS[key];
+  var mnx=1,mny=1,mxx=0,mxy=0;
+  def.poly.forEach(function(pt){
+   mnx=Math.min(mnx,pt[0]);mny=Math.min(mny,pt[1]);
+   mxx=Math.max(mxx,pt[0]);mxy=Math.max(mxy,pt[1]);});
+  var pad=0.028;
+  var bx=Math.max(0,Math.floor((mnx-pad)*iw));
+  var by=Math.max(0,Math.floor((mny-pad)*ih));
+  var bw=Math.min(iw-bx,Math.ceil((mxx-mnx+pad*2)*iw));
+  var bh=Math.min(ih-by,Math.ceil((mxy-mny+pad*2)*ih));
+  var c=document.createElement('canvas');c.width=bw;c.height=bh;
+  var g=c.getContext('2d');
+  g.imageSmoothingEnabled=true;
+  if('imageSmoothingQuality' in g)g.imageSmoothingQuality='high';
+  g.drawImage(XENOS_FORM2_IMG,bx,by,bw,bh,0,0,bw,bh);
+  /* feathered mask: stroked edge in widening, fading passes */
+  g.globalCompositeOperation='destination-in';
+  function path(){
+   g.beginPath();
+   def.poly.forEach(function(pt,i){
+    var x=pt[0]*iw-bx,y=pt[1]*ih-by;
+    if(i===0)g.moveTo(x,y);else g.lineTo(x,y);});
+   g.closePath();}
+  g.lineJoin='round';g.lineCap='round';
+  [[40,0.16],[26,0.26],[15,0.42]].forEach(function(pass){
+   g.globalAlpha=pass[1];g.lineWidth=pass[0];
+   g.strokeStyle='#fff';path();g.stroke();});
+  g.globalAlpha=1;g.fillStyle='#fff';path();g.fill();
+  out[key]={canvas:c,bx:bx,by:by,bw:bw,bh:bh,
+   pivot:[def.pivot[0]*iw,def.pivot[1]*ih]};
+ });
+ XENOS_F2_PARTS=out;
+ return out;
+}
+/* one action curve for every part: lift 1 = raised / reared /
+   charged, -1 = slammed / thrust / released, 0 = rest. The
+   windup eases out, the strike accelerates through, the part
+   holds at the bottom, then eases back -- detailed frames
+   between the painted poses instead of a two-pose switch. */
+function xenosF2Action(e){
+ if(!e||!e.atkState)return {lift:0,phase:'idle',k:0};
+ var a=e.atkState;
+ if(a.t<a.windup){
+  var k=a.windup>0?a.t/a.windup:1;
+  return {lift:f2ss(k),phase:'windup',k:k};}
+ if(a.t<a.windup+0.16){
+  var k2=(a.t-a.windup)/0.16;
+  return {lift:1-2*Math.pow(k2,1.55),phase:'strike',k:k2};}
+ var rec=Math.max(0.05,a.recover-0.06);
+ var k3=clamp((a.t-a.windup-0.16)/rec,0,1);
+ return {lift:-1+f2ss((k3-0.30)/0.70),phase:'recover',k:k3};
+}
+function drawXenosForm2(now,sway,bob,defeated,layer){
+ if(!xenosForm2Ready())return null;
+ if(!XENOS_F2_PARTS||XENOS_F2_PARTS._w!==XENOS_FORM2_IMG.naturalWidth)
+  xenosF2BuildParts();
+ var iw=XENOS_FORM2_IMG.naturalWidth;
+ var bw2=1060,sc=bw2/iw;
+ var ox=W/2-bw2/2+sway,oy=-26+bob;
+ var armLE=xenosPart('armL'),armRE=xenosPart('armR');
+ var hornE=xenosPart('horns'),coreE=xenosPart('core');
+ var actL=xenosF2Action(armLE),actR=xenosF2Action(armRE);
+ var actH=xenosF2Action(hornE),actC=xenosF2Action(coreE);
+ var eyeK=(coreE&&coreE.xEyeT>0&&!defeated)
+  ?clamp(1-coreE.xEyeT/1.05,0,1):0;
+ var casting=Math.max(0,actC.lift);
+ var breath=Math.sin(now*1.7);
+ var flapAmp=0.045+0.05*casting+0.06*eyeK;
+ var flap=Math.sin(now*(2.1+1.6*casting+2.2*eyeK));
+ var baseA=defeated?0.16:1;
+ function trWing(side){
+  return {rot:-side*(flapAmp*flap+0.05*casting+0.07*eyeK),
+   dx:side*(4*flap+10*eyeK),dy:-7*flap-8*casting,s:1+0.012*flap};}
+ function trTorso(){
+  var swell=1+0.010*breath+0.028*casting+0.02*eyeK;
+  return {rot:0.006*Math.sin(now*0.9),dx:sway*0.25,
+   dy:3*breath+4*Math.max(0,-actC.lift),s:swell,
+   sy:1+0.014*breath+0.02*casting};}
+ function trHead(lift){
+  return {rot:0.016*Math.sin(now*1.3)+0.022*lift,
+   dx:sway*0.45,dy:-13*lift+2.5*Math.sin(now*1.7+0.6),
+   s:1-0.016*lift+0.012*eyeK};}
+ function trArm(side,lift,phaseOff){
+  var idle=0.030*Math.sin(now*1.9+phaseOff)+0.012*breath;
+  return {rot:-side*(idle+0.175*lift),
+   dx:side*(9*lift+2*Math.sin(now*1.4+phaseOff)),
+   dy:-17*lift+3*Math.sin(now*2.3+phaseOff),
+   s:1+0.035*Math.max(0,-lift)+0.012*Math.max(0,lift)};}
+ var TR={
+  wingL:trWing(-1),wingR:trWing(1),torso:trTorso(),
+  head:trHead(actH.lift),
+  armL:trArm(-1,actL.lift,0),armR:trArm(1,actR.lift,2.4)};
+ function drawPart(key,tr,alpha,flash){
+  var part=XENOS_F2_PARTS[key];if(!part)return;
+  ctx.save();
+  ctx.globalAlpha=baseA*alpha;
+  ctx.imageSmoothingEnabled=true;
+  if('imageSmoothingQuality' in ctx)
+   ctx.imageSmoothingQuality='high';
+  if(flash&&'filter' in ctx)
+   ctx.filter='brightness(1.6) saturate(0.55)';
+  ctx.translate(ox+part.pivot[0]*sc+tr.dx,
+   oy+part.pivot[1]*sc+tr.dy);
+  ctx.rotate(tr.rot);
+  ctx.scale(tr.s,tr.sy||tr.s);
+  ctx.drawImage(part.canvas,
+   (part.bx-part.pivot[0])*sc,(part.by-part.pivot[1])*sc,
+   part.bw*sc,part.bh*sc);
+  ctx.restore();
+  if('filter' in ctx)ctx.filter='none';
+ }
+ function point(key,nx,ny){
+  var part=XENOS_F2_PARTS[key],tr=TR[key];
+  var px=ox+part.pivot[0]*sc+tr.dx,py=oy+part.pivot[1]*sc+tr.dy;
+  var lx=(nx*iw-part.pivot[0])*sc*tr.s;
+  var ly=(ny*XENOS_FORM2_IMG.naturalHeight-part.pivot[1])*sc*(tr.sy||tr.s);
+  var ca=Math.cos(tr.rot),sa=Math.sin(tr.rot);
+  return {x:px+lx*ca-ly*sa,y:py+lx*sa+ly*ca};
+ }
+ if(layer==='back'){
+  /* wing ghost in-betweens while she spreads them to cast */
+  if(casting>0.25||eyeK>0.25){
+   drawPart('wingL',trWing(-1),0.35,false);
+   drawPart('wingR',trWing(1),0.35,false);
+  }
+  drawPart('wingL',TR.wingL,1,false);
+  drawPart('wingR',TR.wingR,1,false);
+  drawPart('torso',TR.torso,1,!!(coreE&&coreE.flash>0));
+  if(hornE||defeated){
+   /* head thrust ghost frames on the breath strike */
+   if(actH.phase==='strike'||(actH.phase==='recover'&&actH.k<0.35)){
+    drawPart('head',trHead(actH.lift+0.55),0.16,false);
+    drawPart('head',trHead(actH.lift+0.28),0.24,false);
+   }
+   drawPart('head',TR.head,1,!!(hornE&&hornE.flash>0));
+  }
+ }else{ /* arms layer: in front of the ground, reaching in */
+  [['armL',armLE,actL,-1,0],['armR',armRE,actR,1,2.4]]
+  .forEach(function(cfg){
+   var key=cfg[0],e=cfg[1],act=cfg[2],side=cfg[3],off=cfg[4];
+   if(!e&&!defeated){
+    /* broken arm: only smoke where the limb was */
+    var hp=point(key,side<0?0.10:0.90,0.52);
+    for(var sm=0;sm<6;sm++){
+     var smy=hp.y+40-((now*30+sm*31)%110);
+     circle(hp.x+side*(10+sm*9)+Math.sin(now*2+sm*1.7)*8,smy,
+      16+sm*3.4,'rgba(38,30,40,0.36)');}
+    return;
+   }
+   /* slam ghost in-betweens trailing the falling arm */
+   if(act.phase==='strike'||(act.phase==='recover'&&act.k<0.4)){
+    drawPart(key,trArm(side,act.lift+0.62,off),0.13,false);
+    drawPart(key,trArm(side,act.lift+0.34,off),0.20,false);
+    drawPart(key,trArm(side,act.lift+0.15,off),0.28,false);
+   }else if(act.phase==='windup'&&act.k>0.45){
+    drawPart(key,trArm(side,act.lift-0.22,off),0.16,false);
+   }
+   drawPart(key,TR[key],1,!!(e&&e.flash>0));
+  });
+ }
+ return {
+  eyeL:point('head',0.478,0.247),eyeR:point('head',0.522,0.247),
+  mouth:point('head',0.50,0.335),
+  core:point('torso',0.50,0.565),
+  hornL:[point('head',0.338,0.10),point('head',0.362,0.20),
+   point('head',0.412,0.26)],
+  hornR:[point('head',0.662,0.10),point('head',0.638,0.20),
+   point('head',0.588,0.26)],
+  actL:actL,actR:actR,actH:actH,actC:actC,eyeK:eyeK,
+  casting:casting,breath:breath};
+}
 /* v228: Necron's underground shadow is back to the pre-illustration
    shadow (the soft ground ellipse only), with blur added. */
 /* v177: which uniform stand Sota gets -- modern maps the buttoned
@@ -2673,7 +2889,7 @@ var ENEMY_DEFS={
     destructible control core / summit control devices that feed
     the culture capsules. The device is fought like an enemy so
     every hero skill, companion AI and projectile can break it. */
- boss_xenos:{name:'魔王ゼノス',hp:66000,atk:182,def:38,exp:8000,gold:10000,spd:94,r:52,ai:'xenosKing',kind:'demon',col:'#4a2438',col2:'#200c18',boss:true}, /* v241: first form; clones + summit + second-form parts carry the rest */
+ boss_xenos:{name:'魔王ゼノス',hp:120000,atk:205,def:44, /* v247: first form much tougher */exp:8000,gold:10000,spd:94,r:52,ai:'xenosKing',kind:'demon',col:'#4a2438',col2:'#200c18',boss:true}, /* v241: first form; clones + summit + second-form parts carry the rest */
  xenosCore:{name:'制御コア',hp:15000,atk:118,def:12,exp:0,gold:0,spd:0,r:36,ai:'xenosDevice',kind:'demon',col:'#2e8a6e',col2:'#123a30'}
 };
 function makeEnemy(type,tx,ty,tier){
@@ -11433,8 +11649,8 @@ function splitXenosClones(b){
   e.sx=e.x;e.sy=e.y;
   /* one-third ability, exactly as specified */
   e.maxHp=Math.max(6000,Math.round(G._xenosMainHp/3));
-  e.hp=e.maxHp;e.atk=61;e.def=13;e.spd=31;
-  if(G._xenosClonePhase===3){e.atk=74;e.def=16;e.spd=38;}
+  e.hp=e.maxHp;e.atk=68;e.def=15;e.spd=34; /* v247: 1/3 of the stronger body */
+  if(G._xenosClonePhase===3){e.atk=82;e.def=18;e.spd=41;} /* v247 */
   e.exp=0;e.gold=0;e.aggro=true;e.xCd=1.1+i*0.7;
   e.xPattern=i;e.face=Math.PI/2;e.dir='down';
   e.xFlyAlt=0;e.xFlyState=null;e.atkState=null;
@@ -11453,7 +11669,7 @@ function mergeXenosClones(allDown){
  var clones=xenosClonesAlive();
  var cloneHpSum=clones.reduce(function(a,o){return a+Math.max(0,o.hp)},0);
  var cloneMaxSum=clones.reduce(function(a,o){return a+o.maxHp},0);
- var mainHp=G._xenosMainHp||33000,mainMax=G._xenosMainMax||66000;
+ var mainHp=G._xenosMainHp||60000,mainMax=G._xenosMainMax||120000; /* v247 */
  var phase=G._xenosClonePhase||1;
  var cx=clones.length?clones[0].x:22*T,cy=clones.length?clones[0].y:12*T;
  clones.forEach(function(o){
@@ -24872,7 +25088,7 @@ function enemyAtkPose(e){
  }
  if(t<a.windup+0.10){
   var k2=clamp((t-a.windup)/0.07,0,1);
-  var e2=k2*k2;
+  var e2=k2*k2*(3-2*k2); /* v247: eased strike, no hard snap */
   return {phase:'strike',k:k2,shear:-1+2*e2,
    lunge:-3+13*e2,crouch:2.2-3.2*e2};
  }
@@ -31735,9 +31951,37 @@ function drawXenosForm1(e,sx,sy,now){
   flip=e.atkState.dir==='left';}
  var anim=enemyAnimState(e,now);
  var pose=enemyAtkPose(e);
- var fi=pose?(pose.phase==='windup'?2:3):anim.fi;
- if(alt>24)fi=pose?fi:(Math.floor(now*6)%2?2:3); /* wing-beat cast poses aloft */
- var img=enemyFrame('boss_xenos',sprDir,fi,e.flash>0);
+ /* v247: more frame illustrations between the painted poses --
+    quarter-step morph in-betweens through the whole action
+    (walk 8-phase passing frames, stand -> windup -> strike ->
+    recover), a flapping morph aloft, and a short cross-fade
+    on direction changes, so she never hard-switches a pose */
+ var flashF=e.flash>0,img=null;
+ if(pose){
+  if(pose.phase==='windup')
+   img=enemyMorphFrame('boss_xenos',sprDir,0,2,pose.k,flashF);
+  else if(pose.phase==='strike')
+   img=enemyMorphFrame('boss_xenos',sprDir,2,3,0.2+0.8*pose.k,flashF);
+  else
+   img=enemyMorphFrame('boss_xenos',sprDir,3,0,pose.k,flashF);
+ }else if(alt>24){
+  var flapK=0.5+0.5*Math.sin(now*9+(e.sx||0)*0.02);
+  img=enemyMorphFrame('boss_xenos',sprDir,2,3,flapK,flashF);
+ }else if((e._spdVis||0)>14){
+  var wcyc=((anim.ph%1)+1)%1;
+  var wseg=Math.floor(wcyc*8)%8;
+  var wtab=[[0,0],[0,0.5],[0,1],[1,0.5],[1,0],[1,0.5],[1,1],[0,0.5]];
+  img=wtab[wseg][1]>0
+   ?enemyStandFrame('boss_xenos',sprDir,wtab[wseg][0],flashF,wtab[wseg][1])
+   :enemyFrame('boss_xenos',sprDir,wtab[wseg][0],flashF);
+ }else{
+  img=enemyFrame('boss_xenos',sprDir,0,flashF);
+ }
+ if(e._f1Dir===undefined){e._f1Dir=sprDir;e._f1Prev=sprDir;
+  e._f1Flip=flip;e._f1DirT=-9;}
+ else if(e._f1Dir!==sprDir){e._f1Prev=e._f1Dir;
+  e._f1PrevFlip=e._f1Flip;e._f1Dir=sprDir;e._f1DirT=now;}
+ e._f1Flip=flip;
  if(img){
   var fw=fh*480/640;
   ctx.save();ctx.imageSmoothingEnabled=true;
@@ -31747,10 +31991,33 @@ function drawXenosForm1(e,sx,sy,now){
     'hue-rotate(-18deg) saturate(1.15)':
     e.xCloneRole==='magic'?'hue-rotate(24deg) saturate(1.1)':
     'hue-rotate(58deg) saturate(0.95)';
-  ctx.translate(sx+lx,sy+bob-alt);
-  if(flip)ctx.scale(-1,1);
-  if(pose&&sprDir==='side')ctx.rotate(pose.shear*0.05);
-  ctx.drawImage(img,-fw/2,ly+4-fh,fw,fh);
+  /* continuous body motion over the frames: breathing, walk
+     bob and sway, velocity lean, windup crouch and strike
+     drive-through from the attack pose curve */
+  var walkK=clamp((e._spdVis||0)/90,0,1);
+  var bobY=bob+(pose?pose.crouch*1.6
+   :-Math.abs(Math.sin(anim.ph*Math.PI*2))*4.5*walkK);
+  var lean=clamp((e._mvx||0)/1600,-0.06,0.06)
+   +0.018*Math.sin(now*1.8+(e.sx||0)*0.01)
+   +(pose?pose.shear*(sprDir==='side'?0.055:0.02):0);
+  var breathe=1+0.008*Math.sin(now*2.1+(e.sx||0)*0.01)
+   +(pose?0.02*Math.max(0,pose.shear):0);
+  ctx.translate(sx+lx+(pose?Math.cos(e.face||0)*pose.lunge*1.4:0),
+   sy+bobY-alt);
+  ctx.rotate(lean);
+  ctx.scale(breathe,breathe);
+  var turnK=f2ss((now-e._f1DirT)/0.14);
+  function drawF1(im,dirFlip,alpha){
+   if(!im)return;
+   ctx.save();ctx.globalAlpha=alpha;
+   if(dirFlip)ctx.scale(-1,1);
+   ctx.drawImage(im,-fw/2,ly+4-fh,fw,fh);
+   ctx.restore();
+  }
+  if(turnK<1&&e._f1Prev!==sprDir)
+   drawF1(enemyFrame('boss_xenos',e._f1Prev,0,flashF),
+    e._f1PrevFlip,1-turnK);
+  drawF1(img,flip,turnK<1?turnK:1);
   ctx.restore();
   if('filter' in ctx)ctx.filter='none';
  }else if(standArtReady('xenos')){
@@ -31768,8 +32035,17 @@ function drawXenosForm1(e,sx,sy,now){
  }
  if(e.atkState&&e.atkState.style==='cast'){
   var cp=0.5+0.5*Math.sin(now*14);
-  circle(sx+lx,sy-150+bob-alt,20+cp*8,'rgba(255,94,168,0.35)');
-  circle(sx+lx,sy-150+bob-alt,9+cp*4,'#ffd8ec');
+  var charge=pose?(pose.phase==='windup'?pose.k
+   :pose.phase==='strike'?1.35:1-pose.k):0.5;
+  var orbR=(7+17*f2ss(charge))*(0.9+0.18*cp);
+  circle(sx+lx,sy-150+bob-alt,orbR*1.9,'rgba(255,94,168,0.30)');
+  circle(sx+lx,sy-150+bob-alt,orbR,'rgba(255,138,216,0.75)');
+  circle(sx+lx,sy-150+bob-alt,orbR*0.45,'#ffd8ec');
+  for(var oi2=0;oi2<6;oi2++){
+   var oa2=now*4.2+oi2*Math.PI/3;
+   circle(sx+lx+Math.cos(oa2)*orbR*1.7,
+    sy-150+bob-alt+Math.sin(oa2)*orbR*1.7,2.4,
+    'rgba(255,190,240,0.85)');}
  }
  if(alt>24){ /* flying: wind ring under her */
   ctx.strokeStyle='rgba(220,200,255,0.55)';ctx.lineWidth=2.6;
@@ -31940,7 +32216,7 @@ function drawEnemy(e,sx,sy,now){
   }
   var fi=pose?(hasAtkFrames(sprKey)?(pose.phase==='windup'?2:3):0):anim.fi;
   var useStand=!pose&&anim.stand;
-  var snowSmooth=!!SNOW_SMOOTH[e.type]; /* v192 */
+  var snowSmooth=!!SNOW_SMOOTH[e.type]||['emberKnight','charredHeavy','flameMage','ashHarpy','flameWitch','magmaHound','ashBird','ashHound','flameSoldier','siegeOgre','ashArcher'].indexOf(e.type)>=0; /* v247: frame in-betweens for the Xenos arc too */
   var img=null;
   if(snowSmooth&&!pose){
    if(anim.plan==='fly'){
@@ -32044,9 +32320,9 @@ function drawEnemy(e,sx,sy,now){
      flap, and attack windup/strike poses blend into each other,
      instead of hard-switching. Flyers also get a continuous wing
      squash so the flap never sits still between poses. */
-  var act9Tween=['ashBird','ashHarpy','flameSoldier','siegeOgre','ashArcher',
+   var act9Tween=!snowSmooth&&['ashBird','ashHarpy','flameSoldier','siegeOgre','ashArcher',
    'flameMage','ashHound','charredHeavy','emberKnight',
-   'flameWitch','magmaHound'].indexOf(e.type)>=0;
+   'flameWitch','magmaHound'].indexOf(e.type)>=0; /* v247: morph frames supersede the cross-fade */
   if(act9Tween&&anim.plan==='fly'){
    var flapS=Math.sin(anim.ph*Math.PI);
    ctx.save();ctx.translate(0,hover2+4);
@@ -39971,34 +40247,11 @@ function drawXenosLavaField(now){
  /* the giant upper body, centre horizon to sky, screen-filling */
  var defeated=!!G.flags.defeatedXenos;
  var sway=Math.sin(now*0.9)*7,bob=Math.sin(now*1.6)*5;
-  /* v246: second-form action frames by transform -- the arm
-     that slams lunges down, breath rears back, core cast swells */
-  var f2tilt=0,f2drop=0,f2swell=1;
-  ['armL','armR','horns','core'].forEach(function(pk){
-   var pe=xenosPart(pk);if(!pe||!pe.atkState)return;
-   var pp=enemyAtkPose(pe);if(!pp)return;
-   if(pk==='armL'){f2tilt+=pp.shear*0.035;f2drop+=Math.max(0,pp.shear)*16;}
-   if(pk==='armR'){f2tilt-=pp.shear*0.035;f2drop+=Math.max(0,pp.shear)*16;}
-   if(pk==='horns'){f2drop-=pp.shear*10;f2swell+=Math.max(0,-pp.shear)*0.02;}
-   if(pk==='core'){f2swell+=0.03+Math.max(0,pp.shear)*0.03;}
-  });
- if(xenosForm2Ready()){
-  var bw2=1060,bh2=bw2*XENOS_FORM2_IMG.naturalHeight/
-   XENOS_FORM2_IMG.naturalWidth;
-  ctx.save();
-  ctx.globalAlpha=defeated?0.16:1;
-  ctx.imageSmoothingEnabled=true;
-  if('imageSmoothingQuality' in ctx)
-   ctx.imageSmoothingQuality='high';
-  var core=xenosPart('core');
-  if(core&&core.flash>0&&'filter' in ctx)
-   ctx.filter='brightness(1.55) saturate(0.6)';
-   ctx.translate(W/2,H/2);ctx.rotate(f2tilt);ctx.scale(f2swell,f2swell);
-   ctx.translate(-W/2,-H/2);
-   ctx.drawImage(XENOS_FORM2_IMG,W/2-bw2/2+sway,-26+bob+f2drop,bw2,bh2); /* v246 */
-  ctx.restore();
-  if('filter' in ctx)ctx.filter='none';
- }
+ /* v247: the same second-form illustration, cut into parts --
+    wings / torso+chest core / head+horns behind the ground,
+    both arms in front of it (drawn after the ground below),
+    every part on its own joint with eased in-between motion */
+ var f2info=drawXenosForm2(now,sway,bob,defeated,'back');
  /* destroyed / flashing part overlays */
  var partVis={
   armL:{x:118,y:332,rx:118,ry:74,label:'左腕'},
@@ -40057,31 +40310,94 @@ function drawXenosLavaField(now){
   bar(px-42,ly+7,84,7,clamp(e.hp/e.maxHp,0,1),
    e.hp/e.maxHp>0.35?'#ff5ea8':'#ff3a3a');
  });
- /* v242: her eyes flare -- the big move is coming */
- var eyeCore=xenosPart('core');
- if(eyeCore&&eyeCore.xEyeT>0&&!defeated){
-  var ek=clamp(1-eyeCore.xEyeT/1.05,0,1);
+ /* v247: eyes, horns, mouth and chest core glow, all riding
+    on the moving parts. Eyes smoulder at rest and flare wide
+    before the big move; horn light runs along the arcs while
+    she charges; the core pulses with her breathing and
+    swells bright while casting. */
+ if(f2info&&!defeated){
+  var ek=f2info.eyeK;
   var epulse=0.75+0.25*Math.sin(now*26);
-  [463,507].forEach(function(ex){
-   var eyx=ex+sway,eyy=107+bob;
-   var eg=ctx.createRadialGradient(eyx,eyy,2,eyx,eyy,
-    30+44*ek);
-   eg.addColorStop(0,'rgba(255,240,250,'+
-    (0.95*epulse).toFixed(3)+')');
-   eg.addColorStop(0.35,'rgba(255,94,168,'+
-    (0.8*ek*epulse).toFixed(3)+')');
-   eg.addColorStop(1,'rgba(176,127,232,0)');
-   ctx.fillStyle=eg;
-   ctx.beginPath();ctx.arc(eyx,eyy,30+44*ek,0,Math.PI*2);
-   ctx.fill();
-   circle(eyx,eyy,4+5*ek,'#ffffff');
-   ctx.strokeStyle='rgba(255,138,216,'+
-    (0.85*ek*epulse).toFixed(3)+')';
-   ctx.lineWidth=2.6;ctx.lineCap='round';
-   ctx.beginPath();
-   ctx.moveTo(eyx-34-30*ek,eyy);ctx.lineTo(eyx+34+30*ek,eyy);
-   ctx.stroke();
-  });
+  if(xenosPart('horns')){
+   [f2info.eyeL,f2info.eyeR].forEach(function(ep){
+    var er=13+58*ek;
+    var eg=ctx.createRadialGradient(ep.x,ep.y,1,ep.x,ep.y,er);
+    eg.addColorStop(0,'rgba(255,240,250,'+
+     ((0.55+0.45*ek)*epulse).toFixed(3)+')');
+    eg.addColorStop(0.35,'rgba(255,94,168,'+
+     ((0.30+0.55*ek)*epulse).toFixed(3)+')');
+    eg.addColorStop(1,'rgba(176,127,232,0)');
+    ctx.fillStyle=eg;
+    ctx.beginPath();ctx.arc(ep.x,ep.y,er,0,Math.PI*2);ctx.fill();
+    circle(ep.x,ep.y,2.6+5.5*ek,'#ffffff');
+    if(ek>0.03){
+     ctx.strokeStyle='rgba(255,138,216,'+
+      (0.85*ek*epulse).toFixed(3)+')';
+     ctx.lineWidth=2.6;ctx.lineCap='round';
+     ctx.beginPath();
+     ctx.moveTo(ep.x-16-52*ek,ep.y);
+     ctx.lineTo(ep.x+16+52*ek,ep.y);
+     ctx.stroke();}
+   });
+   /* horn glow: light travelling along both horn arcs */
+   var hornGlow=0.25+0.30*f2info.casting+0.45*ek
+    +0.35*Math.max(0,f2info.actH.lift);
+   [f2info.hornL,f2info.hornR].forEach(function(arc,ai){
+    arc.forEach(function(hp,hi){
+     var hpulse=0.6+0.4*Math.sin(now*5-hi*1.4+ai*2.1);
+     var hr=17+13*hornGlow;
+     var hg2=ctx.createRadialGradient(hp.x,hp.y,1,hp.x,hp.y,hr);
+     hg2.addColorStop(0,'rgba(216,160,255,'+
+      (0.5*hornGlow*hpulse).toFixed(3)+')');
+     hg2.addColorStop(1,'rgba(140,60,230,0)');
+     ctx.fillStyle=hg2;
+     ctx.beginPath();ctx.arc(hp.x,hp.y,hr,0,Math.PI*2);ctx.fill();
+    });
+   });
+   /* mouth glow while the breath gathers, flash on release */
+   var mouthK=Math.max(0,f2info.actH.lift)
+    +Math.max(0,-f2info.actH.lift)*0.8;
+   if(mouthK>0.05){
+    var mr=16+34*mouthK;
+    var mg=ctx.createRadialGradient(f2info.mouth.x,f2info.mouth.y,
+     1,f2info.mouth.x,f2info.mouth.y,mr);
+    mg.addColorStop(0,'rgba(240,220,255,'+
+     (0.75*mouthK).toFixed(3)+')');
+    mg.addColorStop(0.4,'rgba(176,127,232,'+
+     (0.5*mouthK).toFixed(3)+')');
+    mg.addColorStop(1,'rgba(120,60,200,0)');
+    ctx.fillStyle=mg;
+    ctx.beginPath();
+    ctx.arc(f2info.mouth.x,f2info.mouth.y,mr,0,Math.PI*2);
+    ctx.fill();
+   }
+  }
+  /* chest core: breathing pulse, casting swell, release flash */
+  var corePulse=0.5+0.5*Math.sin(now*3.4);
+  var coreK=0.35+0.25*corePulse+0.65*f2info.casting
+   +0.5*Math.max(0,-f2info.actC.lift)+0.4*ek;
+  var cr=42+46*coreK;
+  var cg=ctx.createRadialGradient(f2info.core.x,f2info.core.y,
+   2,f2info.core.x,f2info.core.y,cr);
+  cg.addColorStop(0,'rgba(255,235,255,'+
+   Math.min(0.9,0.55*coreK).toFixed(3)+')');
+  cg.addColorStop(0.35,'rgba(255,94,216,'+
+   Math.min(0.75,0.45*coreK).toFixed(3)+')');
+  cg.addColorStop(1,'rgba(150,60,240,0)');
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  ctx.fillStyle=cg;
+  ctx.beginPath();ctx.arc(f2info.core.x,f2info.core.y,cr,0,Math.PI*2);
+  ctx.fill();
+  /* orbiting motes around the core while casting */
+  if(f2info.casting>0.1||ek>0.1){
+   for(var oi=0;oi<8;oi++){
+    var oa=now*2.6+oi*Math.PI/4;
+    var orad=52+16*Math.sin(now*4+oi);
+    circle(f2info.core.x+Math.cos(oa)*orad,
+     f2info.core.y+Math.sin(oa)*orad*0.82,
+     2.6+2*f2info.casting,'rgba(255,190,240,0.85)');}
+  }
+  ctx.restore();
  }
  /* unstable ground: lower half */
  var gr=ctx.createLinearGradient(0,H/2,0,H);
@@ -40136,6 +40452,7 @@ function drawXenosLavaField(now){
   ctx.moveTo(-cr.len/3,11);ctx.lineTo(0,-2);
   ctx.lineTo(cr.len/3,10);ctx.stroke();ctx.restore();
  });
+ drawXenosForm2(now,sway,bob,defeated,'arms'); /* v247 */
  drawXenosFx(now,camx,camy);
  drawXenosParty(now,camx,camy,108);
  ctx.restore();
