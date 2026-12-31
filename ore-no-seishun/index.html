@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v242-20261231</span>
+  <span class="stamp">俺の青春を返せ。 v243-20261231</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v242-20261231',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v243-20261231',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -10104,8 +10104,8 @@ function act11FinalPass(){
  sign(m,25,32,'【崩れた橋】溶岩流を渡る');
  gate(m,30,0,4,2,'Area_Xenos_OuterWall',24,31,
   '魔王城ゼノス・外壁','黒鉄の城門から外壁へ進む');
- gate(m,30,46,4,2,'Area_Capital_Gate',22,30,
-  '王都アステル・正門','南の街道から王都方面へ戻る');
+ gate(m,30,46,4,2,'Area_Xenos_Field',15,5,
+  '魔王エリア・ゼノス領','南の進軍路から魔王エリアへ戻る');
  finish(m);
  /* ---- 2. Area_Xenos_GrandCorridor: the great stone hall ---- */
  m=base('Area_Xenos_GrandCorridor','魔王城ゼノス・大回廊〜地下昇降路',
@@ -10264,6 +10264,197 @@ function act11FinalPass(){
   m.chests=[];m.spawns=[];
   sign(m,13,5,'【脱出路】下へ降りろ');
   finish(m);
+  /* ---- v243: Area_Xenos_Field -- the demon area field the
+     Gate of Return opens onto, laid out from the field map:
+     the volcano of the end in the west with its ruined town,
+     a lava gorge crossed by one bridge, the black-iron outer
+     wall and great corridor on the central plateau, the
+     collapsing keep and innermost throne on the north-east
+     mountain (reached only from inside the castle), and a
+     sealed underground quarter in the south-east whose faint
+     green glow nobody can explain yet -- no capsules, signs
+     or lines disclose what is down there. The central south
+     gate leads into the outer wall; the west volcano road
+     leads up the burning advance. ---- */
+  m=base('Area_Xenos_Field','魔王エリア・ゼノス領',
+   'shitennoBossBattle',112,56,'k','magma');
+  m.entrance=[12,48];
+  rectT(m,0,0,112,56,'k');
+  rectT(m,0,0,112,2,'X');rectT(m,0,54,112,2,'X');
+  rectT(m,0,0,2,56,'X');rectT(m,110,0,2,56,'X');
+  /* west: the volcano and its lava flows */
+  rectT(m,4,4,30,16,'k');
+  rectT(m,4,20,30,3,'L');rectT(m,14,20,4,3,'B'); /* lava channel */
+  rectT(m,26,4,8,12,'L');rectT(m,4,30,10,6,'L');
+  rectT(m,14,2,4,46,'o');            /* volcano road, north */
+  rectT(m,10,40,52,4,'o');           /* south advance road */
+  addDecor(m,'volcano',9,8,2.2);
+  addDecor(m,'volcano',28,26,1.3);
+  /* south-west: the return-gate arrival plaza */
+  rectT(m,4,42,16,10,'S');rectT(m,6,44,12,6,'o');
+  addDecor(m,'returngate',10,45,1);
+  addDecor(m,'pillar',6,44,1.35);addDecor(m,'pillar',15,44,1.35);
+  addDecor(m,'brazier',7,49,1.15);addDecor(m,'brazier',14,49,1.15);
+  addDecor(m,'crystal',5,47,1.05);addDecor(m,'crystal',16,47,1.05);
+  /* ruined town at the volcano's foot */
+  addHouse(m,20,34,6,5,'#4a4038','#2c2422','');
+  addHouse(m,28,36,5,4,'#453c34','#241e20','');
+  addHouse(m,21,44,6,5,'#4a4038','#2c2422','');
+  addDecor(m,'rubble',19,41,1.2);addDecor(m,'rubble',27,43,1.15);
+  addDecor(m,'rubble',33,47,1.1);addDecor(m,'deadtree',24,31,1.25);
+  addDecor(m,'gravestone',31,32,1.05);addDecor(m,'crates',18,47,0.95);
+  addDecor(m,'barrels',35,44,0.95);
+  /* the lava gorge, one bridge east */
+  rectT(m,38,2,4,52,'L');rectT(m,38,40,4,4,'B');
+  addDecor(m,'pillar',37,39,1.3);addDecor(m,'pillar',43,39,1.3);
+  addDecor(m,'brazier',37,45,1.15);addDecor(m,'brazier',43,45,1.15);
+  /* centre: the plateau, outer wall and great corridor */
+  rectT(m,44,6,38,34,'S');
+  rectT(m,46,8,32,2,'X');rectT(m,46,34,32,2,'X');
+  rectT(m,46,8,2,28,'X');rectT(m,76,8,2,28,'X');
+  rectT(m,60,20,4,18,'c');           /* great corridor avenue */
+  rectT(m,54,38,16,10,'S');rectT(m,60,36,4,8,'o');
+  addHouse(m,56,11,12,8,'#3c3648','#1c1626','');
+  addHouse(m,49,12,6,6,'#453c52','#20182c','');
+  addHouse(m,69,12,6,6,'#453c52','#20182c','');
+  addHouse(m,50,24,5,5,'#3c3648','#1c1626','');
+  addHouse(m,69,24,5,5,'#3c3648','#1c1626','');
+  addDecor(m,'arch',61,20,1.6);
+  addDecor(m,'castlegate',61,33,1.7);
+  addDecor(m,'statue',57,22,1.35);addDecor(m,'statue',66,22,1.35);
+  addDecor(m,'pillar',47,9,1.4);addDecor(m,'pillar',76,9,1.4);
+  addDecor(m,'pillar',47,33,1.4);addDecor(m,'pillar',76,33,1.4);
+  addDecor(m,'banner',56,31,1.3);addDecor(m,'banner',67,31,1.3);
+  addDecor(m,'banner',56,39,1.25);addDecor(m,'banner',67,39,1.25);
+  addDecor(m,'brazier',58,37,1.2);addDecor(m,'brazier',65,37,1.2);
+  addDecor(m,'brazier',58,46,1.15);addDecor(m,'brazier',65,46,1.15);
+  addDecor(m,'rubble',50,40,1.15);addDecor(m,'rubble',72,43,1.1);
+  addDecor(m,'crates',52,46,0.95);addDecor(m,'barrels',71,46,0.95);
+  /* north-east: the collapsing keep on its mountain */
+  rectT(m,84,2,26,24,'k');
+  rectT(m,84,24,26,2,'X');           /* cliff, no way up here */
+  rectT(m,88,14,18,3,'o');rectT(m,96,8,4,9,'o');
+  rectT(m,86,18,6,4,'L');rectT(m,102,18,6,4,'L');
+  addHouse(m,92,4,10,7,'#3c3648','#161020','');
+  addHouse(m,86,8,5,5,'#453c52','#1c1626','');
+  addHouse(m,103,8,5,5,'#453c52','#1c1626','');
+  addDecor(m,'statue',95,12,1.35);addDecor(m,'statue',100,12,1.35);
+  addDecor(m,'banner',94,17,1.25);addDecor(m,'banner',101,17,1.25);
+  addDecor(m,'deadtree',88,21,1.2);addDecor(m,'pine',106,21,1.2);
+  addDecor(m,'rubble',90,22,1.1);
+  /* south-east: the sealed underground quarter, glow only */
+  rectT(m,84,30,26,22,'D');
+  rectT(m,84,30,26,2,'X');rectT(m,84,50,26,2,'X');
+  rectT(m,84,30,2,22,'X');rectT(m,108,30,2,22,'X');
+  addDecor(m,'arch',96,34,1.6);
+  [88,92,100,104].forEach(function(cx){
+   [38,43,47].forEach(function(cy){
+    addDecor(m,'crystal',cx,cy,1.2);});});
+  addDecor(m,'gear',89,34,1.2);addDecor(m,'gear',103,34,1.2);
+  addDecor(m,'pillar',93,36,1.3);addDecor(m,'pillar',99,36,1.3);
+  addDecor(m,'brazier',94,48,1.1);addDecor(m,'brazier',98,48,1.1);
+  /* east road along the cliff foot, a dead end with a view */
+  rectT(m,70,44,12,3,'o');rectT(m,80,28,3,19,'o');
+  scatter(m,'r',40,2431,['k']);
+  lit(m);
+  m.lamps=[[10,46],[15,41],[40,41],[61,38],[61,45],[88,27]];
+  m.chests=[{id:'xenos_field1',x:5*T+16,y:38*T+16,loot:{item:'revive',n:1}},
+   {id:'xenos_field2',x:81*T+16,y:29*T+16,loot:{item:'elixir',n:1}},
+   {id:'xenos_field3',x:73*T+16,y:47*T+16,loot:{gold:3000}}];
+  m.spawns=[['emberKnight',24,40],['flameMage',33,41],
+   ['charredHeavy',48,42],['abyssMage',56,44],
+   ['darkKnight',68,44],['shadowArcher',74,41],
+   ['emberKnight',16,28],['flameMage',22,16],
+   ['darkKnight',81,36],['abyssMage',81,44]];
+  pickup(m,'xenosFieldSave','trainSave',7,50,'セーブポイントを使う');
+  pickup(m,'xenosFieldSave2','trainSave',56,47,'セーブポイントを使う');
+  sign(m,13,50,'【帰還の門】東：魔王エリア');
+  sign(m,18,38,'【終焉の灼熱火山】北：進軍路');
+  sign(m,35,38,'【溶岩の渓谷】橋を渡る');
+  sign(m,57,44,'【黒鉄の外郭・大門】北：魔王城ゼノス');
+  sign(m,82,27,'【崩落の天守・最奥玉座】城内から昇る');
+  sign(m,82,44,'【地下区画】封じられた昇降路');
+  gate(m,8,54,4,2,'Area_Sabato_GateOfReturn',48,31,
+   '帰還の門','光の道から帰還の門へ戻る');
+  gate(m,14,0,4,2,'Area_Xenos_VolcanoApproach',32,43,
+   '終焉の灼熱火山・進軍路','北の進軍路から灼熱火山へ進む');
+  gate(m,60,34,4,2,'Area_Xenos_OuterWall',24,31,
+   '黒鉄の外郭・大門','大門から魔王城ゼノスの外壁へ進む');
+  finish(m);
+  /* ---- v243: Area_WorldMap_Flight -- after the ending Sota
+     returns to Astel and the three ride a wyvern freely over
+     the otherworld: the snow north, Astel at the centre, Roa
+     and the deep forest to the south-west, the harbour south,
+     the sky ruins over the inland sea, Sabato island to the
+     south-east and the demon area in the north-east. Flight
+     ignores terrain (moveEntity) at triple speed; the signed
+     gates are the landing places. ---- */
+  m=base('Area_WorldMap_Flight','異世界ワールドマップ',
+   'field',128,76,'W','field');
+  m.safe=true;m.tier=0;m.entrance=[40,34];
+  rectT(m,0,0,128,76,'W');                 /* the sea */
+  rectT(m,16,12,62,50,'.');                /* main continent */
+  rectT(m,22,8,44,10,'n');                 /* snow north */
+  rectT(m,16,12,10,8,'W');rectT(m,68,12,10,10,'W');
+  rectT(m,16,54,12,8,'W');rectT(m,64,52,14,10,'W');
+  rectT(m,18,42,24,18,'.');                /* deep forest SW */
+  rectT(m,88,32,32,34,'s');                /* Sabato island */
+  rectT(m,94,38,20,18,'s');
+  rectT(m,88,32,8,6,'W');rectT(m,112,58,8,8,'W');
+  rectT(m,90,6,32,22,'k');                 /* demon area NE */
+  rectT(m,90,6,8,6,'W');rectT(m,114,20,8,8,'W');
+  rectT(m,96,10,8,4,'L');rectT(m,108,18,6,3,'L');
+  rectT(m,66,20,16,12,'S');                /* sky ruins isle */
+  rectT(m,66,20,5,4,'W');rectT(m,77,27,5,5,'W');
+  scatter(m,'T',260,2432,['.']);
+  scatter(m,'F',160,2433,['.']);
+  scatter(m,'g',220,2434,['.']);
+  scatter(m,'r',60,2435,['n','k','s']);
+  scatter(m,'T',40,2436,['n']);
+  /* roads on the continent */
+  rectT(m,39,18,3,38,',');rectT(m,25,37,24,3,',');
+  rectT(m,32,47,16,3,',');
+  addDecor(m,'volcano',112,12,1.9);
+  addDecor(m,'volcano',98,22,1.2);
+  addDecor(m,'returngate',103,56,1);
+  addDecor(m,'castlegate',41,27,1.7);
+  addDecor(m,'arch',72,23,1.4);
+  addDecor(m,'crystal',70,28,1.1);addDecor(m,'crystal',76,22,1.1);
+  /* towns and landing places */
+  function town(tx,ty,label,to,lx,ly,wall,roof){
+   addHouse(m,tx-3,ty-4,7,5,wall,roof,'');
+   addHouse(m,tx+4,ty-3,5,4,wall,roof,'');
+   sign(m,tx-2,ty+3,'【'+label+'】A：着陸');
+   gate(m,tx,ty,4,2,to,lx,ly,label,label+'へ着陸する');
+  }
+  town(40,30,'王都アステル','Area_Capital_Gate',28,20,
+   '#f2e6cc','#3a5a8a');
+  town(38,18,'召喚の神殿跡','Area_SummonRuins',20,18,
+   '#d8d2c8','#6e6858');
+  town(30,10,'極北忘却駅','Area_Snow_Station',27,11,
+   '#e8eefc','#4a6a9a');
+  town(25,38,'聖騎士の砦・ロア','Area_FortressLoa',27,15,
+   '#e6dcc4','#7a4a3a');
+  town(33,48,'深緑の迷宮樹海','Area_Forest_West',13,31,
+   '#dce8cc','#3a6a3a');
+  town(47,54,'王都アステル・港湾','Area_Capital_SouthHarbor',20,14,
+   '#f2e6cc','#2e7a8a');
+  town(72,25,'天空古代遺跡','Area_Ruins_Entrance',22,24,
+   '#d8d8e8','#5a5a8a');
+  town(92,38,'サバト島・強行着陸地','Area_Sabato_Landing',20,24,
+   '#f0dcb8','#a86a3a');
+  town(100,46,'砂塵都市ラバト','Area_Sabato_Rabat',20,48,
+   '#f0dcb8','#8a5a2e');
+  town(102,58,'帰還の門','Area_Sabato_GateOfReturn',48,31,
+   '#e8e0cc','#6a7a8a');
+  town(100,14,'魔王エリア・ゼノス領','Area_Xenos_Field',12,48,
+   '#4a4458','#1c1626');
+  town(112,22,'終焉の灼熱火山','Area_Xenos_VolcanoApproach',32,43,
+   '#4a4038','#2c2422');
+  m.chests=[];m.spawns=[];
+  sign(m,36,34,'【異世界ワールドマップ】地名の看板でA：着陸');
+  finish(m);
+
  /* ---- epilogue: Area_GateOfReturn ---- */
  m=base('Area_GateOfReturn','帰還の門','field',44,36,'s','waste');
  m.safe=true;m.tier=0;m.entrance=[22,26];
@@ -10299,14 +10490,14 @@ function act11FinalPass(){
     if(action)ex.actionLabel=action;}});
  }
  retarget('Area_Capital_Gate','Area_Xenos_OuterWall',
-  'Area_Xenos_VolcanoApproach',32,43,'魔王城ゼノス',
-  '南の街道から終焉の灼熱火山へ進む');
+  'Area_Sabato_GateOfReturn',48,31,'帰還の門',
+  '南の街道とワイバーンで帰還の門へ向かう');
  retarget('Area_Xenos_OuterWall','Area_Xenos_Corridor',
   'Area_Xenos_GrandCorridor',22,47,'魔王城ゼノス・大回廊',
   '北の城門から大回廊へ進む');
  retarget('Area_Xenos_OuterWall','Area_Capital_Gate',
-  'Area_Xenos_VolcanoApproach',32,4,'終焉の灼熱火山',
-  '南の門から灼熱火山へ戻る');
+  'Area_Xenos_Field',61,40,'魔王エリア・ゼノス領',
+  '南の大門から魔王エリアへ戻る');
  retarget('Area_Xenos_Corridor','Area_Xenos_Throne',
   'Area_Xenos_IncubationFacility',28,43,'培養プラント',
   '北の昇降路から下層へ降りる');
@@ -10567,8 +10758,185 @@ function restDelayTick(dt){
  if(G.fade&&G.fade.restHold&&!G._restNextFn)
   G.fade={t:0,phase:'in',dur:0.45,hold:true};
 }
+/* ---- v243: after the five rest days the party does not warp
+   to the castle. They travel from Astel to the Gate of Return
+   -- south road, grassland, the Roa barracks wyvern, across
+   Sabato to the south coast -- and only by stepping into the
+   gate itself do they arrive, not inside the castle but out
+   on the demon area field. Each leg is a scene behind the
+   shared 1.5s cooldown, checkpointed in gateJourneyStage so
+   a save left mid-journey resumes at the next leg. ---- */
+function gateJourneySteps(){
+ return [
+ {map:'Area_Capital_Gate',tx:28,ty:20,time:8.2,bgm:'townBgm',lines:[
+  {name:'',text:'王都アステル正門前。五日間の休養を終えた三人を、市場の人々と兵士たちが、旗と声援で見送っていた。'},
+  {name:'門番',text:'門番「セレス様、ソータ様、リリス皇女様。南の街道は開けてあります。どうか、無事に帰ってきてください」'},
+  {name:'リリス',port:'lilith',text:'リリス「王都側の光の道は、帰路にしか使えません。魔王城側へ入るには、帰還の門そのものから入る必要があります」'},
+  {name:'セレス',port:'celes',text:'セレス「南門外の畑と大草原を抜け、砦ロアの兵舎から戦用ワイバーンでサバト島へ渡る。帰還の門は、南の海岸だ」'},
+  {name:'ソータ',port:'sota',text:'ソータ「遠回りでも、それが決戦への道だ。……行くぞ。王都のみんな、待っててくれ」'},
+  {name:'',text:'三人は正門を出て、南の街道へ歩き出した。背後では、王都の鐘と人々の声が、長く響いていた。'}]},
+ {map:'Area_SouthGateFields',tx:20,ty:18,time:10.5,bgm:'field',lines:[
+  {name:'',text:'南門外、畑と果樹園。復興の槌音が遠くに聞こえ、農婦たちが手を止めて三人を見送った。'},
+  {name:'農婦',text:'農婦「気をつけてね。帰ってきたら、畑の野菜でごちそうするから」'},
+  {name:'セレス',port:'celes',text:'セレス「ありがとう。……この畑を守るためにも、決戦を終わらせてくる」'},
+  {name:'ソータ',port:'sota',text:'ソータ「五日休んだら、足が軽い。空手の型も、剣の振りも、体が覚えてる」'},
+  {name:'リリス',port:'lilith',text:'リリス「大草原を抜ければ、砦ロアです。ワイバーンの準備は、竜騎兵に伝えてあります」'}]},
+ {map:'Area_GrasslandRoad',tx:38,ty:24,time:13.0,bgm:'field',lines:[
+  {name:'',text:'緑風の大草原。風が草を渡り、遠くに聖騎士の砦・ロアの塔が見えた。'},
+  {name:'ソータ',port:'sota',text:'ソータ「ここを一人で歩いた時は、帰る方法も分からなかった。……今は、二人が隣にいる」'},
+  {name:'セレス',port:'celes',text:'セレス「あの頃のソータは、素手で略奪兵に立ち向かう無茶な奴だった。……今も無茶は変わらんな」'},
+  {name:'リリス',port:'lilith',text:'リリス「でも、今の私たちは三人です。帰還の門の向こうでも、それは変わりません」'},
+  {name:'ソータ',port:'sota',text:'ソータ「ああ。芽衣への返事も、二人への答えも、全部持って帰る。そのための決戦だ」'}]},
+ {map:'Area_Roa_Barracks',tx:15,ty:14,time:15.2,bgm:'town',lines:[
+  {name:'',text:'聖騎士の砦・ロア、兵舎。竜騎兵が、三人乗りの鞍を整えて待っていた。'},
+  {name:'竜騎兵',text:'竜騎兵「戦用ワイバーンは屋上の竜舎だ。陛下の勅命で、サバト島までの空路を整えてある」'},
+  {name:'セレス',port:'celes',text:'セレス「助かる。空では、魔物の迎撃はないはずだ。四天王は、もういない」'},
+  {name:'リリス',port:'lilith',text:'リリス「南の海岸、帰還の門までお願いします。門の光は、決戦の朝に最も強くなります」'},
+  {name:'ソータ',port:'sota',text:'ソータ「よし、飛ぶぞ。サバトの人たちにも、顔を見せてから門へ入ろう」'}]},
+ {map:'Area_Sabato_Landing',tx:24,ty:24,time:16.4,bgm:'field',lines:[
+  {name:'',text:'サバト島、ワイバーン強行着陸地。浜辺では、生存者たちが小屋と船を直し、生活を取り戻しつつあった。'},
+  {name:'兵士',text:'兵士「三人とも、無事だったか。島の者たちは、みんな元気にやってる」'},
+  {name:'セレス',port:'celes',text:'セレス「よかった。……我々は南の海岸、帰還の門へ向かう。決戦を終わらせてくる」'},
+  {name:'リリス',port:'lilith',text:'リリス「オアシスを抜けて、東の海岸道へ。門の光が、近づくほど強くなっています」'},
+  {name:'ソータ',port:'sota',text:'ソータ「サバトを守った分、今度は門の向こうを終わらせる。行こう」'}]},
+ {map:'Area_Sabato_Oasis',tx:62,ty:50,time:17.0,bgm:'field',lines:[
+  {name:'',text:'秘境のオアシス。湖畔の村では、子供たちが水辺で笑い、鐘の音はもう聞こえなかった。'},
+  {name:'少年ミオ',text:'少年ミオ「東の海岸の石の門、光ってたよ。お兄さんたち、門に入るの？」'},
+  {name:'ソータ',port:'sota',text:'ソータ「ああ。門の向こうで、全部終わらせてくる。ミオは、ここでみんなを守っててくれ」'},
+  {name:'セレス',port:'celes',text:'セレス「東の海岸道を進めば、帰還の門だ。日が落ちる前に着くぞ」'},
+  {name:'リリス',port:'lilith',text:'リリス「光の道は二つに割れたままです。王都への帰路と、魔王城への道。……私たちは、魔王城側へ入ります」'}]},
+ {map:'Area_Sabato_GateOfReturn',tx:48,ty:31,time:17.6,bgm:'town',lines:[
+  {name:'',text:'南の海岸、帰還の門。石門の向こうで、青い光の道が二つに割れ、一方は王都へ、もう一方は赤い月の方角へ伸びていた。'},
+  {name:'門番アデル',text:'門番アデル「門の前は俺が守る。……行くんだな。島の者みんなで、帰りを待ってる」'},
+  {name:'リリス',port:'lilith',text:'リリス「門を調べれば、魔王城側の光の道へ入れます。着くのは城の中ではなく、魔王エリアのフィールドのはずです」'},
+  {name:'セレス',port:'celes',text:'セレス「心の準備はいいか、ソータ。入れば、決戦まで引き返せないかもしれない」'},
+  {name:'ソータ',port:'sota',text:'ソータ「ああ。五日休んで、王都からここまで歩いてきた。……帰還の門を調べよう。行くぞ、二人とも」'},
+  {name:'',text:'帰還の門を直接調べ、魔王城側の光の道へ入ろう。'}]}];
+}
+function startGateJourney(){
+ if(G._restFlow==='gateJourney')return;
+ runGateJourneyStep(G.flags.gateJourneyStage||0);
+}
+function runGateJourneyStep(stage){
+ var steps=gateJourneySteps(),f=G.flags;
+ if(stage>=steps.length){finishGateJourney();return}
+ var step=steps[stage];
+ G._restFlow='gateJourney';
+ f.gateJourneyStage=stage;
+ act10Fade(step.map,step.tx,step.ty,function(){
+  G.time=step.time;setTrack(step.bgm);G.leader=0;
+  refreshControlLabels(true);saveGame(false);
+  G.toastT=0;G.saveFlash=0; /* nothing pops over the fade-in */
+  startDialogue(step.lines,function(){
+   f.gateJourneyStage=stage+1;saveGame(false);
+   if(stage>=steps.length-1){finishGateJourney();return}
+   queueRest(function(){runGateJourneyStep(stage+1)});
+  });
+ });
+}
+function finishGateJourney(){
+ var f=G.flags;
+ f.gateJourneyDone=true;
+ G._restFlow=null;saveGame(false);toast(objective());
+}
+/* Stepping into the gate: the demon-side light path opens on
+   the demon area field, outside the castle -- volcano to the
+   west, the black-iron outer wall and great corridor at the
+   centre, the collapsing keep on the north-east mountain, and
+   a sealed underground quarter glowing faintly to the south-
+   east. What that glow is, nobody knows yet. */
+function enterGateToXenosField(pk){
+ if(G._restFlow)return;
+ G._restFlow='gateEnter';G.leader=0;refreshControlLabels(true);
+ sfx('spirit');
+ burst(pk?pk.x:48*T+16,(pk?pk.y:25*T+16)-120,'#8fe3ff',64,260,1.0,4.6,-60);
+ startDialogue([
+  {name:'帰還の門',text:'門に触れると、割れた光の道のうち、赤い月へ伸びる方が開いた。熱い風と、硫黄の匂いが吹き込んでくる。'},
+  {name:'リリス',port:'lilith',text:'リリス「魔王城側の道です。着くのは城の中ではありません。外のフィールドに出ます」'},
+  {name:'セレス',port:'celes',text:'セレス「隊列を崩すな。何が待っていても、三人で突破する」'},
+  {name:'ソータ',port:'sota',text:'ソータ「ああ。……行くぞ。俺の青春を、取り戻しに行く」'}],
+  function(){
+   queueRest(function(){
+    act10Fade('Area_Xenos_Field',12,48,function(){
+     var f=G.flags;
+     G.time=17.6;setTrack('shitennoBossBattle');
+     f.xenosFieldSeen=true;f.xenosOuterSeen=true;
+     saveGame(false);
+     startDialogue([
+      {name:'',text:'光を抜けると、そこは魔王エリアのフィールドだった。西に終焉の灼熱火山が噴煙を上げ、中央には黒鉄の外郭と大回廊を抱えた魔王城、北東の山には崩落の天守・最奥玉座が、赤い月の下にそびえていた。'},
+      {name:'セレス',port:'celes',text:'セレス「城の中ではないな。外郭の壁と、大回廊へ続く大門が見える。東の渓谷に橋が架かっている」'},
+      {name:'リリス',port:'lilith',text:'リリス「南東の地下から、脈動のような魔力が漏れています。……何があるのかは、まだ分かりません。まずは中央の大門を目指しましょう」'},
+      {name:'ソータ',port:'sota',text:'ソータ「火山も渓谷も越えて、大門から城へ入る。……ここからは、一歩も引かない」'},
+      {name:'',text:'魔王エリアを東へ進み、溶岩の渓谷の橋を渡って、黒鉄の外郭の大門へ進もう。西の火山の進軍路も、北へ抜けている。'}],
+      function(){
+       G._restFlow=null;saveGame(false);toast(objective());
+      });
+    });
+   });
+  });
+}
+
+/* ---- v243: after the ending. The shout is answered: the
+   Gate of Return still joins the two worlds, and Sota comes
+   back to Astel -- not to abandon his own world, but to live
+   in both. The king lends the three a wyvern, and from then
+   on they can fly freely over the otherworld map and land
+   at the signed places. B ring outdoors: ワイバーンで飛ぶ. */
+function startPostEndingReturn(){
+ if(G._restFlow==='postEnding')return;
+ var f=G.flags;
+ if(f.postEndingStarted)return;
+ G._restFlow='postEnding';
+ f.postEndingStarted=true;f.wyvernFlight=true;
+ f.restParty=null;f.modernStage=8;
+ G.leader=0;refreshControlLabels(true);
+ healPartyFull();saveGame(false);
+ queueRest(function(){
+  act10Fade('Area_Capital_Gate',28,20,function(){
+   G.time=10.2;setTrack('townBgm');saveGame(false);
+   startDialogue([
+    {name:'',text:'「俺の青春を返せ〜！」 その叫びに応えるように、夕暮れの坂道に、帰還の門の光が再び開いた。門は、二つの世界を繋いだままだった。'},
+    {name:'蒼太',port:'sota',text:'蒼太「……そうか。帰るか、残るかじゃない。両方、俺の人生だ。芽衣への返事も、家族への説明も済ませた。今度は、こっちの約束を果たしに来た」'},
+    {name:'',text:'光を抜けた先は、王都アステル正門前。復興の進む街に、セレスとリリスが駆けつけてきた。'},
+    {name:'セレス',port:'celes',text:'セレス「ソータ……！ 本当に、戻ってきたのか。……ふふ、相棒。お帰り」'},
+    {name:'リリス',port:'lilith',text:'リリス「栞の続きが、こんなに早く開くなんて。……お帰りなさい、ソータ」'},
+    {name:'ソータ',port:'sota',text:'ソータ「ただいま。……なあ、二人とも。この世界を、もう一度ゆっくり見て回りたい。戦いのためじゃなく、俺たちの足で」'},
+    {name:'セレス',port:'celes',text:'セレス「なら、砦ロアの戦用ワイバーンを借りよう。陛下の許可は、私が取る。空からなら、雪原もサバトも、魔王エリアの空まで自由だ」'},
+    {name:'リリス',port:'lilith',text:'リリス「屋外でBのリングメニューから「ワイバーンで飛ぶ」を選べば、異世界ワールドマップの空へ出られます。地名の看板の上でAを押せば、そこへ着陸できます」'},
+    {name:'ソータ',port:'sota',text:'ソータ「よし。……青春は、取り戻すもんじゃないな。これから作るもんだ。行くぞ、二人とも！」'},
+    {name:'',text:'エンディング後の自由な旅が始まった。アステルに戻り、ワイバーンで異世界ワールドマップ上を自由に飛べる。'}],
+   function(){
+    G._restFlow=null;saveGame(false);toast(objective());
+   });
+  });
+ });
+}
+function wyvernTakeoff(){
+ var f=G.flags;
+ if(!f.wyvernFlight)return false;
+ var id=G.mapId,pin=[40,34];
+ if(id.indexOf('Area_Sabato_')===0)pin=[100,50];
+ else if(id.indexOf('Area_Xenos_')===0)pin=[100,18];
+ else if(id.indexOf('Area_Snow_')===0||id==='Area_Frontier_Snowfield'||id==='Area_Ice_Maze')pin=[30,14];
+ else if(id.indexOf('Area_Forest_')===0)pin=[33,52];
+ else if(id.indexOf('Area_Ruins_')===0)pin=[72,29];
+ else if(id==='Area_FortressLoa'||id.indexOf('Loa_')===0)pin=[25,42];
+ else if(id==='Area_SummonRuins')pin=[38,22];
+ else if(id==='Area_Capital_SouthHarbor')pin=[47,58];
+ G.mode='play';sfx('dash');
+ act10Fade('Area_WorldMap_Flight',pin[0],pin[1],function(){
+  setTrack('field');saveGame(false);
+  toast('ワイバーンで空へ！ 地名の看板でA：着陸');
+ });
+ return true;
+}
+
 function modernObjective(){
  var f=G.flags,st=f.modernStage||1;
+ if(f.postEndingStarted)
+  return G.mapId==='Area_WorldMap_Flight'?
+   'ワイバーンで異世界ワールドマップを自由に飛ぼう。地名の看板でA：着陸':
+   'アステルに戻った。屋外でBリング「ワイバーンで飛ぶ」から空へ出よう';
  if(f.endingCompleted||st>=7)
   return 'ゲームクリア。夕暮れの街を、もう少し歩いてみよう';
  if(st<=1)return '帰還の門の光が収まっていく……';
@@ -10633,7 +11001,13 @@ function restObjective(){
    return '溶岩流と崩れた橋を渡り、重装魔導兵の波状攻撃を突破して北の黒鉄の城門へ進もう';
   if(id==='Area_GateOfReturn')
    return '帰還の門で、セレスとリリスに答えを伝えよう';
-  return '王都アステル正門の南の街道から、終焉の灼熱火山へ進もう';
+  if(id==='Area_Xenos_Field')
+   return '魔王エリアを東へ進み、溶岩の渓谷の橋を渡って黒鉄の外郭の大門へ進もう（西の火山の進軍路も北へ抜けている）';
+  if(id==='Area_Sabato_GateOfReturn'&&!f.xenosFieldSeen)
+   return '帰還の門を調べ、魔王城側の光の道へ入ろう。着くのは城の中ではなく、魔王エリアのフィールドだ';
+  if(!f.gateJourneyDone)
+   return '王都アステルから帰還の門へ移動しよう（南の街道→大草原→砦ロアのワイバーン→サバト島・南の海岸）';
+  return '帰還の門へ向かい、魔王城側の光の道へ入ろう';
  }
  if(f.restAwaitSleep)
   return '宿屋で休んで、翌日を迎えよう（市場広場の宿屋、または下町の宿屋）';
@@ -10641,7 +11015,7 @@ function restObjective(){
  if(f.restDay===2)return '休養2日目：セレスと二人で下町を散策しよう';
  if(f.restDay===3)return '休養3日目：リリスと二人で城下を散策しよう';
  if(f.restDay===4)return '休養4日目：それぞれ別行動。ソータは神殿跡を望む高台へ';
- if(f.restDay===5)return '休養5日目：正門前に集結し、魔王城ゼノスへ出陣しよう';
+ if(f.restDay===5)return '休養5日目：正門前に集結し、帰還の門へ出発しよう';
  if(f.reportedGateToKing)return '王都アステルで英気を養おう';
  return null;
 }
@@ -10765,7 +11139,7 @@ function restDaySteps(day){
   S('Area_Capital_Gate',31,17,7.1,'trio',[
    {name:'',text:'休養5日目、朝。王都アステル正門前。三人は、約束の場所に集まった。'},
    {name:'セレス',port:'celes',text:'セレス「全員、そろったな。……いい顔をしている、ソータ」'},
-   {name:'リリス',port:'lilith',text:'リリス「五日間、ありがとうございました。……行きましょう、魔王城へ」'},
+   {name:'リリス',port:'lilith',text:'リリス「五日間、ありがとうございました。……行きましょう。まずは帰還の門へ」'},
    {name:'ソータ',port:'sota',text:'ソータ「ああ。……二人の言葉、忘れてない。答えは、決戦の後で、ちゃんと伝える」'},
    {name:'セレス',port:'celes',text:'セレス「それでいい。今は、背中を預け合う戦友として行くぞ」'},
    {name:'リリス',port:'lilith',text:'リリス「ええ。私たちは、三人で帰ってきます。必ず」'},
@@ -10821,7 +11195,7 @@ function finishRestDay(day){
  f.restStage=0;f.restDayPending=false;f.restAwaitSleep=false;
  f.act11Started=true;f.act11Ready=true;
  G._restFlow='depart';saveGame(false);
- queueRest(startXenosDeparture);
+ queueRest(startGateJourney);
 }
 function startXenosDeparture(){
  G._restFlow='depart';
@@ -11541,7 +11915,10 @@ function startSceneEnding(){
 }
 function modernReturnTrigger(dt){
  var f=G.flags,st=f.modernStage||1,id=G.mapId,L=leader();
- if(st>=7){ /* staff roll done: the evening street, freely */
+ if(st>=7){ /* staff roll done */
+  if(f.endingCompleted&&!f.postEndingStarted&&modernReturnMap()){
+   G._restFlow='postEndingQueued';
+   queueRest(startPostEndingReturn);return true}
   if(modernReturnMap()&&AU.ctx&&!AU.amb&&!AU.silenced)startAmbient();
   return false;
  }
@@ -11739,10 +12116,10 @@ function act11Triggers(dt){
   return true;
  }
  /* marched out but the castle arrival scene was interrupted */
- if(f.act11Started&&!f.xenosOuterSeen&&
-    id.indexOf('Area_Xenos_')!==0){
+ if(f.act11Started&&!f.gateJourneyDone&&!f.xenosFieldSeen&&
+    !f.xenosOuterSeen&&id.indexOf('Area_Xenos_')!==0){
   G._restFlow='departQueued';
-  queueRest(startXenosDeparture);
+  queueRest(startGateJourney);
   return true;
  }
  xenosFieldTick(dt); /* volcano waves / capsule adds */
@@ -13244,6 +13621,9 @@ function useSabatoReturnGate(pk){ /* v237: examined gate itself */
    {name:'帰還の門',text:'門の封印はほどけかけている。だが、野営地の生存者を囲む残存ゾンビの唸りが、海岸に残っている。'},
    {name:'セレス',port:'celes',text:'セレス「生存者を守り、ゾンビをすべて倒してから門を開けるぞ」'}]);
   return;
+ }
+ if(f.act11Started&&!f.defeatedXenos){
+  enterGateToXenosField(pk);return;
  }
  if(f.reportedGateToKing||f.act11Started){
   startDialogue([
@@ -16183,7 +16563,7 @@ function act9Triggers(dt){
    G.shake=Math.max(G.shake,8);
    G.leader=2;refreshControlLabels(true);
    startDialogue([
-    {name:'',text:'第9幕「灰燼の王都・アステル防衛戦」。城壁まで駆け上がったリリスは、迫る飛行魔物の群れと向き合った。'},
+    {name:'',text:'「灰燼の王都・アステル防衛戦」。城壁まで駆け上がったリリスは、迫る飛行魔物の群れと向き合った。'},
     {name:'リリス',port:'lilith',text:'リリス「城壁・対空は私が引き受けます。魔力は有限です。Aの魔法弾は魔力を少し消費し、特技ボタンは対空魔法・スカイランス。急降下の予兆ラインを見て、横へ逃げてください」'}
    ],function(){saveGame(false);toast(objective())});
    return;
@@ -17928,7 +18308,7 @@ function act8Triggers(dt){
   }
   sfx('whistle');
   startDialogue([
-   {name:'',text:'第8幕「白銀の境界・忘却の雪原」。極北忘却駅。魔導列車は雪に埋もれたホームで静かに停車していた。'},
+   {name:'',text:'「白銀の境界・忘却の雪原」。極北忘却駅。魔導列車は雪に埋もれたホームで静かに停車していた。'},
    {name:'セレス',port:'celes',text:'セレス「三人そろったな。ここから先は、列車の守りもない。吹雪と魔物だけだ」'},
    {name:'リリス',port:'lilith',text:'リリス「観測記録の反応は、雪原の東、山の頂上からです。……強い魔力です。油断はできません」'},
    {name:'ソータ',port:'sota',text:'ソータ「帰るための手がかりだ。どんな吹雪でも、俺は止まらない。まずは車掌から防寒物資を受け取ろう」'}
@@ -18325,6 +18705,9 @@ function canStand(e,x,y,rad,dy,dx){
 }
 function moveEntity(e,dx,dy,rad){
  var m=MAPS[G.mapId],oldZ=e.z||0;
+ if(G.mapId==='Area_WorldMap_Flight'&&G.party.indexOf(e)>=0){
+  e.x=clamp(e.x+dx,rad,m.w*T-rad);
+  e.y=clamp(e.y+dy,rad,m.h*T-rad);return}
  var nx=e.x+dx;
  if(canStand(e,nx,e.y,rad,0,dx))e.x=nx;
  var ny=e.y+dy;
@@ -18629,7 +19012,8 @@ function act3Forest(){return !!(G&&G.mapId&&G.mapId.indexOf('Area_Forest_')===0)
 function lilithEscorting(){return !!(G&&G.flags&&G.flags.lilithRescued&&!G.flags.lilithJoined)}
 function heroEscort(h){return !!(h&&h.id==='lilith'&&lilithEscorting())}
 function ceresDefending(){return !!(G&&G.flags&&G.flags.ceresDefendingCar1)}
-function heroHidden(i){if(G&&G._gateReunionWalk&&i===2)return false; /* v143 */
+function heroHidden(i){if(G&&G.mapId==='Area_WorldMap_Flight'&&i!==G.leader)return true;
+ if(G&&G._gateReunionWalk&&i===2)return false; /* v143 */
  var rp233=G&&G.flags&&G.flags.restParty; /* v233 rest-day party */
  if(rp233){var inc233=rp233==='celes'?[0,1]:rp233==='lilith'?[0,2]:
   rp233==='solo'?[0]:[0,1,2];return inc233.indexOf(i)<0}
@@ -19058,7 +19442,7 @@ function updateAct3Cine(dt){
    G.flags.act3Cleared=true;G.transCd=Math.max(G.transCd,1.5);
    if(b&&!b.dead){b.dead=true;G.gold+=b.gold;gainExp(b.exp);}
    setTrack(M().bgm);saveGame(false);
-   toast('第3幕クリア。吊り橋／古代遺跡への門が開いた！ 東へ進もう');});
+   toast('吊り橋／古代遺跡への門が開いた！ 東へ進もう');});
  }
 }
 function act3BossAI(e,target,d,dt,chase,melee){
@@ -19159,8 +19543,8 @@ function startAudience(){
  sfx('decide');setTrack('town');
  startDialogue([
   {name:'',text:viaCheckpoint
-   ?'第4幕「王都アステル」。謁見の間。セレスは膝をつき、回収した「リリスの次元観測メモ」と関所突破の報告を国王へ提出した。'
-   :'第4幕「王都アステル」。謁見の間。セレスは膝をつき、下町の北の門から市場地区・城下地区を抜けて参上した旨と、異邦から来たソータのことを国王へ報告した。'},
+   ?'「王都アステル」。謁見の間。セレスは膝をつき、回収した「リリスの次元観測メモ」と関所突破の報告を国王へ提出した。'
+   :'「王都アステル」。謁見の間。セレスは膝をつき、下町の北の門から市場地区・城下地区を抜けて参上した旨と、異邦から来たソータのことを国王へ報告した。'},
   {name:'国王',text:viaCheckpoint
    ?'国王「……セレスよ、面を上げよ。その者が、関所の魔将を討ち取ったという異邦の剣士か」'
    :'国王「……セレスよ、面を上げよ。その者が、異邦から来たという若者か」'},
@@ -19762,7 +20146,7 @@ function act5Triggers(){
  if(id==='Area_Ruins_Entrance'&&!f.act5EntranceSeen){
   f.act5EntranceSeen=true;sfx('boss');
   startDialogue([
-   {name:'',text:'第5幕「天空古代遺跡・魔物の牢獄」。雲海の吊り橋の先、外郭の防壁門は二重の魔力封印に閉ざされていた。'},
+   {name:'',text:'「天空古代遺跡・魔物の牢獄」。雲海の吊り橋の先、外郭の防壁門は二重の魔力封印に閉ざされていた。'},
    {name:'セレス',port:'celes',text:'セレス「封印の動力は二つ。北の動力室の魔力水晶と、南の地下監獄の魔力核だ。どちらから止めても構わない」'},
    {name:'ソータ',port:'sota',text:'ソータ「北か南か、選べるってことだな。両方止めて、東の最深部でリリスを助ける」'}
   ],function(){saveGame(false);toast(objective())});
@@ -20342,13 +20726,14 @@ function talkStationStaff(n){
   return;
  }
  if(!f.lilithJoined){
-  startDialogue([
+  startDialogue(npcDialogueLines(n,capitalPeopleLines(n)||[]).concat([
    {name:'駅員',text:'駅員「この列車は王室の手配で、三人そろってからの出発です。今は'+objective()+'」'}
-  ]);
+  ]));
   return;
  }
  if(f.arrivedFrontier){
-  startDialogue([
+  var arcSt=capitalPeopleLines(n); /* v243 */
+  startDialogue(arcSt?npcDialogueLines(n,arcSt):[
    {name:'駅員',text:'駅員「お帰りなさいませ。雪原へ戻る列車も、ホームの北側から出発します」'}
   ]);
   return;
@@ -20414,7 +20799,7 @@ function act7Triggers(dt){
   sfx('whistle');G.shake=Math.max(G.shake,6);
   burst(L.x,L.y-30,'#8fe3ff',40,210,0.9,4.2,-45);
   startDialogue([
-   {name:'',text:'第7幕「魔導列車・感染の軌道」。汽笛が鳴り、魔力レールが青白く発光した。列車はゆっくりと走り出す。'},
+   {name:'',text:'「魔導列車・感染の軌道」。汽笛が鳴り、魔力レールが青白く発光した。列車はゆっくりと走り出す。'},
    {name:'車掌の声',text:'車掌「発車します。最後尾の5号車は展望客車です。窓際のボックス席で、どうぞごゆっくり」'},
    {name:'',text:'三人は窓際のボックス席に並んで座った。窓の外では雲海が流れ、魔力レールの光の帯が空へ伸びていく。'},
    {name:'リリス',port:'lilith',text:'リリス「わあ……！ 雲の海の上を走っているみたいです。魔力レールが、星屑みたいに光って……」'},
@@ -20694,7 +21079,7 @@ function act3Triggers(){
   f.act3Started=true; /* v68: canEquipSword stays false until Celes's sword training is done */
   if(!G.sotaSword)G.sotaSword=true; /* Celes's spare sword: owned, but not equippable before training */
   startDialogue([
-   {name:'',text:'第3幕「深緑の迷宮樹海」。砦の裏門を抜けると、見張り塔の向こうに鬱蒼とした樹海が広がっていた。'},
+   {name:'',text:'「深緑の迷宮樹海」。砦の裏門を抜けると、見張り塔の向こうに鬱蒼とした樹海が広がっていた。'},
    {name:'セレス',port:'celes',text:'セレス「魔物の関所は樹海の東だ。私たち二人で踏み込む」'},
    {name:'ソータ',port:'sota',text:'ソータ「魔物の関所かよ……急ごう。中央の巨木広場への石橋は、崩れてるって話だな」'},
    {name:'セレス',port:'celes',text:f.swordTrainingDone?'セレス「予備の剣を持たせます。修行は終えている。ポーズ画面で素手と剣を切り替えられる」':'セレス「予備の剣を持たせる。だが装備は私の修行を終えてからだ。砦の中庭・訓練場で受けるまで、素手で戦え」'},
@@ -21733,7 +22118,9 @@ var WORLD_PINS={
  Area_Snow_Summit:{x:0.243,y:0.170,label:'雪山頂上'},
  Area_Astel_Wall_AA:{x:0.352,y:0.318,label:'王都アステル城壁'},
  Area_Astel_CastleGate:{x:0.362,y:0.306,label:'王城正門'},
- Area_Astel_Burning:{x:0.372,y:0.330,label:'王都アステル'}
+ Area_Astel_Burning:{x:0.372,y:0.330,label:'王都アステル'},
+ Area_Xenos_Field:{x:0.790,y:0.200,label:'魔王エリア・ゼノス領'},
+ Area_WorldMap_Flight:{x:0.310,y:0.370,label:'異世界ワールドマップ'}
 };
 function destinationMapId(){
  if(!G.flags.summoned)return 'town';
@@ -23008,7 +23395,7 @@ function onBossDown(e){
    {name:'グルム',text:'グルム「だが、思い上がるな……。魔導列車に死者を放ったのは、俺じゃねぇ。屍王が……もう、動いている……」'},
    {name:'セレス',port:'celes',text:'セレス「屍王……！ ゾンビを放った三体目の四天王か。ソータ、リリス、警戒を緩めるな」'},
    {name:'リリス',port:'lilith',text:'リリス「羅針盤の針が、駅の方角を示しています。まずは極北忘却駅へ戻りましょう」'},
-   {name:'',text:'次元羅針盤を手に入れた！ 第8幕「白銀の境界・忘却の雪原」クリア。'}
+   {name:'',text:'次元羅針盤を手に入れた！ 白銀の境界・忘却の雪原を抜けた。'}
   ],function(){G.transCd=Math.max(G.transCd,1.5);saveGame(false);
    startDemonCastleCutscene();});
   return;
@@ -23030,7 +23417,7 @@ function onBossDown(e){
    {name:'セレス',port:'celes',text:'セレス「……守り切った。王都アステルは、落ちていない。だが、カルナの言い残したサバトの異変が気になる」'},
    {name:'ソータ',port:'sota',text:'ソータ「市民も無事だ。……まず王様のところへ報告に戻ろう。サバトのことも、王様なら何か知っているはずだ」'},
    {name:'リリス',port:'lilith',text:'リリス「三戦線とも制圧完了。玉座の間へ戻り、父上に報告しましょう」'},
-   {name:'',text:'ゴールド+3400、経験値+2300。王都アステル防衛戦を制した。第9幕クリア。'}
+   {name:'',text:'ゴールド+3400、経験値+2300。王都アステル防衛戦を制した。'}
   ],function(){G.transCd=Math.max(G.transCd,1.5);
    setTrack(M().bgm||'town');saveGame(false);
    queueAct10('report'); /* v151: report to the king first */
@@ -23047,7 +23434,7 @@ function onBossDown(e){
    {name:'セレス',port:'celes',text:'セレス「ああ。東の門から王都アステルへ入る。回収した記録を持って、国王陛下に謁見しよう」'},
    {name:'蒼太',port:'sota',text:'蒼太「王様に会うのか……。よし。行くぞ、セレス。……俺の青春を返してもらうためにもな」'}
   ],function(){G.transCd=Math.max(G.transCd,1.5);saveGame(false);
-   toast('第3幕クリア。東の門から王都アステルへ進み、国王に謁見しよう')});
+   toast('東の門から王都アステルへ進み、国王に謁見しよう')});
   return;
  }
  if(e.type==='bossGolem'){
@@ -23490,6 +23877,10 @@ function ringOptions(){
  if(G.items.elixir>0)opts.push({id:'elixir',name:'王家の秘薬 ×'+G.items.elixir,kanji:'秘',mp:0,col:'#c05aa8',desc:'全員のHP・MP全回復'});
  if(M().theme==='modern'||soloAct1())
   opts=opts.filter(function(o){return o.id!=='ether'&&o.id!=='revive'});
+ if(G.flags.wyvernFlight&&M().theme!=='modern'&&!M().interior&&
+    !M().dungeon&&G.mapId!=='Area_WorldMap_Flight')
+  opts.push({id:'wyvernfly',name:'ワイバーンで飛ぶ',kanji:'翼',mp:0,
+   col:'#3a9ad8',desc:'ワイバーンに乗って異世界ワールドマップの空へ'});
  return opts;
 }
 function castRing(opt){
@@ -23620,6 +24011,8 @@ function castRing(opt){
    p2.mp=Math.min(heroMaxMp(p2),p2.mp+10);
    floatText(p2.x,p2.y,'+'+amt,'#8fc8ff');
    burst(p2.x,p2.y-14,'#8fc8ff',20,120,0.9,3.8,-60)}});
+ }else if(opt.id==='wyvernfly'){
+  wyvernTakeoff();
  }else if(opt.id==='potion'){
   G.items.potion--;sfx('heal');
   var low=G.party.filter(function(p){return !p.down})
@@ -23764,7 +24157,7 @@ function update(dt){
  if(dashBtnEl&&G._dashBtnOn!==!!(G.dashHeld||G.dashing)){
   G._dashBtnOn=!!(G.dashHeld||G.dashing);
   dashBtnEl.classList.toggle('on',G._dashBtnOn);}
- var spd=HERO_DEFS[L.idx].spd*(G.dashing?1.8:1)*(act1Heavy?0.72:1)*(L.charging?0.35:1)*(L.guarding?0.32:1)*blizzardSpeedMul(L.x,L.y); /* v111 */
+ var spd=HERO_DEFS[L.idx].spd*(G.mapId==='Area_WorldMap_Flight'?3.1:(G.dashing?1.8:1))*(act1Heavy?0.72:1)*(L.charging?0.35:1)*(L.guarding?0.32:1)*blizzardSpeedMul(L.x,L.y); /* v111 */
  var wantX=hasInput?mx*spd:0,wantY=hasInput?my*spd:0;
  /* ice slide floor: velocity carries, steering is gentle */
  var onIce=tileAt(M(),L.x,L.y)==='e'&&!L.down;
@@ -23841,7 +24234,8 @@ function update(dt){
  if(G.autoT>45){G.autoT=0;saveGame(false)}
 }
 function updateCompanions(dt){
- if(M().theme==='modern'||soloAct1()||trainingDuel())return;
+ if(M().theme==='modern'||soloAct1()||trainingDuel()||
+    G.mapId==='Area_WorldMap_Flight')return;
  var L=leader(),tactic=G.tactics||0,followerOrder=0;
  G.party.forEach(function(h,i){
   if(h===L||h.down||heroHidden(i))return;
@@ -25595,15 +25989,28 @@ function npcRoam(n){ /* v170: every NPC strolls with walk frames;
    a post is a small patrol range, not a freeze */
  if(n.citizenId&&!G.flags[n.citizenId+'Rescued'])
   return[30,20,36]; /* trapped: pace where they are hemmed in */
- if(n.stationary)return[46,32,42];
- if(n.roamS)return[46,32,44];
- if(n.name.indexOf('門番')>=0||n.name.indexOf('衛兵')>=0||
-    n.name.indexOf('兵士')>=0)return[92,58,54]; /* guard patrol */
- if(['shop','inn'].indexOf(n.role)>=0)return[42,30,42];
- if(['elder','priest','priest2','captain','hunter','sensei',
+ var r;
+ if(n.stationary)r=[46,32,42];
+ else if(n.roamS)r=[46,32,44];
+ else if(n.name.indexOf('門番')>=0||n.name.indexOf('衛兵')>=0||
+    n.name.indexOf('兵士')>=0)r=[92,58,54]; /* guard patrol */
+ else if(['shop','inn'].indexOf(n.role)>=0)r=[42,30,42];
+ else if(['elder','priest','priest2','captain','hunter','sensei',
      'transfer','mei','senpai','friend','merchant','informant']
-    .indexOf(n.role)>=0)return[58,40,46];
- return[132,88,56];
+    .indexOf(n.role)>=0)r=[58,40,46];
+ else r=[132,88,56];
+ /* v243: in the capital the stroll itself carries the mood --
+    anxious and close to home while the princess is missing,
+    hurrying during the alarm, busy through the rebuilding,
+    and unhurried again on the rest days and after. */
+ if(G&&G.flags&&capitalPeopleHere()){
+  var cst=capitalPeopleStage();
+  if(cst===8)r=[r[0]*0.55,r[1]*0.55,r[2]*1.45];
+  else if(cst===9)r=[r[0]*0.8,r[1]*0.8,r[2]*1.25];
+  else if(cst>=10)r=[r[0]*1.25,r[1]*1.2,r[2]*0.92];
+  else if(cst>=2&&cst<=4)r=[r[0]*0.75,r[1]*0.75,r[2]*0.95];
+ }
+ return r;
 }
 function npcSpotOk(m,n,x,y,pad){
  if(x<24||y<24||x>m.w*T-24||y>m.h*T-24)return false;
@@ -25632,6 +26039,7 @@ function npcScripted(n){
 }
 function updateNpcs(dt){
  var m=M(),L=G.party.length?leader():null;
+ applyCapitalPeopleLife(m); /* v243 */
  m.npcs.forEach(function(n){
   if(!loaNpcVisible(n))return;
   updateFall(n,dt);
@@ -26239,6 +26647,746 @@ function doInteract(t){
  if(t.kind==='swordTraining'){startSwordTraining();return}
  if(t.kind==='npc')talkNpc(t.obj);
 }
+/* ---- v243: the people of the capital change a little at a
+   time as the story moves on. capitalPeopleStage() reads only
+   flags the party has already earned, so nobody in the capital
+   ever speaks of things that have not happened yet: arrival as
+   a stranger, leaving for the fortress, returning with Celes,
+   the checkpoint opening, the royal audience and the rescue
+   mission, Lilith's return, the three boarding the train, the
+   wait while they are north, the alarm and evacuation, the
+   rebuilding after the defence, the rest days before the last
+   departure, the vigil while they are gone, and the peace
+   after. Each person keeps their own voice and their own small
+   life (a stall helped at, a house rebuilt, a garden tended),
+   their stroll range and pace shift with the mood of the city,
+   a few of them spend their days in different spots, and the
+   streets themselves gain or lose stalls, banners, stockpiles
+   and rubble. No act labels appear in any of these lines. ---- */
+function capitalPeopleStage(){
+ if(!G||!G.flags)return 0;
+ var f=G.flags;
+ if(f.act11Cleared||f.cleared)return 12;
+ if(f.act11Started)return 11;
+ if(f.act10Cleared||f.reportedGateToKing||f.restDay)return 10;
+ if(f.act9Cleared)return 9;
+ if(f.act8Cleared||f.act9Started||f.astelNoticeSeen)return 8;
+ if(f.act7Cleared||f.arrivedFrontier||f.boardedTrain)return 7;
+ if(f.lilithJoined)return 6;
+ if(f.lilithRescued||f.act5Cleared||f.lilithDelivered)return 5;
+ if(f.talkedToKing||f.royalMandate)return 4;
+ if(f.act3Cleared)return 3;
+ if(f.companionsJoined)return 2;
+ if(f.act1Cleared)return 1;
+ return 0;
+}
+var CAPITAL_PEOPLE_MAPS={'Area_AstelCity':1,'Area_AstelGate':1,
+ 'Area_SouthGateFields':1,'Area_Capital_Gate':1,
+ 'Area_Capital_Market':1,'Area_Capital_NorthGarden':1,
+ 'Area_Capital_SouthHarbor':1,'Area_Capital_District':1,
+ 'Area_Capital_Castle':1,'Area_Capital_Audience':1,
+ 'Area_Train_Station_Royal':1,'town':1};
+function capitalPeopleMapId(){
+ var m=(typeof M==='function'&&G&&G.mapId)?M():null;
+ return m?(m.parentId||m.id):(G?G.mapId:null);
+}
+function capitalPeopleHere(){
+ return !!CAPITAL_PEOPLE_MAPS[capitalPeopleMapId()];
+}
+/* One entry per stage (see capitalPeopleStage); null keeps the
+   previous stage's line. Keys are the NPC name, or
+   'mapId|name' where the same name lives in two places. */
+var CAPITAL_PEOPLE={
+'下町の少女':[
+ ['少女「スマホ？ ニホン？ なにそれ、食べ物？ 変なこと言うお兄さんだね。困ってるなら、酒場の主人に聞いてみたら？」'],
+ ['少女「南門から出ていったお兄さんだ！ 砦まで行くんだって？ 気をつけてね」'],
+ ['少女「セレス様と一緒のお兄さんだ！ すごい、聖騎士様と旅してるんだね」'],
+ ['少女「関所が開いたって噂だよ。お兄さんたちがやったの？ 市場も少し明るくなった気がする」'],
+ ['少女「皇女様を助けに行くんだってね。あたし、毎日お祈りしてるよ」'],
+ ['少女「皇女様が帰ってきたんだって！ 市場の屋台も増えて、お祭りみたいだよ」'],
+ ['少女「三人で魔導列車に乗るんだって。北の雪原、寒いからマフラー貸そうか？」'],
+ ['少女「北へ行ったきり、まだ帰ってこないね。でも、きっと大丈夫だよね」'],
+ ['少女「避難の練習があったの。怖いけど、あたしはお母さんと一緒に逃げるよ」'],
+ ['少女「市場のお手伝いをしてるの。焼けた屋根も、みんなで直してるんだよ」'],
+ ['少女「お兄さんたちが休んでる間、あたしは花を摘んで待ってるの。出発の日に渡すんだ」'],
+ ['少女「今ごろ、魔王城で戦ってるのかな……。あたし、ずっと祈ってるよ」'],
+ ['少女「帰ってきたんだね！ 王都はもう大丈夫。あたし、大きくなったらお兄さんみたいになりたいな」']],
+'下町の男':[
+ ['下町の男「日本？ 警察？ 聞いたこともない。変なことを言う奴だな。困ってるなら酒場の主人に聞きな」'],
+ ['下町の男「酒場の主人に聞いて、南門から出たそうだな。素手で砦まで行くとは、無茶な奴だ」'],
+ ['下町の男「セレス様と一緒か。最初は変な奴だと思ったが、見直したよ」'],
+ ['下町の男「関所が開いて、街道の荷が動き出した。あんたらのおかげだ」'],
+ ['下町の男「皇女様の救出か。王都の男どもは、みんなあんたに賭けてるぜ」'],
+ ['下町の男「皇女様が戻って、酒場も大賑わいだ。あんたの噂で持ちきりだよ」'],
+ ['下町の男「列車で北か。土産話を楽しみにしてるぜ」'],
+ ['下町の男「北の便りはまだか。酒場じゃ毎晩、あんたらの話をしてる」'],
+ ['下町の男「避難路の確認をしてきた。家族は俺が守る。あんたも無事でな」'],
+ ['下町の男「焼けた家の梁を運んでる。腕は立つんだ、復興は任せな」'],
+ ['下町の男「休養中か。酒場で一杯どうだ？ 出発前は、英気を養うのが一番だ」'],
+ ['下町の男「魔王城へ行ったそうだな。酒場のみんなで、帰りを待ってる」'],
+ ['下町の男「よく帰ってきた。今日は俺のおごりだ。王都中が祝ってるぜ」']],
+'酒場の主人ヴェル':[null,
+ ['酒場の主人ヴェル「素手で砦まで歩く気か。……酒場で待ってるぜ、帰ってこいよ」'],
+ ['酒場の主人ヴェル「セレス様と一緒とはな。最初に来た夜の迷子が、ずいぶん変わったもんだ」'],
+ ['酒場の主人ヴェル「関所が開いて、旅人が戻ってきた。酒場も息を吹き返したよ」'],
+ ['酒場の主人ヴェル「皇女様の救出か。無事に戻ったら、とっておきの一杯を出す」'],
+ ['酒場の主人ヴェル「皇女様の帰還で、酒場は連日満席だ。あんたの席は空けてある」'],
+ ['酒場の主人ヴェル「列車で北へか。帰ったら、雪原の話を聞かせてくれ」'],
+ ['酒場の主人ヴェル「北の噂は入ってこない。だが、客たちはみんなあんたを信じてる」'],
+ ['酒場の主人ヴェル「酒場は避難所にもなる。食料と水は蓄えた。心配するな」'],
+ ['酒場の主人ヴェル「焼けた店の分まで、うちで炊き出しをしてる。復興は酒場からだ」'],
+ ['酒場の主人ヴェル「休養中は常連扱いだ。出発の日まで、腹いっぱい食っていけ」'],
+ ['酒場の主人ヴェル「魔王城へ出陣したそうだな。帰りの酒は、もう用意してある」'],
+ ['酒場の主人ヴェル「よくやった。今日は王都中の酒場が、あんたらの帰還を祝ってる」']],
+'道具屋のルル':[null,
+ ['ルル「南門を出るんだって？ 薬草は持った？ 素手の旅は、準備が命だよ」'],
+ ['ルル「セレス様と一緒なら安心だね。装備の強化、任せて」'],
+ ['ルル「関所が開いて、品物の入りが良くなったよ。あんたらのおかげだね」'],
+ ['ルル「皇女様の救出に必要な物は、優先して回すよ。遠慮しないで」'],
+ ['ルル「皇女様が帰って、店も大忙し。お祝いの品がよく売れるんだ」'],
+ ['ルル「北は寒いよ。防寒の品、揃えておいたから見ていって」'],
+ ['ルル「北へ行った三人の噂、店でも持ちきりだよ。無事だといいね」'],
+ ['ルル「避難用の品を店先に並べたよ。必要な人には、まず渡すつもり」'],
+ ['ルル「焼けた店の分も、うちで道具を貸し出してる。復興は道具からだね」'],
+ ['ルル「休養中も店は開いてるよ。出発前の買い忘れ、ないようにね」'],
+ ['ルル「魔王城へ行ったんだね。帰ってきたら、真っ先に顔を見せて」'],
+ ['ルル「お帰り！ 王都は平和だよ。今日は記念に、いい品を並べてるんだ」']],
+'宿屋のマリア':[null,
+ ['マリア「南門を出る前に、一泊していきな。砦までは長い道だよ」'],
+ ['マリア「セレス様と一緒だね。部屋は用意してあるよ、ゆっくり休んで」'],
+ ['マリア「関所が開いて、旅のお客さんが戻ってきたよ。宿も明るくなった」'],
+ ['マリア「皇女様の救出か。帰ってきたら、温かいスープを用意するよ」'],
+ ['マリア「皇女様の帰還で、宿は満室続き。あんたらの部屋だけは空けてある」'],
+ ['マリア「列車で北へか。出発前は、しっかり眠っていきな」'],
+ ['マリア「北の三人を心配して、常連さんたちが宿に集まってるよ」'],
+ ['マリア「宿は避難所の準備ができてる。毛布も食料も、たっぷりあるよ」'],
+ ['マリア「家を焼かれた人たちに、部屋を貸してるの。みんなで乗り切ろうね」'],
+ ['マリア「休養中は、うちでゆっくりしな。出発の日まで、朝ごはんは任せて」'],
+ ['マリア「魔王城へ行ったそうだね。ベッドは空けて、帰りを待ってるよ」'],
+ ['マリア「お帰りなさい。王都はもう安心だよ。今夜は祝いの夕食だね」']],
+'南門の門番':[
+ ['門番「南門の先は緑風の大草原だ。今は通せない。何か探してるなら、酒場の主人に聞いてみな」'],
+ ['門番「南門は開けてある。緑風の大草原を抜けて、砦・ロアへ向かいな」'],
+ ['門番「セレス様と一緒か。南門の先の草原も、少しは安全になった」'],
+ ['門番「関所が開いたそうだな。街道の見張りも、少し楽になった」'],
+ ['門番「皇女様の救出、頼んだぞ。南門は俺が守る」'],
+ ['門番「皇女様が帰還して、南門を通る旅人も笑顔が増えた」'],
+ ['門番「三人で北へか。南門から見送るぜ、無事に帰ってこい」'],
+ ['門番「北の便りを待ってる。南門の見張りは、俺に任せな」'],
+ ['門番「避難路は南門からも確保した。市民は俺たちが誘導する」'],
+ ['門番「焼けた南門の補修をしてる。次に通る時は、真新しい門だ」'],
+ ['門番「休養中か。南門の風は気持ちいいぞ、出発前に深呼吸していけ」'],
+ ['門番「魔王城へ出陣したそうだな。南門は、帰りを待つ門だ」'],
+ ['門番「よく帰ってきた。南門はもう、平和な旅人の門だ」']],
+'北門の門番':[null,null,
+ ['北門の門番「下町の北の門だ。この先が市場地区、東へ城下地区、橋を渡ればアステル城だ」',
+  '北門の門番「聖騎士セレス様の同行なら検問は要らない。謁見の間は城の中庭の北、城門の先だ」'],
+ ['北門の門番「関所が開いて、市場への荷が増えた。検問も少し緩めてる」'],
+ ['北門の門番「謁見を済ませたそうだな。皇女様の救出、頼んだぞ」'],
+ ['北門の門番「皇女様の帰還で、北門は祝いの人でいっぱいだった」'],
+ ['北門の門番「三人そろって列車か。北門から駅へ、どうぞお通りを」'],
+ ['北門の門番「北へ行った三人の帰りを、北門で待ってる」'],
+ ['北門の門番「避難の誘導は北門でも行う。市民の安全は任せてくれ」'],
+ ['北門の門番「北門の補修が進んでる。市場への道は、もう通れる」'],
+ ['北門の門番「休養中も北門は開いてる。下町と市場、ゆっくり回っていけ」'],
+ ['北門の門番「魔王城へ出陣したそうだな。北門は静かに、帰りを待ってる」'],
+ ['北門の門番「お帰りなさい。王都は平和だ。北門は笑顔で通れる門になった」']],
+'城門の門番':[
+ ['門番「王都アステルの城門だ。身元の分からん者は通せない」'],
+ ['門番「酒場の主人に聞いたそうだな。南門から砦へ行くなら、気をつけな」'],
+ ['門番「セレス様と一緒か。城門の検問は要らない、どうぞ」'],
+ ['門番「関所が開いて、外郭の街道も賑わいが戻った」'],
+ ['門番「皇女様の救出か。城門は俺たちが守る、行ってこい」'],
+ ['門番「皇女様の帰還で、城門を通る人の顔も明るい」'],
+ ['門番「三人で北へか。城門から見送る、無事にな」'],
+ ['門番「北の便りはまだない。だが、城門の見張りは緩めない」'],
+ ['門番「避難の誘導は城門でも行う。市民は任せてくれ」'],
+ ['門番「城門の焼け跡を補修中だ。王都の顔は、きれいに直す」'],
+ ['門番「休養中か。外郭の風は気持ちいい、出発前に歩いていけ」'],
+ ['門番「魔王城へ出陣したそうだな。城門は帰りを待ってる」'],
+ ['門番「よく帰ってきた。城門は平和の門だ、どうぞお通りを」']],
+'旅人':[
+ ['旅人「運河の石橋を渡れば城門だ。長い道のりだったろう。門番には行商人の紹介が効くよ」'],
+ ['旅人「南門から砦へ行くそうだね。草原の風は強い、気をつけて」'],
+ ['旅人「セレス様と旅してるんだね。街道の噂になってるよ」'],
+ ['旅人「関所が開いて、旅がしやすくなった。あんたらのおかげだ」'],
+ ['旅人「皇女様の救出か。旅の途中で、無事を祈ってるよ」'],
+ ['旅人「皇女様が帰って、王都は明るい。旅人も増えたよ」'],
+ ['旅人「列車で北へか。雪原の話、帰ったら聞かせて」'],
+ ['旅人「北の噂を集めてるけど、まだ入ってこない。心配だね」'],
+ ['旅人「避難の手伝いをしてる。旅人も王都の力になるよ」'],
+ ['旅人「復興の荷運びを手伝ってる。王都は立ち直ってるよ」'],
+ ['旅人「休養中か。出発前に、街道の話でもどうだい」'],
+ ['旅人「魔王城へ行ったそうだね。旅の途中で祈ってる」'],
+ ['旅人「王都は平和だ。旅も楽しくなったよ、ありがとう」']],
+'外郭の農夫':[
+ ['農夫「城壁の向こうが王都アステル・下町だ。酒場は石畳広場の北にあるよ」'],
+ ['農夫「南門の先の畑も、少しは落ち着いた。砦まで気をつけてな」'],
+ ['農夫「セレス様と一緒か。畑の野菜、持っていきな」'],
+ ['農夫「関所が開いて、野菜が市場に運べるようになった」'],
+ ['農夫「皇女様の救出か。畑から祈ってるよ」'],
+ ['農夫「皇女様が帰って、畑の収穫祭も賑わった」'],
+ ['農夫「北は寒いぞ。干し野菜を持っていきな」'],
+ ['農夫「北の三人を思って、畑仕事をしてる。無事だといいが」'],
+ ['農夫「避難用の食料を倉庫に運んだ。畑の力は大きいぞ」'],
+ ['農夫「焼けた畑を耕し直してる。来年は豊作だ」'],
+ ['農夫「休養中か。畑の野菜で英気を養っていけ」'],
+ ['農夫「魔王城へ行ったそうだな。畑から祈ってる」'],
+ ['農夫「王都は平和だ。畑も実りが戻ったよ」']],
+'南門の衛兵':[null,
+ ['衛兵「南門の先は畑と果樹園、その先が緑風の大草原だ。聖騎士の砦・ロアまでは長い道のりだぞ、素手の若いの」'],
+ ['衛兵「セレス様と一緒か。南門外の見回りも、少し楽になった」'],null,
+ ['衛兵「皇女様の救出、頼んだぞ。南門外は俺が守る」'],null,
+ ['衛兵「三人で北へか。南門外から見送る、無事にな」'],null,
+ ['衛兵「避難路は南門外へも確保した。誘導は任せてくれ」'],
+ ['衛兵「焼けた畑の見回りをしてる。復興は進んでる」'],
+ ['衛兵「休養中か。畑の風は気持ちいい、出発前に歩いていけ」'],null,
+ ['衛兵「王都は平和だ。南門外は、のどかな畑に戻った」']],
+'畑の農婦':[null,
+ ['農婦「最近、草原の向こうから略奪兵の噂が聞こえるの。砦の方は包囲されかけてるって……気をつけてね」'],
+ ['農婦「セレス様と一緒だね。砦の包囲が解けて、ほっとしたよ」'],null,
+ ['農婦「皇女様の救出か。畑から祈ってるね」'],null,
+ ['農婦「北は寒いよ。温かいスープの材料、持っていって」'],null,
+ ['農婦「避難用の食料を準備したよ。畑の恵みはみんなのもの」'],
+ ['農婦「焼けた畑に種をまき直したの。芽が出るのが楽しみ」'],
+ ['農婦「休養中は畑の野菜を食べて、出発に備えてね」'],null,
+ ['農婦「王都は平和だね。畑も笑顔も戻ったよ」']],
+'果樹園の老人':[null,
+ ['老人「東の石橋を渡れば緑風の大草原じゃ。川と木橋、防風林の先に古い見張り塔が見える。砦はまだまだ遠い」'],
+ ['老人「セレス様と一緒か。果樹園の実りも、今年は上々じゃ」'],null,
+ ['老人「皇女様の救出か。老いぼれは果樹園から祈っとる」'],null,
+ ['老人「北へ行くなら、干し果物を持っていきな。長持ちするぞ」'],null,
+ ['老人「避難の手伝いはできんが、果物は分ける。みんなで乗り切ろう」'],
+ ['老人「焼けた木を植え直しとる。実る頃には、王都も元通りじゃ」'],
+ ['老人「休養中か。果樹園の日陰で、ゆっくりしていきな」'],null,
+ ['老人「王都は平和じゃ。果樹も人も、実りを取り戻した」']],
+'王都の門番':[null,null,
+ ['門番「王都アステル正門だ。聖騎士セレス様の紋章があれば、検問は要らねぇ」',
+  '門番「第2皇女様が行方知れずで、城下は物騒だ。夜の裏通りには気をつけな」'],
+ ['門番「関所が落ちた噂は本当だったな。街道が開けて、正門も賑わってきた」'],
+ ['門番「謁見を済ませたか。皇女様の救出、頼んだぞ」'],
+ ['門番「皇女様の帰還で、正門は祝いの人波だった」'],
+ ['門番「三人で列車か。正門から見送る、無事に帰ってこい」'],
+ ['門番「北の便りを待ってる。正門の見張りは緩めない」'],
+ ['門番「避難の誘導は正門でも行う。市民は任せてくれ」'],
+ ['門番「正門の補修が進んでる。王都の顔は、きれいに直す」'],
+ ['門番「休養中か。正門の風は気持ちいい、出発前に歩いていけ」'],
+ ['門番「魔王城へ出陣したそうだな。正門は帰りを待ってる」'],
+ ['門番「よく帰ってきた。正門は平和の門だ」']],
+'行商人':[null,null,
+ ['行商人「関所が落ちたって噂は本当かい？ 街道が開けば、商売も息を吹き返すよ」',
+  '行商人「皇女様が攫われたって話で、王宮は大騒ぎだそうだ」'],
+ ['行商人「関所が開いて、商売が息を吹き返したよ。あんたらのおかげだ」'],
+ ['行商人「皇女様の救出か。街道の商人みんなで祈ってる」'],
+ ['行商人「皇女様が帰って、王都の商売は大賑わいだ」'],
+ ['行商人「列車で北へか。雪原の品があれば、仕入れてきてくれ」'],
+ ['行商人「北の噂を集めてる。商人の網でも、まだ入ってこない」'],
+ ['行商人「避難用の荷を運んでる。商人も王都の力になる」'],
+ ['行商人「復興の材料を運んでる。王都は立ち直ってるよ」'],
+ ['行商人「休養中か。出発前に、街道の品を見ていきな」'],
+ ['行商人「魔王城へ行ったそうだね。街道で祈ってる」'],
+ ['行商人「王都は平和だ。商売も旅も、楽しくなったよ」']],
+'鍛冶師ドラン':[null,null,
+ ['ドラン「セレス様の修行を終えた剣だな。鍛え甲斐がある」'],
+ ['ドラン「関所が開いて、鉄の入りが良くなった。いい剣が打てる」'],
+ ['ドラン「皇女様の救出か。剣は最高の状態にしておく」'],
+ ['ドラン「皇女様の帰還で、祝いの注文が増えた。鍛冶場も明るい」'],
+ ['ドラン「北は寒い。刃が欠けないよう、念入りに鍛えておく」'],
+ ['ドラン「北の三人の剣を思って、今日も鉄を打ってる」'],
+ ['ドラン「避難用の道具を打ってる。鍛冶場も王都を守る」'],
+ ['ドラン「焼けた家の金具を直してる。復興は鉄からだ」'],
+ ['ドラン「休養中も鍛冶場は開いてる。出発前の手入れ、任せな」'],
+ ['ドラン「魔王城へ行ったそうだな。剣が折れないよう祈ってる」'],
+ ['ドラン「お帰り。王都は平和だ。祝いの剣でも打とうか」']],
+'宿屋のロゼ':[null,null,
+ ['ロゼ「セレス様と坊や、また来たね。部屋は用意してあるよ」'],
+ ['ロゼ「関所が開いて、宿のお客さんが戻ってきたよ」'],
+ ['ロゼ「皇女様の救出か。帰ってきたら、温かい食事を用意する」'],
+ ['ロゼ「皇女様が帰って、宿は満室続き。あんたらの部屋は空けてある」'],
+ ['ロゼ「三人で列車か。出発前は、しっかり眠っていきな」'],
+ ['ロゼ「北の三人を心配して、常連さんが集まってるよ」'],
+ ['ロゼ「宿は避難所の準備ができてる。毛布も食料もたっぷりよ」'],
+ ['ロゼ「家を焼かれた人に部屋を貸してるの。みんなで乗り切ろう」'],
+ ['ロゼ「休養中はうちでゆっくりしな。朝ごはんは任せて」'],
+ ['ロゼ「魔王城へ行ったそうだね。ベッドは空けて待ってる」'],
+ ['ロゼ「お帰りなさい。王都は安心だよ。今夜は祝いの夕食ね」']],
+'市場の少女':[null,null,
+ ['市場の少女「リリス皇女様、よく市場に来てたんだよ。変な機械の部品を買ってた」',
+  '市場の少女「攫われたって本当かな……。無事だといいな」'],
+ ['市場の少女「関所が開いたって。市場に新しい品が並んで、少し明るくなったよ」'],
+ ['市場の少女「皇女様を助けに行くんだね。あたし、機械の部品を取っておくよ」'],
+ ['市場の少女「皇女様が帰ってきた！ 市場にまた来てくれるかな。部品、揃えて待ってる」'],
+ ['市場の少女「三人で列車に乗るんだね。北のお土産、楽しみにしてる」'],
+ ['市場の少女「北へ行ったきり、まだ帰ってこないね。市場の噂じゃ、雪原は大変だって」'],
+ ['市場の少女「避難の練習があったの。怖いけど、お母さんと一緒に逃げるよ」'],
+ ['市場の少女「市場のお手伝いをしてるの。焼けた屋台も、みんなで直してる」'],
+ ['市場の少女「休養中なんだね。市場でゆっくり見ていって。出発の日は見送るよ」'],
+ ['市場の少女「今ごろ戦ってるのかな……。あたし、ずっと祈ってる」'],
+ ['市場の少女「帰ってきたんだね！ 市場は大賑わいだよ。皇女様もまた部品を買いに来たの」']],
+'市場の商人':[null,null,
+ ['市場の商人「皇女様の捜索で兵士が増えて、検問が厳しくなったよ」',
+  '市場の商人「次元の研究だか何だか、王宮の学者連中は顔色が悪いね」'],
+ ['市場の商人「関所が開いて、検問も少し緩んだ。商売が戻ってきたよ」'],
+ ['市場の商人「皇女様の救出か。市場の商人みんなで祈ってる」'],
+ ['市場の商人「皇女様が帰って、市場は大賑わいだ。祝いの品がよく売れる」'],
+ ['市場の商人「列車で北へか。雪原の品があれば、仕入れてきてくれ」'],
+ ['市場の商人「北の噂は入ってこない。市場の空気も、少し重いね」'],
+ ['市場の商人「避難用の品を店先に並べた。必要な人にまず渡すつもりだ」'],
+ ['市場の商人「焼けた屋台を直してる。市場は立ち直ってるよ」'],
+ ['市場の商人「休養中か。市場でゆっくり見ていきな。出発前の品揃えは任せて」'],
+ ['市場の商人「魔王城へ行ったそうだね。市場みんなで祈ってる」'],
+ ['市場の商人「王都は平和だ。市場は笑顔でいっぱいだよ」']],
+'王都の兵士':[null,null,
+ ['兵士「第2皇女リリス様の捜索中だ。不審な魔物の影を見たら知らせてくれ」',
+  '兵士「謁見はアステル城の謁見の間だ。市場地区から東の城下地区を抜け、橋を渡っていけ」'],
+ ['兵士「関所が開いて、街道の警備も少し楽になった」'],
+ ['兵士「謁見を済ませたか。皇女様の救出、頼んだぞ」'],
+ ['兵士「皇女様の帰還で、兵士たちもほっとした。警備は緩めないがな」'],
+ ['兵士「三人で列車か。駅の警備は任せて、行ってこい」'],
+ ['兵士「北の便りを待ってる。王都の警備は俺たちが守る」'],
+ ['兵士「避難の誘導は兵士が担う。市民の安全は任せてくれ」'],
+ ['兵士「焼けた街の見回りをしてる。復興は進んでる」'],
+ ['兵士「休養中か。出発の日は、正門前で見送る」'],
+ ['兵士「魔王城へ出陣したそうだな。王都は俺たちが守る」'],
+ ['兵士「よく帰ってきた。王都は平和だ。警備も穏やかになった」']],
+'神殿の神官':[null,null,
+ ['神官「リリス皇女様は、次元の理を解き明かそうと神殿の古文書を読みに来られていました」',
+  '神官「攫われたと聞き、神殿でも無事を祈っております」'],
+ ['神官「関所が開いたと聞きました。神殿にも、安堵の祈りが増えています」'],
+ ['神官「皇女様の救出へ向かわれるのですね。神殿から祈っております」'],
+ ['神官「皇女様のご帰還、神殿でも感謝の祈りを捧げました」'],
+ ['神官「三人で北へ向かわれるのですね。旅の無事を祈っております」'],
+ ['神官「北の便りはまだありません。神殿では毎朝、三人の無事を祈っています」'],
+ ['神官「神殿は避難所にもなります。市民の皆様を迎える準備ができています」'],
+ ['神官「焼けた街の人々が、神殿で心を休めています。復興は祈りからも始まります」'],
+ ['神官「休養中は、神殿の庭で心を整えてください。出発の日まで祈っております」'],
+ ['神官「魔王城へ出陣されたのですね。神殿中が、帰還を祈っております」'],
+ ['神官「王都に平和が戻りました。神殿では感謝の鐘が鳴っています」']],
+'庭師のおばさん':[null,null,
+ ['庭師のおばさん「皇女様は庭の花が好きでね。変わり者なんて言う奴がいるけど、優しい子だよ」',
+  '庭師のおばさん「北の庭は静かで、市場の喧騒を忘れられるよ」'],
+ ['庭師のおばさん「関所が開いて、庭にも旅人が来るようになったよ」'],
+ ['庭師のおばさん「皇女様を助けに行くんだね。庭の花を供えて祈ってるよ」'],
+ ['庭師のおばさん「皇女様が帰って、庭の花も嬉しそうだよ。また来てくれるといいね」'],
+ ['庭師のおばさん「三人で北へか。雪原は寒いから、温かくしていきな」'],
+ ['庭師のおばさん「北の三人を思って、庭の手入れをしてる。花は待ってるよ」'],
+ ['庭師のおばさん「避難の時は庭も通路になる。花壇は踏んでもいい、命が先だよ」'],
+ ['庭師のおばさん「焼けた庭を直してる。花が咲く頃には、王都も元通りだ」'],
+ ['庭師のおばさん「休養中は庭でゆっくりしな。出発前に、花の香りを吸っていきな」'],
+ ['庭師のおばさん「魔王城へ行ったそうだね。庭の花と一緒に祈ってるよ」'],
+ ['庭師のおばさん「王都は平和だね。庭の花も、みんなの笑顔も戻ったよ」']],
+'船乗りの青年':[null,null,
+ ['船乗りの青年「運河の船は止まってる。皇女様の捜索で、出港が制限されてるんだ」',
+  '船乗りの青年「魔物が皇女様を攫ったって話、港でも持ちきりだよ」'],
+ ['青年「関所が開いて、運河の船も少しずつ動き出したよ」'],
+ ['青年「皇女様の救出か。港の船乗りみんなで祈ってる」'],
+ ['青年「皇女様が帰って、港は大賑わいだ。船も次々出てるよ」'],
+ ['青年「列車で北へか。港から見送るよ、無事にな」'],
+ ['青年「北の噂は入ってこない。港の空気も、少し重い」'],
+ ['青年「避難用の船を準備した。運河からも逃げられるようにしてる」'],
+ ['青年「焼けた桟橋を直してる。港は立ち直ってるよ」'],
+ ['青年「休養中か。港の風は気持ちいい、出発前に歩いていきな」'],
+ ['青年「魔王城へ行ったそうだね。港で祈ってる」'],
+ ['青年「王都は平和だ。港は船と笑顔でいっぱいだよ」']],
+'釣り人':[null,null,
+ ['釣り人「運河の魚は逃げちまった。何か大きな影が通った夜からだ」',
+  '釣り人「北西は市場、北東は城下地区だ。橋は二つあるから、好きに渡りな」'],
+ ['釣り人「関所が開いて、運河の魚も戻ってきた気がする」'],
+ ['釣り人「皇女様の救出か。釣り糸を垂れて祈ってるよ」'],
+ ['釣り人「皇女様が帰って、魚もよく釣れる。王都が明るいからかな」'],
+ ['釣り人「列車で北へか。雪原の魚は釣れないだろうな、気をつけて」'],
+ ['釣り人「北の噂は入ってこない。運河も静かだ」'],
+ ['釣り人「避難の時は船を出す。釣り人も王都の力になる」'],
+ ['釣り人「焼けた桟橋で釣ってる。魚は戻ってきた、王都も戻るさ」'],
+ ['釣り人「休養中か。運河で釣りでもどうだい、気が休まるぞ」'],
+ ['釣り人「魔王城へ行ったそうだね。釣り糸を垂れて祈ってる」'],
+ ['釣り人「王都は平和だ。魚も人も、のんびりしてるよ」']],
+'港の商人':[null,null,
+ ['港の商人「補給物資は王宮の許可が要るようになった。謁見を済ませた者は優先だそうだ」'],
+ ['商人「関所が開いて、補給物資の許可も少し緩んだよ」'],
+ ['商人「皇女様の救出か。港の商人みんなで祈ってる」'],
+ ['商人「皇女様が帰って、港の商売は大賑わいだ」'],
+ ['商人「列車で北へか。雪原の品があれば仕入れてきてくれ」'],
+ ['商人「北の噂は入ってこない。港の荷も、少し減った」'],
+ ['商人「避難用の荷を船に積んだ。必要な所へ運ぶつもりだ」'],
+ ['商人「復興の材料を運んでる。港は立ち直ってるよ」'],
+ ['商人「休養中か。出発前の品揃えは、港で任せて」'],
+ ['商人「魔王城へ行ったそうだね。港で祈ってる」'],
+ ['商人「王都は平和だ。港の商売も笑顔も戻ったよ」']],
+'文書館の司書':[null,null,
+ ['司書「リリス皇女様は次元観測の記録を文書館に預けていました。原本は皇女様ご自身が持っておられます」',
+  '司書「攫われた夜、文書館の窓に魔物の羽根が落ちていたそうです」'],
+ ['司書「関所が開いて、文書館にも旅の記録が届くようになりました」'],
+ ['司書「皇女様の救出へ向かわれるのですね。観測記録は、こちらで守ります」'],
+ ['司書「皇女様がお戻りになり、文書館にも笑顔が戻りました」'],
+ ['司書「三人で北へ向かわれるのですね。雪原の記録を、帰ったら聞かせてください」'],
+ ['司書「北の記録はまだ届きません。文書館では、三人の帰りを待っています」'],
+ ['司書「文書館の地下は避難所にもなります。記録と市民、どちらも守ります」'],
+ ['司書「焼けた記録を修復しています。王都の歴史は、ここで守り続けます」'],
+ ['司書「休養中は、文書館でゆっくり読書をどうぞ。出発前に心を整えてください」'],
+ ['司書「魔王城へ出陣されたのですね。帰還の記録を、ここに残す日を待っています」'],
+ ['司書「王都に平和が戻りました。新しい記録が、文書館に増えています」']],
+'城下地区のおばさん':[null,null,
+ ['おばさん「皇女様は変わり者だなんて、とんでもない。あの子は国を案じてたんだよ」',
+  'おばさん「東の橋を渡ればアステル城だよ。中庭の先が謁見の間さ」'],
+ ['おばさん「関所が開いて、城下にも旅人が増えたよ。少し明るくなった」'],
+ ['おばさん「皇女様を助けに行くんだね。あの子を頼んだよ」'],
+ ['おばさん「皇女様が帰って、城下はお祭りみたいだよ。あの子の笑顔が見れて嬉しい」'],
+ ['おばさん「三人で列車か。北は寒いから、温かくしていきな」'],
+ ['おばさん「北へ行った三人を思って、毎日祈ってるよ」'],
+ ['おばさん「避難の練習があったの。怖いけど、みんなで逃げるよ」'],
+ ['おばさん「焼けた家を直してる。城下は立ち直ってるよ」'],
+ ['おばさん「休養中か。城下でゆっくりしな。出発の日は見送るよ」'],
+ ['おばさん「魔王城へ行ったそうだね。城下みんなで祈ってる」'],
+ ['おばさん「王都は平和だね。皇女様の笑顔も、街の笑顔も戻ったよ」']],
+'王宮の門番':[null,null,
+ ['門番「アステル城だ。北の城門を入れば謁見の間、陛下がお待ちだ」',
+  '門番「皇女様が攫われてから、城は眠れぬ夜が続いている」'],
+ ['門番「関所が開いたそうだな。城の警備も、少しは落ち着いた」'],
+ ['門番「謁見を済ませたか。皇女様の救出、頼んだぞ」'],
+ ['門番「皇女様の帰還で、城は祝いの空気だ。警備は緩めないがな」'],
+ ['門番「三人で列車か。城から見送る、無事に帰ってこい」'],
+ ['門番「北の便りを待ってる。城の守りは俺たちが担う」'],
+ ['門番「避難の誘導は城でも行う。市民の安全は任せてくれ」'],
+ ['門番「城の焼け跡を補修中だ。王都の中心は、きれいに直す」'],
+ ['門番「休養中か。城の中庭は静かだ、出発前に歩いていけ」'],
+ ['門番「魔王城へ出陣したそうだな。城は帰りを待ってる」'],
+ ['門番「よく帰ってきた。城は平和だ、どうぞお入りを」']],
+'宮廷の侍女':[null,null,
+ ['侍女「リリス皇女様のお部屋は、次元の観測機材でいっぱいでした」',
+  '侍女「どうか、皇女様を連れ戻してください」'],
+ ['侍女「関所が開いたと聞きました。城にも、少し安堵が戻りました」'],
+ ['侍女「皇女様の救出へ向かわれるのですね。どうか、連れ戻してください」'],
+ ['侍女「皇女様がお戻りになり、城は笑顔でいっぱいです。ありがとうございます」'],
+ ['侍女「三人で北へ向かわれるのですね。お部屋は整えて、帰りを待ちます」'],
+ ['侍女「北の便りはまだありません。城では毎朝、三人の無事を祈っています」'],
+ ['侍女「城は避難所の準備ができています。市民の皆様を迎えられます」'],
+ ['侍女「焼けた城の部屋を整えています。復興は、日常を取り戻すことからです」'],
+ ['侍女「休養中は、城でゆっくりお過ごしください。出発の日までお世話します」'],
+ ['侍女「魔王城へ出陣されたのですね。城中が、帰還を祈っております」'],
+ ['侍女「王都に平和が戻りました。城は笑顔と花でいっぱいです」']],
+'駅員':[null,null,
+ ['駅員「魔導列車は、王室の手配が整うまで停車中です。ホームは静かですよ」'],
+ ['駅員「関所が開いて、駅にも旅人が増えました。列車の準備も進んでいます」'],
+ ['駅員「皇女様の救出が済めば、列車も動くでしょう。ホームで待っています」'],
+ ['駅員「皇女様のご帰還で、駅は賑わっています。列車の準備は万端です」'],
+ ['駅員「三人そろいましたね。魔導列車はホームの北側です。発車の汽笛をお楽しみに」'],
+ ['駅員「北へ向かった列車の便りを、ホームで待っています」'],
+ ['駅員「駅は避難の拠点にもなります。ホームの誘導は任せてください」'],
+ ['駅員「焼けた駅舎を補修中です。列車はまた、王都を運びます」'],
+ ['駅員「休養中ですね。出発の日まで、ホームは静かに待っています」'],
+ ['駅員「魔王城へ出陣されたのですね。帰りの列車を、ホームで待っています」'],
+ ['駅員「王都に平和が戻りました。列車は笑顔の旅人を運んでいます」']],
+'旅行者':[null,null,
+ ['旅行者「魔導列車に乗るのは初めてでね。でも、まだ停車中だそうだ」'],
+ ['旅行者「関所が開いて、駅にも旅人が増えたよ。列車が動く日が楽しみだ」'],
+ ['旅行者「皇女様の救出が済めば、列車も動くかな。待合室で待ってるよ」'],
+ ['旅行者「皇女様が帰って、駅は賑わってる。列車の旅が楽しみだ」'],
+ ['旅行者「魔導列車に乗るのは初めてでね。汽笛の音が楽しみだよ」'],
+ ['旅行者「北へ向かった列車の話、駅で持ちきりだよ。無事だといいね」'],
+ ['旅行者「避難の手伝いをしてる。旅人も王都の力になるよ」'],
+ ['旅行者「復興の荷運びを手伝ってる。駅は立ち直ってるよ」'],
+ ['旅行者「休養中の三人を見かけたよ。出発の日は、駅から見送るつもりだ」'],
+ ['旅行者「魔王城へ行ったそうだね。旅の途中で祈ってる」'],
+ ['旅行者「王都は平和だ。列車の旅も楽しくなったよ」']],
+'荷運びの商人':[null,null,
+ ['商人「魔力レールは整備中だ。列車が動けば、荷も運べる」'],
+ ['商人「関所が開いて、荷の入りが良くなった。駅も賑わってきた」'],
+ ['商人「皇女様の救出が済めば、列車も動く。荷の準備は万端だ」'],
+ ['商人「皇女様が帰って、駅の荷も増えた。商売が戻ってきたよ」'],
+ ['商人「魔力レールは王室の魔導師が整備してるんだ。北の雪原まで一本道らしい」'],
+ ['商人「北へ向かった列車の荷を思って、今日も運んでる」'],
+ ['商人「避難用の荷を駅に集めた。必要な所へ運ぶつもりだ」'],
+ ['商人「復興の材料を運んでる。駅は立ち直ってるよ」'],
+ ['商人「休養中か。出発前の荷造り、手伝うよ」'],
+ ['商人「魔王城へ行ったそうだね。駅で祈ってる」'],
+ ['商人「王都は平和だ。荷も笑顔も、たくさん運んでるよ」']],
+'女性旅行者':[null,null,
+ ['女性旅行者「展望客車の窓から見る夕空が楽しみで。列車が動く日を待っています」'],
+ ['女性旅行者「関所が開いて、駅にも旅人が増えました。列車の旅が楽しみです」'],
+ ['女性旅行者「皇女様の救出が済めば、列車も動くでしょう。待合室で待っています」'],
+ ['女性旅行者「皇女様が帰って、駅は明るいです。列車の旅が楽しみです」'],
+ ['女性旅行者「展望客車の窓から見る夕空が楽しみで。雲海の上を走るんですって」'],
+ ['女性旅行者「北へ向かった三人の話、駅で持ちきりです。無事だといいですね」'],
+ ['女性旅行者「避難の手伝いをしています。旅人も王都の力になれます」'],
+ ['女性旅行者「復興のお手伝いをしています。駅は立ち直っています」'],
+ ['女性旅行者「休養中の三人を見かけました。出発の日は見送ります」'],
+ ['女性旅行者「魔王城へ行ったそうですね。旅の途中で祈っています」'],
+ ['女性旅行者「王都は平和です。列車の窓から見る夕空も、穏やかです」']],
+'駅の子供':[null,null,
+ ['子供「魔導列車って、空を飛ぶの？ まだ停まってるけど、早く見たいな」'],
+ ['子供「関所が開いたって。駅に人が増えて、列車も動きそうだね」'],
+ ['子供「皇女様を助けに行くんだって。帰ってきたら、列車に乗れるかな」'],
+ ['子供「皇女様が帰ってきた！ 列車ももうすぐ動くんだって」'],
+ ['子供「魔導列車って、空を飛ぶの？ 魔力レールが光って、すっごく速いんだって！」'],
+ ['子供「北へ行った三人、まだ帰ってこないね。雪原は寒いのかな」'],
+ ['子供「避難の練習があったの。怖いけど、お母さんと一緒に逃げるよ」'],
+ ['子供「駅のお手伝いをしてるの。焼けた所も、みんなで直してる」'],
+ ['子供「休養中のお兄さんたちを見たよ。出発の日は、旗を振って見送るんだ」'],
+ ['子供「今ごろ戦ってるのかな……。ずっと祈ってるよ」'],
+ ['子供「帰ってきたんだね！ 列車も王都も、元気になったよ」']],
+'住人のおばさん':[
+ ['住人のおばさん「あら、旅のお方。うちは狭いけど、ゆっくりしていってね」',
+  '住人のおばさん「台所の鍋は今夜のシチューよ。匂いだけでも持っていきなさい」'],
+ ['住人のおばさん「南門を出る若い子がいたね。無事に帰ってくるといいけど」'],
+ ['住人のおばさん「セレス様と一緒の若い子、街の噂だよ。皇女様が心配だね」'],
+ ['住人のおばさん「関所が開いて、街も少し明るくなったよ。シチューも美味しく感じるね」'],
+ ['住人のおばさん「皇女様を助けに行くんだね。家から祈ってるよ」'],
+ ['住人のおばさん「皇女様が帰って、街はお祭りみたいだよ。今夜はごちそうだね」'],
+ ['住人のおばさん「三人で列車か。北は寒いから、温かくしていきな」'],
+ ['住人のおばさん「北へ行った三人を思って、毎日祈ってるよ」'],
+ ['住人のおばさん「避難の準備はできてる。鍋も毛布も、みんなで分け合うよ」'],
+ ['住人のおばさん「焼けた家を直してる。街は立ち直ってるよ」'],
+ ['住人のおばさん「休養中か。うちでゆっくりしていきな。出発前にごちそうするよ」'],
+ ['住人のおばさん「魔王城へ行ったそうだね。家から祈ってるよ」'],
+ ['住人のおばさん「王都は平和だね。今夜は祝いのシチューだよ」']],
+'住人のおじさん':[
+ ['住人のおじさん「おう、見ない顔だな。町はどうだい、賑わってるだろう」'],
+ ['住人のおじさん「南門を出る若い子がいたな。素手で砦まで行くとは、根性がある」'],
+ ['住人のおじさん「セレス様と一緒か。街の噂になってるぞ」'],null,
+ ['住人のおじさん「皇女様の救出か。家から祈ってるぞ」'],
+ ['住人のおじさん「皇女様が帰って、街は明るい。梁の自慢も弾むってもんだ」'],
+ ['住人のおじさん「三人で列車か。北は寒い、温かくしていきな」'],null,
+ ['住人のおじさん「避難の準備はできてる。梁の太い家は、避難所にもなる」'],
+ ['住人のおじさん「焼けた家を直してる。梁は俺が担ぐ、復興は任せな」'],
+ ['住人のおじさん「休養中か。うちでゆっくりしていきな」'],null,
+ ['住人のおじさん「王都は平和だ。家も街も、元通りだ」']],
+'住人の青年':[
+ ['住人の青年「あ、どうぞ。散らかっててすみません、仕事の道具が多くて」'],
+ ['住人の青年「南門を出る若い子がいましたね。僕もいつか旅に出たいです」'],
+ ['住人の青年「セレス様と一緒なんですね。街の噂ですよ」'],null,
+ ['住人の青年「皇女様の救出か。仕事の手を止めて、祈っています」'],
+ ['住人の青年「皇女様が帰って、街は明るいです。店を持つ夢も近づいた気がします」'],
+ ['住人の青年「三人で列車か。北の話、帰ったら聞かせてください」'],null,
+ ['住人の青年「避難の手伝いをしています。道具はみんなのために使います」'],
+ ['住人の青年「焼けた家を直しています。修業の腕が、復興に役立っています」'],
+ ['住人の青年「休養中ですね。うちでゆっくりしていってください」'],null,
+ ['住人の青年「王都は平和です。自分の店を持つ夢、叶えられそうです」']],
+'住人の少女':[
+ ['住人の少女「わあ、お客さん！ あたしの家、窓から町が見えるんだよ」'],
+ ['住人の少女「南門を出るお兄さんがいたよ。無事に帰ってくるといいな」'],
+ ['住人の少女「セレス様と一緒のお兄さん、街の噂だよ」'],null,
+ ['住人の少女「皇女様を助けに行くんだね。あたし、毎日お祈りしてる」'],
+ ['住人の少女「皇女様が帰って、町はお祭りみたいだよ」'],
+ ['住人の少女「三人で列車に乗るんだね。北のお土産、楽しみにしてる」'],null,
+ ['住人の少女「避難の練習があったの。怖いけど、お母さんと一緒に逃げるよ」'],
+ ['住人の少女「焼けた家のお手伝いをしてるの。町は立ち直ってるよ」'],
+ ['住人の少女「休養中なんだね。窓から町を見ながら、ゆっくりしていって」'],null,
+ ['住人の少女「王都は平和だね。窓から見える町も、笑顔でいっぱいだよ」']],
+'宿屋の女将':[null,null,
+ ['女将「セレス様と一緒だね。部屋は用意してあるよ」'],null,
+ ['女将「皇女様の救出か。帰ってきたら温かい食事を用意する」'],
+ ['女将「皇女様が帰って、宿は満室続きだよ」'],
+ ['女将「三人で列車か。出発前はしっかり眠っていきな」'],null,
+ ['女将「宿は避難所の準備ができてる。毛布も食料もたっぷりよ」'],
+ ['女将「家を焼かれた人に部屋を貸してるの。みんなで乗り切ろう」'],
+ ['女将「休養中はうちでゆっくりしな。朝ごはんは任せて」'],null,
+ ['女将「お帰りなさい。王都は安心だよ」']],
+'店の主人':[null,null,
+ ['店の主人「セレス様と一緒だね。品揃えは任せて」'],null,
+ ['店の主人「皇女様の救出か。必要な物は優先して回すよ」'],
+ ['店の主人「皇女様が帰って、店は大忙しだ」'],
+ ['店の主人「三人で列車か。北は寒い、防寒の品を見ていきな」'],null,
+ ['店の主人「避難用の品を店先に並べた。必要な人にまず渡すつもりだ」'],
+ ['店の主人「焼けた店の分も、うちで道具を貸し出してる」'],
+ ['店の主人「休養中も店は開いてる。出発前の買い忘れ、ないようにね」'],null,
+ ['店の主人「お帰り。王都は平和だ。いい品を並べてるよ」']],
+'市場の店主':[null,null,
+ ['市場の店主「セレス様と一緒だね。市場の品は任せて」'],null,
+ ['市場の店主「皇女様の救出か。市場の商人みんなで祈ってる」'],
+ ['市場の店主「皇女様が帰って、市場は大賑わいだ」'],
+ ['市場の店主「三人で列車か。雪原の品があれば仕入れてきてくれ」'],null,
+ ['市場の店主「避難用の品を店先に並べた。必要な人にまず渡すつもりだ」'],
+ ['市場の店主「焼けた屋台を直してる。市場は立ち直ってるよ」'],
+ ['市場の店主「休養中か。市場でゆっくり見ていきな」'],null,
+ ['市場の店主「王都は平和だ。市場は笑顔でいっぱいだよ」']],
+'酒場の主人':[null,null,
+ ['酒場の主人「セレス様と一緒の若い子、酒場の噂だよ」'],null,
+ ['酒場の主人「皇女様の救出か。無事に戻ったら一杯出す」'],
+ ['酒場の主人「皇女様が帰って、酒場は大賑わいだ」'],
+ ['酒場の主人「列車で北へか。帰ったら話を聞かせてくれ」'],null,
+ ['酒場の主人「酒場は避難所にもなる。食料は蓄えた」'],
+ ['酒場の主人「炊き出しをしてる。復興は酒場からだ」'],
+ ['酒場の主人「休養中は常連扱いだ。腹いっぱい食っていけ」'],null,
+ ['酒場の主人「よくやった。今日は祝いの一杯だ」']],
+'少女ピノ':[null,null,
+ ['ピノ「ねえねえ、素手で魔物を吹き飛ばすって本当？ セレス様と一緒なんだね」'],null,
+ ['ピノ「皇女様を助けに行くんだって？ あたし、毎日お祈りしてるよ」'],
+ ['ピノ「皇女様が帰ってきた！ 町はお祭りみたいだね」'],
+ ['ピノ「三人で列車に乗るんだね。北のお土産、楽しみにしてる」'],null,
+ ['ピノ「避難の練習があったの。怖いけど、お母さんと一緒に逃げるよ」'],
+ ['ピノ「町のお手伝いをしてるの。焼けた所も、みんなで直してる」'],
+ ['ピノ「休養中なんだね。出発の日は、旗を振って見送るよ」'],null,
+ ['ピノ「帰ってきたんだね！ 王都は平和だよ。あたしも強くなりたいな」']],
+'おばあさん':[null,null,
+ ['おばあさん「セレス様と一緒かね。皇女様が心配で、眠れぬ夜が続いとる」'],null,
+ ['おばあさん「皇女様の救出かね。老いぼれは家から祈っとる」'],
+ ['おばあさん「皇女様が帰って、町は明るい。長生きはするもんじゃ」'],
+ ['おばあさん「三人で北へかね。寒いから、温かくしていきな」'],null,
+ ['おばあさん「避難の準備はできとる。みんなで分け合えば乗り切れる」'],
+ ['おばあさん「焼けた家を直しとる。町は立ち直っておるよ」'],
+ ['おばあさん「休養中かね。ゆっくり休んで、出発に備えな」'],null,
+ ['おばあさん「王都は平和じゃ。笑顔の戻った町は、ええもんじゃ」']],
+'town|門番':[null,null,
+ ['門番「王都アステルだ。皇女様の捜索で、警備を強めている」'],null,
+ ['門番「皇女様の救出、頼んだぞ。門は俺たちが守る」'],
+ ['門番「皇女様の帰還で、門を通る人の顔も明るい」'],
+ ['門番「三人で北へか。門から見送る、無事にな」'],null,
+ ['門番「避難の誘導は門でも行う。市民は任せてくれ」'],
+ ['門番「焼けた門を補修中だ。王都の顔は、きれいに直す」'],
+ ['門番「休養中か。門の風は気持ちいい、出発前に歩いていけ」'],null,
+ ['門番「よく帰ってきた。門は平和の門だ」']],
+'town|釣り人':[null,null,
+ ['釣り人「皇女様の捜索で、港も静かだ。魚も逃げちまった」'],null,
+ ['釣り人「皇女様の救出か。釣り糸を垂れて祈ってるよ」'],
+ ['釣り人「皇女様が帰って、魚もよく釣れる。王都が明るいからかな」'],
+ ['釣り人「三人で北へか。雪原の魚は釣れないだろうな」'],null,
+ ['釣り人「避難の時は船を出す。釣り人も王都の力になる」'],
+ ['釣り人「焼けた桟橋で釣ってる。魚は戻ってきた、王都も戻るさ」'],
+ ['釣り人「休養中か。釣りでもどうだい、気が休まるぞ」'],null,
+ ['釣り人「王都は平和だ。魚も人も、のんびりしてるよ」']]
+};
+function capitalPeopleLines(n){
+ if(!G||!G.flags||!n)return null;
+ var mid=capitalPeopleMapId();
+ if(!CAPITAL_PEOPLE_MAPS[mid])return null;
+ var arc=CAPITAL_PEOPLE[mid+'|'+n.name]||CAPITAL_PEOPLE[n.name];
+ if(!arc)return null;
+ var st=capitalPeopleStage();
+ for(var i=Math.min(st,arc.length-1);i>=0;i--)
+  if(arc[i])return arc[i];
+ return null;
+}
+/* A few people spend their days in different spots as the city
+   changes; only the home point moves, so they walk there with
+   their usual stroll. Spots are validated before use. */
+var CAPITAL_PEOPLE_SPOTS={
+ 'Area_AstelCity|下町の少女':{5:[20,18],9:[14,19],10:[22,19]},
+ 'Area_AstelCity|下町の男':{9:[15,21],10:[18,21]},
+ 'Area_Capital_Market|市場の少女':{5:[23,19],9:[19,19],10:[25,19]},
+ 'Area_Capital_Market|市場の商人':{9:[31,19],10:[27,19]},
+ 'Area_Capital_NorthGarden|庭師のおばさん':{10:[20,20]},
+ 'Area_Capital_District|城下地区のおばさん':{10:[18,18]},
+ 'Area_Train_Station_Royal|駅の子供':{6:[24,13],10:[20,20]},
+ 'Area_Train_Station_Royal|女性旅行者':{7:[18,17],10:[28,20]}
+};
+/* Street dressing by mood: quiet stock, anxious supplies,
+   celebration stalls and banners, stockpiles, rubble and
+   rebuilding crates, rest-day stalls, a vigil, then peace.
+   Indexed by capitalPropSet(stage). */
+function capitalPropSet(st){
+ return st<=1?0:st<=4?1:st<=6?2:st<=8?3:st===9?4:st===10?5:
+  st===11?6:7;
+}
+var CAPITAL_PROPS={
+'Area_AstelCity':[
+ [['crates',13,17],['barrels',26,17]],
+ [['crates',13,17],['barrels',26,17],['banner',20,14]],
+ [['banner',14,14],['banner',26,20],['stall',24,20]],
+ [['crates',13,17],['barrels',26,17],['crates',24,20]],
+ [['rubble',14,20],['crates',24,17],['barrels',26,20]],
+ [['stall',14,20],['banner',20,14],['bench',24,20]],
+ [['banner',14,14],['banner',26,14],['brazier',20,20]],
+ [['stall',14,20],['stall',24,20],['banner',20,14]]],
+'Area_Capital_Market':[
+ [['crates',20,16],['barrels',28,16]],
+ [['crates',20,16],['barrels',28,16]],
+ [['banner',21,12],['banner',27,12],['stall',24,20]],
+ [['crates',20,16],['crates',28,16],['barrels',24,20]],
+ [['rubble',20,18],['crates',28,18],['barrels',24,20]],
+ [['stall',20,16],['stall',28,16],['banner',24,12]],
+ [['brazier',20,16],['brazier',28,16],['banner',24,12]],
+ [['stall',20,16],['stall',28,16],['banner',21,12],
+  ['banner',27,12]]],
+'Area_Capital_District':[
+ [['crates',12,17],['barrels',35,17]],
+ [['crates',12,17],['barrels',35,17]],
+ [['banner',20,16],['banner',35,16]],
+ [['crates',12,17],['crates',35,17],['barrels',23,20]],
+ [['rubble',12,17],['crates',35,17]],
+ [['stall',12,17],['banner',20,16],['bench',35,17]],
+ [['brazier',20,16],['brazier',35,16]],
+ [['stall',12,17],['stall',35,17],['banner',23,20]]],
+'Area_Train_Station_Royal':[
+ [['crates',12,18],['barrels',30,18]],
+ [['crates',12,18],['barrels',30,18]],
+ [['banner',20,14],['stall',30,18]],
+ [['crates',12,18],['crates',30,18]],
+ [['rubble',12,18],['crates',30,18]],
+ [['bench',20,18],['banner',24,14]],
+ [['brazier',20,18],['banner',24,14]],
+ [['stall',12,18],['banner',20,14],['banner',30,14]]]
+};
+function capitalSpotOk(m,tx,ty){
+ if(tx<1||ty<1||tx>=m.w-1||ty>=m.h-1)return false;
+ if(SOLID[m.tiles[ty][tx]])return false;
+ var i;
+ for(i=0;i<m.exits.length;i++){var ex=m.exits[i];
+  if(tx>=ex.x&&tx<ex.x+ex.w&&ty>=ex.y&&ty<ex.y+ex.h)return false;}
+ for(i=0;i<(m.decor||[]).length;i++)
+  if(m.decor[i].tx===tx&&m.decor[i].ty===ty)return false;
+ for(i=0;i<m.npcs.length;i++){var n=m.npcs[i];
+  if(Math.floor(n.homeX/T)===tx&&Math.floor(n.homeY/T)===ty)
+   return false;
+  if(Math.floor(n.x/T)===tx&&Math.floor(n.y/T)===ty)return false;}
+ for(i=0;i<(m.signs||[]).length;i++)
+  if(Math.floor(m.signs[i].x/T)===tx&&
+     Math.floor(m.signs[i].y/T)===ty)return false;
+ for(i=0;i<(m.chests||[]).length;i++)
+  if(Math.floor(m.chests[i].x/T)===tx&&
+     Math.floor(m.chests[i].y/T)===ty)return false;
+ if(G.party)for(i=0;i<G.party.length;i++){var h=G.party[i];
+  if(Math.floor(h.x/T)===tx&&Math.floor(h.y/T)===ty)return false;}
+ return true;
+}
+/* Rebuild the street dressing and home spots when the stage
+   has moved on since this map was last dressed. Runs lazily
+   from updateNpcs, so a map is only ever changed while the
+   party is standing in it, and props never land on a person,
+   a portal, a sign or a chest. */
+function applyCapitalPeopleLife(m){
+ if(!m||!G||!G.flags)return;
+ var mid=m.parentId||m.id;
+ if(!CAPITAL_PEOPLE_MAPS[mid])return;
+ var st=capitalPeopleStage();
+ if(m._capitalPeopleStage===st)return;
+ m._capitalPeopleStage=st;
+ var i,dc;
+ for(i=(m.decor||[]).length-1;i>=0;i--){dc=m.decor[i];
+  if(dc.capitalProp){
+   if(m.tiles[dc.ty]&&m.tiles[dc.ty][dc.tx]==='Q')
+    m.tiles[dc.ty][dc.tx]=dc.g||'.';
+   m.decor.splice(i,1);}}
+ var sets=CAPITAL_PROPS[m.id];
+ if(sets){
+  var list=sets[capitalPropSet(st)]||[];
+  list.forEach(function(p){
+   if(!capitalSpotOk(m,p[1],p[2]))return;
+   addDecor(m,p[0],p[1],p[2],1.15);
+   dc=m.decor[m.decor.length-1];
+   dc.capitalProp=true;
+   dc.z=tileHeightCenter(m,p[1],p[2],0);dc.zVis=dc.z;
+   if(p[0]==='brazier')dc.alwaysLit=true;
+  });
+ }
+ m.npcs.forEach(function(n){
+  var spots=CAPITAL_PEOPLE_SPOTS[m.id+'|'+n.name];
+  if(!spots)return;
+  if(!n._capitalHome0)
+   n._capitalHome0=[n.homeX,n.homeY,n.homeZ||0];
+  var pick=null;
+  Object.keys(spots).forEach(function(k){
+   if(+k<=st&&(!pick||+k>pick[0]))pick=[+k,spots[k]];});
+  if(pick&&capitalSpotOk(m,pick[1][0],pick[1][1])){
+   n.homeX=pick[1][0]*T+16;n.homeY=pick[1][1]*T+16;
+   n.homeZ=tileHeightCenter(m,pick[1][0],pick[1][1],0);
+  }else{
+   n.homeX=n._capitalHome0[0];n.homeY=n._capitalHome0[1];
+   n.homeZ=n._capitalHome0[2];
+  }
+  n.t=Math.min(n.t||0,0.4);
+ });
+}
 function talkNpc(n){
  var L=leader();
  /* v85: the king answers from his throne, facing front -- he does
@@ -26293,7 +27441,8 @@ function talkNpc(n){
  if(n.role==='informant'){
   if(G.flags.act1Cleared){
    startDialogue([
-    {name:'酒場の主人ヴェル',text:'酒場の主人ヴェル「聖騎士の砦・ロアは緑風の大草原の先だ。南門は開けてある。気をつけて行きな」'}]);
+    {name:'酒場の主人ヴェル',text:'酒場の主人ヴェル「聖騎士の砦・ロアは緑風の大草原の先だ。南門は開けてある。気をつけて行きな」'}]
+    .concat(npcDialogueLines(n,capitalPeopleLines(n)||[]))); /* v243 */
   }else if(!G.flags.helpedMerchant){
    startDialogue([
     {name:'酒場の主人ヴェル',text:'酒場の主人ヴェル「ガキが酒場にか？ ……見ない顔だな。まずは門番に事情を話しな」'}]);
@@ -26317,7 +27466,8 @@ function talkNpc(n){
  if(G.flags.sotaAdventurer&&['城門の門番','南門の門番','北門の門番',
    '王都の門番','王宮の門番'].indexOf(n.name)>=0){
   startDialogue([
-   {name:'門番',text:'門番「セレス様、それに冒険者の方も。どうぞお通りください」'}]);
+   {name:'門番',text:'門番「セレス様、それに冒険者の方も。どうぞお通りください」'}]
+   .concat(npcDialogueLines(n,capitalPeopleLines(n)||[]))); /* v243 */
   return;
  }
  if(G.mapId==='Area_AstelGate'&&n.name==='城門の門番'&&G.flags.helpedMerchant){
@@ -26327,7 +27477,9 @@ function talkNpc(n){
  }
  if(G.mapId==='Area_AstelCity'&&n.name==='南門の門番'&&G.flags.act1Cleared){
   startDialogue([
-   {name:'門番',text:'門番「南門は開けてある。緑風の大草原を抜けて、聖騎士の砦・ロアへ向かいな」'}]);
+   {name:'門番',text:'門番「南門は開けてある。緑風の大草原を抜けて、聖騎士の砦・ロアへ向かいな」'}]
+   .concat(capitalPeopleStage()>=2?
+    npcDialogueLines(n,capitalPeopleLines(n)||[]):[])); /* v243 */
   return;
  }
  if(n.name==='竜騎兵'){
@@ -26445,7 +27597,7 @@ function talkNpc(n){
     {name:'武器屋のルル',text:'武器屋のルル「スマホ？ ニホンエン？ 何の話だい。変なことを言う奴だね。ここじゃゴールドしか通らないよ」'}]);
    return;
   }
-  startDialogue([{name:n.name,text:n.name.split('の').pop()+'「いらっしゃい！ '+(G.weekday===2?'今日は安売りの日だよ！':G.weekday===5?'今日は特別な品が並んでるよ。':isNight()?'夜だけの特別な品もあるよ。':'稽古と装備の強化もできるよ、拳聖さま。')+'」'}],
+  startDialogue(npcDialogueLines(n,capitalPeopleLines(n)||[]).concat([{name:n.name,text:n.name.split('の').pop()+'「いらっしゃい！ '+(G.weekday===2?'今日は安売りの日だよ！':G.weekday===5?'今日は特別な品が並んでるよ。':isNight()?'夜だけの特別な品もあるよ。':'稽古と装備の強化もできるよ、拳聖さま。')+'」'}]),
    function(){G.mode='shop';G.shopSel=0});
   return;
  }
@@ -26488,7 +27640,7 @@ function talkNpc(n){
   }
   var cost=parentId==='snowtown'?60:parentId==='port'?45:30;
   var short=n.name.split('の').pop();
-  startDialogue([{name:n.name,
+  startDialogue(npcDialogueLines(n,capitalPeopleLines(n)||[]).concat([{name:n.name,
    text:short+'「一泊'+cost+'ゴールドよ。全員のHPとMPが回復して、朝になるわ。泊まりますか？（'+cost+'G）」',
    choice:['はい','いいえ'],
    onChoice:function(sel){
@@ -26526,7 +27678,7 @@ function talkNpc(n){
       G._pendingToast={t:0.65,msg:'ゆっくり休んだ。'+
        WEEKDAYS[G.weekday]+'曜日の朝！ HP・MP全回復'};
      }};
-   }}]);
+   }}]));
   return;
  }
  if(n.role==='hunter'&&!(n.lines&&n.lines.length)){
@@ -26562,7 +27714,7 @@ function talkNpc(n){
  /* v36: every NPC, modern or other-world, speaks only their
     own lines. No shared weekday line is appended to anyone;
     the one Friday line stays with the classroom classmate. */
- var own=(n.lines&&n.lines.length)?n.lines:[n.name+'「……」'];
+ var own=capitalPeopleLines(n)||((n.lines&&n.lines.length)?n.lines:[n.name+'「……」']); /* v243 */
  startDialogue(npcDialogueLines(n,own));
 }
 /* ---------------- Shop ---------------- */
@@ -39386,9 +40538,25 @@ function drawWorld(now){
    }
   }
   else if(dr.kind==='hero'){var h=dr.obj,hsy=h.y-camy-zVisOf(h)*ELEV_PX;
+   if(G.mapId==='Area_WorldMap_Flight'&&h===leader()){
+    var fsx=h.x-camx,fsy=h.y-camy;
+    ctx.fillStyle='rgba(10,16,40,0.30)';
+    ctx.beginPath();ctx.ellipse(fsx,fsy+34,64,15,0,0,Math.PI*2);
+    ctx.fill();
+    drawWyvern(G._flightWyvern||(G._flightWyvern={}),fsx,fsy-26,now,0.40);
+    G.party.forEach(function(ph,pi){
+     if(pi===G.leader)return;
+     var ox=pi===1?-40:40;
+     if(!drawHeroSprite(ph,fsx+ox,fsy-92,72))
+      drawPerson(fsx+ox,fsy-92,heroOpt(ph));});
+    if(!drawHeroSprite(h,fsx,fsy-104,84))
+     drawPerson(fsx,fsy-104,heroOpt(h));
+    ctx.globalAlpha=1;
+   }else{
    if(h.invuln>0&&Math.floor(now*14)%2===0)ctx.globalAlpha=0.45;
    hdRim(h.x-camx,hsy,110);
    if(!drawHeroSprite(h,h.x-camx,hsy,110))drawPerson(h.x-camx,hsy,heroOpt(h));
+   }
    ctx.globalAlpha=1;
    if(h.guarding&&!h.down){
     ctx.save();ctx.translate(h.x-camx,hsy-46);ctx.rotate(h.face);
@@ -41021,7 +42189,7 @@ function drawStaffRoll(now){
   var pulse=0.65+0.35*Math.sin(now*3.4);
   ctx.globalAlpha=pulse;
   ctx.font='bold 17px sans-serif';ctx.fillStyle='#fff3d8';
-  ctx.fillText('Aボタン / タップでタイトルへ（セーブ済み：つづきから夕暮れの街を歩けます）',W/2,H-18);
+  ctx.fillText('Aボタン / タップでアステルへ戻る（セーブ済み）',W/2,H-18);
   ctx.globalAlpha=1;
  }
  G.clickRects.push({x:0,y:0,w:W,h:H,action:'ending',index:0});
@@ -41110,7 +42278,10 @@ function pressA(){
  if(G.mode==='class'){chooseClass(G.classSel===0?'light':'dark');return}
  if(G.mode==='travel'){doTravel(travelDestinations()[G.travelSel]);return}
  if(G.mode==='gameover'){gameoverAction(G.gameoverSel);return}
- if(G.mode==='ending'){toTitle();return}
+ if(G.mode==='ending'){
+  if(G.flags.endingCompleted&&!G.flags.postEndingStarted){
+   startPostEndingReturn();return}
+  toTitle();return}
  if(G.mode==='play'&&G.mapId==='Scene_Sabato_SkyRoute'){
   skyDash();return} /* v151: A = ram */
  if(G.mode==='play'){
