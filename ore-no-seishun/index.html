@@ -182,7 +182,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v266-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v267-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -234,7 +234,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v266-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v267-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -11139,6 +11139,690 @@ function act11FinalPass(){
  MAPS.Area_Xenos_Castle=MAPS.Area_Xenos_VolcanoApproach;
 }
 act11FinalPass();
+/* ============================================================
+   v267: the march across the demon realm. Stepping through the
+   Gate of Return no longer drops the party at the castle: they
+   land on the ash plateau and cross five wide areas on foot --
+   AshLanding -> RiftRoad -> CalderaRidge -> IronBridge ->
+   GatePlaza -- before the black-iron gate opens into the grand
+   corridor. Secrecy holds the whole way: partyKnowsXenosFactory
+   stays false, no capsule / factory decor, sign or line exists
+   in any of these areas, only unease (the too-regular pulse
+   under the iron bridge). The black dragon can be ridden only
+   for the two crossings that cannot be walked comfortably --
+   the lava rift and the caldera lava sea -- from perch to
+   perch; everywhere else the party walks. Three camps (ash
+   landing / rift road / caldera ridge) heal and fast-travel
+   between unlocked camps; they are not save points and no
+   save-point feature returns. Every exit is an interact gate
+   and every scene change goes through queueRest / act10Fade /
+   enterMap, so the shared 1.5s transition cooldown covers the
+   whole march. Reaching the plaza sets reachedXenosGate.
+   ============================================================ */
+function xenosMarchPass(){
+ function base(id,name,w,h){
+  var m=MapDef(id,name,'shitennoBossBattle',w,h,'k','magma');
+  fillMap(m);ensureElev(m);m.fallSet={};m.pickups=[];m.heals=[];
+  m.safe=false;m.tier=6;MAPS[id]=m;return m;
+ }
+ function gate(m,x,y,w,h,to,tx,ty,label,action){
+  var ex={x:x,y:y,w:w,h:h,to:to,tx:tx,ty:ty,req:null,msg:'',
+   kind:'gate',label:label,interact:true};
+  if(action)ex.actionLabel=action;
+  m.exits.push(ex);rectT(m,x,y,w,h,'S');return ex;
+ }
+ function sign(m,tx,ty,text){
+  m.signs.push({x:tx*T+16,y:ty*T+16,z:0,zVis:0,homeZ:0,text:text});
+  addDecor(m,'signpost',tx+1,ty,1.1);
+ }
+ function pickup(m,id,kind,tx,ty,label){
+  var pk={id:id,kind:kind,x:tx*T+16,y:ty*T+16,z:0,label:label};
+  m.pickups.push(pk);return pk;
+ }
+ function lit(m){m.decor.forEach(function(dc){
+  if(dc.kind==='brazier')dc.alwaysLit=true;});}
+ function finish(m){
+  m.npcs.concat(m.chests,m.signs,m.pickups).forEach(function(o){
+   o.z=tileHeightCenter(m,Math.floor(o.x/T),Math.floor(o.y/T),0);
+   o.zVis=o.z;o.homeZ=o.z;});
+  (m.decor||[]).forEach(function(dc){
+   dc.z=tileHeightCenter(m,dc.tx,dc.ty,0);dc.zVis=dc.z;});
+ }
+ var m;
+ /* ---- 1. Area_Xenos_AshLanding: ash plateau, castle far off.
+    Supply camp west, ruined stele east, dragon perch north-east:
+    all three are found on foot before the march proper. ---- */
+ m=base('Area_Xenos_AshLanding','灰の着陸地・黒曜の荒野',64,48);
+ m.entrance=[32,43];
+ rectT(m,0,0,64,48,'k');
+ rectT(m,0,0,64,2,'X');rectT(m,0,46,64,2,'X');
+ rectT(m,0,0,2,48,'X');rectT(m,62,0,2,48,'X');
+ rectT(m,4,12,12,7,'L');rectT(m,48,20,12,7,'L');
+ rectT(m,6,38,9,5,'L');rectT(m,50,38,9,5,'L');
+ rectT(m,30,2,4,44,'o');            /* the march road, north */
+ rectT(m,10,24,44,3,'o');           /* cross road */
+ rectT(m,24,38,16,8,'S');           /* arrival plaza */
+ rectT(m,6,30,12,8,'S');            /* supply camp */
+ rectT(m,46,30,12,8,'S');           /* stele ruins */
+ rectT(m,46,9,12,8,'S');            /* dragon perch */
+ rectT(m,11,27,3,10,'o');rectT(m,50,17,3,20,'o');
+ scatter(m,'r',36,2671,['k']);
+ addHouse(m,4,3,10,6,'#3c3648','#161020','');
+ addHouse(m,50,3,10,6,'#3c3648','#161020','');
+ addDecor(m,'volcano',20,6,1.8);addDecor(m,'volcano',43,6,1.5);
+ addDecor(m,'returngate',31,40,1);
+ addDecor(m,'pillar',26,40,1.35);addDecor(m,'pillar',37,40,1.35);
+ addDecor(m,'brazier',27,44,1.15);addDecor(m,'brazier',36,44,1.15);
+ addDecor(m,'statue',28,10,1.4);addDecor(m,'statue',35,10,1.4);
+ addDecor(m,'banner',28,16,1.25);addDecor(m,'banner',35,16,1.25);
+ addDecor(m,'tent',8,32,1.3);addDecor(m,'tent',14,32,1.2);
+ addDecor(m,'crates',8,36,0.95);addDecor(m,'barrels',15,36,0.95);
+ addDecor(m,'brazier',11,33,1.15);
+ addDecor(m,'brokenpillar',48,32,1.4);
+ addDecor(m,'brokenpillar',55,32,1.2);
+ addDecor(m,'statue',51,31,1.35);addDecor(m,'rubble',49,36,1.1);
+ addDecor(m,'pillar',47,10,1.35);addDecor(m,'pillar',56,10,1.35);
+ addDecor(m,'crystal',47,15,1.1);addDecor(m,'crystal',56,15,1.1);
+ addDecor(m,'deadtree',22,32,1.25);addDecor(m,'deadtree',41,33,1.2);
+ addDecor(m,'gravestone',20,20,1.05);addDecor(m,'gravestone',43,42,1.05);
+ lit(m);
+ m.lamps=[[27,44],[36,44],[11,33],[32,14],[51,13]];
+ m.chests=[{id:'xenos_ash1',x:5*T+16,y:21*T+16,loot:{item:'revive',n:1}},
+  {id:'xenos_ash2',x:58*T+16,y:29*T+16,loot:{gold:3000}}];
+ m.spawns=[['emberKnight',24,20],['flameMage',40,21],
+  ['ashHound',18,14],['emberKnight',44,14],
+  ['darkKnight',32,7],['ashHarpy',26,28]];
+ pickup(m,'campAsh','xenosCamp',11,35,'キャンプで休む');
+ pickup(m,'ashSupply','xenosSupply',13,35,'補給物資を調べる');
+ pickup(m,'ashStele','xenosStele',51,35,'遺構の碑文を読む');
+ pickup(m,'perchAsh','xenosPerch',51,13,'黒竜の搭乗ポイントを調べる');
+ sign(m,27,44,'【灰の着陸地・黒曜の荒野】北：古戦場街道');
+ sign(m,7,37,'【キャンプ】西：補給　東：遺構の碑文');
+ gate(m,30,0,4,2,'Area_Xenos_RiftRoad',32,47,
+  '溶岩の裂け目・古戦場街道','北の街道から古戦場へ進む');
+ gate(m,30,46,4,2,'Area_Sabato_GateOfReturn',48,31,
+  '帰還の門','光の道から帰還の門へ戻る');
+ finish(m);
+ /* ---- 2. Area_Xenos_RiftRoad: the lava rift. Glide it on the
+    black dragon from perch to perch, or walk the east fortress
+    bridge through its garrison. Camp south-west. ---- */
+ m=base('Area_Xenos_RiftRoad','溶岩の裂け目・古戦場街道',64,52);
+ m.entrance=[32,47];
+ rectT(m,0,0,64,52,'k');
+ rectT(m,0,0,64,2,'X');rectT(m,0,50,64,2,'X');
+ rectT(m,0,0,2,52,'X');rectT(m,62,0,2,52,'X');
+ rectT(m,2,24,60,10,'L');           /* the rift itself */
+ rectT(m,14,24,4,4,'B');rectT(m,14,30,4,4,'B'); /* broken bridge */
+ rectT(m,50,24,4,10,'B');           /* fortress bridge, east */
+ rectT(m,4,6,11,6,'L');rectT(m,4,40,9,6,'L');
+ rectT(m,30,34,4,16,'o');rectT(m,30,2,4,22,'o');
+ rectT(m,12,37,40,3,'o');rectT(m,12,17,40,3,'o');
+ rectT(m,27,34,10,5,'S');           /* south perch */
+ rectT(m,27,19,10,5,'S');           /* north perch */
+ rectT(m,6,40,12,8,'S');            /* camp */
+ rectT(m,44,36,16,12,'S');          /* fortress ruins, south */
+ rectT(m,44,6,16,12,'S');           /* fortress ruins, north */
+ rectT(m,50,34,4,3,'o');rectT(m,50,17,4,3,'o');
+ scatter(m,'r',34,2672,['k']);
+ addHouse(m,46,37,6,5,'#453c34','#241e20','');
+ addHouse(m,54,41,5,4,'#453c34','#241e20','');
+ addHouse(m,46,7,6,5,'#453c34','#241e20','');
+ addHouse(m,54,11,5,4,'#453c34','#241e20','');
+ addDecor(m,'pillar',28,35,1.3);addDecor(m,'pillar',35,35,1.3);
+ addDecor(m,'pillar',28,20,1.3);addDecor(m,'pillar',35,20,1.3);
+ addDecor(m,'brazier',29,38,1.1);addDecor(m,'brazier',34,38,1.1);
+ addDecor(m,'brazier',29,23,1.1);addDecor(m,'brazier',34,23,1.1);
+ addDecor(m,'tent',8,42,1.3);addDecor(m,'tent',14,42,1.2);
+ addDecor(m,'crates',8,46,0.95);addDecor(m,'barrels',15,46,0.95);
+ addDecor(m,'brazier',11,43,1.15);
+ addDecor(m,'rubble',20,44,1.15);addDecor(m,'rubble',42,12,1.15);
+ addDecor(m,'brokenpillar',18,12,1.3);
+ addDecor(m,'gravestone',22,40,1.05);addDecor(m,'gravestone',40,44,1.05);
+ addDecor(m,'deadtree',24,8,1.25);addDecor(m,'deadtree',40,46,1.2);
+ addDecor(m,'statue',28,5,1.35);addDecor(m,'statue',35,5,1.35);
+ addDecor(m,'banner',28,10,1.25);addDecor(m,'banner',35,10,1.25);
+ lit(m);
+ m.lamps=[[11,43],[32,36],[32,21],[52,29],[32,8]];
+ m.chests=[{id:'xenos_rift1',x:5*T+16,y:35*T+16,loot:{item:'elixir',n:1}},
+  {id:'xenos_rift2',x:58*T+16,y:4*T+16,loot:{gold:3400}}];
+ m.spawns=[['emberKnight',24,42],['ashHound',38,44],
+  ['flameMage',20,20],['darkKnight',44,20],
+  ['charredHeavy',52,38],['emberKnight',47,44],
+  ['shadowArcher',52,46],['charredHeavy',52,15],
+  ['emberKnight',44,13],['abyssMage',57,9]];
+ pickup(m,'campRift','xenosCamp',11,45,'キャンプで休む');
+ pickup(m,'perchRiftS','xenosPerch',32,36,'黒竜を呼んで裂け目を滑空する');
+ pickup(m,'perchRiftN','xenosPerch',32,21,'黒竜を呼んで裂け目を滑空する');
+ sign(m,27,47,'【溶岩の裂け目・古戦場街道】裂け目は黒竜の滑空か東の砦跡の橋で越える');
+ sign(m,7,47,'【キャンプ】北：裂け目　東：砦跡');
+ gate(m,30,0,4,2,'Area_Xenos_CalderaRidge',32,47,
+  '灼熱のカルデラ・監視哨の尾根','北の街道からカルデラへ進む');
+ gate(m,30,50,4,2,'Area_Xenos_AshLanding',32,4,
+  '灰の着陸地・黒曜の荒野','南の街道から灰の着陸地へ戻る');
+ finish(m);
+ /* ---- 3. Area_Xenos_CalderaRidge: sulfur ridge, then the
+    castle across a lava sea. Glide the sea or walk the west
+    bridge; the outpost garrison waits on the north shore. ---- */
+ m=base('Area_Xenos_CalderaRidge','灼熱のカルデラ・監視哨の尾根',64,52);
+ m.entrance=[32,47];
+ rectT(m,0,0,64,52,'k');
+ rectT(m,0,0,64,2,'X');rectT(m,0,50,64,2,'X');
+ rectT(m,0,0,2,52,'X');rectT(m,62,0,2,52,'X');
+ rectT(m,2,30,28,5,'X');rectT(m,34,30,28,5,'X'); /* the ridge */
+ rectT(m,30,28,4,22,'o');           /* ridge pass road */
+ rectT(m,2,14,60,14,'L');           /* the lava sea */
+ rectT(m,12,14,4,14,'B');           /* west bridge */
+ rectT(m,24,28,16,2,'S');           /* south shore */
+ rectT(m,24,12,16,2,'S');           /* north shore */
+ rectT(m,30,2,4,10,'o');
+ rectT(m,6,38,12,8,'S');            /* camp */
+ rectT(m,10,35,3,12,'o');rectT(m,12,42,18,3,'o');
+ rectT(m,44,38,14,8,'L');rectT(m,44,40,14,3,'o');
+ scatter(m,'r',32,2673,['k']);
+ addHouse(m,4,2,12,6,'#3c3648','#161020','');
+ addHouse(m,48,2,12,6,'#3c3648','#161020','');
+ addDecor(m,'volcano',20,5,1.7);addDecor(m,'volcano',43,5,1.5);
+ addDecor(m,'castlegate',27,8,1.6);addDecor(m,'castlegate',36,8,1.6);
+ addDecor(m,'statue',25,11,1.35);addDecor(m,'statue',38,11,1.35);
+ addDecor(m,'pillar',26,28,1.3);addDecor(m,'pillar',37,28,1.3);
+ addDecor(m,'pillar',26,13,1.3);addDecor(m,'pillar',37,13,1.3);
+ addDecor(m,'brazier',28,29,1.1);addDecor(m,'brazier',35,29,1.1);
+ addDecor(m,'brazier',28,12,1.1);addDecor(m,'brazier',35,12,1.1);
+ addDecor(m,'tent',8,40,1.3);addDecor(m,'tent',14,40,1.2);
+ addDecor(m,'crates',8,44,0.95);addDecor(m,'barrels',15,44,0.95);
+ addDecor(m,'brazier',11,41,1.15);
+ addDecor(m,'crystal',20,36,1.15);addDecor(m,'crystal',43,36,1.15);
+ addDecor(m,'crystal',18,46,1.05);addDecor(m,'crystal',46,46,1.05);
+ addDecor(m,'rubble',24,44,1.1);addDecor(m,'deadtree',40,44,1.2);
+ lit(m);
+ m.lamps=[[11,41],[32,28],[32,12],[14,21],[32,6]];
+ m.chests=[{id:'xenos_cald1',x:58*T+16,y:47*T+16,loot:{item:'revive',n:1}},
+  {id:'xenos_cald2',x:5*T+16,y:10*T+16,loot:{item:'elixir',n:1}}];
+ m.spawns=[['emberKnight',22,42],['flameMage',40,45],
+  ['ashHound',20,38],['charredHeavy',28,10],
+  ['charredHeavy',36,10],['emberKnight',24,7],
+  ['emberKnight',40,7],['abyssMage',32,5],
+  ['shadowArcher',18,11],['flameMage',46,11]];
+ pickup(m,'campCaldera','xenosCamp',11,43,'キャンプで休む');
+ pickup(m,'perchCalderaS','xenosPerch',32,28,'黒竜を呼んで溶岩の海を滑空する');
+ pickup(m,'perchCalderaN','xenosPerch',32,12,'黒竜を呼んで溶岩の海を滑空する');
+ sign(m,27,47,'【灼熱のカルデラ・監視哨の尾根】尾根の向こうは溶岩の海');
+ sign(m,7,45,'【キャンプ】北：監視哨の尾根');
+ gate(m,30,0,4,2,'Area_Xenos_IronBridge',28,51,
+  '魔導送電の回廊・黒鉄の橋','北の街道から黒鉄の橋へ進む');
+ gate(m,30,50,4,2,'Area_Xenos_RiftRoad',32,4,
+  '溶岩の裂け目・古戦場街道','南の街道から古戦場へ戻る');
+ finish(m);
+ /* ---- 4. Area_Xenos_IronBridge: the long bridge to the
+    castle. Two pairs of side towers (gun platforms with mage
+    control stakes) hold barrier seals across the deck; each
+    pair must fall before the deck opens further. ---- */
+ m=base('Area_Xenos_IronBridge','魔導送電の回廊・黒鉄の橋',56,56);
+ m.entrance=[28,51];
+ rectT(m,0,0,56,56,'L');            /* lava sea on both sides */
+ rectT(m,22,0,12,56,'S');           /* the bridge deck */
+ rectT(m,26,0,4,56,'o');
+ rectT(m,6,34,12,8,'S');rectT(m,38,34,12,8,'S');  /* south towers */
+ rectT(m,6,10,12,8,'S');rectT(m,38,10,12,8,'S');  /* north towers */
+ rectT(m,18,37,4,2,'B');rectT(m,34,37,4,2,'B');
+ rectT(m,18,13,4,2,'B');rectT(m,34,13,4,2,'B');
+ rectT(m,22,27,12,2,'X');           /* south barrier seal */
+ rectT(m,22,6,12,2,'X');            /* north barrier seal */
+ rectT(m,0,54,56,2,'X');rectT(m,0,0,56,2,'X');
+ rectT(m,24,48,8,6,'S');rectT(m,24,2,8,4,'S');
+ addHouse(m,7,34,5,4,'#3c3648','#161020','');
+ addHouse(m,44,34,5,4,'#3c3648','#161020','');
+ addHouse(m,7,10,5,4,'#3c3648','#161020','');
+ addHouse(m,44,10,5,4,'#3c3648','#161020','');
+ addDecor(m,'gear',15,35,1.2);addDecor(m,'gear',40,35,1.2);
+ addDecor(m,'gear',15,11,1.2);addDecor(m,'gear',40,11,1.2);
+ addDecor(m,'crystal',12,40,1.2);addDecor(m,'crystal',43,40,1.2);
+ addDecor(m,'crystal',12,16,1.2);addDecor(m,'crystal',43,16,1.2);
+ addDecor(m,'pillar',23,44,1.3);addDecor(m,'pillar',32,44,1.3);
+ addDecor(m,'pillar',23,20,1.3);addDecor(m,'pillar',32,20,1.3);
+ addDecor(m,'pillar',23,9,1.3);addDecor(m,'pillar',32,9,1.3);
+ addDecor(m,'brazier',24,50,1.1);addDecor(m,'brazier',31,50,1.1);
+ addDecor(m,'brazier',24,24,1.1);addDecor(m,'brazier',31,24,1.1);
+ addDecor(m,'banner',24,32,1.25);addDecor(m,'banner',31,32,1.25);
+ addDecor(m,'banner',24,15,1.25);addDecor(m,'banner',31,15,1.25);
+ addDecor(m,'rubble',25,40,1.05);addDecor(m,'rubble',30,18,1.05);
+ lit(m);
+ m.lamps=[[28,50],[28,38],[28,24],[28,14],[28,4]];
+ m.chests=[{id:'xenos_bridge1',x:7*T+16,y:40*T+16,loot:{item:'elixir',n:1}},
+  {id:'xenos_bridge2',x:48*T+16,y:16*T+16,loot:{gold:3800}}];
+ m.spawns=[['emberKnight',25,46],['flameMage',31,46],
+  ['charredHeavy',28,31],['emberKnight',25,22],
+  ['darkKnight',31,22],['abyssMage',28,17],
+  ['charredHeavy',28,10]];
+ pickup(m,'towerSW','xenosTower',12,38,'魔導制御杭を調べる');
+ pickup(m,'towerSE','xenosTower',43,38,'魔導制御杭を調べる');
+ pickup(m,'towerNW','xenosTower',12,14,'魔導制御杭を調べる');
+ pickup(m,'towerNE','xenosTower',43,14,'魔導制御杭を調べる');
+ sign(m,24,52,'【魔導送電の回廊・黒鉄の橋】左右の塔の制御杭を落とせば結界が解ける');
+ gate(m,26,0,4,2,'Area_Xenos_GatePlaza',32,43,
+  '城門前・決戦の広場','橋を渡り城門前の広場へ進む');
+ gate(m,26,54,4,2,'Area_Xenos_CalderaRidge',32,4,
+  '灼熱のカルデラ・監視哨の尾根','南へ戻りカルデラへ帰る');
+ finish(m);
+ /* ---- 5. Area_Xenos_GatePlaza: before the black-iron gate.
+    Arrival sets reachedXenosGate; the gate then opens into
+    the grand corridor. ---- */
+ m=base('Area_Xenos_GatePlaza','城門前・決戦の広場',64,48);
+ m.entrance=[32,43];
+ rectT(m,0,0,64,48,'k');
+ rectT(m,0,0,64,2,'X');rectT(m,0,46,64,2,'X');
+ rectT(m,0,0,2,48,'X');rectT(m,62,0,2,48,'X');
+ rectT(m,4,14,10,22,'L');rectT(m,50,14,10,22,'L');
+ rectT(m,16,8,32,36,'S');           /* the plaza */
+ rectT(m,30,2,4,44,'o');
+ rectT(m,18,24,28,3,'c');
+ scatter(m,'r',24,2675,['k']);
+ addHouse(m,8,2,14,7,'#3c3648','#161020','');
+ addHouse(m,42,2,14,7,'#3c3648','#161020','');
+ addDecor(m,'castlegate',31,8,1.9);
+ addDecor(m,'statue',24,10,1.5);addDecor(m,'statue',39,10,1.5);
+ addDecor(m,'pillar',20,16,1.4);addDecor(m,'pillar',43,16,1.4);
+ addDecor(m,'pillar',20,32,1.4);addDecor(m,'pillar',43,32,1.4);
+ addDecor(m,'banner',26,14,1.3);addDecor(m,'banner',37,14,1.3);
+ addDecor(m,'banner',26,36,1.3);addDecor(m,'banner',37,36,1.3);
+ addDecor(m,'brazier',24,20,1.2);addDecor(m,'brazier',39,20,1.2);
+ addDecor(m,'brazier',24,40,1.2);addDecor(m,'brazier',39,40,1.2);
+ addDecor(m,'volcano',8,40,1.5);addDecor(m,'volcano',55,40,1.5);
+ addDecor(m,'rubble',19,27,1.1);addDecor(m,'rubble',44,27,1.1);
+ lit(m);
+ m.lamps=[[24,20],[39,20],[24,40],[39,40],[32,12]];
+ m.chests=[{id:'xenos_plaza1',x:17*T+16,y:42*T+16,loot:{item:'elixir',n:1}},
+  {id:'xenos_plaza2',x:46*T+16,y:42*T+16,loot:{item:'revive',n:1}}];
+ m.spawns=[['charredHeavy',27,20],['charredHeavy',37,20],
+  ['emberKnight',24,26],['emberKnight',40,26],
+  ['abyssMage',32,17]];
+ sign(m,27,44,'【城門前・決戦の広場】振り返れば、溶岩と灰の大地');
+ var plazaGate=gate(m,30,0,4,2,'Area_Xenos_GrandCorridor',22,47,
+  '魔王城ゼノス・大回廊','開いた城門から大回廊へ進む');
+ plazaGate.req='reachedXenosGate';
+ plazaGate.msg='黒鉄の城門は固く閉ざされている。広場で決戦の覚悟を固めよう。';
+ gate(m,30,46,4,2,'Area_Xenos_IronBridge',28,4,
+  '魔導送電の回廊・黒鉄の橋','南へ戻り黒鉄の橋へ帰る');
+ finish(m);
+ /* ---- rewire the older routes onto the march ---- */
+ function retarget(mapId,to,newTo,tx,ty,label,action){
+  var mm=MAPS[mapId];if(!mm)return;
+  mm.exits.forEach(function(ex){
+   if(ex.to===to){ex.to=newTo;ex.tx=tx;ex.ty=ty;
+    if(label)ex.label=label;
+    if(action)ex.actionLabel=action;}});
+ }
+ /* the grand corridor now empties back onto the gate plaza */
+ retarget('Area_Xenos_GrandCorridor','Area_Xenos_OuterWall',
+  'Area_Xenos_GatePlaza',32,4,'城門前・決戦の広場',
+  '南の城門から決戦の広場へ戻る');
+ /* the legacy demon field's great gate also leads to the plaza */
+ retarget('Area_Xenos_Field','Area_Xenos_OuterWall',
+  'Area_Xenos_GatePlaza',32,43,'城門前・決戦の広場',
+  '大門から城門前の決戦の広場へ進む');
+ /* post-ending wyvern landing on the demon area starts the march */
+ retarget('Area_WorldMap_Flight','Area_Xenos_Field',
+  'Area_Xenos_AshLanding',32,43,'魔王エリア',
+  '魔王エリアへ着陸する');
+}
+xenosMarchPass();
+
+/* ---- v267 march runtime: camps, dragon glide, towers, scenes.
+   Camps heal and fast-travel only -- never a save point. ---- */
+var XENOS_CAMPS=[
+ {id:'campAsh',name:'灰の着陸地のキャンプ',
+  map:'Area_Xenos_AshLanding',tx:11,ty:36,flag:'campAshUnlocked'},
+ {id:'campRift',name:'古戦場街道のキャンプ',
+  map:'Area_Xenos_RiftRoad',tx:11,ty:46,flag:'campRiftUnlocked'},
+ {id:'campCaldera',name:'カルデラ尾根のキャンプ',
+  map:'Area_Xenos_CalderaRidge',tx:11,ty:44,flag:'campCalderaUnlocked'}];
+function xenosCampById(id){
+ for(var i=0;i<XENOS_CAMPS.length;i++)
+  if(XENOS_CAMPS[i].id===id)return XENOS_CAMPS[i];
+ return null;
+}
+function useXenosCamp(pk){
+ var camp=xenosCampById(pk.id);if(!camp)return;
+ var f=G.flags,first=!f[camp.flag];
+ f[camp.flag]=true;
+ var lines=[{name:'キャンプ',text:first?
+   camp.name+'。灰と溶岩の只中に、風を避ける岩陰と焚き火跡があった。ここでは休んで回復でき、訪れたキャンプ同士を行き来できる。':
+   camp.name+'。焚き火の跡が、まだ温かい。',
+  choice:['休んで回復する','キャンプへ移動する','やめる'],
+  onChoice:function(sel){
+   if(sel===0){
+    healPartyFull();sfx('heal');
+    G.party.forEach(function(h){
+     burst(h.x,h.y-14,'#a8ffc8',18,110,0.8,3.6,-80);});
+    startDialogue([
+     {name:'',text:'短く休んだ。全員のHP・MPが全回復した。'},
+     {name:'セレス',port:'celes',text:'セレス「無理はするな。だが、止まってもいられない。行くぞ」'}],
+     function(){toast(objective());});
+   }else if(sel===1){
+    campFastTravel(camp);
+   }
+  }}];
+ startDialogue(lines);
+ if(G.dialogue)G.dialogue.choiceSel=2; /* default: やめる */
+}
+function campFastTravel(from){
+ var f=G.flags;
+ var dests=XENOS_CAMPS.filter(function(c){
+  return c.id!==from.id&&f[c.flag];});
+ if(!dests.length){
+  startDialogue([{name:'キャンプ',
+   text:'まだ他のキャンプを見つけていない。道中のキャンプを訪れれば、ここから移動できるようになる。'}]);
+  return;
+ }
+ var labels=dests.map(function(c){return c.name});
+ labels.push('やめる');
+ startDialogue([{name:'キャンプ',text:'どのキャンプへ移動する？',
+  choice:labels,
+  onChoice:function(sel){
+   if(sel>=dests.length)return;
+   var dest=dests[sel];
+   G._restFlow='campTravel';
+   queueRest(function(){
+    act10Fade(dest.map,dest.tx,dest.ty,function(){
+     clearPartyBlink();
+     G._restFlow=null;
+     toast(dest.name+'へ移動した');
+    });
+   });
+  }}]);
+ if(G.dialogue)G.dialogue.choiceSel=labels.length-1;
+}
+function useXenosSupply(pk){
+ var f=G.flags;
+ if(f.ashSupplyTaken){
+  startDialogue([{name:'補給物資',
+   text:'補給物資はもう受け取った。空の木箱だけが残っている。'}]);
+  return;
+ }
+ f.ashSupplyTaken=true;
+ G.items.elixir+=1;G.items.revive+=1;G.items.potion+=3;
+ sfx('chest');
+ burst(pk.x,pk.y-10,'#ffd75e',30,170,0.8,4,-60);
+ startDialogue([
+  {name:'補給物資',text:'王都から門の光に託された補給物資だ。王家の秘薬×1、蘇生の羽×1、薬草×3を手に入れた！'},
+  {name:'リリス',port:'lilith',text:'リリス「王都の皆さんが、門の向こうまで届けてくれたのですね。……無駄にはできません」'}],
+  function(){toast(objective());});
+}
+function useXenosStele(pk){
+ startDialogue([
+  {name:'遺構の碑文',text:'風化した碑文に、古い文字が刻まれている。「灰の台地を越え、裂け目を渡り、尾根を登り、黒鉄の橋を進め。城門は、歩き切った者にのみ開く」'},
+  {name:'セレス',port:'celes',text:'セレス「昔、ここまで攻め込んだ者たちがいたのか。……碑文の通りだ。歩き切るしかない」'},
+  {name:'ソータ',port:'sota',text:'ソータ「先人の道か。なら、俺たちもその先まで行く。城門まで、全部歩き切ってやる」'}]);
+}
+function useXenosPerch(pk){
+ var f=G.flags;
+ if(pk.id==='perchAsh'){
+  if(!f.xenosDragonUnlocked){
+   f.xenosDragonUnlocked=true;
+   sfx('spirit');G.shake=Math.max(G.shake,4);
+   burst(pk.x,pk.y-60,'#8fe3ff',44,220,0.9,4.2,-70);
+   startDialogue([
+    {name:'',text:'搭乗ポイントの岩棚に立つと、門の光を追ってきた黒竜が、灰の空から舞い降りてきた。ロアの戦用ワイバーンだ。'},
+    {name:'セレス',port:'celes',text:'セレス「追ってきてくれたのか。だが魔王領の瘴気と対空の魔導で、長くは飛べん。峡谷や溶岩帯を跨ぐ区間だけだ」'},
+    {name:'リリス',port:'lilith',text:'リリス「裂け目とカルデラの溶岩の海、その搭乗地点で呼べます。それ以外は、私たちの足で進みましょう」'},
+    {name:'ソータ',port:'sota',text:'ソータ「助かる。徒歩の緊張感も、空の爽快感も、両方味わって城門まで行くぞ」'}],
+    function(){toast(objective());});
+  }else{
+   startDialogue([{name:'黒竜の搭乗ポイント',
+    text:'黒竜は空で待機している。騎乗できるのは、溶岩の裂け目とカルデラの溶岩の海を跨ぐ区間だけだ。'}]);
+  }
+  return;
+ }
+ if(!f.xenosDragonUnlocked){
+  startDialogue([
+   {name:'黒竜の搭乗ポイント',text:'岩棚に、竜の爪痕が残っている。黒竜はまだ姿を見せていない。'},
+   {name:'リリス',port:'lilith',text:'リリス「灰の着陸地の北東に、搭乗ポイントがありました。まずあちらで黒竜を呼びましょう」'}]);
+  return;
+ }
+ if(G.transCd>0){toast('門の光が収まるまで少し待とう');return}
+ startDialogue([{name:'黒竜',
+  text:'黒竜を呼んで、この区間だけ滑空する？ 着陸地点まで飛び、降りれば徒歩に戻る。',
+  choice:['はい','いいえ'],
+  onChoice:function(sel){
+   if(sel===0)startDragonRide(pk);
+  }}]);
+}
+function startDragonRide(pk){
+ var bounds=null;
+ if(G.mapId==='Area_Xenos_RiftRoad')
+  bounds={x0:4*T,x1:60*T,y0:20.5*T,y1:36.5*T,
+   landN:21.2*T,landS:35.8*T};
+ else if(G.mapId==='Area_Xenos_CalderaRidge')
+  bounds={x0:4*T,x1:60*T,y0:11.5*T,y1:29.5*T,
+   landN:12.2*T,landS:28.8*T};
+ if(!bounds)return;
+ G._dragonRide={map:G.mapId,bounds:bounds,t:0};
+ /* start already over the crossing, clear of the landing zone */
+ var L0=leader();
+ L0.y=(pk.y>(bounds.y0+bounds.y1)/2)?bounds.y1-2*T:bounds.y0+2*T;
+ G.transCd=Math.max(G.transCd,1.5);
+ G.leader=0;refreshControlLabels(true);
+ var L=leader();L.invuln=Math.max(L.invuln,1.2);
+ sfx('dash');G.shake=Math.max(G.shake,3);
+ burst(L.x,L.y-40,'#8fe3ff',40,220,0.8,4,-60);
+ toast('黒竜で滑空！ 着陸地点（対岸の岩棚）まで飛ぼう');
+}
+function endDragonRide(){
+ var L=leader();
+ G._dragonRide=null;
+ G.transCd=Math.max(G.transCd,1.5);
+ var offs=[[-36,12],[36,12]];
+ G.party.forEach(function(h,i){
+  if(i===G.leader)return;
+  var o=offs[(i-1+offs.length)%offs.length];
+  h.x=L.x+o[0];h.y=L.y+o[1];h.z=L.z;h.zVis=h.z;
+  if(isSolid(M(),h.x,h.y)){h.x=L.x-o[0];h.y=L.y+o[1];}
+  if(isSolid(M(),h.x,h.y)){h.x=L.x;h.y=L.y+18;}
+ });
+ sfx('decide');
+ burst(L.x,L.y-20,'#c8b8a8',26,160,0.7,3.6,-40);
+ toast('着陸した。ここからは徒歩だ');
+}
+function useXenosTower(pk){
+ var f=G.flags,id=pk.id;
+ if(f[id+'Down']){
+  startDialogue([{name:'魔導制御杭',
+   text:'制御杭は沈黙している。紫電は止み、塔の結界は解けた。'}]);
+  return;
+ }
+ if(f[id+'Started']){
+  startDialogue([{name:'魔導制御杭',
+   text:'制御杭はまだ脈打っている。塔の守備隊を倒し切れば、杭は沈黙するはずだ。'}]);
+  return;
+ }
+ f[id+'Started']=true;
+ sfx('boss');G.shake=Math.max(G.shake,5);
+ burst(pk.x,pk.y-40,'#c9a8ff',40,220,0.8,4,-60);
+ var guards=[['charredHeavy',-3,-2],['emberKnight',3,-2],
+  ['flameMage',0,3]];
+ guards.forEach(function(g){
+  var e=makeEnemy(g[0],
+   clamp(Math.floor(pk.x/T)+g[1],2,M().w-3),
+   clamp(Math.floor(pk.y/T)+g[2],2,M().h-3),6);
+  e.aggro=true;e.xenosTower=id;G.enemies.push(e);
+  burst(e.x,e.y-24,'#c9a8ff',20,160,0.7,3.8,-40);});
+ startDialogue([
+  {name:'魔導制御杭',text:'杭に触れた瞬間、紫電が走り、塔の守備隊が現れた！'},
+  {name:'セレス',port:'celes',text:'セレス「塔を落とすぞ。守備隊を倒し切れば、結界は解ける」'}]);
+}
+function xenosMarchScene(lines,after){
+ if(G._restFlow)return;
+ G._restFlow='marchScene';
+ G.leader=0;refreshControlLabels(true);
+ startDialogue(lines,function(){
+  G._restFlow=null;
+  if(after)after();
+  saveGame(false);toast(objective());
+ });
+}
+function xenosMarchPanScene(fx,fy,lines,after){
+ if(G._restFlow)return;
+ G._restFlow='marchPan';
+ G.leader=0;refreshControlLabels(true);
+ G.mode='dialogue'; /* input locked while the camera pans */
+ G.camFocus={x:fx,y:fy};
+ G._marchPan={t:0,lines:lines,after:after};
+}
+function xenosMarchTick(dt){
+ if(!G.party.length)return;
+ var f=G.flags,id=G.mapId,L=leader();
+ /* camera pan scenes (caldera vista / gate plaza) */
+ if(G._marchPan){
+  var pan=G._marchPan;pan.t+=dt;
+  updateCamera(false);
+  if(pan.t>=1.8){
+   G._marchPan=null;
+   var lines=pan.lines,after=pan.after;
+   startDialogue(lines,function(){
+    G.camFocus=null;G._restFlow=null;
+    if(after)after();
+    saveGame(false);toast(objective());
+   });
+  }
+  return;
+ }
+ if(G.mode!=='play'||G.fade||G.dialogue)return;
+ /* black-dragon glide: section-limited, perch to perch */
+ if(G._dragonRide){
+  if(G._dragonRide.map!==id){G._dragonRide=null;return}
+  var b=G._dragonRide.bounds;
+  G._dragonRide.t=(G._dragonRide.t||0)+dt;
+  L.x=clamp(L.x,b.x0,b.x1);L.y=clamp(L.y,b.y0,b.y1);
+  L.invuln=Math.max(L.invuln,0.5);
+  G.party.forEach(function(h,i){
+   if(i!==G.leader){h.x=L.x;h.y=L.y;h.z=L.z;h.zVis=L.zVis;}});
+  if(G._dragonRide.t>0.8&&(L.y<=b.landN||L.y>=b.landS)&&
+     !isSolid(M(),L.x,L.y))
+   endDragonRide();
+  return;
+ }
+ if(!L)return;
+ var marchMap=id==='Area_Xenos_AshLanding'||
+  id==='Area_Xenos_RiftRoad'||id==='Area_Xenos_CalderaRidge'||
+  id==='Area_Xenos_IronBridge'||id==='Area_Xenos_GatePlaza';
+ if(!marchMap)return;
+ /* iron bridge: tower guards down -> stake silent -> seals open */
+ if(id==='Area_Xenos_IronBridge'){
+  ['towerSW','towerSE','towerNW','towerNE'].forEach(function(tid){
+   if(f[tid+'Started']&&!f[tid+'Down']&&
+      !G.enemies.some(function(e){
+       return e.xenosTower===tid&&!e.dead})){
+    f[tid+'Down']=true;sfx('boss');
+    G.shake=Math.max(G.shake,6);
+    toast('塔を落とした！ 魔導制御杭が沈黙した');
+    saveGame(false);
+   }});
+  var mm=M();
+  if(f.towerSWDown&&f.towerSEDown&&mm.tiles[27][28]==='X'){
+   rectT(mm,22,27,12,2,'o');sfx('spirit');
+   toast('南の結界が解けた！ 橋の先へ進もう');saveGame(false);
+  }
+  if(f.towerNWDown&&f.towerNEDown&&mm.tiles[6][28]==='X'){
+   rectT(mm,22,6,12,2,'o');sfx('spirit');
+   toast('北の結界が解けた！ 城門前の広場へ進もう');saveGame(false);
+  }
+ }
+ /* caldera geysers + sulfur haze */
+ if(id==='Area_Xenos_CalderaRidge'&&L.y>27*T){
+  G._geyserT=(G._geyserT===undefined?3.2:G._geyserT)-dt;
+  if(G._geyserT<=0){
+   G._geyserT=rnd(3.0,4.2);
+   var gx=clamp(L.x+rnd(-170,170),3*T,61*T);
+   var gy=clamp(L.y+rnd(-90,90),28*T,49*T);
+   G.tele.push({x:gx,y:gy,z:0,r:80,t:0,delay:0.95,
+    dmg:96,col:'#e8d44a'});
+   burst(gx,gy-6,'#e8d44a',20,180,0.7,4,-100);
+   floatText(gx,gy-54,'間欠泉！','#f2e28a',true);
+   sfx('fire');
+  }
+  if(Math.random()<dt*1.6)
+   burst(L.x+rnd(-260,260),L.y+rnd(-140,140),
+    'rgba(232,212,74,0.5)',4,60,0.9,5,-50);
+ }
+ /* fortress / outpost waves */
+ if(id==='Area_Xenos_RiftRoad'&&!f.riftWave1&&
+    L.x>44*T&&L.y<30*T){
+  f.riftWave1=true;sfx('boss');
+  toast('砦跡の守備隊だ！ 橋を渡り切ろう');
+  [['emberKnight',47,26],['flameMage',57,26],
+   ['charredHeavy',52,22]].forEach(function(p){
+   var e=makeEnemy(p[0],p[1],p[2],6);e.aggro=true;
+   G.enemies.push(e);
+   burst(e.x,e.y-24,'#ff9a3c',20,160,0.7,3.8,-40);});
+  saveGame(false);
+ }
+ if(id==='Area_Xenos_CalderaRidge'&&!f.calderaWave&&L.y<10*T){
+  f.calderaWave=true;sfx('boss');
+  toast('魔王軍の前哨戦だ！ 重装魔導兵と魔導突撃兵を退けよう');
+  [['charredHeavy',24,5],['emberKnight',40,5],
+   ['flameMage',32,8]].forEach(function(p){
+   var e=makeEnemy(p[0],p[1],p[2],6);e.aggro=true;
+   G.enemies.push(e);
+   burst(e.x,e.y-24,'#ff9a3c',20,160,0.7,3.8,-40);});
+  saveGame(false);
+ }
+ /* story scenes: only on the first march, never after the end,
+    and the factory secret stays secret through all of them */
+ if(!f.act11Started||f.act11Cleared||f.defeatedXenos)return;
+ if(G._restFlow||G.transCd>0)return;
+ if(id==='Area_Xenos_RiftRoad'&&!f.riftCampSeen&&
+    dist(L.x,L.y,11*T+16,45*T+16)<5*T){
+  f.riftCampSeen=true;
+  xenosMarchScene([
+   {name:'',text:'古戦場街道の岩陰で、短い野営を取った。誰も多くを語らなかった。'},
+   {name:'',text:'セレスが無言でソータの剣帯を締め直し、リリスが魔導障壁の綻びを一つずつ繕っていく。'},
+   {name:'ソータ',port:'sota',text:'ソータ「……ありがとう、二人とも。言葉は、戻ってからでいい」'},
+   {name:'セレス',port:'celes',text:'セレス「ああ。今は、背中を預け合うだけで十分だ」'}]);
+  return;
+ }
+ if(id==='Area_Xenos_CalderaRidge'&&!f.calderaVistaSeen&&
+    L.y<29*T){
+  f.calderaVistaSeen=true;
+  sfx('spirit');
+  xenosMarchPanScene(32*T,7*T,[
+   {name:'',text:'監視哨の尾根を越えた瞬間、溶岩の海を隔てて、魔王城の全景が画面いっぱいに広がった。'},
+   {name:'リリス',port:'lilith',text:'リリス「あれが、魔王城……。黒鉄の橋の先に、城門が見えます」'},
+   {name:'セレス',port:'celes',text:'セレス「近いな。だが、油断するな。北の岸には前哨の守備隊がいる」'},
+   {name:'ソータ',port:'sota',text:'ソータ「見えた。……あそこまで歩き切れば、決戦だ。行くぞ」'}]);
+  return;
+ }
+ if(id==='Area_Xenos_IronBridge'&&!f.ironPulseSeen&&L.y<44*T){
+  f.ironPulseSeen=true;
+  sfx('boss');G.shake=Math.max(G.shake,5);
+  burst(L.x,L.y-30,'#c9a8ff',36,200,0.8,4,-50);
+  xenosMarchScene([
+   {name:'',text:'黒鉄の橋の鉄骨から、周期的な振動が足の裏へ伝わってきた。継ぎ目ごとに、紫電が小さく弾ける。'},
+   {name:'リリス',port:'lilith',text:'リリス「……変です。自然の火山の脈動にしては、周期が一定すぎる」'},
+   {name:'セレス',port:'celes',text:'セレス「城の魔導の仕掛けか。……正体は、入ってから確かめるしかないな」'},
+   {name:'ソータ',port:'sota',text:'ソータ「気味は悪いが、止まる理由にはならない。塔を落として、先へ進もう」'}]);
+  return;
+ }
+ if(id==='Area_Xenos_GatePlaza'&&!f.reachedXenosGate){
+  sfx('boss');G.shake=Math.max(G.shake,4);
+  xenosMarchPanScene(32*T,9*T,[
+   {name:'',text:'巨大な黒鉄の城門前。振り返れば、走破してきた溶岩と灰の大地が一望できた。'},
+   {name:'ソータ',port:'sota',text:'ソータ「戻ったら、話すことがある。二人とも、死ぬなよ」'},
+   {name:'セレス',port:'celes',text:'セレス「命令するな。生き残るのは当然だ」'},
+   {name:'リリス',port:'lilith',text:'リリス「あなたの帰る場所を、ここで失うわけにはいきません」'},
+   {name:'',text:'重い音を立てて、黒鉄の城門が開いた。魔王城の大回廊へ進もう。'}],
+   function(){
+    f.reachedXenosGate=true;
+    if(!f.xenosFactoryDisclosed){
+     f.partyKnowsXenosFactory=false;
+     f.xenosFactoryDisclosed=false;
+    }
+    sfx('spirit');
+    burst(32*T,8*T,'#8fe3ff',48,240,0.9,4.4,-60);
+   });
+  return;
+ }
+}
+
 
 /* ============================================================
    v235: the modern return -- three event areas, no battles.
@@ -11562,7 +12246,7 @@ function gateJourneySteps(){
  {map:'Area_Sabato_GateOfReturn',tx:48,ty:31,time:17.6,bgm:'town',lines:[
   {name:'',text:'南の海岸、帰還の門。石門の向こうで、青い光の道が二つに割れ、一方は王都へ、もう一方は赤い月の方角へ伸びていた。'},
   {name:'門番アデル',text:'門番アデル「門の前は俺が守る。……行くんだな。島の者みんなで、帰りを待ってる」'},
-  {name:'リリス',port:'lilith',text:'リリス「門を調べれば、魔王城側の光の道へ入れます。着くのは城の中ではなく、魔王エリアのフィールドのはずです」'},
+  {name:'リリス',port:'lilith',text:'リリス「門を調べれば、魔王城側の光の道へ入れます。着くのは城の中ではなく、灰の着陸地です。そこから魔王領を縦断して、城門前まで進む必要があります」'},
   {name:'セレス',port:'celes',text:'セレス「心の準備はいいか、ソータ。入れば、決戦まで引き返せないかもしれない」'},
   {name:'ソータ',port:'sota',text:'ソータ「ああ。五日休んで、王都からここまで歩いてきた。……帰還の門を調べよう。行くぞ、二人とも」'},
   {name:'',text:'帰還の門を直接調べ、魔王城側の光の道へ入ろう。'}]}];
@@ -11595,38 +12279,45 @@ function finishGateJourney(){
  G._restFlow=null;saveGame(false);toast(objective());
 }
 /* Stepping into the gate: the demon-side light path opens on
-   the demon area field, outside the castle -- volcano to the
-   west, the black-iron outer wall and great corridor at the
-   centre, the collapsing keep on the north-east mountain, and
-   a sealed underground quarter glowing faintly to the south-
-   east. What that glow is, nobody knows yet. */
+   the ash landing plateau (v267), far south of the castle.
+   The party crosses the demon realm on foot -- rift, caldera
+   ridge, iron bridge -- to the gate plaza before entering. */
 function enterGateToXenosField(pk){
  if(G._restFlow)return;
  G._restFlow='gateEnter';G.leader=0;refreshControlLabels(true);
  sfx('spirit');
  burst(pk?pk.x:48*T+16,(pk?pk.y:25*T+16)-120,'#8fe3ff',64,260,1.0,4.6,-60);
+ var first=!G.flags.ashLandingSeen;
  startDialogue([
   {name:'帰還の門',text:'門に触れると、割れた光の道のうち、赤い月へ伸びる方が開いた。熱い風と、硫黄の匂いが吹き込んでくる。'},
-  {name:'リリス',port:'lilith',text:'リリス「魔王城側の道です。着くのは城の中ではありません。外のフィールドに出ます」'},
+  {name:'リリス',port:'lilith',text:'リリス「魔王城側の道です。着くのは城の中ではありません。灰の着陸地に出て、そこから魔王領を縦断します」'},
   {name:'セレス',port:'celes',text:'セレス「隊列を崩すな。何が待っていても、三人で突破する」'},
   {name:'ソータ',port:'sota',text:'ソータ「ああ。……行くぞ。俺の青春を、取り戻しに行く」'}],
   function(){
    queueRest(function(){
-    act10Fade('Area_Xenos_Field',12,48,function(){
+    act10Fade('Area_Xenos_AshLanding',32,43,function(){
      clearPartyBlink(); /* v245 */
      var f=G.flags;
      G.time=17.6;setTrack('shitennoBossBattle');
      f.xenosFieldSeen=true;f.xenosOuterSeen=true;
+     f.ashLandingSeen=true;
+     if(!f.xenosFactoryDisclosed){
+      f.partyKnowsXenosFactory=false; /* v267: still secret */
+      f.xenosFactoryDisclosed=false;
+     }
      saveGame(false);
-     startDialogue([
-      {name:'',text:'光を抜けると、そこは魔王エリアのフィールドだった。西に終焉の灼熱火山が噴煙を上げ、中央には黒鉄の外郭と大回廊を抱えた魔王城、北東の山には崩落の天守・最奥玉座が、赤い月の下にそびえていた。'},
-      {name:'セレス',port:'celes',text:'セレス「城の中ではないな。外郭の壁と、大回廊へ続く大門が見える。東の渓谷に橋が架かっている」'},
-      {name:'リリス',port:'lilith',text:'リリス「南東の地下から、脈動のような魔力が漏れています。……何があるのかは、まだ分かりません。まずは中央の大門を目指しましょう」'},
-      {name:'ソータ',port:'sota',text:'ソータ「火山も渓谷も越えて、大門から城へ入る。……ここからは、一歩も引かない」'},
-      {name:'',text:'魔王エリアを東へ進み、溶岩の渓谷の橋を渡って、黒鉄の外郭の大門へ進もう。西の火山の進軍路も、北へ抜けている。'}],
-      function(){
-       G._restFlow=null;saveGame(false);toast(objective());
-      });
+     var lines=first?[
+      {name:'',text:'光を抜けると、そこは溶岩と灰に覆われた広大な台地だった。遠く北に、魔王城のシルエットが赤い月の下にそびえている。城は、まだはるか遠い。'},
+      {name:'',text:'告白の余韻は、まだ胸の奥に残っていた。だが三人は私語を控え、重苦しい覚悟で北を向いた。'},
+      {name:'セレス',port:'celes',text:'セレス「城までは、裂け目、尾根、黒鉄の橋。全部歩き切る道だ。まずは西のキャンプで補給を確かめ、東の碑文も読んでおこう」'},
+      {name:'リリス',port:'lilith',text:'リリス「北東の岩棚は、黒竜の搭乗ポイントのようです。峡谷や溶岩帯を跨ぐ区間だけ、力を借りられます」'},
+      {name:'ソータ',port:'sota',text:'ソータ「ああ。答えは、全部持って帰る。そのために、城門まで歩き切る。……行くぞ、二人とも」'},
+      {name:'',text:'灰の着陸地で補給・碑文・黒竜の搭乗ポイントを確かめ、北の街道から魔王領の縦断を始めよう。'}]:[
+      {name:'',text:'光を抜けると、灰の着陸地だった。遠く北に、魔王城のシルエットが見える。'},
+      {name:'ソータ',port:'sota',text:'ソータ「戻ってきた。城門まで、また歩き切るぞ」'}];
+     startDialogue(lines,function(){
+      G._restFlow=null;saveGame(false);toast(objective());
+     });
     });
    });
   });
@@ -11828,6 +12519,18 @@ function restObjective(){
    return f.xenosFactoryDisclosed?
     '北の昇降路から下層へ降り、装置の中枢を探そう':
     '回廊を北へ進み、魔王城の奥を確かめよう';
+  if(id==='Area_Xenos_AshLanding')
+   return '灰の着陸地で補給・碑文・黒竜の搭乗ポイントを確かめ、北の街道から魔王領の縦断を始めよう（西のキャンプで回復・移動できる）';
+  if(id==='Area_Xenos_RiftRoad')
+   return '溶岩の裂け目を黒竜の滑空か東の砦跡の橋で越え、北の街道へ進もう（南西のキャンプで休める）';
+  if(id==='Area_Xenos_CalderaRidge')
+   return '監視哨の尾根を越え、溶岩の海を黒竜の滑空か西の橋で渡って、北岸の前哨守備隊を退けよう';
+  if(id==='Area_Xenos_IronBridge')
+   return '黒鉄の橋の左右の塔（魔導制御杭）を落として結界を解き、城門前の広場へ進もう';
+  if(id==='Area_Xenos_GatePlaza')
+   return f.reachedXenosGate?
+    '開いた城門から魔王城の大回廊へ進もう':
+    '城門前・決戦の広場で覚悟を固めよう';
   if(id==='Area_Xenos_OuterWall')
    return '外壁の守備隊を退け、北の城門から大回廊へ進もう';
   if(id==='Area_Xenos_VolcanoApproach')
@@ -11835,9 +12538,9 @@ function restObjective(){
   if(id==='Area_GateOfReturn')
    return '帰還の門で、セレスとリリスに答えを伝えよう';
   if(id==='Area_Xenos_Field')
-   return '魔王エリアを東へ進み、溶岩の渓谷の橋を渡って黒鉄の外郭の大門へ進もう（西の火山の進軍路も北へ抜けている）';
+   return '魔王エリアを東へ進み、溶岩の渓谷の橋を渡って城門前の決戦の広場へ進もう（西の火山の進軍路も北へ抜けている）';
   if(id==='Area_Sabato_GateOfReturn'&&!f.xenosFieldSeen)
-   return '帰還の門を調べ、魔王城側の光の道へ入ろう。着くのは城の中ではなく、魔王エリアのフィールドだ';
+   return '帰還の門を調べ、魔王城側の光の道へ入ろう。着くのは城の中ではなく、灰の着陸地だ。そこから魔王領を縦断して城門前を目指そう';
   if(!f.gateJourneyDone)
    return '王都アステルから帰還の門へ移動しよう（南の街道→大草原→砦ロアのワイバーン→ラバト島・南の海岸）';
   return '帰還の門へ向かい、魔王城側の光の道へ入ろう';
@@ -15242,6 +15945,8 @@ function sabatoDebugState(){
   lilithConfessed:!!G.flags.lilithConfessed,
   sotaDecidedToReturn:!!G.flags.sotaDecidedToReturn,
   act11Started:!!G.flags.act11Started,
+  reachedXenosGate:!!G.flags.reachedXenosGate,
+  xenosDragonUnlocked:!!G.flags.xenosDragonUnlocked,
    xenosPulseSeen:!!G.flags.xenosPulseSeen,
    xenosPlantSeen:!!G.flags.xenosPlantSeen,
    xenosCoreDestroyed:!!G.flags.xenosCoreDestroyed,
@@ -19970,7 +20675,8 @@ function canStand(e,x,y,rad,dy,dx){
 }
 function moveEntity(e,dx,dy,rad){
  var m=MAPS[G.mapId],oldZ=e.z||0;
- if(G.mapId==='Area_WorldMap_Flight'&&G.party.indexOf(e)>=0){
+ if((G.mapId==='Area_WorldMap_Flight'||G._dragonRide)&&
+    G.party.indexOf(e)>=0){ /* v267: dragon glide section */
   e.x=clamp(e.x+dx,rad,m.w*T-rad);
   e.y=clamp(e.y+dy,rad,m.h*T-rad);return}
  var nx=e.x+dx;
@@ -20290,7 +20996,7 @@ function act3Forest(){return !!(G&&G.mapId&&G.mapId.indexOf('Area_Forest_')===0)
 function lilithEscorting(){return !!(G&&G.flags&&G.flags.lilithRescued&&!G.flags.lilithJoined)}
 function heroEscort(h){return !!(h&&h.id==='lilith'&&lilithEscorting())}
 function ceresDefending(){return !!(G&&G.flags&&G.flags.ceresDefendingCar1)}
-function heroHidden(i){if(G&&G.mapId==='Area_WorldMap_Flight'&&i!==G.leader)return true;
+function heroHidden(i){if(G&&(G.mapId==='Area_WorldMap_Flight'||G._dragonRide)&&i!==G.leader)return true;
  if(G&&G._gateReunionWalk&&i===2)return false; /* v143 */
  var rp233=G&&G.flags&&G.flags.restParty; /* v233 rest-day party */
  if(rp233){var inc233=rp233==='celes'?[0,1]:rp233==='lilith'?[0,2]:
@@ -23554,6 +24260,11 @@ var WORLD_PINS={
  Area_Astel_CastleGate:{x:0.362,y:0.306,label:'王城正門'},
  Area_Astel_Burning:{x:0.372,y:0.330,label:'王都アステル'},
  Area_Xenos_Field:{x:0.790,y:0.200,label:'魔王エリア'},
+ Area_Xenos_AshLanding:{x:0.765,y:0.235,label:'灰の着陸地・黒曜の荒野'},
+ Area_Xenos_RiftRoad:{x:0.778,y:0.218,label:'溶岩の裂け目・古戦場街道'},
+ Area_Xenos_CalderaRidge:{x:0.790,y:0.200,label:'灼熱のカルデラ・監視哨の尾根'},
+ Area_Xenos_IronBridge:{x:0.802,y:0.183,label:'魔導送電の回廊・黒鉄の橋'},
+ Area_Xenos_GatePlaza:{x:0.812,y:0.168,label:'城門前・決戦の広場'},
  Area_Sabato_Landing:{x:0.725,y:0.450,label:'ラバト島・強行着陸地'},
  Area_Sabato_CastleTown:{x:0.760,y:0.425,label:'ラバト城下町'},
  Area_Sabato_Castle:{x:0.768,y:0.415,label:'ラバト城・城内'},
@@ -23706,6 +24417,7 @@ function enterMap(id,tx,ty,quiet){
  G.dragonewtFall=null; /* v198 */
  G._gateReunionWalk=null; /* v143 */
  G._brokenCapsules={};G._lavaCracks=[];G._lavaEruptT=2.6; /* v241 */
+ G._dragonRide=null;G._marchPan=null; /* v267 */
  G._karnaIntro=null; /* v147 */
  G._xenosRise=null; /* v259: re-armed by the lava intro */
  if(id!=='Scene_Sabato_SkyRoute')G._sky=null; /* v151 */
@@ -25573,6 +26285,7 @@ function update(dt){
   var pageText=dialoguePageText(G.dialogue);
   if(G.dialogue.chars<pageText.length)G.dialogue.chars=Math.min(pageText.length,G.dialogue.chars+dt*46);}
  if(G._restDelayT!==undefined&&G._restDelayT!==null)restDelayTick(dt); /* v233 */
+ xenosMarchTick(dt); /* v267: demon-realm march */
  if(G._modernFx)modernFxTick(dt); /* v235 */
  if(G._modernDark){ /* v235: shout -> black -> staff roll */
   G._modernDark+=dt;
@@ -25682,7 +26395,7 @@ function update(dt){
   G._dashBtnOn=!!(G.dashHeld||G.dashing);
   dashBtnEl.classList.toggle('on',G._dashBtnOn);}
  L.slowT=Math.max(0,(L.slowT||0)-dt); /* v246 */
- var spd=HERO_DEFS[L.idx].spd*(G.mapId==='Area_WorldMap_Flight'?3.1:(G.dashing?1.8:1))*(act1Heavy?0.72:1)*(L.charging?0.35:1)*(L.guarding?0.32:1)*blizzardSpeedMul(L.x,L.y)*((L.slowT||0)>0?0.55:1); /* v111/v246 blizzard slow */
+ var spd=HERO_DEFS[L.idx].spd*(G.mapId==='Area_WorldMap_Flight'?3.1:G._dragonRide?2.3:(G.dashing?1.8:1))*(act1Heavy?0.72:1)*(L.charging?0.35:1)*(L.guarding?0.32:1)*blizzardSpeedMul(L.x,L.y)*((L.slowT||0)>0?0.55:1); /* v111/v246 blizzard slow */
  var wantX=hasInput?mx*spd:0,wantY=hasInput?my*spd:0;
  /* ice slide floor: velocity carries, steering is gentle */
  var onIce=tileAt(M(),L.x,L.y)==='e'&&!L.down;
@@ -25761,7 +26474,7 @@ function update(dt){
 }
 function updateCompanions(dt){
  if(M().theme==='modern'||soloAct1()||trainingDuel()||
-    G.mapId==='Area_WorldMap_Flight')return;
+    G.mapId==='Area_WorldMap_Flight'||G._dragonRide)return;
  var L=leader(),tactic=G.tactics||0,followerOrder=0;
  G.party.forEach(function(h,i){
   if(h===L||h.down||heroHidden(i))return;
@@ -28606,6 +29319,11 @@ function doInteract(t){
  if(t.kind==='sabatoReturnGate'){useSabatoReturnGate(t.obj);return} /* v237 */
  if(t.kind==='modernReturnGate'){ /* v261 */
   if(G.flags.postEndingStarted)travelGateToIsekai(t.obj);return}
+ if(t.kind==='xenosCamp'){useXenosCamp(t.obj);return} /* v267 */
+ if(t.kind==='xenosSupply'){useXenosSupply(t.obj);return} /* v267 */
+ if(t.kind==='xenosStele'){useXenosStele(t.obj);return} /* v267 */
+ if(t.kind==='xenosPerch'){useXenosPerch(t.obj);return} /* v267 */
+ if(t.kind==='xenosTower'){useXenosTower(t.obj);return} /* v267 */
  if(t.kind==='xenosCapsule'){ /* v233 */
   startDialogue([
    {name:'培養液カプセル',text:'緑色の培養液の中で、形の定まらない魔物が蠢いている。管が何本も繋がり、脈打つように光が明滅していた。'},
@@ -29815,6 +30533,7 @@ function writeSaveData(key){
  catch(e){return false}
 }
 function saveGame(manual){ /* autosave: unchanged key and timing */
+ if(G._dragonRide)return; /* v267: never save mid-glide */
  if(rematchActive()){ /* v263: never persist reset replay flags */
   if(manual){toast('再戦中はセーブできません。再戦を終えるとセーブされます');
    sfx('cancel')}
@@ -29825,6 +30544,8 @@ function saveGame(manual){ /* autosave: unchanged key and timing */
  else if(manual)toast('セーブできませんでした');
 }
 function saveToSlot(n){ /* manual save into slot 1-3 */
+ if(G._dragonRide){toast('黒竜の滑空中はセーブできない。着陸してからにしよう');
+  sfx('cancel');return false;} /* v267 */
  if(rematchActive()){ /* v263 */
   toast('再戦中はセーブできません。再戦を終えるとセーブされます');
   sfx('cancel');return false;
@@ -30145,6 +30866,20 @@ if(!G.flags.sabatoRouteV168){
   G.flags.xenosFactoryDisclosed=true;
   G.flags.xenosPlantSeen=true;G.flags.xenosPulseSeen=true;
   G.flags.xenosThroneSeen=true;
+ }
+ /* v267: a save already inside the castle has crossed the
+    demon realm; the march scenes never replay after disclosure */
+ if(G.flags.xenosPlantSeen||G.flags.xenosCoreDestroyed||
+    G.flags.xenosSummitOpen||G.flags.defeatedXenos||
+    G.flags.act11Cleared){
+  G.flags.reachedXenosGate=true;
+  G.flags.ashLandingSeen=true;G.flags.riftCampSeen=true;
+  G.flags.calderaVistaSeen=true;G.flags.ironPulseSeen=true;
+  G.flags.xenosDragonUnlocked=true;
+ }
+ if(G.flags.reachedXenosGate){
+  G.flags.ashLandingSeen=true;G.flags.calderaVistaSeen=true;
+  G.flags.ironPulseSeen=true;
  }
  if(G.flags.xenosBarrierBroken||G.flags.defeatedXenos||
     G.flags.act11Cleared){
@@ -38545,6 +39280,8 @@ function drawRoof3D(now){
   ctx.globalAlpha=1;
  });
  /* interact prompt */
+ if(G.mode==='play'&&G._dragonRide){
+  toast('黒竜で滑空中。対岸の着陸地点まで飛ぼう');return} /* v267 */
  if(G.mode==='play'){
   var t=interactTarget();
   if(t){
@@ -43434,7 +44171,7 @@ function drawWorld(now){
    }
   }
   else if(dr.kind==='hero'){var h=dr.obj,hsy=h.y-camy-zVisOf(h)*ELEV_PX;
-   if(G.mapId==='Area_WorldMap_Flight'&&h===leader()){
+   if((G.mapId==='Area_WorldMap_Flight'||G._dragonRide)&&h===leader()){
     drawFlightParty(h,h.x-camx,h.y-camy,now); /* v262 */
     ctx.globalAlpha=1;
    }else{
@@ -45265,6 +46002,9 @@ function pressB(){
  if(G.mode==='play'&&G.mapId==='Scene_Sabato_SkyRoute'){
   toast('空では体当たりのみ。スティック移動／A：体当たり');
   sfx('cancel');return} /* v151 */
+ if(G.mode==='play'&&G._dragonRide){
+  toast('黒竜で滑空中。対岸の着陸地点まで飛ぼう');
+  sfx('cancel');return} /* v267 */
  if(G.mode==='play'){G.mode='ring';G.ringSel=0;sfx('magic');return}
  if(G.mode==='ring'||G.mode==='shop'||G.mode==='travel'){G.mode='play';sfx('cancel');return}
  if(G.mode==='pause'){G.mode='play';sfx('cancel');return}
@@ -45292,6 +46032,8 @@ function pressSwitch(){ /* skill button, per controlled character:
  if(G.mode==='opening'){advanceOpening();return}
  if(G.mode==='cine'){advanceCine();return}
  if(G.mode!=='play')return;
+ if(G._dragonRide){toast('黒竜で滑空中。対岸の着陸地点まで飛ぼう');
+  sfx('cancel');return} /* v267 */
  if(G.mapId==='Scene_Sabato_SkyRoute'){skyDash();return} /* v151 */
  var L=leader();if(!L)return;
  if(L.id==='celes'){heroShieldBash(L);return}
