@@ -7,7 +7,6 @@
 <link rel="icon" href="data:,">
 <!-- v246: static references so export bundles the dynamically loaded Xenos building illustrations -->
 <link rel="preload" as="image" href="assets/ending-town-dusk.webp">
-<link rel="preload" as="image" href="assets/ending-flashback-trio.jpg">
 <link rel="preload" as="image" href="assets/xenos-bld-castle.webp">
 <link rel="preload" as="image" href="assets/xenos-bld-gate.webp">
 <link rel="preload" as="image" href="assets/xenos-bld-capsule.webp">
@@ -182,7 +181,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v256-20261231</span>
+  <span class="stamp">俺の青春を返せ。 v257-20261231</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -234,7 +233,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v256-20261231',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v257-20261231',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -11509,25 +11508,25 @@ function restObjective(){
   if(id==='Area_Xenos_EscapeDescent')
    return '両脇のマグマの海に落ちるな。崩れる床と落石を避けながら、はるか下まで降りて脱出しよう';
   if(id==='Area_Xenos_LavaField'){
-   return '第二形態の部位を壊そう。両腕を壊せば胸のコアが開く。角を壊せば吐息が止まる。崩れる地面と溶岩の噴出に注意';
+   return '巨大なゼノスの腕と角を壊し、胸の光を狙おう。崩れる地面と溶岩の噴出に注意';
   }
   if(f.xenosForm1Defeated&&!f.defeatedXenos)
    return '崩れゆく魔王城ゼノスから脱出しよう';
   if(id==='Area_Xenos_Summit'){
    if(f.xenosBarrierBroken)
-    return '結界の割れた第一形態ゼノスを倒そう。培養液から魔物が大量生成中。装置は壊せず、生成が止まるのは第一形態討伐のみ';
+    return '結界の割れたゼノスを倒そう';
    var devLeft=G.enemies.filter(function(e){
     return e.xenosDevice&&!e.dead}).length;
-   return '天守外周の制御装置を破壊して結界に亀裂を入れよう（残り'+
-    devLeft+'基）。培養液から魔物が大量生成中。生成は第一形態を倒すまで止まらない';
+   return '天守外周の装置を壊して、ゼノスの結界を破ろう（残り'+
+    devLeft+'基）';
   }
   if(id==='Area_Xenos_Throne'){
    if((f.xenosBossPhase||1)>=2)
     return '玉座の奥から崩落の天守へ上がり、魔王ゼノスを追おう';
    return f.xenosThroneSeen?
     (f.xenosCloneCleared?
-      '1体に戻った第一形態ゼノスを追い詰めよう。培養液から魔物が大量生成中。生成が止まるのは第一形態討伐のみ':
-      '分身3体を倒そう。剣・魔法・回復妨害、倒す順で戦いが変わる。培養液からの魔物生成も止まらない'): 
+      'ゼノスを追い詰めよう':
+      '三人に分かれたゼノスを倒そう'): 
     '玉座の間を北へ進み、魔王ゼノスと対峙しよう';
   }
   if(id==='Area_Xenos_IncubationFacility'){
@@ -11800,11 +11799,11 @@ function startXenosThroneScene(){
  startDialogue([
   {name:'',text:'魔王城・最奥玉座。赤い月の光の中、玉座の前に立つのは、美しく魅惑的な女性だった。その背後では、巨大な量産装置が脈打ち、培養液の光を放っている。'},
   {name:'魔王ゼノス',text:'魔王ゼノス「四天王を討ち、培養プラントまで見たか。……魔族は滅びかけていた。命の芽吹きを待つだけでは、世界は静かに終わる。だから我は造った。尽きぬ兵を、尽きぬ秩序を」'},
-  {name:'魔王ゼノス',text:'魔王ゼノス「背後の装置は壊せぬ。ここから魔物は生まれ続ける。我がこの姿で倒れるまで、生成は止まらぬ。培養液カプセルが世界を覆い、兵も、獣も、王も、すべて我に従う。それが新しい秩序だ」'},
+  {name:'魔王ゼノス',text:'魔王ゼノス「見よ。我の背後で脈打つ、命の揺り籠を。ここから生まれる兵は、尽きることがない。やがて世界中が、この光に包まれる。兵も、獣も、王も、すべて我に従う。それが新しい秩序だ」'},
   {name:'ソータ',port:'sota',text:'ソータ「命を部品みたいに作って、支配するのが秩序かよ。……そんな世界、認めない」'},
   {name:'セレス',port:'celes',text:'セレス「ゼノス、ここで終わらせる。王都も、ラバトも、もうお前の魔物には渡さない」'},
   {name:'リリス',port:'lilith',text:'リリス「帰還の門の光も、ここに繋がっています。ソータを帰す道も、決戦の先にあります」'},
-  {name:'魔王ゼノス',text:'魔王ゼノス「帰還の代償を恐れるか、拳聖。……まずは我が分身と遊ぶがいい。剣、魔法、回復妨害。三体、能力はそれぞれ三分の一。すべて倒せば、我は一つに戻る」'},
+  {name:'魔王ゼノス',text:'魔王ゼノス「帰還の代償を恐れるか、拳聖。……来い。貴様らの刃が、我に届くかどうか試してやろう」'},
   {name:'ソータ',port:'sota',text:'ソータ「ああ、行くぞ二人とも。俺の青春を返してもらう！」'}
  ],function(){
   G.flags.xenosThroneSeen=true;
@@ -11928,14 +11927,13 @@ function updateXenosFactory(dt){
   '#7dffc8',true);
  if(G._xenosFactoryToastMap!==G.mapId){
   G._xenosFactoryToastMap=G.mapId;
-  toast('培養液から魔物が大量に這い出してきた！ 装置は壊せない。'+
-   '生成が止まるのは第一形態を倒した時だけだ');
+  toast('培養液から魔物が這い出してきた！');
  }
 }
 var XENOS_CLONE_ROLES=[
- {role:'sword',name:'魔王ゼノス（剣の分身）',x:16,y:14,col:'#ff8a7a'},
- {role:'magic',name:'魔王ゼノス（魔法の分身）',x:22,y:11,col:'#c9a8ff'},
- {role:'heal',name:'魔王ゼノス（回復妨害の分身）',x:28,y:14,col:'#7dffc8'}];
+ {role:'sword',name:'魔王ゼノス（剣）',x:16,y:14,col:'#ff8a7a'},
+ {role:'magic',name:'魔王ゼノス（魔法）',x:22,y:11,col:'#c9a8ff'},
+ {role:'heal',name:'魔王ゼノス（緑の光）',x:28,y:14,col:'#7dffc8'}];
 function xenosClonesAlive(){
  return G.enemies.filter(function(e){
   return e.xenosClone&&!e.dead});}
@@ -11972,8 +11970,8 @@ function splitXenosClones(b){
  });
  G.shake=Math.max(G.shake,10);sfx('boss');
  toast(first?
-  '分身だ！ 剣・魔法・回復妨害の3体。能力はそれぞれ1/3。全て倒せば1体に戻る':
-  '分身スキル！ ゼノスが再び3体に分かれた。倒すか、合体するまで耐えろ');
+  'ゼノスが三人に分かれた！':
+  'ゼノスが、また三人に分かれた！');
  saveGame(false);
 }
 function mergeXenosClones(allDown){
@@ -12014,9 +12012,9 @@ function mergeXenosClones(allDown){
   G.flags.xenosCloneCleared=true;
   b.aggro=false;
   startDialogue([
-   {name:'',text:'三つの分身が光の粒となって集まり、玉座の前に一つの姿が戻った。魅惑の微笑みは消え、瞳だけが冷たく光っている。'},
-   {name:'魔王ゼノス',text:'魔王ゼノス「分身をすべて倒すか。……ならば、我が身一つで相手をしよう。背後の装置は壊せぬ。培養液から魔物は生まれ続ける。生成が止まるのは、この第一形態が倒れた時だけだ。分身は我が技の一つに過ぎぬ。灰燼将カルナの飛行攻撃も、屍将ネクロンの影移動も、我がものだ」'},
-   {name:'セレス',port:'celes',text:'セレス「1体に戻った。だが、また分かれるかもしれん。気を抜くな」'},
+   {name:'',text:'光の粒が集まり、玉座の前に一つの姿が戻った。魅惑の微笑みは消え、瞳だけが冷たく光っている。'},
+   {name:'魔王ゼノス',text:'魔王ゼノス「……侮っていた。ならば、もう手加減はせぬ。貴様らを、ここで葬る」'},
+   {name:'セレス',port:'celes',text:'セレス「戻った……。だが、油断するな。何をしてくるか分からん」'},
    {name:'ソータ',port:'sota',text:'ソータ「ああ。追い詰めて、決着をつける！」'}
   ],function(){
    var bb=xenosKing();if(bb)bb.aggro=true;
@@ -12024,9 +12022,8 @@ function mergeXenosClones(allDown){
    saveGame(false);toast(objective());
   });
  }else{
-  toast(allDown?'分身を全て倒した！ ゼノスが1体に戻った':
-   '分身が合体した！ ゼノスが1体に戻った');
-  floatText(b.x,b.y-170,'合体！ 1体に戻った','#ffd8ec',true);
+  toast('三つの姿が、一つに戻った！');
+  floatText(b.x,b.y-170,'一つに戻った！','#ffd8ec',true);
  }
  return b;
 }
@@ -12038,28 +12035,28 @@ function xenosCloneDown(e){
    o.atk=Math.round(o.atk*1.16);o.def+=2;
    o.spd=Math.round(o.spd*1.18);
    burst(o.x,o.y-70,'#ff5ea8',26,210,0.8,4,-50);});
-  floatText(e.x,e.y-170,'残りの分身が少し強くなった！',
+  floatText(e.x,e.y-170,'残りのゼノスの気配が強まった！',
    '#ffb37a',true);
  }
  if(left.length===1){
   var last=left[0];last.xLastClone=true;
   if(last.xCloneRole==='sword'){
    last.atk=Math.round(last.atk*1.55);last.spd=58;
-   floatText(last.x,last.y-150,'剣の分身が荒ぶる！','#ff8a7a',true);
-   toast('剣の分身が最後に残った。斬撃が重く、速くなる！');
+   floatText(last.x,last.y-150,'剣のゼノスが荒ぶる！','#ff8a7a',true);
+   toast('剣のゼノスだけが残った。斬撃が重く、速い！');
   }else if(last.xCloneRole==='magic'){
    last.xCd=Math.min(last.xCd||1,0.5);
-   floatText(last.x,last.y-150,'魔法の分身が詠唱を速める！','#c9a8ff',true);
-   toast('魔法の分身が最後に残った。広域魔導の間隔が短くなる！');
+   floatText(last.x,last.y-150,'魔法のゼノスが詠唱を速める！','#c9a8ff',true);
+   toast('魔法のゼノスだけが残った。魔導が次々に来る！');
   }else{
    floatText(last.x,last.y-150,'回復妨害が強まる！','#7dffc8',true);
-   toast('回復妨害の分身が最後に残った。回復と妨害が強まる！');
+   toast('緑の光のゼノスだけが残った。回復が追いつかない！');
   }
   sfx('boss');G.shake=Math.max(G.shake,8);
   return;
  }
  if(left.length>0){
-  toast('分身を倒した！ 残り'+left.length+'体');
+  toast('ゼノスを倒した！ 残り'+left.length+'人');
   return;
  }
  mergeXenosClones(true); /* v246: back to one body */
@@ -12073,13 +12070,13 @@ function xenosArmsAlive(){
    !e.dead}).length;}
 function spawnXenosForm2(){
  var defs=[
-  {part:'armL',name:'ゼノス第二形態・左腕',x:150,y:336,hp:46000,
+  {part:'armL',name:'ゼノスの左腕',x:150,y:336,hp:46000,
    atk:272,def:34,r:74},
-  {part:'armR',name:'ゼノス第二形態・右腕',x:810,y:336,hp:46000,
+  {part:'armR',name:'ゼノスの右腕',x:810,y:336,hp:46000,
    atk:272,def:34,r:74},
-  {part:'horns',name:'ゼノス第二形態・角と頭部',x:480,y:224,hp:56000,
+  {part:'horns',name:'ゼノスの角と頭部',x:480,y:224,hp:56000,
    atk:248,def:36,r:72},
-  {part:'core',name:'魔王ゼノス第二形態',x:480,y:292,hp:115000,
+  {part:'core',name:'魔王ゼノス',x:480,y:292,hp:115000,
    atk:268,def:38,r:64}]; /* v251: far tougher giant */
  defs.forEach(function(pd){
   var e=makeEnemy('boss_xenos',Math.floor(pd.x/T),
@@ -12106,11 +12103,11 @@ function xenosPartDown(e){
   var arms=xenosArmsAlive();
   floatText(e.x,e.y-120,'腕を破壊した！','#ffd75e',true);
   toast(arms>0?
-   '腕を壊した！ 第二形態の攻撃が減る。もう片腕も壊せば胸のコアが開く':
-   '両腕を破壊した！ 胸のコアが開いた。攻撃が大きく減る。今だ！');
+   '腕を壊した！ もう片腕も壊せば、胸の光がむき出しになる':
+   '両腕を壊した！ 胸の光がむき出しになった。今だ！');
  }else if(e.xenosPart==='horns'){
   floatText(e.x,e.y-120,'角を破壊した！','#ffd75e',true);
-  toast('角と頭部を壊した！ 吐息が止まり、第二形態の魔法が弱くなる');
+  toast('角を壊した！ 吐息が止まった');
  }
  saveGame(false);toast(objective());
 }
@@ -12268,8 +12265,8 @@ function startXenosPlantReveal(){
  var known=!!G.flags.xenosFactoryDisclosed;
  var lines=known?[
   {name:'',text:'培養プラント・魔物量産区画。回廊の比ではない。無数の培養液カプセルが、緑の光の中で脈打っていた。'},
-  {name:'リリス',port:'lilith',text:'リリス「ここが中枢です。奥の制御コアが、すべての培養槽を動かしています」'},
-  {name:'セレス',port:'celes',text:'セレス「コアを破壊して、中枢の培養槽を止めるぞ。その先に玉座への昇降路がある」'},
+  {name:'リリス',port:'lilith',text:'リリス「奥のあれが、すべての培養槽を動かしているようです……」'},
+  {name:'セレス',port:'celes',text:'セレス「あれを壊して培養槽を止めるぞ。その先に、玉座への昇降路がある」'},
   {name:'ソータ',port:'sota',text:'ソータ「量産の心臓を止める。……行くぞ、二人とも」'}
  ]:[
   {name:'',text:'培養プラント・魔物量産区画。下層に広がっていたのは、無数の「培養液で満たされたガラスカプセル」だった。緑の光の中で、形の定まらない何かが蠢いている。'},
@@ -12278,7 +12275,7 @@ function startXenosPlantReveal(){
   {name:'ソータ',port:'sota',text:'ソータ「四天王を倒しても、魔物が尽きなかった理由がこれか。……ゼノスは、命を部品みたいに作ってたんだな」'},
   {name:'リリス',port:'lilith',text:'リリス「培養液カプセルによる、魔物の量産装置。……こんなもの、誰も知りませんでした。父上も、私たちも」'},
   {name:'',text:'その時、カプセルの一つに亀裂が走り、培養液とともに魔物が這い出してきた！'},
-  {name:'セレス',port:'celes',text:'セレス「来るぞ！ 奥の制御コアを破壊して、中枢の培養槽を止める。それが玉座への道だ！」'}
+  {name:'セレス',port:'celes',text:'セレス「来るぞ！ 奥のあれを壊して、培養槽を止めるんだ！」'}
  ];
  startDialogue(lines,function(){
   var f=G.flags;
@@ -12301,9 +12298,9 @@ function startXenosSummitIntro(){
  sfx('boss');G.shake=Math.max(G.shake,8);
  startDialogue([
   {name:'',text:'崩落の天守。赤い月と黒雲、燃える火山を背に、吹きさらしの広大な決戦場が広がっていた。天守の外周では、予備培養槽が次々にせり上がっている。'},
-  {name:'魔王ゼノス',text:'魔王ゼノス「玉座は通過点に過ぎぬ。背後の装置から、量産体は生まれ続ける。結界に守られた我に、刃は届かぬ」'},
-  {name:'リリス',port:'lilith',text:'リリス「量産装置自体は壊せません。外周の制御装置を壊せば結界に亀裂が入りますが、魔物の生成は止まりません。止まるのは、第一形態を倒した時だけです」'},
-  {name:'セレス',port:'celes',text:'セレス「量産体は私とソータで引き受ける。装置を壊して、ゼノスを引きずり出すぞ」'},
+  {name:'魔王ゼノス',text:'魔王ゼノス「玉座まで来たところで、何も終わらぬ。ここで、貴様らを呑み込む」'},
+  {name:'リリス',port:'lilith',text:'リリス「結界です……！ 刃が届きません。周りの装置が、結界を支えているようです」'},
+  {name:'セレス',port:'celes',text:'セレス「周りの装置を壊すぞ。魔物に囲まれるな」'},
   {name:'ソータ',port:'sota',text:'ソータ「結界ごと、全部ぶち壊す。……行くぞ！」'}
  ],function(){
   G.flags.xenosSummitSeen=true;
@@ -12322,7 +12319,7 @@ function startXenosPhase2Transition(b){
  sfx('boss');G.shake=Math.max(G.shake,10);
  burst(b.x,b.y-60,'#ff5ea8',60,280,1.0,4.6,-40);
  startDialogue([
-  {name:'魔王ゼノス',text:'魔王ゼノス「……ほう。覇王の試練を越えるか。ならば、天守で量産体の奔流に呑まれるがいい」'},
+  {name:'魔王ゼノス',text:'魔王ゼノス「……ほう。ここまで来るか。ならば、天守で決着をつけよう」'},
   {name:'',text:'ゼノスは玉座の奥へ退き、重い扉が開いた。赤い月の光と、培養槽の脈動が、天守から流れ込んでくる。'},
   {name:'セレス',port:'celes',text:'セレス「逃がすな。玉座の奥から天守へ上がるぞ」'},
   {name:'ソータ',port:'sota',text:'ソータ「ああ。決着は、あの赤い月の下だ」'}
@@ -12351,10 +12348,10 @@ function startXenosBarrierBreak(b){
  sfx('boss');G.shake=Math.max(G.shake,12);
  if(b)burst(b.x,b.y-70,'#ffd75e',80,320,1.1,5,-50);
  startDialogue([
-  {name:'',text:'最後の制御装置が砕け、ゼノスを守っていた結界に大きな亀裂が走る。だが天守外周の培養槽は止まらない。培養液の中で、魔物が次々に蠢いている――！'},
-  {name:'リリス',port:'lilith',text:'リリス「結界が、割れます！ でも量産装置は止まりません。魔物の生成が止まるのは、ゼノスの第一形態を倒した時だけです！」'},
-  {name:'魔王ゼノス',text:'魔王ゼノス「制御装置を……我が秩序を、よくも。ならばこの身の魔力を解放する。カルナの飛行で空から焼き、ネクロンの影で地を這い、貴様らごと天守を焼き尽くす！」'},
-  {name:'セレス',port:'celes',text:'セレス「来るぞ。量産体の奔流ごと、押し切るだけだ」'},
+  {name:'',text:'最後の装置が砕け、ゼノスを守っていた結界に大きな亀裂が走った。培養槽の中で、魔物が次々に蠢いている――！'},
+  {name:'リリス',port:'lilith',text:'リリス「結界が割れました！ 今なら、ゼノスに届きます！」'},
+  {name:'魔王ゼノス',text:'魔王ゼノス「よくも……我が秩序を。許さぬ。貴様らごと、この天守を焼き尽くしてくれる！」'},
+  {name:'セレス',port:'celes',text:'セレス「来るぞ。押し切るだけだ」'},
   {name:'ソータ',port:'sota',text:'ソータ「ああ。極限の連撃で、決着をつける！」'}
  ],function(){
   var f=G.flags;
@@ -12380,7 +12377,7 @@ function startXenosEscape(){
   saveGame(false);
   startDialogue([
    {name:'',text:'魔王城が崩れていく。床が割れ、落石が降り、亀裂から炎が噴き出す。脱出路は、下へ降りる一本だけだった。'},
-   {name:'セレス',port:'celes',text:'セレス「崩れる床を避けながら下へ降りるぞ。予告の円に立つな」'},
+   {name:'セレス',port:'celes',text:'セレス「崩れる床に気をつけろ。下へ降りるぞ」'},
    {name:'リリス',port:'lilith',text:'リリス「足場が不安定です。溶岩の裂け目にも気をつけてください」'},
    {name:'ソータ',port:'sota',text:'ソータ「ああ。下まで駆け抜ける。……嫌な気配は、まだ消えてないけどな」'}
   ],function(){
@@ -12401,11 +12398,12 @@ function startXenosLavaIntro(){
   saveGame(false);
   startDialogue([
    {name:'',text:'崩れゆく魔王城を脱出した先は、安全な大地ではなかった。地面は不安定に割れ、亀裂から溶岩が噴き出しては、噴き出す場所が次々に変わっていく。'},
-   {name:'セレス',port:'celes',text:'セレス「足場が崩れる。溶岩の噴出場所が変わるぞ、円の予告から離れろ」'},
-   {name:'',text:'その時、画面中央の地平線が盛り上がった。空を覆う翼、巨大な角、燃える胸のコア。化け物の上半身が、中央から空へそびえ立つ――！'},
-   {name:'魔王ゼノス',text:'魔王ゼノス「第一形態を倒し、城を崩すとは。……ならばこの姿で、貴様らの帰路ごと焼き尽くす」'},
-   {name:'リリス',port:'lilith',text:'リリス「第二形態です。部位ごとに攻撃できます。腕を壊せば攻撃が減り、両腕を壊せば胸のコアが開きます。角を壊せば魔法も弱くなります」'},
-   {name:'ソータ',port:'sota',text:'ソータ「画面いっぱいの化け物かよ。……それでも、ここを越えなきゃ帰れない。行くぞ！」'}
+   {name:'セレス',port:'celes',text:'セレス「足場が崩れる。溶岩が噴き上がる場所が、次々に変わっている。気をつけろ」'},
+   {name:'',text:'その時、地平線が盛り上がった。空を覆う翼、巨大な角、燃える胸の光。化け物の上半身が、空へそびえ立つ――！'},
+   {name:'魔王ゼノス',text:'魔王ゼノス「……まさか、ここまで追い詰められるとは。ならば、貴様らをこの地に葬る」'},
+   {name:'リリス',port:'lilith',text:'リリス「な、なんですか、あれは……！ ゼノス……なのですか……！？」'},
+   {name:'セレス',port:'celes',text:'セレス「あの巨体が、ゼノスだと……！？」'},
+   {name:'ソータ',port:'sota',text:'ソータ「化け物かよ……。それでも、ここを越えなきゃ帰れない。行くぞ！」'}
   ],function(){
    G.flags.xenosEscapeDone=true;
    G.flags.xenosForm2Seen=true;
@@ -12428,7 +12426,7 @@ function startXenosKingReport(){
   startDialogue([
    {name:'',text:'王都アステル、アステル城・玉座の間。凱旋した三人は、玉座の前に膝をついた。'},
    {name:'セレス',port:'celes',text:'セレス「陛下、ご報告いたします。魔王ゼノスは、討ち果たしました」'},
-   {name:'リリス',port:'lilith',text:'リリス「父上、魔王軍の魔物は、培養液カプセルで無から量産されていました。その装置も、制御コアごと完全に破壊しました」'},
+   {name:'リリス',port:'lilith',text:'リリス「父上、魔物は培養液の中で造られていました。その装置も、もう壊しました」'},
    {name:'ソータ',port:'sota',text:'ソータ「カプセルの稼働は止まって、魔王城も崩れた。もう、魔物は生まれてこない」'},
    {name:'国王',text:'国王「……量産装置とは。知らぬまま戦っていたのか、我らは。よくぞ、その真実ごと断ち切ってくれた」'},
    {name:'国王',text:'国王「ソータよ。アステルの英雄として、栄誉と領地を受けよ」'},
@@ -23476,12 +23474,12 @@ function damageEnemy(e,dmg,elem,srcX,srcY,knock,opts){
  if(e.xenosKing&&(e.xFlyAlt||0)>24){ /* v246: flying -- invincible, like the Shitenno */
   if((e._reachFxT||0)<=0){e._reachFxT=1.2;
    floatText(e.x,e.y-(e.xFlyAlt||0)-170,
-    '届かない！ 飛行中のゼノスには攻撃が届かない','#c8d4f5',true);
+    '届かない！','#c8d4f5',true);
    sfx('cancel');}
   return;}
  if(e.xenosKing&&e.xenosPhase===2){ /* v234: supply barrier */
   if((e._reachFxT||0)<=0){e._reachFxT=1.4;
-   floatText(e.x,e.y-120,'結界に阻まれた！ 制御装置を破壊しろ',
+   floatText(e.x,e.y-120,'結界に阻まれた！',
     '#c8d4f5',true);
    sfx('guard');}
   burst(e.x+rnd(-40,40),e.y-rnd(30,110),'#7dffc8',8,140,0.4,3.4,-30);
@@ -23564,8 +23562,8 @@ function damageEnemy(e,dmg,elem,srcX,srcY,knock,opts){
   burst(e.x,e.y-30,'#ffd75e',90,340,1.2,5.2,-50);
   burst(e.x,e.y-80,'#ff5ea8',64,280,1.1,4.8,-60);
   G.shake=Math.max(G.shake,14);sfx('boss');
-  floatText(e.x,e.y-140,'コアに亀裂！ 大ダメージ！','#ffd75e',true);
-  toast('胸のコアに亀裂が入った！ 第二形態全体に大ダメージ！');
+  floatText(e.x,e.y-140,'胸の光に亀裂！','#ffd75e',true);
+  toast('胸の光に亀裂が入った！');
   G.enemies.slice().forEach(function(o){
    if(o.xenosPart&&o.xenosPart!=='core'&&!o.dead)
     damageEnemy(o,4200,'light',e.x,e.y,0);});
@@ -23719,7 +23717,7 @@ function killEnemy(e){
      floatText(bk.x,bk.y-190,'結界に亀裂が入った！','#bffcff',true);
     }
     G.shake=Math.max(G.shake,9);
-    toast('制御装置を破壊した！ 結界が割れていく（残り'+left+'基）');
+    toast('装置を壊した！ 結界が割れていく（残り'+left+'基）');
     saveGame(false);
    }else{
     startXenosBarrierBreak(xenosKing());
@@ -24201,8 +24199,8 @@ function onBossDown(e){
    burst(e.x,e.y-130,'#ffd75e',56,260,1.0,4.4,-70);
    saveGame(false);
    startDialogue([
-    {name:'魔王ゼノス',text:'魔王ゼノス「この姿が……崩れる。だが、我はまだ終わらぬ。城とともに、貴様らを道連れに……」'},
-    {name:'',text:'第一形態ゼノスが崩れ落ちた瞬間、天守が大きく震えた。量産装置の光が暴走し、柱が折れ、培養槽が次々に砕けていく。魔王城が崩れ始めた――！'},
+    {name:'魔王ゼノス',text:'魔王ゼノス「……我が秩序が、崩れる。だが、貴様らもここから生きては帰れぬ」'},
+    {name:'',text:'ゼノスが崩れ落ちた瞬間、天守が大きく震えた。柱が折れ、培養槽が次々に砕けていく。魔王城が崩れ始めた――！'},
     {name:'セレス',port:'celes',text:'セレス「城が崩れる。脱出するぞ、二人とも！」'},
     {name:'リリス',port:'lilith',text:'リリス「こちらです。崩れる前に、外へ駆け抜けましょう！」'},
     {name:'ソータ',port:'sota',text:'ソータ「ああ。……でも、嫌な気配がまだ消えてない」'}
@@ -26366,8 +26364,8 @@ function xenosFlyTick(e,target,d,dt){
   if(e.xFlyCd<=0&&e.aggro&&!e.atkState&&!e.xShadowState){
    e.xFlyState='wind';e.xFlyT=e.xFlyDur=0.9;e.xFlyAlt=0;
    e.xFlyVolley=0;e.xFlyCastT=0;
-   floatText(e.x,e.y-170,'灰燼将カルナの飛行攻撃！','#ffb37a',true);
-   toast('カルナの飛行攻撃！ ゼノスが飛び上がる。空中では攻撃が届かない。火柱の予告と影を見ろ');
+   floatText(e.x,e.y-170,'炎の翼が広がる！','#ffb37a',true);
+   toast('ゼノスが飛び上がる！ 火柱の影から逃げろ');
    sfx('boss');
    burst(e.x,e.y-30,'#ff7a2e',36,220,0.8,4.4,-60);
    burst(e.x,e.y-90,'#ffb84a',24,170,0.8,4.0,-80);
@@ -26548,8 +26546,8 @@ function xenosShadowTick(e,target,d,dt){
    e.xShadowState='sink';e.xShadowT=e.xShadowDur=0.75;
    e.atkState=null;e.dashT=0;e.vx=0;e.vy=0;e.xBeamT=0;
    e.xShadowOrbit=Math.random()<0.5?-1:1;
-   floatText(e.x,e.y-180,'屍将ネクロンの影移動！','#c9a8ff',true);
-   toast('ネクロンの影移動！ ゼノスが影に潜った。影だけが見え、攻撃は届かない。影からの光線に注意！');
+   floatText(e.x,e.y-180,'ゼノスが影に潜んだ！','#c9a8ff',true);
+   toast('影だけが見える。影からの光線に注意！');
    sfx('boss');sfx('dash');G.shake=Math.max(G.shake,6);
    burst(e.x,e.y-4,'#24183e',34,210,0.7,4.6,150);
    burst(e.x,e.y-10,'#b07fe8',24,175,0.8,4.0,-40);
@@ -26566,7 +26564,7 @@ function xenosShadowTick(e,target,d,dt){
    e.xShadowState='burrow';
    e.xShadowT=e.xShadowDur=(phase===3||enraged)?8.5:7.0;
    e.xBeamCd=0.4;e.xBeamT=0;
-   floatText(e.x,e.y-60,'影移動中！ 影から光線が来る','#b07fe8',true);
+   floatText(e.x,e.y-60,'影から光線が来る！','#b07fe8',true);
    sfx('magic');}
   return true;
  }
@@ -26699,7 +26697,7 @@ function xenosKingAI(e,target,d,dt,chase,melee){
       e.dashCol='#ff8a7a';
       e.dashVx=Math.cos(ca)*520;e.dashVy=Math.sin(ca)*520;
       e.atkFxT=0.26;sfx('dash');
-      floatText(e.x,e.y-110,'剣の分身・突進斬り！','#ff8a7a',true);
+      floatText(e.x,e.y-110,'突進斬り！','#ff8a7a',true);
      }});
    }
   }else if(e.xCloneRole==='magic'){
@@ -26715,7 +26713,7 @@ function xenosKingAI(e,target,d,dt,chase,melee){
     e.xCd=last?1.9:2.8;
     startEnemyAttack(e,'cast',{target:target,action:function(){
      if(mp===0){teleOnHeroes(3,92,1.25,'#c9a8ff');
-      toast('魔法の分身の広域魔導！ 円から離れろ！');}
+      toast('広域魔導！ 光る地面から離れろ！');}
      else if(mp===1)aimed(3,1.0,'#c9a8ff','dark',410);
      else if(mp===2)radial(last?14:10,255,0.85,'#ff8ad8','dark');
       else{ /* v246: Karna's fire pillars */
@@ -26767,7 +26765,7 @@ function xenosKingAI(e,target,d,dt,chase,melee){
       burst(h.x,h.y-40,'#35e8a8',16,140,0.7,3.8,-50);
      });
      teleOnHeroes(2,84,0.9,'#35e8a8');
-     toast('回復妨害！ MPと必殺ゲージが奪われ、回復が遅れる');
+     toast('魔力が奪われ、回復が遅れる！');
      sfx('magic');
     }});
    }
@@ -26793,7 +26791,7 @@ function xenosKingAI(e,target,d,dt,chase,melee){
      radial(arms===2?14:10,265,1.0*magicMul,'#ff8ad8','dark');
      floatText(480,196,'終焉魔導！','#ff8ad8',true);
      G.shake=Math.max(G.shake,10);
-     toast('第二形態の大技・終焉魔導！ 円から離れろ！');
+     toast('終焉魔導！ 光る地面から離れろ！');
     }});
    }
    return;
@@ -26806,7 +26804,7 @@ function xenosKingAI(e,target,d,dt,chase,melee){
     e.xEyeT=1.05;e.xBigPending=true;e.xCd+=1.05;
     sfx('eyeGlow');
     floatText(480,152,'目が光った！ 大技が来る！','#ff5ea8',true);
-    toast('第二形態の目が光った！ 大技の合図だ。円から離れる準備を！');
+    toast('ゼノスの目が光った！ 大きな魔力が来る！');
     burst(463,107,'#ff5ea8',16,120,0.7,3.6,-20);
     burst(507,107,'#ff5ea8',16,120,0.7,3.6,-20);
     return;
@@ -26816,7 +26814,7 @@ function xenosKingAI(e,target,d,dt,chase,melee){
     var aL=xenosPart('armL'),aR=xenosPart('armR');
     if(aL&&aR&&!aL.atkState&&!aR.atkState){
      floatText(480,150,'双腕が天を衝く……！','#ffb37a',true);
-     toast('双腕叩き付けが来る！ 大きな円から離れろ！');
+     toast('双腕叩き付けが来る！ 地面の光から離れろ！');
      sfx('boss');G.shake=Math.max(G.shake,9);
      xenosGiantSlam(aL,target,'both');
      xenosGiantSlam(aR,target,'both');
@@ -26827,7 +26825,7 @@ function xenosKingAI(e,target,d,dt,chase,melee){
     if(pat4===0||pat4===3){
      radial(arms===2?18:arms===1?13:8,275,
       1.05*magicMul,'#ff8ad8','dark');
-     floatText(e.x,e.y-110,'胸のコアが魔力を放つ！',
+     floatText(e.x,e.y-110,'胸の光が魔力を放つ！',
       '#ff8ad8',true);
     }else{
      aimed(arms===2?7:4,1.2*magicMul,'#ff9a3c','fire',460);
@@ -26862,7 +26860,7 @@ function xenosKingAI(e,target,d,dt,chase,melee){
     e.xCd=3.4;
     startEnemyAttack(e,'cast',{target:target,action:function(){
      teleOnHeroes(3,98,1.15,'#7dffc8');
-     toast('ゼノスの広域魔導！ 円から離れろ！');
+     toast('ゼノスの広域魔導！ 光る地面から離れろ！');
     }});
    }else if(e.xPattern%3===1){
     e.xCd=3.0;
@@ -26906,7 +26904,7 @@ function xenosKingAI(e,target,d,dt,chase,melee){
   e.xCd=phase===3?2.3:2.9;
   startEnemyAttack(e,'cast',{target:target,action:function(){
    teleOnHeroes(phase===3?5:3,phase===3?104:96,1.3,'#ff5ea8');
-   toast('ゼノスの広域魔導！ 円から離れろ！');
+   toast('ゼノスの広域魔導！ 光る地面から離れろ！');
   }});
  }else if(pat===1){
   e.xCd=phase===3?2.5:3.2;
@@ -41326,7 +41324,7 @@ function drawXenosLavaField(now){
   circle(W/2-26,150,9,'#c86bff');circle(W/2+26,150,9,'#c86bff');
   circle(W/2,292,26,'rgba(200,90,255,0.9)');
   ctx.fillStyle='#ffd8ec';ctx.font='bold 30px sans-serif';
-  ctx.textAlign='center';ctx.fillText('魔王ゼノス 第二形態',W/2,96);
+  ctx.textAlign='center';ctx.fillText('魔王ゼノス',W/2,96);
   ctx.restore();
  }
  /* destroyed / flashing part overlays */
@@ -41334,7 +41332,7 @@ function drawXenosLavaField(now){
   armL:{x:118,y:332,rx:118,ry:74,label:'左腕'},
   armR:{x:842,y:332,rx:118,ry:74,label:'右腕'},
   horns:{x:480,y:138,rx:132,ry:92,label:'角・頭部'},
-  core:{x:480,y:292,rx:86,ry:74,label:'胸のコア'}};
+  core:{x:480,y:292,rx:86,ry:74,label:'胸の光'}};
  Object.keys(partVis).forEach(function(key){
   var pv=partVis[key],e=xenosPart(key);
   var px=pv.x+sway*0.6;
@@ -42737,22 +42735,21 @@ function drawHUD(now){
   var xenosTitle=b.name,xenosHpFrac=b.hp/b.maxHp;
   if(xenosB&&b.xenosClone){
    var clones=xenosClonesAlive();
-   xenosTitle='魔王ゼノス（分身'+clones.length+'体・能力1/3）';
+   xenosTitle='魔王ゼノス（'+clones.length+'人）';
    xenosHpFrac=clones.reduce(function(a2,e2){return a2+Math.max(0,e2.hp)},0)/
     Math.max(1,clones.reduce(function(a2,e2){return a2+e2.maxHp},0));
   }else if(xenosB&&b.xenosPhase===4){
    var parts=G.enemies.filter(function(e2){return e2.xenosPart});
-   xenosTitle='魔王ゼノス第二形態（部位'+
-    parts.filter(function(e2){return !e2.dead}).length+'/4）';
+   xenosTitle='魔王ゼノス';
    xenosHpFrac=parts.reduce(function(a2,e2){
     return a2+Math.max(0,e2.hp)},0)/
     Math.max(1,parts.reduce(function(a2,e2){return a2+e2.maxHp},0));
   }
-  var xenosNote=xenosB?(b.xShadowState==='burrow'?'（ネクロン影移動中！ 攻撃は届かない）':
-    b.xShadowState?'（影に潜る／浮上する！）':
-    (b.xFlyAlt||0)>24?'（カルナ飛行攻撃中！ 攻撃は届かない）':
+  var xenosNote=xenosB?(b.xShadowState==='burrow'?'（影に潜んでいる）':
+    b.xShadowState?'（影に潜む／浮上する）':
+    (b.xFlyAlt||0)>24?'（空を舞っている）':
     b.xFlyState==='wind'?'（飛び上がる！）':
-    ((b.xFlyRecover||0)>0||(b.xShadowRecover||0)>0)?'（着地／浮上直後！ 攻撃チャンス）':null):null;
+    ((b.xFlyRecover||0)>0||(b.xShadowRecover||0)>0)?'（着地／浮上直後）':null):null;
   ctx.fillText((xenosB?xenosTitle:b.name)+(bird?(b.birdState==='grounded'?'（落下中）':'（飛行中）'):
     karnaB?'（Phase '+(b.karnaPhase||1)+
      (b.karnaState==='broken'?'・ブレイク中！':
@@ -42764,11 +42761,11 @@ function drawHUD(now){
      (b.necronState==='broken'?'・ブレイク中！':
       b.necronState==='march'?'・屍の行進 詠唱中！':
        necronUnderground(b)?'・地中移動中！ 攻撃は届かない':'')+'）':
-    xenosB?(xenosNote||(b.xenosClone?'（剣・魔法・回復妨害）':
-     b.xenosPhase===4?'（腕・角・胸のコア）':
-     b.xenosPhase===2?'（結界中！ 制御装置を破壊しろ）':
-     b.xenosPhase===3?'（結界破壊！ 第一形態を倒せ）':
-     '（第一形態）')):
+    xenosB?(xenosNote||(b.xenosClone?'（三人の姿）':
+     b.xenosPhase===4?'（巨大な姿）':
+     b.xenosPhase===2?'（結界に守られている）':
+     b.xenosPhase===3?'（結界が割れた）':
+     '')):
     ''),W/2,by2+22);
   bar(W/2-bw/2+18,by2+28,bw-36,11,xenosB?xenosHpFrac:b.hp/b.maxHp,'#ff3a7a');
   if(bird){
@@ -42802,21 +42799,21 @@ function drawHUD(now){
    var xAdds=G.enemies.filter(function(e2){
     return e2.xenosAdd&&!e2.dead}).length; /* v248 */
    ctx.fillText(b.xShadowState==='burrow'?
-    '影移動中 — 影から光線が来る！ 浮上を待て。生成は止まらない':
+    '影から光線が来る！':
     (b.xFlyAlt||0)>24?
-    '飛行中は無敵 — 火柱の予告から逃げろ。生成は止まらない':
+    '火柱の影から逃げろ':
     ((b.xFlyRecover||0)>0||(b.xShadowRecover||0)>0)?
-    '着地／浮上直後 — 攻撃チャンス！ 生成は止まらない':
+    '今だ、押し切れ！':
     b.xenosClone?
-    '分身を倒せば1体に戻る。魔物生成は止まらない':
+    '三人のゼノスが襲いかかる':
     b.xenosPhase===4?
     (xenosArmsAlive()>0?
-     '両腕を壊せば胸のコアが開く。角を壊せば魔法が弱くなる':
-     '胸のコアが開いた！ 押し切れ'):
+     '腕と角を壊し、胸の光を狙え':
+     '胸の光がむき出しだ！ 押し切れ'):
     b.xenosPhase===2?
-    '結界中 — 装置を壊せ（残り'+devLeft+'基）生成は止まらない':
-    b.xenosPhase===3?'結界破壊 — 生成が止まるのは第一形態討伐のみ':
-    '第一形態 — 培養液から魔物が大量生成中（量産体'+xAdds+'体）',
+    '周りの装置を壊せ（残り'+devLeft+'基）':
+    b.xenosPhase===3?'結界が割れた！ ゼノスを倒せ':
+    'ゼノスを倒せ',
      W/2-bw/2+18,by2+55);
    bar(W/2-bw/2+330,by2+45,bw-348,10,
     b.xenosPhase===2?1-devLeft/4:
