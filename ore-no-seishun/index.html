@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v229-20261231</span>
+  <span class="stamp">俺の青春を返せ。 v230-20261231</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v229-20261231',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v230-20261231',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -10207,6 +10207,8 @@ function spawnSabatoGround(){
    boss.necronBurrowCd=7;boss.necronBeamCd=0;boss.necronBeamT=0; /* v223 */
   boss.necronT=0;boss.necronBreak=0;boss.necronPhase=1;
   boss.necronStunCd=0;boss.necronStunCount=0; /* v229 */
+  boss.necronMarchLock=0;boss.necronForceDive=false;
+  boss.necronBreakCount=0; /* v230 anti-loop */
   boss.hp=boss.maxHp=boss.maxHp+leaked*250;
   boss.atk=boss.atk+leaked*2;
   boss.face=0;boss.dir='right';
@@ -10683,8 +10685,23 @@ function startNecronMarch(e){
 function interruptNecronMarch(e){
  if(!e||e.necronState!=='march')return;
  e.necronState='broken';e.necronT=1.3; /* v228 */
- /* v223: with no zombies left he calls the chant up again sooner */
- e.necronMarchCd=sabatoZombiesLeft()===0?2.5:4.5; /* v228 */
+ /* v230: an interrupted chant must NOT come straight back.
+    The old no-zombies rule clamped necronMarchCd to 0.5s every
+    frame and also blocked diving, so with the field cleared he
+    looped chant -> interrupt -> chant on the spot forever,
+    never attacking or burrowing (user video, 2026-12-31).
+    Now the chant is locked out in real time (the lock ticks
+    through broken / burrow / rise too), and he answers the
+    interrupt by alternating a forced dive (shadow + beams)
+    with a round of his other attacks. Only after the lock
+    runs out may the no-zombies rule hurry the chant again. */
+ e.necronBreakCount=(e.necronBreakCount||0)+1;
+ e.necronMarchLock=e.necronPhase>=3?17:
+  e.necronPhase===2?15.5:14; /* v230: outlasts the burrow */
+ e.necronMarchCd=e.necronMarchLock;
+ if(e.necronBreakCount%2===1)e.necronForceDive=true;
+ else{e.necronForceDive=false;e.actCd=0;
+  e.necronBurrowCd=Math.max(e.necronBurrowCd||0,4.5)}
  e.necronBreak=0;e.atkState=null;
  floatText(e.x,e.y-210,'屍の行進を止めた！','#ffd75e',true);
  toast('屍の行進を中断した。今のうちに攻めよう！');
@@ -10746,7 +10763,9 @@ function completeNecronMarch(e){
   e.necronPhase===2?rnd(5,7):rnd(6,8.5); /* v228 */ /* v223: random timing */
  e.necronCd=1.0;
  var made=necronSummonZombies(e);
- if(!made&&sabatoZombiesLeft()===0)e.necronMarchCd=2; /* v223 retry */
+ if(!made){ /* v230: no summon spots -- move off and retry
+   later instead of chanting again on the same spot */
+  e.necronMarchCd=8;e.necronMarchLock=8;e.necronForceDive=true}
  floatText(e.x,e.y-210,made?
   '屍の行進！ ゾンビを'+made+'体生み出した！':
   '屍の行進！ 鐘の衝撃波！','#b07fe8',true);
@@ -10842,7 +10861,8 @@ function updateNecronBurrow(e,target,d,dt){
   if(e.necronT<=0){
    e.necronState='idle';e.necronCd=0.8;e.actCd=Math.max(e.actCd||0,0.6);
    e.necronBurrowCd=phase>=3?5.5:phase===2?7:8.5; /* v228 */
-   e.necronMarchCd=Math.min(e.necronMarchCd||0,4);
+   if(!(e.necronMarchLock>0)) /* v230: keep the lockout */
+    e.necronMarchCd=Math.min(e.necronMarchCd||0,4);
    floatText(e.x,e.y-210,'ネクロンが浮上した！','#ffd75e',true);
    sfx('boss');G.shake=Math.max(G.shake,7);
    burst(e.x,e.y-6,'#8a6a4a',36,240,0.75,4.8,160);
@@ -10906,6 +10926,7 @@ function updateNecronBurrow(e,target,d,dt){
 function necronAI(e,target,d,dt,chase,melee){
  if(!e.aggro){e.face=0;e.dir='right';return}
  e.necronStunCd=Math.max(0,(e.necronStunCd||0)-dt); /* v229 */
+ e.necronMarchLock=Math.max(0,(e.necronMarchLock||0)-dt); /* v230 */
  var phase=e.hp<=e.maxHp*0.35?3:e.hp<=e.maxHp*0.65?2:1; /* v228 */
  if(phase>(e.necronPhase||1)){
   e.necronPhase=phase;sfx('boss');
@@ -10938,10 +10959,17 @@ function necronAI(e,target,d,dt,chase,melee){
     the march chant is called up at once (and he does not dive
     away instead), so a completed chant fields five zombies. */
  var noZombies=sabatoZombiesLeft()===0;
- if(noZombies)e.necronMarchCd=Math.min(e.necronMarchCd||0,0.5);
- if(!noZombies&&e.necronBurrowCd<=0&&d<640){
+ /* v230: forced dive right after an interrupted chant */
+ if(e.necronForceDive){e.necronForceDive=false;
+  startNecronDive(e);return}
+ /* v230: the no-zombies hurry-up never overrides the lockout,
+    and during the lockout he may dive even with none left */
+ if(noZombies&&!(e.necronMarchLock>0))
+  e.necronMarchCd=Math.min(e.necronMarchCd||0,0.5);
+ if((!noZombies||e.necronMarchLock>0)&&
+    e.necronBurrowCd<=0&&d<640){
   startNecronDive(e);return} /* v223 */
- var canMarch=true; /* v220: bell shockwave, no raising */
+ var canMarch=!(e.necronMarchLock>0); /* v230 */
  if(e.necronMarchCd<=0&&canMarch){
   startNecronMarch(e);return;
  }
