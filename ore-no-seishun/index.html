@@ -182,7 +182,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v263-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v264-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -234,7 +234,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v263-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v264-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -11207,6 +11207,142 @@ function modernReturnPass(){
 }
 modernReturnPass();
 
+/* ============================================================
+   v264: every field of the opening modern era, moved as-is
+   into the modern era Sota returns to after the Demon King.
+   The seven prologue scenes (classroom / hallway / stairs /
+   rooftop / campus / dojo / school road) are cloned tile for
+   tile -- terrain, elevation, stairs, houses, decor, lamps
+   and portal geometry identical -- as Area_Modern_* maps, so
+   modernReturnMap() keeps his adventurer gear on them. The
+   people are NOT the prologue cast: the opening era keeps
+   Daisuke / Mei / Kosaka exactly as they were, and the
+   returned-to era keeps its own people (the students who do
+   not know him, the teacher, pregnant Mei on the slope) --
+   the cloned fields are populated by that later generation
+   standing where the prologue NPCs stood. Entry is the
+   school-gate forecourt (A: 校舎・中庭へ入る); the campus
+   south gate leads to the cloned school road, whose east
+   end joins the slope home (and its Gate of Return), so
+   Street -> SchoolGate -> Campus -> ... -> Outside ->
+   Slope -> SchoolGate is one loop. The scripted return
+   scenes (street / gate / slope, modernStage) are untouched.
+   ============================================================ */
+function modernReturnFieldsPass(){
+ var pairs=[['Mod_Classroom','Area_Modern_Classroom'],
+  ['Mod_Hallway','Area_Modern_Hallway'],
+  ['Mod_Stairs','Area_Modern_Stairs'],
+  ['Mod_Rooftop','Area_Modern_Rooftop'],
+  ['Mod_Campus','Area_Modern_Campus'],
+  ['Mod_Dojo','Area_Modern_Dojo'],
+  ['Mod_Outside','Area_Modern_Outside']];
+ var remap={};pairs.forEach(function(pr){remap[pr[0]]=pr[1]});
+ var entrances={Area_Modern_Classroom:[12,14],
+  Area_Modern_Hallway:[10,15],Area_Modern_Stairs:[16,24],
+  Area_Modern_Rooftop:[6,15],Area_Modern_Campus:[22,20],
+  Area_Modern_Dojo:[16,15],Area_Modern_Outside:[6,16]};
+ /* the later generation, at the prologue NPCs' spots */
+ var people={
+ Area_Modern_Classroom:[
+  [15,13,'男子生徒','student_m','left',
+   ['男子生徒「……え、誰？ 卒業生？ マントに剣って、文化祭の衣装？」',
+    '蒼太「ああ、まあ……卒業生だ。教室、変わってないな」']],
+  [24,20,'女子生徒','student_f','down',
+   ['女子生徒「放課後の教室、夕日が入ると眠くなるんだよね。……あれ、見ない顔」',
+    '蒼太「昔、ここで居眠りしてた」']],
+  [29,9,'男子生徒','student_m','down',
+   ['男子生徒「窓の外、武道場が見える。空手部、今日も声が響いてる」']]],
+ Area_Modern_Hallway:[
+  [20,15,'男子生徒','student_m','down',
+   ['男子生徒「廊下の向こう、階段室だよ。屋上はその先。……卒業生の人？」']],
+  [12,16,'女子生徒','student_f','down',
+   ['女子生徒「図書室で進路の本、借りてきたの。先輩はもう卒業した人？」']],
+  [29,14,'先生','teacher','down',
+   ['先生「……神谷か。校舎の中は、6年前とほとんど変わっていないだろう。ゆっくり見ていきなさい」',
+    '蒼太「はい。……ありがとうございます、先生」']]],
+ Area_Modern_Stairs:[
+  [10,6,'男子生徒','student_m','down',
+   ['男子生徒「屋上から見る夕焼け、最高だよ。フェンス越しの街、全部橙色になる」']],
+  [24,25,'女子生徒','student_f','down',
+   ['女子生徒「昇降口の靴箱、配置は昔のままらしいよ。先輩の頃と変わらないって」']]],
+ Area_Modern_Rooftop:[
+  [29,23,'女子生徒','student_f','down',
+   ['女子生徒「フェンス越しの住宅街、夕日で全部橙色。……卒業生の人、懐かしい？」']],
+  [24,10,'男子生徒','student_m','down',
+   ['男子生徒「給水塔の影が長くなる時間、好きなんだ。吹奏楽部の音も聞こえる」']]],
+ Area_Modern_Campus:[
+  [16,17,'男子生徒','student_m','down',
+   ['男子生徒「自転車置き場はあっち。……マントの卒業生、空手部のOB？」']],
+  [24,17,'女子生徒','student_f','down',
+   ['女子生徒「中庭の紅葉、夕日で赤が濃く見えるね。毎年この時期が一番きれい」']],
+  [14,22,'女子生徒','student_f','down',
+   ['女子生徒「陸上部、もうラスト一周だって。校庭の土の匂い、変わらないでしょ」']],
+  [32,21,'男子生徒','student_m','down',
+   ['男子生徒「武道場は別棟だから、雨の日は校庭を走るんだ。今日は晴れてて助かる」']]],
+ Area_Modern_Dojo:[
+  [24,15,'空手部の先輩','karate_m','left',
+   ['空手部の先輩「空手部の先輩……いや、OBの方ですか。踏み込み、見せてもらえますか」',
+    '蒼太「ああ。左のガードを下げないのがコツだ」']],
+  [32,12,'空手部の女子部員','karate_f','left',
+   ['空手部の女子部員「記録ノート、付け替えたばかりなんです。先輩方の記録も、まだ残ってますよ」',
+    '蒼太「……そうか。残ってるのか」']],
+  [12,19,'空手部の後輩','karate_m','down',
+   ['空手部の後輩「正拳突きの呼吸、教えてください！ 速さだけじゃないって、顧問が言ってました」']],
+  [15,17,'空手部の女子部員','karate_f','down',
+   ['空手部の女子部員「受けの形、見本にさせてください。左のガード、私も下がりがちで……」']]],
+ Area_Modern_Outside:[
+  [12,20,'男子生徒','student_m','down',
+   ['男子生徒「部活お疲れさまです……って、卒業生の人？ 校門の前、夕日がきれいですよね」']],
+  [25,20,'空手部の後輩','karate_m','down',
+   ['空手部の後輩「先輩、お疲れさまでした！ 道着、洗って明日に備えます」']],
+  [18,14,'女子生徒','student_f','left',
+   ['女子生徒「校門前の通学路、夕暮れが一番好き。……あれ、卒業生の人？」',
+    '蒼太「ああ。……懐かしい道だ」']]]};
+ var colors={student_m:['#1c1c22','#26355e'],
+  student_f:['#4a3220','#26355e'],teacher:['#3a2a1c','#4a4460'],
+  karate_m:['#5a4028','#f2ede2'],karate_f:['#2a1c14','#f2ede2']};
+ function deep(o){return JSON.parse(JSON.stringify(o||null))}
+ pairs.forEach(function(pr){
+  var src=MAPS[pr[0]];if(!src)return;
+  var m=MapDef(pr[1],src.name,src.bgm,src.w,src.h,src.base,src.theme);
+  m.safe=src.safe;m.indoor=!!src.indoor;m.tier=src.tier||0;
+  m.tiles=src.tiles.map(function(r){return r.slice()});
+  ensureElev(m);
+  if(src.elev)m.elev=src.elev.map(function(r){return r.slice()});
+  m.stairs=deep(src.stairs)||{};m.bridges=deep(src.bridges)||{};
+  m.falls=deep(src.falls)||[];m.fallSet=deep(src.fallSet)||{};
+  m.houses=deep(src.houses)||[];m.decor=deep(src.decor)||[];
+  m.lamps=deep(src.lamps)||[];m.signs=deep(src.signs)||[];
+  m.pickups=[];m.heals=[];m.spawns=[];m.chests=[];
+  m.entrance=entrances[pr[1]];
+  m.exits=src.exits.map(function(ex){
+   var e=deep(ex);
+   if(e.to==='school'){ /* the road home, not the next morning */
+    e.to='Area_Modern_Slope';e.tx=5;e.ty=17;
+    e.kind='road';e.label='自宅への帰り道';}
+   else if(remap[e.to])e.to=remap[e.to];
+   if(e.req==='tutorial'){e.req=null;e.msg=''} /* no tutorial gate */
+   return e;});
+  (people[pr[1]]||[]).forEach(function(pp){
+   var c=colors[pp[3]]||colors.student_m;
+   var n=addNpc(m,pp[0],pp[1],pp[2],'villager',c[0],c[1],pp[5]);
+   n.roamS=true;n.look=pp[3];n.dir=pp[4];});
+  m.npcs.forEach(function(o){
+   o.z=tileHeightCenter(m,Math.floor(o.x/T),Math.floor(o.y/T),0);
+   o.zVis=o.z;o.homeZ=o.z;});
+  MAPS[pr[1]]=m;
+ });
+ /* in through the school gate: the forecourt of the return
+    SchoolGate opens into the cloned campus (A to enter) */
+ var sg=MAPS.Area_Modern_SchoolGate;
+ if(sg&&MAPS.Area_Modern_Campus)
+  sg.exits.push({x:21,y:12,w:4,h:2,to:'Area_Modern_Campus',
+   tx:22,ty:28,req:null,msg:'',kind:'gate',label:'校内・中庭',
+   interact:true,actionLabel:'校舎・中庭へ入る'});
+}
+modernReturnFieldsPass();
+
+
 function act10Stage(){
  var f=G.flags;
  if(!f.act9Cleared&&!f.defeatedKarnaKing)return null;
@@ -11465,7 +11601,7 @@ function travelGateToModern(pk){
      startDialogue([
       {name:'',text:'光を抜けると、夕暮れの坂道だった。背後では、帰還の門が静かに光を放っている。'},
       {name:'蒼太',port:'sota',text:'蒼太「……戻った。門は、坂道の東にそのまま立ってる。入れば、またあっちへ行ける」'},
-      {name:'',text:'現代の街を自由に歩ける。異世界へ戻る時は、坂道の東の帰還の門を調べよう。'}],
+      {name:'',text:'現代の街を自由に歩ける。校門前から校舎・中庭・武道場・屋上へも入れる。異世界へ戻る時は、坂道の東の帰還の門を調べよう。'}],
       function(){G._restFlow=null;saveGame(false);toast(objective());});
     });
    });
@@ -11529,7 +11665,7 @@ function modernObjective(){
   if(G.mapId==='Area_WorldMap_Flight')
    return 'ワイバーンで異世界ワールドマップを自由に飛ぼう。地名（街・雪の駅・魔王エリア）の上でA：着陸';
   if(modernReturnMap())
-   return '現代に戻った。坂道の東の帰還の門から異世界へ戻れる。街も自由に歩こう';
+   return '現代に戻った。坂道の東の帰還の門から異世界へ戻れる。街も、校舎・中庭・武道場・屋上も自由に歩こう'; /* v264 */
   return '屋外でBリング「ワイバーンで飛ぶ」から空へ出よう。帰還の門（南の海岸）から現代へも行ける';}
  if(f.endingCompleted||st>=7)
   return 'ゲームクリア。夕暮れの街を、もう少し歩いてみよう';
@@ -36081,6 +36217,14 @@ var HD2D_SCENE={
  Mod_Campus:{dof:0.92,shadowLen:155,fg:'pole',tintAlpha:0.04,rimAlpha:0.36},
  Mod_Dojo:{dof:0.50,shadowLen:100,fg:'pillar',backAlpha:0.44,tintAlpha:0.04,rimAlpha:0.34},
  Mod_Outside:{dof:0.95,shadowLen:160,fg:'pole',tintAlpha:0.04,rimAlpha:0.36},
+ /* v264: the returned-to clones keep the opening scenes' grade */
+ Area_Modern_Classroom:{dof:0.50,shadowLen:118,fg:'pillar',backAlpha:0.42,tintAlpha:0.04,rimAlpha:0.34},
+ Area_Modern_Hallway:{dof:0.55,shadowLen:104,fg:'pillar',backAlpha:0.40,tintAlpha:0.04,rimAlpha:0.34},
+ Area_Modern_Stairs:{dof:0.58,shadowLen:112,fg:'pillar',backAlpha:0.44,tintAlpha:0.04,rimAlpha:0.34},
+ Area_Modern_Rooftop:{dof:0.95,shadowLen:128,fg:'pole',backAlpha:0.18,fogAlpha:0.05,tintAlpha:0.04,rimAlpha:0.36},
+ Area_Modern_Campus:{dof:0.92,shadowLen:155,fg:'pole',tintAlpha:0.04,rimAlpha:0.36},
+ Area_Modern_Dojo:{dof:0.50,shadowLen:100,fg:'pillar',backAlpha:0.44,tintAlpha:0.04,rimAlpha:0.34},
+ Area_Modern_Outside:{dof:0.95,shadowLen:160,fg:'pole',tintAlpha:0.04,rimAlpha:0.36},
  school:{dof:0.70,tintAlpha:0.03,rimAlpha:0.30},
  field2:{dof:0.38,bloom:0.95},f_darkfort:{dof:0.42},
  tower:{dof:0.55},ruins:{dof:0.60},icecave:{dof:0.58},
@@ -42159,12 +42303,12 @@ function drawWorld(now){
  HD2D.zoom+=(zoomTarget-HD2D.zoom)*0.055;
  if(Math.abs(zoomTarget-HD2D.zoom)<0.001)HD2D.zoom=zoomTarget;
  /* rooftop: sky illustration underlay, screen-space, rearmost */
- if(m.id==='Mod_Rooftop')drawRooftopSky(m,camx,camy);
+ if(m.id==='Mod_Rooftop'||m.id==='Area_Modern_Rooftop')drawRooftopSky(m,camx,camy); /* v264 */
  ctx.save();
  ctx.translate(W/2,H/2);ctx.scale(HD2D.zoom,HD2D.zoom);ctx.translate(-W/2,-H/2);
  var tx0=Math.max(0,Math.floor(camx/T)-3),ty0=Math.max(0,Math.floor(camy/T)-3);
  var tx1=Math.min(m.w-1,tx0+Math.ceil(W/T)+5),ty1=Math.min(m.h-1,ty0+Math.ceil(H/T)+5);
- if(m.id!=='Mod_Rooftop'){
+ if(m.id!=='Mod_Rooftop'&&m.id!=='Area_Modern_Rooftop'){ /* v264 */
   ctx.fillStyle=m.theme==='interior'?'#241a14':m.theme==='tower'?'#2c2840':m.theme==='forest'?'#2c522e':m.theme==='magma'?'#1c0f0c':m.theme==='cave'?'#20344e':m.theme==='ruins'?'#2a2e24':m.theme==='modern'?'#3a3040':m.theme==='waste'||m.theme==='port'||m.theme==='town'?'#c99a62':m.theme==='snow'?'#cfe2f2':'#4a9440';
   ctx.fillRect(-110,-110,W+220,H+220);
  }
@@ -42233,7 +42377,7 @@ function drawWorld(now){
  /* v42/v43: no drifting cloud shadows. Their large thin
     horizontal ovals read as unexplained dark blobs on the ground
     (rooftop / field). Every other shadow stays as it was. */
- if(m.id==='Mod_Rooftop')drawRooftopFloor(m,camx,camy,now);
+ if(m.id==='Mod_Rooftop'||m.id==='Area_Modern_Rooftop')drawRooftopFloor(m,camx,camy,now); /* v264 */
  /* HD-2D depth: far fog, long cast shadows, light pools */
  hdFarFog(cfg);
  hdLongShadows(m,camx,camy,cfg);
