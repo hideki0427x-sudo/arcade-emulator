@@ -181,7 +181,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v271-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v272-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -233,7 +233,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v271-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v272-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -43329,18 +43329,11 @@ function drawXenosLavaField(now){
  hg.addColorStop(0,'rgba(255,122,46,0.34)');
  hg.addColorStop(1,'rgba(255,122,46,0)');
  ctx.fillStyle=hg;ctx.fillRect(0,H/2-90,W,190);
- /* v259: the split in the ground she is rising through, with
-    her shadow across it */
+ /* v259/v272: the split in the ground she is rising through.
+    No round/elliptical glow or shadow disc around her face;
+    only the radiating crack lines remain. */
  if(riseC&&riseC.crackK>0.01){
-  var ck=riseC.crackK,cw=120+560*ck;
-  var cg2=ctx.createRadialGradient(W/2,H/2+6,10,W/2,H/2+6,cw*0.62);
-  cg2.addColorStop(0,'rgba(255,190,90,'+(0.55*ck).toFixed(3)+')');
-  cg2.addColorStop(0.5,'rgba(255,110,40,'+(0.32*ck).toFixed(3)+')');
-  cg2.addColorStop(1,'rgba(255,80,30,0)');
-  ctx.save();ctx.globalCompositeOperation='lighter';
-  ctx.fillStyle=cg2;
-  ctx.beginPath();ctx.ellipse(W/2,H/2+8,cw*0.62,44+26*ck,0,0,Math.PI*2);
-  ctx.fill();ctx.restore();
+  var ck=riseC.crackK;
   ctx.save();ctx.lineCap='round';
   for(var ci=0;ci<9;ci++){
    var ca=(ci/8-0.5)*1.9,cl=(90+hash2(ci,771)*230)*ck;
@@ -43352,10 +43345,7 @@ function drawXenosLavaField(now){
    ctx.lineTo(W/2+Math.sin(ca)*cl,H/2+10+Math.cos(ca)*cl*0.30);
    ctx.stroke();
   }
-  ctx.fillStyle='rgba(10,4,18,'+(0.34*ck).toFixed(3)+')';
-  ctx.beginPath();
-  ctx.ellipse(W/2,H/2+16,cw*0.44,30+18*ck,0,0,Math.PI*2);
-  ctx.fill();ctx.restore();
+  ctx.restore();
  }
  var m=M();
  for(var ty=9;ty<m.h;ty++)for(var tx=0;tx<m.w;tx++){
