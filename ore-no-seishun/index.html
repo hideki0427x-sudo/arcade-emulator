@@ -181,7 +181,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v257-20261231</span>
+  <span class="stamp">俺の青春を返せ。 v258-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -233,7 +233,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v257-20261231',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v258-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -40982,8 +40982,8 @@ function drawXenosSky(now,horizon){
    dv.addColorStop(0.55,'rgba(255,190,140,0.26)');
    dv.addColorStop(1,'rgba(255,170,120,0.10)');
    ctx.fillStyle=dv;ctx.fillRect(0,0,W,H);
-   circle(W/2,horizon-40,86,'rgba(255,220,150,0.35)');
-   circle(W/2,horizon-40,42,'rgba(255,240,192,0.9)');
+   /* v258: no sun disc in the centre (user request) --
+      only the soft morning veil remains */
   }else{
    ctx.fillStyle='rgba(14,6,24,0.16)';ctx.fillRect(0,0,W,horizon+30);
   }
@@ -41005,11 +41005,7 @@ function drawXenosSky(now,horizon){
   sky.addColorStop(1,'#7a2a2e');
  }
  ctx.fillStyle=sky;ctx.fillRect(0,0,W,horizon+40);
- if(dawn){
-  var sunY=horizon-34-Math.min(46,(now%60)*0.4);
-  circle(W/2,sunY,86,'rgba(255,220,150,0.4)');
-  circle(W/2,sunY,44,'#fff0c0');circle(W/2,sunY,34,'#fff8dc');
- }else{
+ if(!dawn){ /* v258: dawn has no sun disc in the centre */
   /* red moon + black clouds */
   circle(790,86,54,'rgba(255,90,80,0.28)');
   circle(790,86,40,'#c83a3a');circle(776,74,34,'#e85a4a');
