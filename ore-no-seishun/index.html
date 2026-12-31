@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v230-20261231</span>
+  <span class="stamp">俺の青春を返せ。 v231-20261231</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v230-20261231',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v231-20261231',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -2524,8 +2524,11 @@ var ENEMY_DEFS={
  bossDragonewt:{name:'竜人ドラゴニュート',hp:19500,atk:154,def:21,exp:2700,gold:3400,spd:86,r:54,ai:'dragonewtKing',col:'#c83a2e',col2:'#3a1418',boss:true},
  bossKarna:{name:'魔王軍四天王・灰燼将カルナ',hp:65000,atk:166,def:23,exp:3700,gold:5400,spd:68,r:60,ai:'karnaKing',col:'#ff8a4a',col2:'#7a2430',boss:true},
  /* v228: Necron greatly strengthened again -- HP 80000->140000,
-   atk 215->300, def 30->42, spd 74->86 (see necronAI/burrow) */
- bossNecron:{name:'魔王軍四天王・屍将ネクロン',hp:140000,atk:300,def:42,exp:5600,gold:6800,spd:86,r:58,ai:'necronKing',col:'#b07fe8',col2:'#24183e',boss:true}
+   atk 215->300, def 30->42, spd 74->86 (see necronAI/burrow).
+   v231: atk 300 was too strong -- lowered to 175 (HP 140000,
+   def/spd and every attack pattern unchanged), so his beams /
+   barrage / telegraphs / dash all scale down with e.atk. */
+ bossNecron:{name:'魔王軍四天王・屍将ネクロン',hp:140000,atk:175,def:42,exp:5600,gold:6800,spd:86,r:58,ai:'necronKing',col:'#b07fe8',col2:'#24183e',boss:true}
 };
 function makeEnemy(type,tx,ty,tier){
  var d=ENEMY_DEFS[type],night=isNight();
@@ -20937,7 +20940,7 @@ function heroLilithQuick(h,isAI){
  var low=G.party.some(function(p2,pi){return !p2.down&&!heroHidden(pi)&&p2.hp<heroMaxHp(p2)*0.78});
  var mag=heroMag(h);
  if(low&&h.mp>=8){
-  h.skillCd=0.85;h.mp-=8;h.castT=0.45;h.atkKind=null;h.kickChainT=0;h.kickQueued=false;sfx('heal');
+  h.skillCd=0.85;h.healCd=2.4;h.mp-=8;h.castT=0.45;h.atkKind=null;h.kickChainT=0;h.kickQueued=false;sfx('heal');
   
   G.party.forEach(function(p2,pi){if(!p2.down&&!heroHidden(pi)){
    var amt=Math.round(52+mag*1.1);
@@ -21151,6 +21154,7 @@ function castRing(opt){
     vx:Math.cos(sa)*500,vy:Math.sin(sa)*500,from:'hero',
     dmg:mag*1.05,elem:'light',col:'#c9a8ff',r:9,life:0.95,src:h});});
  }else if(opt.id==='lilithheal'||opt.id==='heal'){
+  h.healCd=2.4; /* v231: shared heal cooldown, no MP-drain spam */
   sfx('heal');
   G.party.forEach(function(p,pi){if(!p.down&&!heroHidden(pi)){
    var amt=Math.round(52+mag*1.1);
@@ -21429,6 +21433,7 @@ function update(dt){
    h.kickQueued=false;heroKick(h,'round');}
   h.stepCd=Math.max(0,(h.stepCd||0)-dt);h.guardAge=(h.guardAge===undefined?9:h.guardAge)+dt; /* v116: 0 is a fresh just-guard, not unset */
   h.skillCd=Math.max(0,(h.skillCd||0)-dt);h.aiSkillCd=Math.max(0,(h.aiSkillCd||0)-dt);
+  h.healCd=Math.max(0,(h.healCd||0)-dt); /* v231: Lilith heal cooldown */
   h.guardT=Math.max(0,(h.guardT||0)-dt);h.atkBuffT=Math.max(0,(h.atkBuffT||0)-dt); /* v117 */
   if(!h.down)h.mp=Math.min(heroMaxMp(h),h.mp+dt*0.55);
  });
@@ -21466,6 +21471,26 @@ function updateCompanions(dt){
      teleported to the leader's side, however far behind she falls. */
   var tx,ty,engaged=!heroEscort(h)&&foe&&leaderDist<420&&dist(L.x,L.y,foe.x,foe.y)<520&&
    (foe.aggro||foeNearL||tactic===0&&dist(h.x,h.y,foe.x,foe.y)<330);
+  /* v231: Lilith already has a party heal (回復魔法, MP8, the
+     castRing 'lilithheal' above: every ally +52+mag*1.1). As a
+     companion she now casts it as her TOP priority -- before any
+     attack, special or boss-role action, whatever the tactic --
+     the moment any ally (herself included, down/hidden excluded)
+     is at or below 1/3 HP. aiT/skillCd/aiSkillCd are pushed out
+     so nothing overrides the cast; the 2.4s healCd (armed in
+     castRing) spaces repeat casts while MP lasts. When the
+     player controls Lilith herself this AI does not run: her
+     skill button already heal-firsts below 78% (heroLilithQuick)
+     and the B ring has 回復魔法. Escort-phase Lilith never casts. */
+  if(h.id==='lilith'&&!heroEscort(h)&&(h.healCd||0)<=0&&h.mp>=8&&
+     G.party.some(function(p,pi){return !p.down&&!heroHidden(pi)&&
+      p.hp<=heroMaxHp(p)/3})){
+   h.aiT=Math.max(h.aiT,1.2);
+   h.skillCd=Math.max(h.skillCd||0,1.2);
+   h.aiSkillCd=Math.max(h.aiSkillCd||0,1.2);
+   if(castRing({id:'lilithheal',caster:'lilith',mp:8}))
+    floatText(h.x,h.y-46,'回復魔法！','#a8ffc8',true);
+  }
   /* healing behavior (tactic 1: anyone with MP, lower threshold trigger) */
   var healThresh=tactic===1?0.58:0.32;
   var low=G.party.filter(function(p){return !p.down&&p.hp<heroMaxHp(p)*healThresh})
