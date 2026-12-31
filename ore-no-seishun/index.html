@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v243-20261231</span>
+  <span class="stamp">俺の青春を返せ。 v244-20261231</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v243-20261231',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v244-20261231',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -935,7 +935,7 @@ function npcSprite(n){
  if(n.role==='mei')return 'npc_mei';
  if(n.role==='senpai')return '';
  if(n.name==='国王')return ''; /* v85: seated on the throne, no walk sheet */
- if(n.name==='サバト王'||n.sabatoKind==='king') /* v165 */
+ if(n.name==='ラバト王'||n.sabatoKind==='king') /* v165 */
   return spriteReady('npc_sabato_king')?'npc_sabato_king':'npc_elder';
  if(n.sabatoKind){ /* v170: every survivor kind has its own sheet */
   if(n.name.indexOf('少女')>=0||n.name.indexOf('少年')>=0||
@@ -8427,7 +8427,7 @@ function act10Pass(){
  sign(m,13,22,'【玉座の間】');
  n=addNpc(m,18,5,'国王','king','#e8e4da','#8a2432',[
   '国王「面を上げよ。王都を守り抜いたこと、礼を言う」',
-  '国王「サバト島の異変は、そなたらに託す。空から向かえ」']);
+  '国王「ラバト島の異変は、そなたらに託す。空から向かえ」']);
  n.dir='down';n.stationary=true; /* seated; he never walks */
  n=addNpc(m,14,6,'王宮の門番','villager','#2a2a3a','#4a5a7a',[
   '門番「玉座の間だ。陛下の前では礼儀を忘れるな」']);
@@ -8475,12 +8475,12 @@ function act10Pass(){
   n.z=tileHeightCenter(lb,22,11,0);n.zVis=n.z;n.homeZ=n.z;
  }
  /* ---- Scene_Sabato_SkyRoute: vertical-angle aerial battle ---- */
- m=base('Scene_Sabato_SkyRoute','サバト島への空路','boss',
+ m=base('Scene_Sabato_SkyRoute','ラバト島への空路','boss',
   30,20,'S','town');
  m.safe=false;m.tier=5;m.entrance=[15,16];
  finish(m);
  /* ---- Area_Sabato_Gate: before the sealed castle ---- */
- m=base('Area_Sabato_Gate','サバト城前','field',40,26,'S','town');
+ m=base('Area_Sabato_Gate','ラバト城前','field',40,26,'S','town');
  m.safe=true;m.tier=5;m.entrance=[20,20];
  rectT(m,0,0,40,4,'X');rectT(m,0,24,40,2,'X');
  rectT(m,0,0,2,26,'X');rectT(m,38,0,2,26,'X');
@@ -8502,8 +8502,8 @@ function act10Pass(){
  addDecor(m,'crates',12,21,0.95);addDecor(m,'barrels',27,21,0.95);
  m.chests=[{id:'act10_gate1',x:24*T+16,y:21*T+16,
   loot:{item:'elixir',n:1}}];
- sign(m,18,18,'【サバト城前】');
-  n=addNpc(m,15,14,'サバトの門番','villager','#2a2a3a','#4a4a6e',[
+ sign(m,18,18,'【ラバト城前】');
+  n=addNpc(m,15,14,'ラバトの門番','villager','#2a2a3a','#4a4a6e',[
   '門番「……王都の勅命で、空から来たのか。城門の封印は内側から砕け、今なら開く」',
    '門番「城下町では住人が、城内では王様と兵士がゾンビに囲まれている。倒れた者は、数秒でゾンビとして起き上がる。急いでくれ」',
    '門番「東門の先は砂漠、渓谷、古代遺跡、砂塵都市ラバト、そしてオアシスだ。北の山岳と南の港にも、人が残っている」']);
@@ -8594,12 +8594,12 @@ function act10Pass(){
   }
   /* the castle gate itself: the seal has cracked from inside */
   var gateExit=gate(m,19,4,3,1,'Area_Sabato_CastleTown',38,45,
-   'サバト城・城下町','城門を開けて城下町へ入る');
+   'ラバト城・城下町','城門を開けて城下町へ入る');
   gateExit.sabatoGate=true;
   /* ---- Area_Sabato_CastleTown: walled desert city in the west.
      Castle in the north-west, fountain plaza in the centre,
      market in the east, houses to the south. 76x50. ---- */
-  m=base('Area_Sabato_CastleTown','サバト城・城下町','field',
+  m=base('Area_Sabato_CastleTown','ラバト城・城下町','field',
    76,50,'s','waste');
   m.safe=false;m.tier=5;m.entrance=[38,45];
   borderT(m,'X');
@@ -8642,9 +8642,9 @@ function act10Pass(){
    [20,31],[38,42],[18,14]];
   chestAt(m,'act10_castle1',69,8,{item:'elixir',n:1});
   chestAt(m,'act10_town2',7,46,{gold:1400});
-  sign(m,35,43,'【サバト城・城下町】南門・広場');
+  sign(m,35,43,'【ラバト城・城下町】南門・広場');
   sign(m,48,25,'【市場】東門は東の街道');
-  sign(m,20,14,'【サバト城】北西の城門');
+  sign(m,20,14,'【ラバト城】北西の城門');
   survivor(m,'castleWoman',58,31,'おばさんミラ','woman','#6e4a2e','#8a5a7a',[
    'おばさんミラ「市場にも、まだ人がいるはずなのに……。お願い、ここを安全にして」']);
   survivor(m,'castleGirl',43,30,'少女セナ','woman','#3a2a3a','#7a6ec0',[
@@ -8663,17 +8663,17 @@ function act10Pass(){
    '少女ミーシャ「噴水の広場まで、ゾンビが来てるよ……」']);
   /* v165: the castle itself is enterable -- the king and his
      soldiers are besieged inside, not standing in the town */
-  gate(m,16,9,4,2,'Area_Sabato_Castle',22,27,'サバト城・城内',
+  gate(m,16,9,4,2,'Area_Sabato_Castle',22,27,'ラバト城・城内',
    '城の扉を開けて城内へ入る');
-  gate(m,36,48,4,2,'Area_Sabato_Gate',20,9,'サバト城前',
+  gate(m,36,48,4,2,'Area_Sabato_Gate',20,9,'ラバト城前',
    '城門を出て城前へ戻る');
   var desertGate=gate(m,74,24,2,4,'Area_Sabato_Desert',5,28,
-   'サバト砂漠','東門から砂漠へ進む');
+   'ラバト砂漠','東門から砂漠へ進む');
   desertGate.req='sabatoCastleRouteCleared';
-  desertGate.msg='東門は内側から固く閉ざされている。城下町の住人と、城内のサバト王・兵士を救出してから進もう。';
+  desertGate.msg='東門は内側から固く閉ざされている。城下町の住人と、城内のラバト王・兵士を救出してから進もう。';
   finish(m);
   /* ---- Area_Sabato_Castle: rescue the king and his soldiers ---- */
-  m=base('Area_Sabato_Castle','サバト城・城内','field',
+  m=base('Area_Sabato_Castle','ラバト城・城内','field',
    44,32,'f','interior');
   m.safe=false;m.tier=5;m.interior=true;m.indoor=true;
   m.parentId='Area_Sabato_CastleTown';m.entrance=[22,27];
@@ -8702,10 +8702,10 @@ function act10Pass(){
    if(dc.kind==='brazier')dc.alwaysLit=true;});
   m.lamps=[[8,8],[35,8],[8,22],[35,22]];
   chestAt(m,'act10_castle_interior1',5,11,{gold:1800});
-  sign(m,17,26,'【サバト城・城内】');
-  survivor(m,'castleKing',22,8,'サバト王','king','#e8e4da','#5a2a72',[
-   'サバト王「アステルの使者か。……礼は後だ。城内の兵士と、城下の者を守ってくれ」',
-   'サバト王「倒れた者は、しばらくしてゾンビとして起き上がる。倒れる前に、ゾンビを止めよ」']);
+  sign(m,17,26,'【ラバト城・城内】');
+  survivor(m,'castleKing',22,8,'ラバト王','king','#e8e4da','#5a2a72',[
+   'ラバト王「アステルの使者か。……礼は後だ。城内の兵士と、城下の者を守ってくれ」',
+   'ラバト王「倒れた者は、しばらくしてゾンビとして起き上がる。倒れる前に、ゾンビを止めよ」']);
   survivor(m,'castleGuard1',18,10,'門番ガレス','soldier','#2a2a3a','#4a5a7a',[
    '門番ガレス「陛下の前は俺が守る。あんたらは横と背後を頼む」']);
   survivor(m,'castleGuard2',26,10,'門番ロルド','soldier','#3a3a44','#5a6e8a',[
@@ -8715,12 +8715,12 @@ function act10Pass(){
   survivor(m,'castleGuard4',29,16,'近衛兵ドルク','soldier','#3a2a2a','#4a6e7a',[
    '近衛兵ドルク「陛下を城の外へは出せん。ここが最後の砦だ。力を貸してくれ」']);
   gate(m,20,29,4,2,'Area_Sabato_CastleTown',18,13,
-   'サバト城・城下町','城の扉から城下町へ出る');
+   'ラバト城・城下町','城の扉から城下町へ出る');
   finish(m);
   /* ---- Area_Sabato_Desert: red-rock mesas, natural arches and
      scattered camps. North branch to the mountains, south branch
      to the coast port, east road on to the canyon. 104x60. ---- */
-  m=base('Area_Sabato_Desert','サバト砂漠・岩山地帯','field',
+  m=base('Area_Sabato_Desert','ラバト砂漠・岩山地帯','field',
    104,60,'s','waste');
   m.safe=false;m.tier=5;m.entrance=[5,28];
   borderT(m,'C');
@@ -8761,7 +8761,7 @@ function act10Pass(){
   chestAt(m,'act10_desert1',32,48,{item:'elixir',n:1});
   chestAt(m,'act10_desert2',93,18,{gold:2000});
   chestAt(m,'act10_desert3',84,52,{item:'revive',n:1});
-  sign(m,6,25,'【サバト砂漠・岩山地帯】東：渓谷');
+  sign(m,6,25,'【ラバト砂漠・岩山地帯】東：渓谷');
   sign(m,47,14,'【分かれ道】北：北の山岳　東：渓谷');
   sign(m,61,43,'【分かれ道】南：南海岸の港');
   survivor(m,'desertGuard1',16,32,'門番イグ','soldier','#2a2a3a','#4a5a7a',[
@@ -8785,9 +8785,9 @@ function act10Pass(){
   survivor(m,'desertGuard3',50,10,'門番ハキム','soldier','#2a2a3a','#5a6e8a',[
    '門番ハキム「北の山道はここで止める。山の生存者も、まだ戦っている」']);
   gate(m,0,26,2,4,'Area_Sabato_CastleTown',70,26,
-   'サバト城・城下町','西へ戻り城下町へ');
+   'ラバト城・城下町','西へ戻り城下町へ');
   var canyonGate=gate(m,102,26,2,4,'Area_Sabato_Canyon',5,28,
-   'サバト渓谷','東へ進み渓谷へ');
+   'ラバト渓谷','東へ進み渓谷へ');
   canyonGate.req='desertCleared';
   canyonGate.msg='砂煙の向こうからゾンビの唸りが聞こえる。砂漠の生存者を守り、ゾンビをすべて倒してから進もう。';
   var mountainsGate=gate(m,50,0,4,2,'Area_Sabato_NorthMountains',44,47,
@@ -8853,13 +8853,13 @@ function act10Pass(){
   survivor(m,'mountainMerchant',12,44,'商人バシール','merchant','#5a4632','#7a5a3a',[
    '商人バシール「山の荷は置いてきた。命があれば、また運べる」']);
   gate(m,42,50,4,2,'Area_Sabato_Desert',52,5,
-   'サバト砂漠','南の山道を下り砂漠へ戻る');
+   'ラバト砂漠','南の山道を下り砂漠へ戻る');
   gate(m,86,12,2,4,'Area_Sabato_Canyon',8,6,
-   'サバト渓谷','東の尾根から渓谷へ下る');
+   'ラバト渓谷','東の尾根から渓谷へ下る');
   finish(m);
   /* ---- Area_Sabato_Canyon: river gorge with two bridges.
      Raised banks east and west, camps on both sides. 96x56. ---- */
-  m=base('Area_Sabato_Canyon','サバト渓谷','field',
+  m=base('Area_Sabato_Canyon','ラバト渓谷','field',
    96,56,'s','waste');
   m.safe=false;m.tier=5;m.entrance=[5,28];
   borderT(m,'C');
@@ -8907,7 +8907,7 @@ function act10Pass(){
   chestAt(m,'act10_canyon1',90,7,{item:'revive',n:1});
   chestAt(m,'act10_canyon2',34,50,{gold:2100});
   chestAt(m,'act10_canyon3',68,44,{item:'ether',n:2});
-  sign(m,6,25,'【サバト渓谷】東：古代遺跡');
+  sign(m,6,25,'【ラバト渓谷】東：古代遺跡');
   sign(m,34,15,'【渓谷の橋】北の橋・南の橋');
   sign(m,84,22,'【東岸】東：古代遺跡跡地');
   survivor(m,'canyonGuard1',44,21,'門番タリク','soldier','#2a2a3a','#4a5a7a',[
@@ -8927,7 +8927,7 @@ function act10Pass(){
   survivor(m,'canyonScholar',69,15,'記録係イドリス','scholar','#3a3a44','#4a6e7a',[
    '記録係イドリス「東岸の柱は古代遺跡の外れです。痕跡は遺跡の中に残っています」']);
   gate(m,0,26,2,4,'Area_Sabato_Desert',97,28,
-   'サバト砂漠','西へ戻り砂漠へ');
+   'ラバト砂漠','西へ戻り砂漠へ');
   var ruinsGate=gate(m,94,26,2,4,'Area_Sabato_Ruins_Dungeon',5,28,
    '古代遺跡跡地','東へ進み古代遺跡へ');
   ruinsGate.req='canyonCleared';
@@ -9011,7 +9011,7 @@ function act10Pass(){
   survivor(m,'ruinsGirl',52,12,'少女フィア','woman','#4a2a3a','#8a6e9a',[
    '少女フィア「北の砂地にも、逃げた人の足跡があったよ」']);
   gate(m,0,26,2,4,'Area_Sabato_Canyon',89,28,
-   'サバト渓谷','西へ戻り渓谷へ');
+   'ラバト渓谷','西へ戻り渓谷へ');
   var rabatGate=gate(m,86,26,2,4,'Area_Sabato_Rabat',5,27,
    '砂塵都市ラバト','東の扉からラバトへ');
   rabatGate.req='oasisTrailFound';
@@ -9233,7 +9233,7 @@ function act10Pass(){
   survivor(m,'portSailor',70,37,'船乗りビラル','soldier','#2a2a3a','#5a6e8a',[
    '船乗りビラル「桟橋は俺が押さえる。船を守る間、背中は任せろ」']);
   gate(m,12,0,4,2,'Area_Sabato_Desert',58,52,
-   'サバト砂漠','北西の海岸道から砂漠へ戻る');
+   'ラバト砂漠','北西の海岸道から砂漠へ戻る');
   var portRabatGate=gate(m,70,0,4,2,'Area_Sabato_Rabat',60,48,
    '砂塵都市ラバト','北東の海岸道からラバトへ');
   portRabatGate.req='oasisTrailFound';
@@ -9384,7 +9384,7 @@ function act10MapPassV168(){
  m.lamps=[[24,21],[48,23],[62,28]];
  chestAt(m,'act10_landing1',27,40,{item:'elixir',n:1});
  chestAt(m,'act10_landing2',60,11,{gold:1600});
- sign(m,24,19,'【ワイバーン強行着陸地】東：サバト城・城下町');
+ sign(m,24,19,'【ワイバーン強行着陸地】東：ラバト城・城下町');
  sign(m,55,21,'【森の道】城下町は東');
  survivor(m,'landingGuard',24,20,'負傷した兵士','soldier',
   '#5a4632','#6e5a4a',[
@@ -9398,19 +9398,19 @@ function act10MapPassV168(){
   'トム「城下町のお父さんが心配だよ……。東の道、ゾンビがいる」']);
  survivor(m,'landingElder',48,21,'老婆シモン','elder',
   '#d8d4cc','#5a4a6e',[
-  'シモン「サバト城は北東、赤砂漠はその東じゃ。倒れる前にゾンビを止めるのじゃ」']);
+  'シモン「ラバト城は北東、赤砂漠はその東じゃ。倒れる前にゾンビを止めるのじゃ」']);
  survivor(m,'landingMerchant',58,32,'行商人オスマン','merchant',
   '#5a4632','#6e7a4a',[
   'オスマン「荷車は置いてきた。命が残れば、商売はまたできる」']);
  var landingGate=gate(m,74,26,2,4,'Area_Sabato_CastleTown',
-  12,28,'サバト城・城下町','東の道から城下町へ進む');
+  12,28,'ラバト城・城下町','東の道から城下町へ進む');
  landingGate.req='sabatoLandingCleared';
  landingGate.msg='森の道の向こうからゾンビの唸りが聞こえる。着陸地の生存者を守り、ゾンビをすべて倒してから城下町へ進もう。';
  finish(m);
  /* ---- Area_Sabato_CastleTown: walled town in the north
     centre. Castle in the north-east, houses west and south,
     west gate from the landing, south gate to the desert ---- */
- m=base('Area_Sabato_CastleTown','サバト城・城下町','field',
+ m=base('Area_Sabato_CastleTown','ラバト城・城下町','field',
   88,56,'.','town');
  m.safe=false;m.tier=5;m.entrance=[12,28];
  borderT(m,'C');
@@ -9428,7 +9428,7 @@ function act10MapPassV168(){
  wallRect(m,52,8,24,20);
  rectT(m,54,10,20,16,'S');
  rectT(m,62,26,4,2,'S'); /* precinct south opening */
- addHouse(m,58,10,14,9,'#e8dcc0','#8a2432','サバト城');
+ addHouse(m,58,10,14,9,'#e8dcc0','#8a2432','ラバト城');
  addHouse(m,14,10,8,5,'#e8dcc0','#b84a3a','');
  addHouse(m,26,9,7,5,'#f2e2c4','#2f7a7a','');
  addHouse(m,38,11,7,5,'#ead9bd','#c8a03a','');
@@ -9458,9 +9458,9 @@ function act10MapPassV168(){
  m.lamps=[[14,27],[36,26],[42,34],[64,25],[42,45],[70,35]];
  chestAt(m,'act10_town1',73,44,{item:'elixir',n:1});
  chestAt(m,'act10_town2',14,44,{gold:1400});
- sign(m,13,25,'【サバト城・城下町】西門');
- sign(m,31,22,'【広場】北東：サバト城　南：南門');
- sign(m,57,23,'【サバト城】城門');
+ sign(m,13,25,'【ラバト城・城下町】西門');
+ sign(m,31,22,'【広場】北東：ラバト城　南：南門');
+ sign(m,57,23,'【ラバト城】城門');
  sign(m,38,46,'【南門】東の赤砂漠へ');
  survivor(m,'castleWoman',34,32,'おばさんミラ','woman',
   '#6e4a2e','#8a5a7a',[
@@ -9489,11 +9489,11 @@ function act10MapPassV168(){
  gate(m,8,26,2,4,'Area_Sabato_Landing',70,28,
   'ワイバーン強行着陸地','西門から着陸地へ戻る');
  gate(m,62,19,4,2,'Area_Sabato_Castle',22,27,
-  'サバト城・城内','城の扉を開けて城内へ入る');
+  'ラバト城・城内','城の扉を開けて城内へ入る');
  var desertGate=gate(m,40,49,4,2,'Area_Sabato_Desert',6,12,
   '絶望の赤砂漠','南門から赤砂漠へ進む');
  desertGate.req='sabatoCastleRouteCleared';
- desertGate.msg='南門は内側から固く閉ざされている。城下町の住人と、城内のサバト王・兵士を救出してから進もう。';
+ desertGate.msg='南門は内側から固く閉ざされている。城下町の住人と、城内のラバト王・兵士を救出してから進もう。';
  finish(m);
  /* ---- Area_Sabato_Desert: red mesas, canyons and bridges
     across the east, small oases, camps and a broken wagon.
@@ -9584,7 +9584,7 @@ function act10MapPassV168(){
   '#2a2a3a','#5a6e8a',[
   '門番ハキム「峡谷の橋はここで止める。東の生存者も、まだ戦っている」']);
  gate(m,0,10,2,4,'Area_Sabato_CastleTown',42,47,
-  'サバト城・城下町','西へ戻り城下町へ');
+  'ラバト城・城下町','西へ戻り城下町へ');
  var ruinsGate=gate(m,130,56,2,4,'Area_Sabato_Ruins_Dungeon',
   6,10,'古代遺跡跡地','南東へ進み古代遺跡へ');
  ruinsGate.req='desertCleared';
@@ -10420,7 +10420,9 @@ function act11FinalPass(){
   addDecor(m,'castlegate',41,27,1.7);
   addDecor(m,'arch',72,23,1.4);
   addDecor(m,'crystal',70,28,1.1);addDecor(m,'crystal',76,22,1.1);
-  /* towns and landing places */
+  /* v244: registered towns -- Astel, Roa, the harbour town,
+     Rabat castle town, the desert city Rabat, the snow station
+     and the demon area; A on a sign lands there */
   function town(tx,ty,label,to,lx,ly,wall,roof){
    addHouse(m,tx-3,ty-4,7,5,wall,roof,'');
    addHouse(m,tx+4,ty-3,5,4,wall,roof,'');
@@ -10431,28 +10433,30 @@ function act11FinalPass(){
    '#f2e6cc','#3a5a8a');
   town(38,18,'召喚の神殿跡','Area_SummonRuins',20,18,
    '#d8d2c8','#6e6858');
-  town(30,10,'極北忘却駅','Area_Snow_Station',27,11,
+  town(30,10,'雪の駅・極北忘却駅','Area_Snow_Station',27,11,
    '#e8eefc','#4a6a9a');
-  town(25,38,'聖騎士の砦・ロア','Area_FortressLoa',27,15,
+  town(25,38,'砦ロア','Area_FortressLoa',27,15,
    '#e6dcc4','#7a4a3a');
   town(33,48,'深緑の迷宮樹海','Area_Forest_West',13,31,
    '#dce8cc','#3a6a3a');
-  town(47,54,'王都アステル・港湾','Area_Capital_SouthHarbor',20,14,
+  town(47,54,'港町','Area_Capital_SouthHarbor',20,14,
    '#f2e6cc','#2e7a8a');
   town(72,25,'天空古代遺跡','Area_Ruins_Entrance',22,24,
    '#d8d8e8','#5a5a8a');
-  town(92,38,'サバト島・強行着陸地','Area_Sabato_Landing',20,24,
+  town(92,38,'ラバト島・強行着陸地','Area_Sabato_Landing',20,24,
    '#f0dcb8','#a86a3a');
+  town(106,37,'ラバト城下町','Area_Sabato_CastleTown',40,34,
+   '#f0dcb8','#8a2432');
   town(100,46,'砂塵都市ラバト','Area_Sabato_Rabat',20,48,
    '#f0dcb8','#8a5a2e');
   town(102,58,'帰還の門','Area_Sabato_GateOfReturn',48,31,
    '#e8e0cc','#6a7a8a');
-  town(100,14,'魔王エリア・ゼノス領','Area_Xenos_Field',12,48,
+  town(100,14,'魔王エリア','Area_Xenos_Field',12,48,
    '#4a4458','#1c1626');
   town(112,22,'終焉の灼熱火山','Area_Xenos_VolcanoApproach',32,43,
    '#4a4038','#2c2422');
   m.chests=[];m.spawns=[];
-  sign(m,36,34,'【異世界ワールドマップ】地名の看板でA：着陸');
+  sign(m,36,34,'【異世界ワールドマップ】登録地点の看板でA：着陸');
   finish(m);
 
  /* ---- epilogue: Area_GateOfReturn ---- */
@@ -10772,7 +10776,7 @@ function gateJourneySteps(){
   {name:'',text:'王都アステル正門前。五日間の休養を終えた三人を、市場の人々と兵士たちが、旗と声援で見送っていた。'},
   {name:'門番',text:'門番「セレス様、ソータ様、リリス皇女様。南の街道は開けてあります。どうか、無事に帰ってきてください」'},
   {name:'リリス',port:'lilith',text:'リリス「王都側の光の道は、帰路にしか使えません。魔王城側へ入るには、帰還の門そのものから入る必要があります」'},
-  {name:'セレス',port:'celes',text:'セレス「南門外の畑と大草原を抜け、砦ロアの兵舎から戦用ワイバーンでサバト島へ渡る。帰還の門は、南の海岸だ」'},
+  {name:'セレス',port:'celes',text:'セレス「南門外の畑と大草原を抜け、砦ロアの兵舎から戦用ワイバーンでラバト島へ渡る。帰還の門は、南の海岸だ」'},
   {name:'ソータ',port:'sota',text:'ソータ「遠回りでも、それが決戦への道だ。……行くぞ。王都のみんな、待っててくれ」'},
   {name:'',text:'三人は正門を出て、南の街道へ歩き出した。背後では、王都の鐘と人々の声が、長く響いていた。'}]},
  {map:'Area_SouthGateFields',tx:20,ty:18,time:10.5,bgm:'field',lines:[
@@ -10789,16 +10793,16 @@ function gateJourneySteps(){
   {name:'ソータ',port:'sota',text:'ソータ「ああ。芽衣への返事も、二人への答えも、全部持って帰る。そのための決戦だ」'}]},
  {map:'Area_Roa_Barracks',tx:15,ty:14,time:15.2,bgm:'town',lines:[
   {name:'',text:'聖騎士の砦・ロア、兵舎。竜騎兵が、三人乗りの鞍を整えて待っていた。'},
-  {name:'竜騎兵',text:'竜騎兵「戦用ワイバーンは屋上の竜舎だ。陛下の勅命で、サバト島までの空路を整えてある」'},
+  {name:'竜騎兵',text:'竜騎兵「戦用ワイバーンは屋上の竜舎だ。陛下の勅命で、ラバト島までの空路を整えてある」'},
   {name:'セレス',port:'celes',text:'セレス「助かる。空では、魔物の迎撃はないはずだ。四天王は、もういない」'},
   {name:'リリス',port:'lilith',text:'リリス「南の海岸、帰還の門までお願いします。門の光は、決戦の朝に最も強くなります」'},
-  {name:'ソータ',port:'sota',text:'ソータ「よし、飛ぶぞ。サバトの人たちにも、顔を見せてから門へ入ろう」'}]},
+  {name:'ソータ',port:'sota',text:'ソータ「よし、飛ぶぞ。ラバトの人たちにも、顔を見せてから門へ入ろう」'}]},
  {map:'Area_Sabato_Landing',tx:24,ty:24,time:16.4,bgm:'field',lines:[
-  {name:'',text:'サバト島、ワイバーン強行着陸地。浜辺では、生存者たちが小屋と船を直し、生活を取り戻しつつあった。'},
+  {name:'',text:'ラバト島、ワイバーン強行着陸地。浜辺では、生存者たちが小屋と船を直し、生活を取り戻しつつあった。'},
   {name:'兵士',text:'兵士「三人とも、無事だったか。島の者たちは、みんな元気にやってる」'},
   {name:'セレス',port:'celes',text:'セレス「よかった。……我々は南の海岸、帰還の門へ向かう。決戦を終わらせてくる」'},
   {name:'リリス',port:'lilith',text:'リリス「オアシスを抜けて、東の海岸道へ。門の光が、近づくほど強くなっています」'},
-  {name:'ソータ',port:'sota',text:'ソータ「サバトを守った分、今度は門の向こうを終わらせる。行こう」'}]},
+  {name:'ソータ',port:'sota',text:'ソータ「ラバトを守った分、今度は門の向こうを終わらせる。行こう」'}]},
  {map:'Area_Sabato_Oasis',tx:62,ty:50,time:17.0,bgm:'field',lines:[
   {name:'',text:'秘境のオアシス。湖畔の村では、子供たちが水辺で笑い、鐘の音はもう聞こえなかった。'},
   {name:'少年ミオ',text:'少年ミオ「東の海岸の石の門、光ってたよ。お兄さんたち、門に入るの？」'},
@@ -10901,8 +10905,8 @@ function startPostEndingReturn(){
     {name:'セレス',port:'celes',text:'セレス「ソータ……！ 本当に、戻ってきたのか。……ふふ、相棒。お帰り」'},
     {name:'リリス',port:'lilith',text:'リリス「栞の続きが、こんなに早く開くなんて。……お帰りなさい、ソータ」'},
     {name:'ソータ',port:'sota',text:'ソータ「ただいま。……なあ、二人とも。この世界を、もう一度ゆっくり見て回りたい。戦いのためじゃなく、俺たちの足で」'},
-    {name:'セレス',port:'celes',text:'セレス「なら、砦ロアの戦用ワイバーンを借りよう。陛下の許可は、私が取る。空からなら、雪原もサバトも、魔王エリアの空まで自由だ」'},
-    {name:'リリス',port:'lilith',text:'リリス「屋外でBのリングメニューから「ワイバーンで飛ぶ」を選べば、異世界ワールドマップの空へ出られます。地名の看板の上でAを押せば、そこへ着陸できます」'},
+    {name:'セレス',port:'celes',text:'セレス「なら、砦ロアの戦用ワイバーンを借りよう。陛下の許可は、私が取る。空からなら、雪原もラバトも、魔王エリアの空まで自由だ」'},
+    {name:'リリス',port:'lilith',text:'リリス「王都アステル、砦ロア、港町、ラバト城下町、砂塵都市ラバト、雪の駅、魔王エリアをワールドマップに登録しました。屋外でBのリングメニューから「ワイバーンで飛ぶ」を選んで空へ出て、登録地点の看板の上でAを押せば、そこへ着陸できます」'},
     {name:'ソータ',port:'sota',text:'ソータ「よし。……青春は、取り戻すもんじゃないな。これから作るもんだ。行くぞ、二人とも！」'},
     {name:'',text:'エンディング後の自由な旅が始まった。アステルに戻り、ワイバーンで異世界ワールドマップ上を自由に飛べる。'}],
    function(){
@@ -10915,7 +10919,10 @@ function wyvernTakeoff(){
  var f=G.flags;
  if(!f.wyvernFlight)return false;
  var id=G.mapId,pin=[40,34];
- if(id.indexOf('Area_Sabato_')===0)pin=[100,50];
+ if(id==='Area_Sabato_CastleTown'||id==='Area_Sabato_Castle')pin=[108,41];
+ else if(id==='Area_Sabato_Landing')pin=[94,42];
+ else if(id==='Area_Sabato_GateOfReturn')pin=[104,62];
+ else if(id.indexOf('Area_Sabato_')===0)pin=[102,50];
  else if(id.indexOf('Area_Xenos_')===0)pin=[100,18];
  else if(id.indexOf('Area_Snow_')===0||id==='Area_Frontier_Snowfield'||id==='Area_Ice_Maze')pin=[30,14];
  else if(id.indexOf('Area_Forest_')===0)pin=[33,52];
@@ -10926,7 +10933,7 @@ function wyvernTakeoff(){
  G.mode='play';sfx('dash');
  act10Fade('Area_WorldMap_Flight',pin[0],pin[1],function(){
   setTrack('field');saveGame(false);
-  toast('ワイバーンで空へ！ 地名の看板でA：着陸');
+  toast('ワイバーンで空へ！ 登録地点の看板でA：着陸');
  });
  return true;
 }
@@ -10935,7 +10942,7 @@ function modernObjective(){
  var f=G.flags,st=f.modernStage||1;
  if(f.postEndingStarted)
   return G.mapId==='Area_WorldMap_Flight'?
-   'ワイバーンで異世界ワールドマップを自由に飛ぼう。地名の看板でA：着陸':
+   'ワイバーンで異世界ワールドマップを自由に飛ぼう。登録地点（街・雪の駅・魔王エリア）の看板でA：着陸':
    'アステルに戻った。屋外でBリング「ワイバーンで飛ぶ」から空へ出よう';
  if(f.endingCompleted||st>=7)
   return 'ゲームクリア。夕暮れの街を、もう少し歩いてみよう';
@@ -11006,7 +11013,7 @@ function restObjective(){
   if(id==='Area_Sabato_GateOfReturn'&&!f.xenosFieldSeen)
    return '帰還の門を調べ、魔王城側の光の道へ入ろう。着くのは城の中ではなく、魔王エリアのフィールドだ';
   if(!f.gateJourneyDone)
-   return '王都アステルから帰還の門へ移動しよう（南の街道→大草原→砦ロアのワイバーン→サバト島・南の海岸）';
+   return '王都アステルから帰還の門へ移動しよう（南の街道→大草原→砦ロアのワイバーン→ラバト島・南の海岸）';
   return '帰還の門へ向かい、魔王城側の光の道へ入ろう';
  }
  if(f.restAwaitSleep)
@@ -11028,10 +11035,10 @@ function startGateReport(){
   startDialogue([
    {name:'',text:'王都アステル、アステル城・玉座の間。帰還の門の光に包まれた三人は、玉座の前に膝をついた。'},
    {name:'セレス',port:'celes',text:'セレス「陛下、ご報告いたします。冥翼将アストロギアス、白夜将グルム、灰燼将カルナ、屍将ネクロン。四天王はすべて討ち果たしました」'},
-   {name:'リリス',port:'lilith',text:'リリス「サバト島の城と城下町も、生存者を守り抜きました。父上、島の人たちは無事です」'},
+   {name:'リリス',port:'lilith',text:'リリス「ラバト島の城と城下町も、生存者を守り抜きました。父上、島の人たちは無事です」'},
    {name:'ソータ',port:'sota',text:'ソータ「南の海岸の帰還の門も開いた。だが、異変がある。門の光の道が二つに割れて、一方はこの王都へ、もう一方は魔王城の方角へ伸びている」'},
    {name:'リリス',port:'lilith',text:'リリス「帰還の手がかりと、魔王ゼノスの気配が、同じ門に重なっているのです。決戦を避けては、ソータを帰す道も開けません」'},
-   {name:'国王',text:'国王「……四天王を討ち、サバトを救い、帰還の門を開いたか。よくぞ、ここまで辿り着いた」'},
+   {name:'国王',text:'国王「……四天王を討ち、ラバトを救い、帰還の門を開いたか。よくぞ、ここまで辿り着いた」'},
    {name:'国王',text:'国王「だが、傷と疲れを抱えたまま魔王城へは行かせん。五日間、王都で英気を養え。城下の復興と、決戦の備えは我らに任せよ」'},
    {name:'セレス',port:'celes',text:'セレス「五日……承知しました。その間に、剣も体も研ぎ直します」'},
    {name:'ソータ',port:'sota',text:'ソータ「五日か。……ああ。焦って踏み込んで、帰る道まで失うわけにはいかない」'},
@@ -11250,7 +11257,7 @@ function startXenosThroneScene(){
   {name:'魔王ゼノス',text:'魔王ゼノス「四天王を討ち、培養プラントまで見たか。……魔族は滅びかけていた。命の芽吹きを待つだけでは、世界は静かに終わる。だから我は造った。尽きぬ兵を、尽きぬ秩序を」'},
   {name:'魔王ゼノス',text:'魔王ゼノス「背後の装置は壊せぬ。ここから魔物は生まれ続ける。培養液カプセルが世界を覆い、兵も、獣も、王も、すべて我に従う。それが新しい秩序だ」'},
   {name:'ソータ',port:'sota',text:'ソータ「命を部品みたいに作って、支配するのが秩序かよ。……そんな世界、認めない」'},
-  {name:'セレス',port:'celes',text:'セレス「ゼノス、ここで終わらせる。王都も、サバトも、もうお前の魔物には渡さない」'},
+  {name:'セレス',port:'celes',text:'セレス「ゼノス、ここで終わらせる。王都も、ラバトも、もうお前の魔物には渡さない」'},
   {name:'リリス',port:'lilith',text:'リリス「帰還の門の光も、ここに繋がっています。ソータを帰す道も、決戦の先にあります」'},
   {name:'魔王ゼノス',text:'魔王ゼノス「帰還の代償を恐れるか、拳聖。……まずは我が分身と遊ぶがいい。剣、魔法、回復妨害。三体、能力はそれぞれ三分の一。すべて倒せば、我は一つに戻る」'},
   {name:'ソータ',port:'sota',text:'ソータ「ああ、行くぞ二人とも。俺の青春を返してもらう！」'}
@@ -12161,12 +12168,12 @@ function startKarnaReport(){
     {name:'',text:'アステル城・玉座の間。灰の匂いを残したまま、三人は玉座の前に膝をついた。'},
     {name:'セレス',port:'celes',text:'セレス「陛下、ご報告いたします。城壁、正門、市街地の三戦線はすべて制圧。王都アステルは落ちておりません」'},
     {name:'リリス',port:'lilith',text:'リリス「市民の救出も完了しました。逃げ遅れた者はいません。父上、皆、無事です」'},
-    {name:'ソータ',port:'sota',text:'ソータ「灰燼将カルナは倒した。だが、消える間際に言い残した。『時間稼ぎだった。別島サバトで異変が起きている』と」'},
-    {name:'国王',text:'国王「……やはりか。サバト島の城から、救難の狼煙が上がったとの報せが届いている。城門は封じられ、中の様子は分からん」'},
+    {name:'ソータ',port:'sota',text:'ソータ「灰燼将カルナは倒した。だが、消える間際に言い残した。『時間稼ぎだった。別島ラバトで異変が起きている』と」'},
+    {name:'国王',text:'国王「……やはりか。ラバト島の城から、救難の狼煙が上がったとの報せが届いている。城門は封じられ、中の様子は分からん」'},
     {name:'国王',text:'国王「海路は魔物の群れに封鎖され、船は一隻も出せん。陸路もない。残る道は、空だけだ」'},
-    {name:'国王',text:'国王「勅命である。ロアの兵舎にいるワイバーンを連れて、空からサバトへ向かえ。戦用ワイバーンの使用を許可する」'},
-    {name:'セレス',port:'celes',text:'セレス「承知しました。王都からロアまでは徒歩で向かい、兵舎の竜騎兵に声をかけてワイバーンでサバト島へ飛びます」'},
-    {name:'リリス',port:'lilith',text:'リリス「サバトの人たちを、見捨てません。必ず城へ辿り着きます」'},
+    {name:'国王',text:'国王「勅命である。ロアの兵舎にいるワイバーンを連れて、空からラバトへ向かえ。戦用ワイバーンの使用を許可する」'},
+    {name:'セレス',port:'celes',text:'セレス「承知しました。王都からロアまでは徒歩で向かい、兵舎の竜騎兵に声をかけてワイバーンでラバト島へ飛びます」'},
+    {name:'リリス',port:'lilith',text:'リリス「ラバトの人たちを、見捨てません。必ず城へ辿り着きます」'},
     {name:'ソータ',port:'sota',text:'ソータ「カルナの時間稼ぎに乗ってやるつもりはない。急ごう、二人とも」'},
     {name:'',text:'国王の勅命を受けた。全員のHP・MPが全回復した。王都からロアまでは自力で歩く。南門から緑風の大草原・前線の荒野を抜け、ロア兵舎の竜騎兵に話しかけよう。'}
    ],function(){
@@ -12191,7 +12198,7 @@ function startKarnaReport(){
     report comes first */
  startDialogue([
   {name:'セレス',port:'celes',text:'セレス「カルナは倒した。だが、王様への報告がまだだ。まず玉座の間へ戻るぞ」'},
-  {name:'ソータ',port:'sota',text:'ソータ「ああ。カルナの言い残したサバトの異変も、王様に伝えなきゃな」'}
+  {name:'ソータ',port:'sota',text:'ソータ「ああ。カルナの言い残したラバトの異変も、王様に伝えなきゃな」'}
  ],function(){G._act10Flow=null;go();});
 }
 function startRoaTakeoff(){
@@ -12206,14 +12213,14 @@ function startRoaTakeoff(){
  var takeoffLines=G.flags.skyDefeatedOnce?[
   {name:'竜騎兵',text:'竜騎兵「ワイバーンの傷は癒えた。鞍も整えてある。……今度こそ、空路を切り開いてこい」'},
   {name:'セレス',port:'celes',text:'セレス「体当たりの時だけ翼が通る。ぶつかるだけでは、こちらのワイバーンが傷つく。タイミングを合わせろ」'},
-  {name:'ソータ',port:'sota',text:'ソータ「ああ。今度は落とされない。……行くぞ、サバト城へ再挑戦だ！」'},
+  {name:'ソータ',port:'sota',text:'ソータ「ああ。今度は落とされない。……行くぞ、ラバト城へ再挑戦だ！」'},
   {name:'',text:'三人は戦用ワイバーンに騎乗した。翼が大きく羽ばたき、ロアの砦を離陸した。'}
  ]:[
-  {name:'ソータ',port:'sota',text:'ソータ「陛下の勅命だ。海路は封鎖された。戦用ワイバーンで、空からサバトへ向かう」'},
+  {name:'ソータ',port:'sota',text:'ソータ「陛下の勅命だ。海路は封鎖された。戦用ワイバーンで、空からラバトへ向かう」'},
   {name:'竜騎兵',text:'竜騎兵「勅命、承知した。鞍は三人乗り、整えてある。手綱はソータ、お前が取れ。屋上の竜舎へ上がれ」'},
   {name:'セレス',port:'celes',text:'セレス「空では体当たりが全てだ。スティックでワイバーンを操り、Aボタンで体当たりを叩き込め」'},
-  {name:'リリス',port:'lilith',text:'リリス「サバトへ向かう魔物は後ろ姿で飛んでいます。追いついて、翼をぶつけて落としてください。迎撃に来る魔物は正面から迫ります」'},
-  {name:'ソータ',port:'sota',text:'ソータ「後ろ姿も正面も、体当たりで落とす。……行くぞ。サバト城が見えたら、戦闘開始だ」'},
+  {name:'リリス',port:'lilith',text:'リリス「ラバトへ向かう魔物は後ろ姿で飛んでいます。追いついて、翼をぶつけて落としてください。迎撃に来る魔物は正面から迫ります」'},
+  {name:'ソータ',port:'sota',text:'ソータ「後ろ姿も正面も、体当たりで落とす。……行くぞ。ラバト城が見えたら、戦闘開始だ」'},
   {name:'',text:'三人は戦用ワイバーンに騎乗した。翼が大きく羽ばたき、ロアの砦を離陸した。'}
  ];
  startDialogue(takeoffLines,function(){
@@ -12266,7 +12273,7 @@ function startSabatoLanding(){
     fall back to the normal generated 'dungeon' BGM */
   var leaked=G.flags.leakedToSabato||0;
   var lines=[
-   {name:'',text:'空路を切り開いたが、ワイバーンは傷つき、サバト島北西の浜へ強行着陸した。東の森の向こうに、城壁に囲まれたサバト城・城下町が見える。'},
+   {name:'',text:'空路を切り開いたが、ワイバーンは傷つき、ラバト島北西の浜へ強行着陸した。東の森の向こうに、城壁に囲まれたラバト城・城下町が見える。'},
    {name:'セレス',port:'celes',text:'セレス「着陸地だ。城下町では住人が、北東の城内では王様と兵士がゾンビに囲まれている。まず浜と森の生存者を守るぞ」'},
    {name:'リリス',port:'lilith',text:'リリス「ゾンビに襲われた者は、数秒でゾンビ化して周囲の生存者を襲います。代わりに新たな生存者が逃げ込んできますが、放置すれば敵は増え続けます。ゾンビをすべて倒せば、この地からいなくなります」'}];
   if(leaked>0){
@@ -12278,7 +12285,7 @@ function startSabatoLanding(){
    lines.push({name:'ソータ',port:'sota',
     text:'ソータ「空の魔物は一匹も通さなかった。よし、着陸地の人たちを守って、城下町と城内の王様を救いに行こう」'});
   }
-  lines.push({name:'',text:'ワイバーン強行着陸地の生存者を守り、東のサバト城・城下町へ進もう。'});
+  lines.push({name:'',text:'ワイバーン強行着陸地の生存者を守り、東のラバト城・城下町へ進もう。'});
   startDialogue(lines,function(){
    G._act10Flow=null;saveGame(false);toast(objective());
   });
@@ -12478,13 +12485,13 @@ function makeSabatoZombieAt(type,x,y,opts){
  e.x=x;e.y=y;e.sx=x;e.sy=y;
  e.z=heightAt(M(),x,y,undefined);e.zVis=e.z;
  var base={
-  zombie:{hp:1450,atk:104,spd:82,name:'サバトのゾンビ'},
-  zombieWoman:{hp:1320,atk:108,spd:96,name:'サバトのゾンビ'},
-  zombieConductor:{hp:1650,atk:112,spd:76,name:'サバトのゾンビ'},
-  zombieAxe:{hp:1850,atk:122,spd:72,name:'斧を持つサバトのゾンビ'},
-  zombieMutant:{hp:2450,atk:132,spd:78,name:'変異したサバトのゾンビ'},
-  zombieBrute:{hp:2150,atk:120,spd:68,name:'巨躯のサバトのゾンビ'}
- }[type]||{hp:1450,atk:104,spd:82,name:'サバトのゾンビ'};
+  zombie:{hp:1450,atk:104,spd:82,name:'ラバトのゾンビ'},
+  zombieWoman:{hp:1320,atk:108,spd:96,name:'ラバトのゾンビ'},
+  zombieConductor:{hp:1650,atk:112,spd:76,name:'ラバトのゾンビ'},
+  zombieAxe:{hp:1850,atk:122,spd:72,name:'斧を持つラバトのゾンビ'},
+  zombieMutant:{hp:2450,atk:132,spd:78,name:'変異したラバトのゾンビ'},
+  zombieBrute:{hp:2150,atk:120,spd:68,name:'巨躯のラバトのゾンビ'}
+ }[type]||{hp:1450,atk:104,spd:82,name:'ラバトのゾンビ'};
  var mul=(1+sabatoLeakCount()*0.025)*
   (opts.formerId?1.12:1)*(opts.reanimated?1.18:1);
  e.hp=e.maxHp=Math.round(base.hp*mul);
@@ -12899,13 +12906,13 @@ function sabatoIntroIfNeeded(){
   flag='sabatoCastleTownSeen';
   lines=[
    {name:'',text:'西門を抜け、三人は城下町へ踏み込んだ。広場と市場では住人がゾンビに囲まれ、北東の城からは戦いの声が響いている。'},
-   {name:'セレス',port:'celes',text:'セレス「サバト王と兵士は北東の城内で戦っている。城下の住人を守り、城へ入るぞ。倒れた者は数秒でゾンビとして起き上がる」'},
+   {name:'セレス',port:'celes',text:'セレス「ラバト王と兵士は北東の城内で戦っている。城下の住人を守り、城へ入るぞ。倒れた者は数秒でゾンビとして起き上がる」'},
    {name:'リリス',port:'lilith',text:'リリス「ゾンビは生存者を優先して狙います。城下町と城内の両方を安全にすれば、南門から赤砂漠へ進めます」'},
    {name:'ソータ',port:'sota',text:'ソータ「一人も見捨てない。住人を守って、城内の王様と兵士も救出する」'}];
  }else if(id==='Area_Sabato_Castle'&&!f.sabatoCastleSeen){
   flag='sabatoCastleSeen';
   lines=[
-   {name:'',text:'城の扉を開けると、大広間は戦場だった。玉座の前でサバト王と兵士が背中合わせに立ち、ゾンビの群れに囲まれている。'},
+   {name:'',text:'城の扉を開けると、大広間は戦場だった。玉座の前でラバト王と兵士が背中合わせに立ち、ゾンビの群れに囲まれている。'},
    {name:'セレス',port:'celes',text:'セレス「王と兵士を守るぞ。兵士は戦えるが、倒れれば数秒でゾンビとして起き上がる」'},
    {name:'リリス',port:'lilith',text:'リリス「控えの間からもゾンビが入ってきます。王様のそばを離れないでください」'},
    {name:'ソータ',port:'sota',text:'ソータ「王様、兵士のみんな、もう少し持ちこたえてくれ。ここで全部止める」'}];
@@ -12974,7 +12981,7 @@ function sabatoPhaseClearCheck(){
    {name:'リリス',port:'lilith',text:'リリス「城下町は安全になりました。でも、城の中ではまだ王様と兵士が戦っています」'},
    {name:'セレス',port:'celes',text:'セレス「北東の城へ入るぞ。王と兵士を救い出せば、南門も開く」'},
    {name:'ソータ',port:'sota',text:'ソータ「急ごう。王様、もう少しだけ持ちこたえてくれ」'},
-   {name:'',text:'城下町の生存者'+f.sabatoTownSurvivorsSaved+'人を救出した。北東の城へ入り、サバト王と兵士を救出しよう。'}],
+   {name:'',text:'城下町の生存者'+f.sabatoTownSurvivorsSaved+'人を救出した。北東の城へ入り、ラバト王と兵士を救出しよう。'}],
    function(){saveGame(false);toast(objective())});
   return;
  }
@@ -13002,16 +13009,16 @@ function sabatoPhaseClearCheck(){
     h.hp+Math.round(heroMaxHp(h)*0.35))});
   var routeOpen2=sabatoCastleRouteCheck();
   var lines=[
-   {name:'サバト王',text:'サバト王「助かった。城は、そなたらのおかげで持ちこたえた」'},
-   {name:'サバト王',text:'サバト王「逃げ延びた者は、南門から東の赤砂漠を越え、南東の古代遺跡の痕跡をたどって南西のオアシスを目指した。屍将ネクロンは、その祠にいる。帰還の門は、南の海岸を東へ行った先だ」'}];
+   {name:'ラバト王',text:'ラバト王「助かった。城は、そなたらのおかげで持ちこたえた」'},
+   {name:'ラバト王',text:'ラバト王「逃げ延びた者は、南門から東の赤砂漠を越え、南東の古代遺跡の痕跡をたどって南西のオアシスを目指した。屍将ネクロンは、その祠にいる。帰還の門は、南の海岸を東へ行った先だ」'}];
   if(routeOpen2){
    lines.push({name:'セレス',port:'celes',text:'セレス「南門を開けます。赤砂漠の生存者を救い、古代遺跡の痕跡を追いましょう」'});
    lines.push({name:'ソータ',port:'sota',text:'ソータ「王様、城下町もここも任せてください。俺たちはオアシスへ向かいます」'});
-   lines.push({name:'',text:'サバト王と城内の生存者'+f.sabatoCastleSurvivorsSaved+'人を救出した。城下町の南門から赤砂漠へ進める。'});
+   lines.push({name:'',text:'ラバト王と城内の生存者'+f.sabatoCastleSurvivorsSaved+'人を救出した。城下町の南門から赤砂漠へ進める。'});
   }else{
    lines.push({name:'リリス',port:'lilith',text:'リリス「城下町では、まだ住人がゾンビに囲まれています」'});
    lines.push({name:'ソータ',port:'sota',text:'ソータ「王様は無事だ。次は城下町のみんなを助けよう」'});
-   lines.push({name:'',text:'サバト王と城内の生存者'+f.sabatoCastleSurvivorsSaved+'人を救出した。城下町へ戻り、住人を救出しよう。'});
+   lines.push({name:'',text:'ラバト王と城内の生存者'+f.sabatoCastleSurvivorsSaved+'人を救出した。城下町へ戻り、住人を救出しよう。'});
   }
   startDialogue(lines,function(){saveGame(false);toast(objective())});
   return;
@@ -13515,25 +13522,25 @@ function act10GroundObjective(){
  if(f.sabatoCastleRouteCleared)
   return id==='Area_Sabato_CastleTown'?
    '南門から赤砂漠へ進み、生き残りの住人を救出しよう':
-   'サバト城・城下町の南門から、赤砂漠へ進もう';
+   'ラバト城・城下町の南門から、赤砂漠へ進もう';
  if(id==='Area_Sabato_Castle'){
   var king=sabatoNpcs().filter(function(n){
    return n.sabatoId==='castleKing'})[0];
   if(king&&king.sabatoState!=='alive'&&
      sabatoZombiesLeft()<=0&&sabatoDownNpcs().length<=0)
    return '王を守り切れなかった。城下町へ戻ってから城内へ入り直し、救出をやり直そう';
-  return 'サバト王と兵士を守り、城内のゾンビをすべて倒そう'+counts();
+  return 'ラバト王と兵士を守り、城内のゾンビをすべて倒そう'+counts();
  }
  if(id==='Area_Sabato_CastleTown'){
   if(f.sabatoTownCleared)
-   return '北東の城へ入り、サバト王と兵士を救出しよう';
+   return '北東の城へ入り、ラバト王と兵士を救出しよう';
   if(f.sabatoRoyalsRescued)
    return '城下町の住人を守り、ゾンビをすべて倒そう'+counts();
-  return '城下町の住人を守り、ゾンビをすべて倒そう。サバト王と兵士は北東の城の中で戦っている'+counts();
+  return '城下町の住人を守り、ゾンビをすべて倒そう。ラバト王と兵士は北東の城の中で戦っている'+counts();
  }
  if(id==='Area_Sabato_Landing'){
   if(f.sabatoLandingCleared)
-   return '東の道からサバト城・城下町へ進撃しよう';
+   return '東の道からラバト城・城下町へ進撃しよう';
   var leakRemain=Math.max(0,(f.leakedToSabato||0)-
    (f.sabatoLeakGroundDefeated||0));
   return '着陸地の生存者を守り、ゾンビをすべて倒そう'+
@@ -13541,11 +13548,11 @@ function act10GroundObjective(){
     leakRemain+'体）':'')+counts();
  }
  if(f.sabatoRoyalsRescued&&!f.sabatoTownCleared)
-  return 'サバト城・城下町へ戻り、住人を救出しよう';
+  return 'ラバト城・城下町へ戻り、住人を救出しよう';
  if(f.sabatoTownCleared&&!f.sabatoRoyalsRescued)
-  return 'サバト城・城下町の北東の城へ入り、サバト王と兵士を救出しよう';
+  return 'ラバト城・城下町の北東の城へ入り、ラバト王と兵士を救出しよう';
  if(f.sabatoLandingCleared)
-  return '東のサバト城・城下町へ向かい、住人と、城内の王・兵士を救出しよう';
+  return '東のラバト城・城下町へ向かい、住人と、城内の王・兵士を救出しよう';
  return 'ワイバーン強行着陸地の生存者を守り、東の城下町へ進もう';
 }
 
@@ -13553,7 +13560,7 @@ function talkSabatoNpc(n){
  var f=G.flags,lines=null;
  if(n.sabatoId==='castleKing'&&f.sabatoRoyalsRescued){
   lines=[
-   {name:'サバト王',text:'サバト王「城も城下町も落ち着いた。南門の先の赤砂漠、古代遺跡、オアシスの者たちを頼む」'},
+   {name:'ラバト王',text:'ラバト王「城も城下町も落ち着いた。南門の先の赤砂漠、古代遺跡、オアシスの者たちを頼む」'},
    {name:'セレス',port:'celes',text:'セレス「承知しました。屍将ネクロンを止め、帰還の門の手がかりを持ち帰ります」'}];
  }else if(sabatoPhaseCleared(G.mapId)){
   lines=[{name:n.name,text:n.lines&&n.lines[0]?
@@ -14112,8 +14119,8 @@ function startSkyBattle(intro){
  refreshControlLabels(true);
  if(intro){
   startDialogue([
-   {name:'',text:'雲海を抜け、サバト島が見えた。南西のオアシス、南の帰還の門、南東の古代遺跡、東の赤砂漠を越えた先、北中央にサバト城・城下町がそびえている。その空域を、魔物の群れが塞いでいる。'},
-   {name:'ソータ',port:'sota',text:'ソータ「見えた、サバト城だ！ 城壁で戦ったガーゴイルに灰鳥、ワイバーンまでいる。スティックで操って、Aで体当たりだ。後ろ姿は追って落とす、正面は突っ込んで落とす！」'},
+   {name:'',text:'雲海を抜け、ラバト島が見えた。南西のオアシス、南の帰還の門、南東の古代遺跡、東の赤砂漠を越えた先、北中央にラバト城・城下町がそびえている。その空域を、魔物の群れが塞いでいる。'},
+   {name:'ソータ',port:'sota',text:'ソータ「見えた、ラバト城だ！ 城壁で戦ったガーゴイルに灰鳥、ワイバーンまでいる。スティックで操って、Aで体当たりだ。後ろ姿は追って落とす、正面は突っ込んで落とす！」'},
    {name:'セレス',port:'celes',text:'セレス「体当たりの時だけ翼が通る。ぶつかるだけでは、こちらのワイバーンが傷つく。後ろ姿の増援を島へ逃がせば、着陸地と城下町の地上戦に残る。撃墜すればワイバーンも少し息を吹き返す。タイミングを合わせろ」'}
   ],function(){saveGame(false);toast(objective());});
  }
@@ -14681,10 +14688,10 @@ function skyIslandJourney(sk,prog){
 }
 function skyIslandZone(sk,prog){
  var j=skyIslandJourney(sk,prog);
- if(j<0.24)return 'サバト島・オアシスと帰還の門';
+ if(j<0.24)return 'ラバト島・オアシスと帰還の門';
  if(j<0.50)return '古代遺跡・赤砂漠';
  if(j<0.76)return '赤砂漠・峡谷の橋';
- return 'サバト城・城下町の空域';
+ return 'ラバト城・城下町の空域';
 }
 function drawSkyIslandLayer(sk,prog,scroll){
  if(!sky155Ready('island'))return false;
@@ -15323,7 +15330,7 @@ function act9Objective(){
    if(!f.sabatoAirCleared){
     /* v152: Astel -> Roa on foot, then talk to the soldier */
     if(G.mapId==='Scene_Sabato_SkyRoute')
-     return '体当たりで魔物を落とし、サバト城への空路を切り開こう（A：体当たり）';
+     return '体当たりで魔物を落とし、ラバト城への空路を切り開こう（A：体当たり）';
     if(G.mapId==='Loa_Barracks'||G.mapId==='Area_Roa_Barracks')
      return f.skyDefeatedOnce? /* v161 */
       '竜騎兵に話しかけて、空中戦に再挑戦しよう':
@@ -22072,7 +22079,7 @@ var WORLD_PINS={
  Area_SouthGateFields:{x:0.315,y:0.420,label:'王都アステル南門外'},
  Area_GrasslandRoad:{x:0.295,y:0.465,label:'緑風の大草原'},
  Area_FrontierWaste:{x:0.260,y:0.480,label:'前線の荒野'},
- Area_FortressLoa:{x:0.230,y:0.460,label:'聖騎士の砦・ロア'},
+ Area_FortressLoa:{x:0.230,y:0.460,label:'砦ロア'},
  Area_Forest_West:{x:0.245,y:0.545,label:'深緑の迷宮樹海・西'},
  Area_Forest_Center:{x:0.275,y:0.575,label:'巨木の迷い広場'},
  Area_Forest_North:{x:0.275,y:0.525,label:'霧の古祠'},
@@ -22081,7 +22088,7 @@ var WORLD_PINS={
  Area_Capital_Gate:{x:0.300,y:0.390,label:'王都アステル・正門'},
  Area_Capital_Market:{x:0.312,y:0.385,label:'王都アステル・市場広場'},
  Area_Capital_NorthGarden:{x:0.318,y:0.368,label:'王都アステル・神殿庭園'},
- Area_Capital_SouthHarbor:{x:0.318,y:0.405,label:'王都アステル・港湾'},
+ Area_Capital_SouthHarbor:{x:0.318,y:0.405,label:'港町'},
  Area_Capital_District:{x:0.326,y:0.385,label:'王都アステル・城下地区'},
  Area_Capital_Audience:{x:0.336,y:0.380,label:'アステル城・謁見の間'},
  Area_Capital_Castle:{x:0.336,y:0.380,label:'アステル城'},
@@ -22111,7 +22118,7 @@ var WORLD_PINS={
  Area_Train_Car1:{x:0.318,y:0.305,label:'1号車'},
  Area_Train_Roof:{x:0.310,y:0.288,label:'車両屋根上'},
  Area_Frontier_Snowfield:{x:0.292,y:0.238,label:'忘却の雪原'},
- Area_Snow_Station:{x:0.282,y:0.222,label:'極北忘却駅'},
+ Area_Snow_Station:{x:0.282,y:0.222,label:'雪の駅・極北忘却駅'},
  Area_Snow_Plains_Wide:{x:0.268,y:0.205,label:'白銀の雪原'},
  Area_Ice_Maze:{x:0.255,y:0.188,label:'氷壁の回廊'},
  Area_Snow_Climb:{x:0.249,y:0.179,label:'雪山登山道'},
@@ -22119,7 +22126,12 @@ var WORLD_PINS={
  Area_Astel_Wall_AA:{x:0.352,y:0.318,label:'王都アステル城壁'},
  Area_Astel_CastleGate:{x:0.362,y:0.306,label:'王城正門'},
  Area_Astel_Burning:{x:0.372,y:0.330,label:'王都アステル'},
- Area_Xenos_Field:{x:0.790,y:0.200,label:'魔王エリア・ゼノス領'},
+ Area_Xenos_Field:{x:0.790,y:0.200,label:'魔王エリア'},
+ Area_Sabato_Landing:{x:0.725,y:0.450,label:'ラバト島・強行着陸地'},
+ Area_Sabato_CastleTown:{x:0.760,y:0.425,label:'ラバト城下町'},
+ Area_Sabato_Castle:{x:0.768,y:0.415,label:'ラバト城・城内'},
+ Area_Sabato_Rabat:{x:0.775,y:0.485,label:'砂塵都市ラバト'},
+ Area_Sabato_GateOfReturn:{x:0.790,y:0.720,label:'帰還の門'},
  Area_WorldMap_Flight:{x:0.310,y:0.370,label:'異世界ワールドマップ'}
 };
 function destinationMapId(){
@@ -23412,10 +23424,10 @@ function onBossDown(e){
   saveGame(false);
   startDialogue([
    {name:'カルナ',port:'karna',text:'カルナ「……ワタクシの炎が……灰に、還る……。だが、これは時間稼ぎに過ぎぬ」'},
-   {name:'カルナ',port:'karna',text:'カルナ「別島サバトで、異変はもう始まっている。貴様らが王都で足止めされている間に、な……」'},
+   {name:'カルナ',port:'karna',text:'カルナ「別島ラバトで、異変はもう始まっている。貴様らが王都で足止めされている間に、な……」'},
    {name:'',text:'灰燼将カルナは灰となって崩れ、大広場を覆っていた灰と火の粉が静かに沈んでいった。市街地の炎も、次々に小さくなっていく。'},
-   {name:'セレス',port:'celes',text:'セレス「……守り切った。王都アステルは、落ちていない。だが、カルナの言い残したサバトの異変が気になる」'},
-   {name:'ソータ',port:'sota',text:'ソータ「市民も無事だ。……まず王様のところへ報告に戻ろう。サバトのことも、王様なら何か知っているはずだ」'},
+   {name:'セレス',port:'celes',text:'セレス「……守り切った。王都アステルは、落ちていない。だが、カルナの言い残したラバトの異変が気になる」'},
+   {name:'ソータ',port:'sota',text:'ソータ「市民も無事だ。……まず王様のところへ報告に戻ろう。ラバトのことも、王様なら何か知っているはずだ」'},
    {name:'リリス',port:'lilith',text:'リリス「三戦線とも制圧完了。玉座の間へ戻り、父上に報告しましょう」'},
    {name:'',text:'ゴールド+3400、経験値+2300。王都アステル防衛戦を制した。'}
   ],function(){G.transCd=Math.max(G.transCd,1.5);
@@ -28751,7 +28763,7 @@ function drawSabatoCastle(hs,x,y,w,hh,now){
   ctx.beginPath();
   ctx.ellipse(tx2,base-103,2.6,5.4*fl,0,0,Math.PI*2);ctx.fill();
  });
- sabatoSignPlate(gateCx,gy-24,'サバト城');
+ sabatoSignPlate(gateCx,gy-24,'ラバト城');
 }
 function drawSabatoHouseVector(hs,dx,dy,dw,dh,now){
  var base=dy+dh,cx=dx+dw/2;
@@ -28853,7 +28865,7 @@ function drawSabatoHouseVector(hs,dx,dy,dw,dh,now){
 }
 function drawSabatoBuilding(hs,camx,camy,now){
  var x=hs.x*T-camx,y=hs.y*T-camy,w=hs.w*T,hh=hs.h*T;
- if(hs.label==='サバト城'){drawSabatoCastle(hs,x,y,w,hh,now);return}
+ if(hs.label==='ラバト城'){drawSabatoCastle(hs,x,y,w,hh,now);return}
  var base=y+hh,cx=x+w/2;
  /* illustrated variant follows the roof colour, as in drawPropHouse */
  var c=parseInt((hs.roof||'#b84a3a').slice(1),16),
@@ -41035,7 +41047,7 @@ function drawDialogue(now){
   '高坂先輩':spriteReady('npc_kosaka')?'npc_kosaka':'npc_townsman',
   '大輔':spriteReady('npc_daisuke')?'npc_daisuke':'npc_townsman',
   'オルフェ':'npc_elder','宮廷魔導師オルフェ':'npc_elder','師範':'npc_teacher','国王':'king',
-   'サバト王':'npc_sabato_king', /* v165 */
+   'ラバト王':'npc_sabato_king', /* v165 */
   '神官ミレイア':'npc_priest','神官ユキノ':'npc_priest',
   '船長マーロ':'npc_townsman','ゴード':'npc_townsman','狩人ゴード':'npc_townsman',
   '道具屋のルル':'npc_shopkeeper','道具屋のナギ':'npc_shopkeeper','道具屋のフロスト':'npc_shopkeeper',
@@ -41620,7 +41632,7 @@ function drawSabatoOverview(now){
    ctx.fillRect(ox+tx*sc,oy+ty*sc,sc+0.6,sc+0.6);}
  }
  (m.houses||[]).forEach(function(hs){
-  ctx.fillStyle=hs.label&&hs.label.indexOf('サバト城')>=0?
+  ctx.fillStyle=hs.label&&hs.label.indexOf('ラバト城')>=0?
    '#e8d8a8':'#b08a5e';
   ctx.fillRect(ox+hs.x*sc,oy+hs.y*sc,hs.w*sc,hs.h*sc);
   ctx.strokeStyle='rgba(70,45,20,0.8)';ctx.lineWidth=1;
@@ -41818,6 +41830,25 @@ function drawWorldMap(now){
  }
  function PX(pin){return r.dx+pin.x*r.dw}
  function PY(pin){return r.dy+pin.y*r.dh}
+ /* v244: registered towns, always shown on the world map */
+ [['Area_Capital_Gate','王都アステル',0,-14],
+  ['Area_FortressLoa','砦ロア',-6,20],
+  ['Area_Capital_SouthHarbor','港町',26,16],
+  ['Area_Sabato_CastleTown','ラバト城下町',-16,-14],
+  ['Area_Sabato_Rabat','砂塵都市ラバト',14,20],
+  ['Area_Snow_Station','雪の駅',0,-14],
+  ['Area_Xenos_Field','魔王エリア',0,-14]].forEach(function(tw){
+  var pin=WORLD_PINS[tw[0]];if(!pin)return;
+  var x=PX(pin),y=PY(pin);
+  ctx.fillStyle='#ffd75e';ctx.beginPath();
+  ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='rgba(10,16,40,0.9)';ctx.lineWidth=2;ctx.stroke();
+  ctx.font='bold 13px sans-serif';ctx.textAlign='center';
+  var lw=ctx.measureText(tw[1]).width+12;
+  var lx=clamp(x+tw[2]-lw/2,4,W-lw-4),ly=clamp(y+tw[3]-11,4,H-26);
+  ctx.fillStyle='rgba(10,16,40,0.78)';rr(lx,ly,lw,20,10);ctx.fill();
+  ctx.fillStyle='#fff3d8';ctx.fillText(tw[1],lx+lw/2,ly+15);
+ });
  var destId=destinationMapId(),dest=WORLD_PINS[destId];
  var cur=WORLD_PINS[G.mapId];
  if(dest&&destId!==G.mapId)
@@ -41945,7 +41976,7 @@ function drawPause(now){
     '　'+(h.id==='sota'?'気力 ':'MP ')+Math.floor(h.mp)+'/'+heroMaxMp(h)+'　稽古・装備+'+h.equipW+' 防具+'+h.equipA+(h===leader()?'　【操作中】':heroEscort(h)?'　【同行中】':'　【AI】'),
    W/2,y+156+i*24);
  });
- var items=['冒険に戻る','ワールドマップ',sabatoGroundId()?'全体図（サバト）':'ダンジョン全体図'+(M().dungeon?'':'（ダンジョン内のみ）'),
+ var items=['冒険に戻る','ワールドマップ',sabatoGroundId()?'全体図（ラバト）':'ダンジョン全体図'+(M().dungeon?'':'（ダンジョン内のみ）'),
   soloAct1()?'仲間AI作戦：―（単独行動中）':'仲間AI作戦：'+TACTICS[G.tactics||0],
   'ソータの武器：'+((G.flags&&G.flags.canEquipSword)?(G.sotaSword?(G.sotaEquipped?'剣（装備中）':'素手（空手）／剣装備可'):'剣は未所持（道具屋 380G）'):'素手（剣は修行後に装備可）'),
   'セーブする（枠1〜3）','タイトルへ戻る'];
