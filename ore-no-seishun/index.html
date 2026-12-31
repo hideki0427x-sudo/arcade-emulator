@@ -181,7 +181,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v258-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v259-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -233,7 +233,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v258-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v259-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -891,7 +891,7 @@ function xenosF2Action(e){
  var k3=clamp((a.t-a.windup-0.16)/rec,0,1);
  return {lift:-1+f2ss((k3-0.30)/0.70),phase:'recover',k:k3,giant:g};
 }
-function drawXenosForm2(now,sway,bob,defeated,layer,alphaOverride){
+function drawXenosForm2(now,sway,bob,defeated,layer,alphaOverride,riseY,armsK){ /* v259 riseY/armsK: entrance */
  if(!xenosForm2Ready())return null;
  if(!XENOS_F2_PARTS||XENOS_F2_PARTS._w!==XENOS_FORM2_IMG.naturalWidth){
   try{xenosF2BuildParts();}catch(err){XENOS_F2_PARTS={_broken:true};}
@@ -900,7 +900,7 @@ function drawXenosForm2(now,sway,bob,defeated,layer,alphaOverride){
  /* v250: the same illustration, centred, upper body filling the
     sky half of the screen */
  var bw2=1100,sc=bw2/iw;
- var ox=W/2-bw2/2+sway,oy=-38+bob; /* v250 chest core above horizon */
+ var ox=W/2-bw2/2+sway,oy=-38+bob+(riseY||0); /* v250/v259 */
  if(XENOS_F2_PARTS._broken){
   /* guaranteed-visible fallback: whole illustration, animated */
   if(layer==='back'){
@@ -928,7 +928,7 @@ function drawXenosForm2(now,sway,bob,defeated,layer,alphaOverride){
  if(layer==='back'&&(!defeated||alphaOverride>0)){
   /* violet aura so the dark body reads against the red sky;
      v254: it fades with the body while she vanishes */
-  var ag=ctx.createRadialGradient(W/2+sway,215,40,W/2+sway,215,430);
+  var ag=ctx.createRadialGradient(W/2+sway,215+(riseY||0),40,W/2+sway,215+(riseY||0),430);
   ag.addColorStop(0,'rgba(150,80,255,0.30)');
   ag.addColorStop(0.55,'rgba(110,40,200,0.16)');
   ag.addColorStop(1,'rgba(90,30,180,0)');
@@ -942,7 +942,11 @@ function drawXenosForm2(now,sway,bob,defeated,layer,alphaOverride){
  var actH=xenosF2Action(hornE),actC=xenosF2Action(coreE);
  var eyeK=(coreE&&coreE.xEyeT>0&&!defeated)
   ?clamp(1-coreE.xEyeT/1.05,0,1):0;
+ var riseC2=G._xenosRise; /* v259 entrance: eyes / wings / head */
+ if(riseC2)eyeK=Math.max(eyeK,riseC2.eyeK||0);
  var casting=Math.max(0,actC.lift);
+ if(riseC2)casting=Math.max(casting,riseC2.wingK||0);
+ var rHead=riseC2?(riseC2.headLift||0):0;
  var breath=Math.sin(now*1.7);
  var flapAmp=0.045+0.05*casting+0.06*eyeK;
  var flap=Math.sin(now*(2.1+1.6*casting+2.2*eyeK));
@@ -982,7 +986,7 @@ function drawXenosForm2(now,sway,bob,defeated,layer,alphaOverride){
    s:1+0.035*Math.max(0,-lift)+0.012*Math.max(0,lift)};}
  var TR={
   wingL:trWing(-1),wingR:trWing(1),torso:trTorso(),
-  head:trHead(actH.lift,actH),
+  head:trHead(actH.lift+rHead,rHead>0.02?{giant:'roar'}:actH), /* v259 */
   armL:trArm(-1,actL.lift,0,actL),armR:trArm(1,actR.lift,2.4,actR)};
  function drawPart(key,tr,alpha,flash){
   var part=XENOS_F2_PARTS[key];if(!part)return;
@@ -1032,7 +1036,10 @@ function drawXenosForm2(now,sway,bob,defeated,layer,alphaOverride){
   drawPart('head',TR.head,1,
    (hornE&&hornE.flash>0)?true
     :'brightness(1.24) saturate(1.12)');
- }else{ /* arms layer: in front of the ground, reaching in */
+ }else if(armsK===undefined||armsK>0.003){
+  /* arms layer: in front of the ground, reaching in;
+     v259: during the entrance the arms come up last */
+  var aK=armsK===undefined?1:clamp(armsK,0,1);
   [['armL',armLE,actL,-1,0],['armR',armRE,actR,1,2.4]]
   .forEach(function(cfg){
    var key=cfg[0],e=cfg[1],act=cfg[2],side=cfg[3],off=cfg[4];
@@ -1047,15 +1054,15 @@ function drawXenosForm2(now,sway,bob,defeated,layer,alphaOverride){
    }
    /* slam ghost in-betweens trailing the falling arm */
    if(act.phase==='strike'||(act.phase==='recover'&&act.k<0.4)){
-    drawPart(key,trArm(side,act.lift+0.78,off,act),0.10,false);
-    drawPart(key,trArm(side,act.lift+0.58,off,act),0.14,false);
-    drawPart(key,trArm(side,act.lift+0.38,off,act),0.19,false);
-    drawPart(key,trArm(side,act.lift+0.18,off,act),0.26,false);
+    drawPart(key,trArm(side,act.lift+0.78,off,act),0.10*aK,false);
+    drawPart(key,trArm(side,act.lift+0.58,off,act),0.14*aK,false);
+    drawPart(key,trArm(side,act.lift+0.38,off,act),0.19*aK,false);
+    drawPart(key,trArm(side,act.lift+0.18,off,act),0.26*aK,false);
    }else if(act.phase==='windup'&&act.k>0.45){
-    drawPart(key,trArm(side,act.lift-0.30,off,act),0.13,false);
-    drawPart(key,trArm(side,act.lift-0.15,off,act),0.18,false);
+    drawPart(key,trArm(side,act.lift-0.30,off,act),0.13*aK,false);
+    drawPart(key,trArm(side,act.lift-0.15,off,act),0.18*aK,false);
    }
-   drawPart(key,TR[key],1,!!(e&&e.flash>0));
+   drawPart(key,TR[key],aK,!!(e&&e.flash>0));
   });
  }
  return {
@@ -2185,6 +2192,11 @@ function sfx(name){
   tone(1568,t,0.55,'sine',0.09,AU.sfxGain,2093);
   tone(784,t,0.55,'triangle',0.07,AU.sfxGain,1046);
   noiseHit(t,0.45,0.045,5200);}
+ else if(name==='xenosRoar'){ /* v259: the rising second form roars */
+   tone(58,t,1.5,'sawtooth',0.30,AU.sfxGain,38);
+   tone(87,t+0.08,1.35,'sawtooth',0.20,AU.sfxGain,52);
+   tone(174,t+0.15,1.1,'square',0.07,AU.sfxGain,98);
+   noiseHit(t,1.2,0.20,420);noiseHit(t+0.3,0.9,0.14,900);}
  else if(name==='birdsong'){ /* v242: birds, after the silence */
   [[2093,0],[2637,0.16],[2349,0.34],[3136,0.62],[2637,0.82],
    [3520,1.15],[3136,1.34],[2637,1.62]].forEach(function(pr){
@@ -11508,7 +11520,9 @@ function restObjective(){
   if(id==='Area_Xenos_EscapeDescent')
    return '両脇のマグマの海に落ちるな。崩れる床と落石を避けながら、はるか下まで降りて脱出しよう';
   if(id==='Area_Xenos_LavaField'){
-   return '巨大なゼノスの腕と角を壊し、胸の光を狙おう。崩れる地面と溶岩の噴出に注意';
+   return f.xenosForm2Seen?
+    '巨大なゼノスの腕と角を壊し、胸の光を狙おう。崩れる地面と溶岩の噴出に注意':
+    '崩れゆく魔王城から脱出しよう'; /* v259: not seen yet */
   }
   if(f.xenosForm1Defeated&&!f.defeatedXenos)
    return '崩れゆく魔王城ゼノスから脱出しよう';
@@ -12242,6 +12256,122 @@ function drawXenosFallen(now){
  ctx.restore();
 }
 
+/* ============================================================
+   v259: second-form entrance. She is NOT on screen when the
+   party arrives: the ground cracks at the horizon, the shadow
+   of horns and wings rises first, then her face alone slowly
+   emerges from below the ground and stops there for the three
+   lines (Celes / Sota / Lilith, in that order). A roar shakes
+   the ground, then the whole upper body rises into place with
+   the arms coming up last, and only then does the battle
+   begin. Nobody has seen this shape before, so the lines are
+   plain shock, nothing explanatory. riseY is the extra
+   downward offset fed to drawXenosForm2; the ground drawn
+   over the back layer hides everything below the horizon,
+   which is what makes the face emerge out of the ground.
+   ============================================================ */
+function xenosRiseDust(n,spread,power){
+ for(var i=0;i<n;i++){
+  G.parts.push({x:480+rnd(-spread,spread),
+   y:274+rnd(-6,16),z:0,
+   vx:rnd(-46,46),vy:rnd(-150,-46)*(power||1),t:0,
+   life:rnd(0.7,1.7),
+   col:Math.random()<0.45?'#ffb37a':
+    (Math.random()<0.5?'#8a6a72':'#d8b8ff'),
+   size:rnd(2.6,6.2),grav:130,sway:rnd(0,6.28)});}
+}
+function startXenosRise(){
+ var c=G._xenosRise;if(!c)return;
+ G.mode='dialogue'; /* input locked, no dialogue yet */
+ c.phase='crack';c.t=0;
+ G.party.forEach(function(h){
+  if(h.down)return;
+  h.moving=false;h.charging=false;h.guarding=false;
+  h.face=-Math.PI/2;h.dir='up';});
+ sfx('crackle');G.shake=Math.max(G.shake,5);
+ xenosRiseDust(26,330,0.8);
+}
+function xenosRiseTalk(){
+ var c=G._xenosRise;if(!c)return;
+ c.phase='talk';c.t=0;c.eyeK=0;c.headLift=0;c.wingK=0;
+ startDialogue([
+  {name:'セレス',port:'celes',text:'セレス「なんだ、あれは！？」'},
+  {name:'ソータ',port:'sota',text:'ソータ「ウソだろ……！？」'},
+  {name:'リリス',port:'lilith',text:'リリス「魔王が……あんな姿に……！？」'}
+ ],function(){
+  var c2=G._xenosRise;if(!c2)return;
+  G.mode='dialogue'; /* roar + full rise, input still locked */
+  c2.phase='roar';c2.t=0;
+  sfx('xenosRoar');G.shake=Math.max(G.shake,13);
+  xenosRiseDust(40,380,1.25);
+ });
+}
+function xenosRiseFinishTalk(){
+ var c=G._xenosRise;if(!c)return;
+ c.phase='talk2';c.t=0;c.eyeK=0;c.headLift=0;c.wingK=0;
+ startDialogue([
+  {name:'魔王ゼノス',text:'魔王ゼノス「……まさか、ここまで追い詰められるとは。ならば、貴様らをこの地に葬る」'},
+  {name:'ソータ',port:'sota',text:'ソータ「化け物かよ……。それでも、ここを越えなきゃ帰れない。行くぞ！」'}
+ ],function(){
+  G.flags.xenosEscapeDone=true;
+  G.flags.xenosForm2Seen=true;
+  G.enemies.forEach(function(e){e.aggro=true;});
+  G._xenosRise=null;G._restFlow=null;
+  G.transCd=Math.max(G.transCd,1.5);
+  saveGame(false);toast(objective());
+ });
+}
+function updateXenosRise(dt){
+ var c=G._xenosRise;if(!c)return;
+ if(G.mapId!=='Area_Xenos_LavaField'){G._xenosRise=null;return}
+ c.t+=dt;
+ if(c.phase==='wait'||c.phase==='talk'||c.phase==='talk2'){
+  if(G.shake>0)G.shake=Math.max(0,G.shake-dt*20);
+  return;
+ }
+ if(c.phase==='crack'){
+  /* the ground splits; horns and wing tips break the horizon */
+  var k=clamp(c.t/1.25,0,1),e=f2ss(k);
+  c.riseY=340-48*e;c.alpha=0.45+0.4*e;c.crackK=e;
+  G.shake=Math.max(G.shake,3+5*k);
+  if(Math.random()<dt*34)xenosRiseDust(2,340,0.8);
+  if(k>=1){c.phase='face';c.t=0;sfx('boss');
+   G.shake=Math.max(G.shake,8);xenosRiseDust(30,360,1);}
+ }else if(c.phase==='face'){
+  /* her face alone rises slowly out of the ground and stops */
+  var k2=clamp(c.t/3.6,0,1),e2=1-Math.pow(1-k2,1.6); /* slow settle */
+  c.riseY=292-174*e2;c.alpha=0.85+0.15*e2;c.crackK=1;
+  c.eyeK=0.35*e2;
+  G.shake=Math.max(G.shake,2.5+3.5*Math.sin(k2*Math.PI));
+  if(Math.random()<dt*30)xenosRiseDust(2,380,0.9);
+  if(k2>=1){c.riseY=118;c.alpha=1;
+   G.shake=Math.max(G.shake,6);sfx('impact');
+   xenosRiseDust(24,340,0.9);xenosRiseTalk();}
+ }else if(c.phase==='roar'){
+  var k3=clamp(c.t/1.7,0,1);
+  c.headLift=Math.sin(k3*Math.PI)*0.95;
+  c.eyeK=Math.sin(clamp(k3*1.15,0,1)*Math.PI)*0.95;
+  c.wingK=Math.sin(k3*Math.PI)*0.9;
+  c.riseY=118-10*f2ss(k3);
+  G.shake=Math.max(G.shake,9+5*Math.sin(k3*Math.PI));
+  if(Math.random()<dt*44)xenosRiseDust(3,400,1.3);
+  if(k3>=1){c.phase='full';c.t=0;c.headLift=0;c.wingK=0;
+   sfx('boss');sfx('crackle');
+   G.shake=Math.max(G.shake,11);xenosRiseDust(44,420,1.4);}
+ }else if(c.phase==='full'){
+  /* the whole upper body rises; the arms come up last */
+  var k4=clamp(c.t/2.9,0,1),e4=f2ss(k4);
+  c.riseY=108*(1-e4);
+  c.armsK=clamp((k4-0.22)/0.62,0,1);
+  c.eyeK=0.55*(1-k4);
+  G.shake=Math.max(G.shake,8-5*k4);
+  if(Math.random()<dt*40)xenosRiseDust(3,420,1.2);
+  if(k4>=1){c.riseY=0;c.armsK=1;c.eyeK=0;
+   G.shake=Math.max(G.shake,9);sfx('impact');
+   xenosRiseDust(36,400,1.2);xenosRiseFinishTalk();}
+ }
+}
+
 function startXenosPulseScene(){
  if(G.flags.xenosPulseSeen||G._restFlow)return;
  G._restFlow='pulseScene';
@@ -12393,24 +12523,22 @@ function startXenosLavaIntro(){
  G.leader=0;refreshControlLabels(true);
  act10Fade('Area_Xenos_LavaField',15,15,function(){
   G.time=19.9;setTrack('shitennoBossBattle');
-  G.shake=Math.max(G.shake,12);sfx('boss');
   healPartyFull();
+  /* v259: she is still under the ground -- nothing of her is
+     on screen when the party arrives (updateXenosRise) */
+  G._xenosRise={t:0,phase:'wait',riseY:340,armsK:0,alpha:0,
+   crackK:0,eyeK:0,headLift:0,wingK:0};
+  G.enemies.forEach(function(e){
+   if(e.xenosPart){e.aggro=false;e.atkState=null;}});
+  G.party.forEach(function(h){
+   if(!h.down){h.face=-Math.PI/2;h.dir='up';}});
+  sfx('crackle');G.shake=Math.max(G.shake,6);
   saveGame(false);
   startDialogue([
    {name:'',text:'崩れゆく魔王城を脱出した先は、安全な大地ではなかった。地面は不安定に割れ、亀裂から溶岩が噴き出しては、噴き出す場所が次々に変わっていく。'},
    {name:'セレス',port:'celes',text:'セレス「足場が崩れる。溶岩が噴き上がる場所が、次々に変わっている。気をつけろ」'},
-   {name:'',text:'その時、地平線が盛り上がった。空を覆う翼、巨大な角、燃える胸の光。化け物の上半身が、空へそびえ立つ――！'},
-   {name:'魔王ゼノス',text:'魔王ゼノス「……まさか、ここまで追い詰められるとは。ならば、貴様らをこの地に葬る」'},
-   {name:'リリス',port:'lilith',text:'リリス「な、なんですか、あれは……！ ゼノス……なのですか……！？」'},
-   {name:'セレス',port:'celes',text:'セレス「あの巨体が、ゼノスだと……！？」'},
-   {name:'ソータ',port:'sota',text:'ソータ「化け物かよ……。それでも、ここを越えなきゃ帰れない。行くぞ！」'}
-  ],function(){
-   G.flags.xenosEscapeDone=true;
-   G.flags.xenosForm2Seen=true;
-   G.enemies.forEach(function(e){e.aggro=true;});
-   G._restFlow=null;G.transCd=Math.max(G.transCd,1.5);
-   saveGame(false);toast(objective());
-  });
+   {name:'',text:'その時、足元が大きく揺れた。割れた地面の奥から、何かがせり上がってくる――！'}
+  ],function(){startXenosRise();});
  });
 }
 function startXenosKingReport(){
@@ -12849,6 +12977,14 @@ function act11Triggers(dt){
  if(G._restFlow||G._restNextFn)return false;
  var f=G.flags,id=G.mapId,L=leader();
  if(f.act11Cleared)return modernReturnTrigger(dt); /* v235 */
+ /* v259 rescue: a save left on the lava field before she has
+    risen replays the entrance instead of leaving her standing
+    there unaggroed */
+ if(id==='Area_Xenos_LavaField'&&f.xenosForm1Defeated&&
+    !f.xenosForm2Seen&&!f.defeatedXenos&&!G._xenosRise){
+  G._restFlow='lavaQueued';queueRest(startXenosLavaIntro);
+  return true;
+ }
  /* epilogue rescue: a save left between the final blow and the
     farewell is walked forward through escape -> report ->
     farewell, each scene change behind the 1.5s cooldown */
@@ -23083,6 +23219,7 @@ function enterMap(id,tx,ty,quiet){
  G._gateReunionWalk=null; /* v143 */
  G._brokenCapsules={};G._lavaCracks=[];G._lavaEruptT=2.6; /* v241 */
  G._karnaIntro=null; /* v147 */
+ G._xenosRise=null; /* v259: re-armed by the lava intro */
  if(id!=='Scene_Sabato_SkyRoute')G._sky=null; /* v151 */
  /* v150: keep her flyover clock while Sota steps in and out
     of the street buildings; restart it on a fresh street entry */
@@ -24891,6 +25028,7 @@ function castRing(opt){
 function update(dt){
  xenosSuppressShake(); /* v254: none after the royal castle */
  updateXenosFall(dt); /* v254: defeat vanish / fallen / fade */
+ updateXenosRise(dt); /* v259: second-form entrance */
  G.menuCd=Math.max(0,G.menuCd-dt);
  if(G.toastT>0)G.toastT-=dt;
  if(G._pendingToast){G._pendingToast.t-=dt; /* v240 */
@@ -41300,19 +41438,23 @@ function drawXenosLavaField(now){
     gradually and sinks toward the horizon; afterwards she
     is completely gone (no faint ghost left behind) */
  var fallC=G._xenosFall;
- var alpha2=fallC?clamp(fallC.alpha2,0,1):(defeated?0:1);
+ var riseC=G._xenosRise; /* v259 entrance */
+ var alpha2=fallC?clamp(fallC.alpha2,0,1):
+  riseC?clamp(riseC.alpha,0,1):(defeated?0:1);
+ var riseY=riseC?riseC.riseY:0;
+ var armsK=riseC?riseC.armsK:1;
  var sway=Math.sin(now*0.9)*7*(0.25+0.75*alpha2);
- var bob=Math.sin(now*1.6)*5*alpha2+(1-alpha2)*30;
+ var bob=Math.sin(now*1.6)*5*alpha2+(fallC?(1-alpha2)*30:0);
  /* v247: the same second-form illustration, cut into parts --
     wings / torso+chest core / head+horns behind the ground,
     both arms in front of it (drawn after the ground below),
     every part on its own joint with eased in-between motion */
  var f2info=alpha2>0.003?
-  drawXenosForm2(now,sway,bob,defeated,'back',alpha2):null;
- if(!f2info&&!defeated){
+  drawXenosForm2(now,sway,bob,defeated,'back',alpha2,riseY,armsK):null;
+ if(!f2info&&!defeated&&alpha2>0.003){
   /* v250: illustration still loading -- a huge dark silhouette
      with glowing eyes/core stands in, never labels alone */
-  ctx.save();
+  ctx.save();ctx.globalAlpha=alpha2;ctx.translate(0,riseY);
   ctx.fillStyle='rgba(24,10,36,0.92)';
   ctx.beginPath();ctx.ellipse(W/2,235,330,215,0,0,Math.PI*2);ctx.fill();
   ctx.beginPath();ctx.ellipse(W/2-330,150,190,74,-0.5,0,Math.PI*2);ctx.fill();
@@ -41329,7 +41471,7 @@ function drawXenosLavaField(now){
   armR:{x:842,y:332,rx:118,ry:74,label:'右腕'},
   horns:{x:480,y:138,rx:132,ry:92,label:'角・頭部'},
   core:{x:480,y:292,rx:86,ry:74,label:'胸の光'}};
- Object.keys(partVis).forEach(function(key){
+ if(!riseC)Object.keys(partVis).forEach(function(key){ /* v259: no labels while she rises */
   var pv=partVis[key],e=xenosPart(key);
   var px=pv.x+sway*0.6;
   if(!e){
@@ -41387,13 +41529,13 @@ function drawXenosLavaField(now){
  });
  /* v251: a steady light on the face so it never reads dark */
  if(f2info&&!defeated){
-  var fg=ctx.createRadialGradient(480+sway*0.6,140,10,
-   480+sway*0.6,140,190);
+  var fg=ctx.createRadialGradient(480+sway*0.6,140+riseY,10,
+   480+sway*0.6,140+riseY,190);
   fg.addColorStop(0,'rgba(255,226,255,0.20)');
   fg.addColorStop(0.55,'rgba(216,160,255,0.10)');
   fg.addColorStop(1,'rgba(216,160,255,0)');
   ctx.save();ctx.globalCompositeOperation='lighter';
-  ctx.fillStyle=fg;ctx.fillRect(250,-40,460,380);ctx.restore();
+  ctx.fillStyle=fg;ctx.fillRect(250,-40+riseY,460,380);ctx.restore();
  }
  /* v247: eyes, horns, mouth and chest core glow, all riding
     on the moving parts. Eyes smoulder at rest and flare wide
@@ -41522,6 +41664,34 @@ function drawXenosLavaField(now){
  hg.addColorStop(0,'rgba(255,122,46,0.34)');
  hg.addColorStop(1,'rgba(255,122,46,0)');
  ctx.fillStyle=hg;ctx.fillRect(0,H/2-90,W,190);
+ /* v259: the split in the ground she is rising through, with
+    her shadow across it */
+ if(riseC&&riseC.crackK>0.01){
+  var ck=riseC.crackK,cw=120+560*ck;
+  var cg2=ctx.createRadialGradient(W/2,H/2+6,10,W/2,H/2+6,cw*0.62);
+  cg2.addColorStop(0,'rgba(255,190,90,'+(0.55*ck).toFixed(3)+')');
+  cg2.addColorStop(0.5,'rgba(255,110,40,'+(0.32*ck).toFixed(3)+')');
+  cg2.addColorStop(1,'rgba(255,80,30,0)');
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  ctx.fillStyle=cg2;
+  ctx.beginPath();ctx.ellipse(W/2,H/2+8,cw*0.62,44+26*ck,0,0,Math.PI*2);
+  ctx.fill();ctx.restore();
+  ctx.save();ctx.lineCap='round';
+  for(var ci=0;ci<9;ci++){
+   var ca=(ci/8-0.5)*1.9,cl=(90+hash2(ci,771)*230)*ck;
+   ctx.strokeStyle='rgba(255,'+(140+ci*8)+',60,'+
+    (0.85*ck).toFixed(3)+')';
+   ctx.lineWidth=3.4-ci*0.22;ctx.beginPath();
+   ctx.moveTo(W/2,H/2+6);
+   ctx.lineTo(W/2+Math.sin(ca)*cl*0.55,H/2+14+Math.cos(ca)*cl*0.16);
+   ctx.lineTo(W/2+Math.sin(ca)*cl,H/2+10+Math.cos(ca)*cl*0.30);
+   ctx.stroke();
+  }
+  ctx.fillStyle='rgba(10,4,18,'+(0.34*ck).toFixed(3)+')';
+  ctx.beginPath();
+  ctx.ellipse(W/2,H/2+16,cw*0.44,30+18*ck,0,0,Math.PI*2);
+  ctx.fill();ctx.restore();
+ }
  var m=M();
  for(var ty=9;ty<m.h;ty++)for(var tx=0;tx<m.w;tx++){
   var sx=tx*T-camx,sy=ty*T-camy;
@@ -41566,7 +41736,7 @@ function drawXenosLavaField(now){
   ctx.lineTo(cr.len/3,10);ctx.stroke();ctx.restore();
  });
  if(alpha2>0.003)
-  drawXenosForm2(now,sway,bob,defeated,'arms',alpha2); /* v247/v254 */
+  drawXenosForm2(now,sway,bob,defeated,'arms',alpha2,riseY,armsK); /* v247/v254/v259 */
  drawXenosFallen(now); /* v254: fallen first form on the ground */
  drawXenosFx(now,camx,camy);
  drawXenosParty(now,camx,camy,108);
