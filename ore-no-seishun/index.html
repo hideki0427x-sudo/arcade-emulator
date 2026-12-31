@@ -182,7 +182,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v265-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v266-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -234,7 +234,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v265-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v266-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -2392,12 +2392,63 @@ function makeHero(idx){
   kickT:0,kickChainT:0,kickQueued:false,atkKind:null,stepT:0,stepCd:0,stepVx:0,stepVy:0,guarding:false,guardAge:9,
    skillCd:0,aiSkillCd:rnd(1,2.5),guardT:0};
 }
-function heroMaxHp(h){var d=HERO_DEFS[h.idx];return Math.round(d.hp+(h.lv-1)*16+h.equipA*8+jobBonus(h,'hp'))}
+/* v266: staged weapons and armour for all three heroes. Shops add
+   one equipment stage as the story advances (Lv1 in the first act
+   up to Lv11 for the last); Sota's sword is itself the staged
+   weapon, Celes upgrades sword-and-shield, Lilith her staff, and
+   each hero has their own armour track. Enemies from later acts
+   are built for the recommended stage (act-1): every stage short
+   of it cuts the damage that hero deals and raises the damage
+   they take, so bare hands / initial gear cannot carry the late
+   game, while keeping equipment current restores full strength
+   and adds attack, defence, max HP and damage reduction. */
+var EQUIP_MAX=11;
+var EQUIP_NAMES={
+ sotaW:['素手','騎士剣','鋼の騎士剣','銀閃の剣','蒼牙の剣','疾風の剣','炎刃の剣','氷結の剣','雷光の剣','聖騎士の剣','竜牙の剣','拳聖の剣'],
+ celesW:['木剣と十字の盾','鉄の剣盾','鋼の剣盾','銀の聖剣盾','蒼銀の剣盾','疾風の剣盾','炎の聖剣盾','氷晶の剣盾','雷光の剣盾','王国聖剣盾','竜鱗の剣盾','光の守護剣盾'],
+ lilithW:['王家の杖','魔晶の杖','銀星の杖','蒼月の杖','精霊の杖','疾風の杖','炎精の杖','氷精の杖','雷精の杖','王家秘杖','竜晶の杖','星滅の杖'],
+ sotaA:['学ラン','革の軽装','鋼繊維の道着','銀糸の道着','蒼牙の軽鎧','疾風の軽鎧','炎耐の鎧','氷耐の鎧','雷耐の鎧','聖騎士の鎧','竜鱗の鎧','拳聖の鎧'],
+ celesA:['騎士の鎧','鉄の鎧','鋼の鎧','銀の聖鎧','蒼銀の鎧','疾風の鎧','炎耐の聖鎧','氷晶の鎧','雷光の鎧','王国聖鎧','竜鱗の聖鎧','光の守護鎧'],
+ lilithA:['王女の衣','魔導のローブ','銀糸のローブ','蒼月のローブ','精霊の衣','疾風の衣','炎精の衣','氷精の衣','雷精の衣','王家秘衣','竜晶の衣','星滅の衣']};
+function equipTier(v){return clamp(Math.floor(v||0),0,EQUIP_MAX)}
+function equipName(heroId,kind,tier){
+ var a=EQUIP_NAMES[heroId+(kind==='weapon'?'W':'A')];
+ return a?a[equipTier(tier)]:''}
+function equipStoryAct(){
+ if(!G||!G.flags)return 1;
+ var act=1;
+ if(typeof capitalPeopleStage==='function')
+  act=clamp(capitalPeopleStage()+1,1,11);
+ if(G.mapId&&typeof actOfMap==='function')
+  act=Math.max(act,actOfMap(G.mapId));
+ return act}
+function equipShopCap(){return equipStoryAct()} /* v266: one new stage per act */
+function equipRecommended(act){return clamp((act||1)-1,0,EQUIP_MAX)}
+function equipMapAct(){
+ if(!G||!G.mapId||typeof actOfMap!=='function')return 1;
+ return actOfMap(G.mapId)}
+function equipWeaponTier(h){
+ if(!h)return 0;
+ if(h.id==='sota'&&!(typeof sotaSwordOn==='function'&&sotaSwordOn()))
+  return 0; /* v266: bare hands get no sword stage */
+ return equipTier(h.equipW)}
+function equipShortfall(tier){
+ return Math.max(0,equipRecommended(equipMapAct())-tier)}
+function equipWeaponMul(h){
+ var tier=equipWeaponTier(h);
+ return (1+tier*0.04)*Math.pow(0.88,equipShortfall(tier))}
+function equipArmorMul(h){
+ var tier=equipTier(h?h.equipA:0);
+ return (1-tier*0.02)*Math.pow(1.14,equipShortfall(tier))}
+function heroMaxHp(h){var d=HERO_DEFS[h.idx];return Math.round(d.hp+(h.lv-1)*16+equipTier(h.equipA)*12+jobBonus(h,'hp'))}
 function heroMaxMp(h){var d=HERO_DEFS[h.idx];return Math.round(d.mp+(h.lv-1)*6+(G&&G.classes?G.classes.length*10:0))}
-function heroAtk(h){var d=HERO_DEFS[h.idx];return d.atk+(h.lv-1)*3+h.equipW*5+jobBonus(h,'atk')+
- (h.id==='sota'&&typeof sotaSwordOn==='function'&&sotaSwordOn()?9:0)+
- ((h.atkBuffT>0)?(h.atkBuff||0):0)} /* v117 citizen-rescue buff */
-function heroDef(h){var d=HERO_DEFS[h.idx];return d.def+(h.lv-1)*1.6+h.equipA*3.4+jobBonus(h,'def')+
+function heroAtk(h){var d=HERO_DEFS[h.idx];
+ var tier=equipWeaponTier(h);
+ var base=d.atk+(h.lv-1)*3+jobBonus(h,'atk')+
+  ((h.atkBuffT>0)?(h.atkBuff||0):0)+
+  (h.id==='sota'&&tier===0?equipTier(h.equipW)*2:tier*5);
+ return base*equipWeaponMul(h)} /* v266: staged weapon + act pressure */
+function heroDef(h){var d=HERO_DEFS[h.idx];return d.def+(h.lv-1)*1.6+equipTier(h.equipA)*3+jobBonus(h,'def')+
  (h.id==='sota'&&sotaAdvOn()?SOTA_ADV_DEF:0)} /* v92: leather armour */
 function heroMag(h){return heroAtk(h)*(h.id==='celes'?1.35:1.05)}
 function expNext(lv){return 36+lv*34}
@@ -3471,7 +3522,7 @@ function buildMaps(){
  addNpc(m,34,10,'道具屋のフロスト','shop','#8fc8e8','#7a5aa8',[]);
  addNpc(m,8,10,'宿屋のユキ','inn','#c9d8f2','#b84a6e',[]);
  addNpc(m,19,18,'鍛冶師ガンツ','villager','#5a4028','#8a4a2e',
-  ['鍛冶師ガンツ「稽古と装備は+8まで鍛えられる。ソータの道着も、セレスの剣もな。」',
+  ['鍛冶師ガンツ「武器も防具も段階を上げて鍛えられる。先へ進むほど店に良い品が並ぶ。ソータの剣も、セレスの剣盾もな。」',
    '鍛冶師ガンツ「北の雪の洞窟には四天王・氷将フリージアがいる。装備を整えてから行くんだな。」']);
  addNpc(m,28,19,'雪だるま職人','villager','#e86a4a','#3fae6a',
   ['雪だるま職人「東の雪原の先に天空古代遺跡があるよ。四天王・嵐将ヴァルグが最深部で待ち構えてるんだ。」']);
@@ -4888,7 +4939,7 @@ function geoPass(){
  sign(m,'【氷壁の北領ユキアカリ】');
  npcLines(m,'雪だるま職人',['雪だるま職人「天空古代遺跡は南の砂漠の地上遺跡だよ。四天王・嵐将ヴァルグが最深部で待ち構えてるんだ。」']);
  npcLines(m,'老婆',['老婆「極北の白銀の雪原は東じゃ。吹雪の日は無理をせんことじゃよ。」']);
- npcLines(m,'鍛冶師ガンツ',['鍛冶師ガンツ「稽古と装備の強化は+8までだ。ソータの道着も、セレスの剣も、ここで鍛えられる。」',
+ npcLines(m,'鍛冶師ガンツ',['鍛冶師ガンツ「武器と防具は段階強化だ。先へ進むほど店の品も良くなる。ソータの剣も、セレスの剣盾も、ここで鍛えられる。」',
   '鍛冶師ガンツ「極北の雪の洞窟には四天王・氷将フリージアがいる。装備を整えてから行くんだな。」']);
 
  /* ---- 白銀の雪原 (far north): west peaks, north ice cave ---- */
@@ -12873,6 +12924,7 @@ function modernSoloGear(){
  f.restParty='solo'; /* Celes and Lilith stayed in Aster */
  f.sotaAdventurer=true; /* mantle and armour, as he left */
  G.sotaSword=true;G.sotaEquipped=true; /* sword on his back */
+ var so266b=heroById('sota');if(so266b)so266b.equipW=Math.max(equipTier(so266b.equipW),1); /* v266 */
  G.leader=0;refreshControlLabels(true);
 }
 function startModernReturn(){
@@ -21334,6 +21386,8 @@ function joinLilithNextDay(){
   G.party.push(lilith);
  }
  var sota=heroById('sota'),celes=heroById('celes');
+ lilith.equipW=Math.max(equipTier(lilith.equipW),5); /* v266: royal staff */
+ lilith.equipA=Math.max(equipTier(lilith.equipA),5); /* v266: royal garb */
  lilith.lv=Math.max(lilith.lv||1,sota?sota.lv:1,celes?celes.lv:1);
  lilith.hp=heroMaxHp(lilith);lilith.mp=heroMaxMp(lilith);lilith.down=false;
  lilith.moving=false;
@@ -22433,6 +22487,8 @@ function escortLilithAct5(){
   G.party.push(lilith);
  }
  var sota=heroById('sota'),celes=heroById('celes');
+ lilith.equipW=Math.max(equipTier(lilith.equipW),5); /* v266: royal staff */
+ lilith.equipA=Math.max(equipTier(lilith.equipA),5); /* v266: royal garb */
  lilith.lv=Math.max(lilith.lv||1,sota?sota.lv:1,celes?celes.lv:1);
  lilith.hp=heroMaxHp(lilith);lilith.mp=heroMaxMp(lilith);lilith.down=false;
  lilith.x=24*T+16;lilith.y=5*T+24;lilith.z=1;lilith.zVis=1;
@@ -22453,6 +22509,7 @@ function act3Triggers(){
  if(G.mapId==='Area_Forest_West'&&!f.act3Started){
   f.act3Started=true; /* v68: canEquipSword stays false until Celes's sword training is done */
   if(!G.sotaSword)G.sotaSword=true; /* Celes's spare sword: owned, but not equippable before training */
+   var so266=heroById('sota');if(so266)so266.equipW=Math.max(equipTier(so266.equipW),1); /* v266 */
   startDialogue([
    {name:'',text:'「深緑の迷宮樹海」。砦の裏門を抜けると、見張り塔の向こうに鬱蒼とした樹海が広がっていた。'},
    {name:'セレス',port:'celes',text:'セレス「魔物の関所は樹海の東だ。私たち二人で踏み込む」'},
@@ -22580,6 +22637,8 @@ function joinCompanionsAct2(){
   var npcC=M().npcs.find(function(n){return n.loaShow==='celesWar'});
   G.party.forEach(function(h,i){
    if(i===0)return;
+   h.equipW=Math.max(equipTier(h.equipW),2); /* v266: Celes's knight gear */
+   h.equipA=Math.max(equipTier(h.equipA),2);
    h.lv=Math.max(h.lv,L.lv);h.down=false;
    h.hp=heroMaxHp(h);h.mp=heroMaxMp(h);
    if(npcC){h.x=npcC.x;h.y=npcC.y;h.z=npcC.z||0;h.dir=npcC.dir||'down'}
@@ -24967,7 +25026,7 @@ function damageHero(h,dmg,srcX,srcY){
  if(h.guarding&&srcX!==undefined&&
     Math.abs(angDiff(angTo(h.x,h.y,srcX,srcY),h.face))<1.9){
   var just=h.guardAge<0.25;
-  var gdmg=Math.max(1,Math.round(dmg*(just?0.08:0.24)));
+  var gdmg=Math.max(1,Math.round(dmg*(just?0.08:0.24)*equipArmorMul(h))); /* v266 */
   h.hp=Math.max(1,h.hp-gdmg);h.invuln=0.28;
   h.gauge=clamp(h.gauge+(just?14:7),0,100);
   if(just)h.counterT=Math.max(h.counterT,1.4);
@@ -24987,7 +25046,7 @@ function damageHero(h,dmg,srcX,srcY){
   if(foe&&sameHeight(h,foe))damageEnemy(foe,heroAtk(h)*(h.id==='celes'?1.7:1.9),null,h.x,h.y,420);
   return;
  }
- var final=Math.max(1,Math.round((dmg-heroDef(h)*0.8)*rnd(0.88,1.12)));
+ var final=Math.max(1,Math.round((dmg-heroDef(h)*0.8)*equipArmorMul(h)*rnd(0.88,1.12))); /* v266 */
  h.hp-=final;h.hurtT=0.25;h.invuln=0.65;
  floatText(h.x,h.y,final,'#ff8a7a',final>=26);
  burst(h.x,h.y-8,'#ff8a7a',10,140,0.4,3.4,160);
@@ -29522,7 +29581,7 @@ function talkNpc(n,skipRematch){
     {name:'武器屋のルル',text:'武器屋のルル「スマホ？ ニホンエン？ 何の話だい。変なことを言う奴だね。ここじゃゴールドしか通らないよ」'}]);
    return;
   }
-  startDialogue(npcDialogueLines(n,capitalPeopleLines(n)||[]).concat([{name:n.name,text:n.name.split('の').pop()+'「いらっしゃい！ '+(G.weekday===2?'今日は安売りの日だよ！':G.weekday===5?'今日は特別な品が並んでるよ。':isNight()?'夜だけの特別な品もあるよ。':'稽古と装備の強化もできるよ、拳聖さま。')+'」'}]),
+  startDialogue(npcDialogueLines(n,capitalPeopleLines(n)||[]).concat([{name:n.name,text:n.name.split('の').pop()+'「いらっしゃい！ '+(G.weekday===2?'今日は安売りの日だよ！':G.weekday===5?'今日は特別な品が並んでるよ。':isNight()?'夜だけの特別な品もあるよ。':'武器と防具の段階強化もできるよ。先へ進むほど良い品が並ぶから、推奨Lvに合わせて更新してね。')+'」'}]),
    function(){G.mode='shop';G.shopSel=0});
   return;
  }
@@ -29643,41 +29702,101 @@ function talkNpc(n,skipRematch){
  startDialogue(npcDialogueLines(n,own));
 }
 /* ---------------- Shop ---------------- */
-var WEAPON_TIERS=['入門の','基礎の','鍛錬の','熟練の','達人の','師範級の','拳聖級の','伝説級の','極みの'];
+/* v266: equipment is staged per hero. The shop stocks one more
+   stage each act (equipShopCap), for Sota's sword, Celes's
+   sword-and-shield, Lilith's staff and each hero's armour.
+   Recommended stage for the current act is shown on every row:
+   falling behind it weakens that hero (see equipWeaponMul /
+   equipArmorMul), so updating gear is how the party keeps up. */
+function equipPrice(heroId,kind,next){
+ if(kind==='weapon')
+  return heroId==='sota'?260+140*(next-1):140+90*(next-1);
+ return 110+75*(next-1)}
+function equipShopItem(heroId,kind,P,cap,rec){
+ var h=heroById(heroId);if(!h)return null;
+ var cur=equipTier(kind==='weapon'?h.equipW:h.equipA);
+ var next=Math.min(EQUIP_MAX,cur+1);
+ var label={sotaW:'ソータ剣',celesW:'セレス剣盾',lilithW:'リリス杖',
+  sotaA:'ソータ防具',celesA:'セレス防具',lilithA:'リリス防具'}
+  [heroId+(kind==='weapon'?'W':'A')];
+ var price=equipPrice(heroId,kind,next),desc,locked=false;
+ if(heroId==='sota'&&kind==='weapon'&&!G.sotaSword){
+  price=380;next=Math.max(1,cur);
+  desc=equipName(heroId,kind,next)+'を購入'+
+   (G.flags.canEquipSword?'・斬撃が使える':'（装備は修行後）');
+ }else if(cur>=EQUIP_MAX){
+  locked=true;desc=equipName(heroId,kind,cur)+'・最高段階';
+ }else if(cur>=cap){
+  locked=true;
+  desc='現在Lv'+cur+'・次段階は物語進行で解禁';
+ }else{
+  desc=equipName(heroId,kind,next)+'・'+
+   (kind==='weapon'?'攻撃↑':'防御・HP↑')+' 推奨Lv'+rec;
+ }
+ return {id:heroId==='sota'&&kind==='weapon'?'sotasword':
+   kind==='weapon'?'equipWeapon':'equipArmor',
+  heroId:heroId,kind:kind,cur:cur,next:next,cap:cap,locked:locked,
+  name:label+' Lv'+cur+(locked?'':'→'+next),
+  price:P(price),desc:desc}}
 function shopItems(){
  var disc=G.weekday===2?0.8:1;
  function P(v){return Math.round(v*disc)}
+ var cap=equipShopCap(),rec=equipRecommended(equipStoryAct());
  var items=[
   {id:'potion',name:'薬草',price:P(40),desc:'HP90回復（所持 '+G.items.potion+'）'},
-  {id:'ether',name:'精霊の雫',price:P(60),desc:'操作キャラのMP・気力40回復（所持 '+G.items.ether+'）'},
-  {id:'revive',name:'蘇生の羽',price:P(180),desc:'戦闘不能を復活（所持 '+G.items.revive+'）'},
-  {id:'sotasword',name:'ソータの剣（騎士剣）',price:P(380),
-   desc:G.sotaSword?(G.flags.canEquipSword?'購入済み（ポーズで装備切替）':'購入済み（装備は修行後）'):(G.flags.canEquipSword?'ソータ用・斬撃が使える':'ソータ用（装備は修行後）')},
-  {id:'weapon',name:'稽古・装備強化 +1（全員）',price:P(300+G.party[0].equipW*300),
-   desc:WEAPON_TIERS[Math.min(8,G.party[0].equipW)]+'稽古 → 次の段階（現在 +'+G.party[0].equipW+'/8）'},
-  {id:'armor',name:'防具・道着強化 +1（全員）',price:P(260+G.party[0].equipA*260),
-   desc:'全員の防御力アップ（現在 +'+G.party[0].equipA+'/8）'}
+  {id:'ether',name:'精霊の雫',price:P(60),desc:'MP・気力40回復（所持 '+G.items.ether+'）'},
+  {id:'revive',name:'蘇生の羽',price:P(180),desc:'戦闘不能を復活（所持 '+G.items.revive+'）'}
  ];
+ function addEquip(heroId,kind){
+  var it=equipShopItem(heroId,kind,P,cap,rec);
+  if(it)items.push(it)}
+ addEquip('sota','weapon');
+ if(G.flags.companionsJoined)addEquip('celes','weapon');
+ if(G.flags.lilithJoined)addEquip('lilith','weapon');
+ addEquip('sota','armor');
+ if(G.flags.companionsJoined)addEquip('celes','armor');
+ if(G.flags.lilithJoined)addEquip('lilith','armor');
  if(isNight()||G.weekday===5)items.push({id:'elixir',
   name:'王家の秘薬'+(G.weekday===5?'（土曜特売）':'（夜限定）'),price:P(520),
   desc:'全員のHP・MP全回復（所持 '+G.items.elixir+'）'});
  if(G.weekday===6)items.push({id:'ether',name:'精霊の雫・大（日曜限定）',price:P(90),
-  desc:'操作キャラのMP・気力40回復×2個分（所持 '+G.items.ether+'）',n:2});
+  desc:'MP・気力40回復×2個分（所持 '+G.items.ether+'）',n:2});
  return items;
 }
 function buyItem(it){
+ if(!it)return;
+ if(it.kind){ /* v266: staged equipment */
+  var h=heroById(it.heroId);
+  if(!h){toast('まだ仲間になっていない');sfx('cancel');return}
+  var cur=equipTier(it.kind==='weapon'?h.equipW:h.equipA);
+  var buyingSword=it.id==='sotasword'&&!G.sotaSword;
+  if(!buyingSword&&cur>=EQUIP_MAX){
+   toast('最高段階まで強化済み');sfx('cancel');return}
+  if(!buyingSword&&cur>=equipShopCap()){
+   toast('次の段階は物語が進むと店に並ぶ');sfx('cancel');return}
+  if(G.gold<it.price){toast('ゴールドが足りない！');sfx('cancel');return}
+  G.gold-=it.price;sfx('coin');
+  if(buyingSword){
+   G.sotaSword=true;
+   h.equipW=Math.max(cur,1);
+   G.sotaEquipped=!!G.flags.canEquipSword; /* v68: buying never equips before training */
+   toast(G.flags.canEquipSword?
+    equipName('sota','weapon',h.equipW)+' Lv'+h.equipW+'を購入して装備した！'
+    :'剣を購入した！ 装備はセレスの剣の修行を終えてから');
+  }else if(it.kind==='weapon'){
+   h.equipW=cur+1;
+   toast(h.name+'の武器が'+equipName(it.heroId,'weapon',h.equipW)+
+    ' Lv'+h.equipW+'になった！ 攻撃力アップ');
+  }else{
+   h.equipA=cur+1;
+   h.hp=Math.min(heroMaxHp(h),h.hp+12);
+   toast(h.name+'の防具が'+equipName(it.heroId,'armor',h.equipA)+
+    ' Lv'+h.equipA+'になった！ 防御・HPアップ');
+  }
+  saveGame(false);return}
  if(G.gold<it.price){toast('ゴールドが足りない！');sfx('cancel');return}
- if((it.id==='weapon'&&G.party[0].equipW>=8)||(it.id==='armor'&&G.party[0].equipA>=8)){
-  toast('これ以上強化できない');sfx('cancel');return}
- if(it.id==='sotasword'&&G.sotaSword){toast(G.flags.canEquipSword?'剣は購入済み。ポーズ画面で装備を切り替えよう':'剣は購入済み。装備はセレスの剣の修行を終えてから');sfx('cancel');return}
  G.gold-=it.price;sfx('coin');
- if(it.id==='sotasword'){G.sotaSword=true;
-  G.sotaEquipped=!!G.flags.canEquipSword; /* v68: buying never equips before training */
-  toast(G.flags.canEquipSword?'ソータの剣を購入して装備した！（ポーズで素手と切替）'
-   :'剣を購入した！ 装備はセレスの剣の修行を終えてから');saveGame(false);return}
- if(it.id==='weapon')G.party.forEach(function(h){h.equipW++});
- else if(it.id==='armor')G.party.forEach(function(h){h.equipA++});
- else G.items[it.id]+=(it.n||1);
+ G.items[it.id]+=(it.n||1);
  toast(it.name+'を購入した！');
  saveGame(false);
 }
@@ -30205,11 +30324,14 @@ if(!G.flags.sabatoRouteV168){
   G.party=data.party.filter(function(s){
     return s.idx===0||s.idx===1||(s.idx===2&&(G.flags.lilithJoined||G.flags.lilithRescued))})
    .sort(function(a,b){return a.idx-b.idx}).map(function(s){
-   var h=makeHero(s.idx);h.lv=s.lv;h.exp=s.exp;h.equipW=s.equipW;h.equipA=s.equipA;
+   var h=makeHero(s.idx);h.lv=s.lv;h.exp=s.exp;h.equipW=equipTier(s.equipW);h.equipA=equipTier(s.equipA); /* v266 */
    h.hp=clamp(s.hp,1,heroMaxHp(h));h.mp=clamp(s.mp,0,heroMaxMp(h));
    h.x=s.x;h.y=s.y;h.gauge=s.gauge||0;return h;});
+  if(G.sotaSword&&G.party[0]&&G.party[0].id==='sota')
+   G.party[0].equipW=Math.max(G.party[0].equipW,1); /* v266 */
   if((G.flags.lilithJoined||G.flags.lilithRescued)&&!G.party.some(function(h){return h.idx===2})){
-   var lh=makeHero(2);lh.lv=Math.max(G.party[0]?G.party[0].lv:1,
+   var lh=makeHero(2);lh.equipW=5;lh.equipA=5; /* v266: royal gear */
+   lh.lv=Math.max(G.party[0]?G.party[0].lv:1,
     G.party[1]?G.party[1].lv:1);
    lh.hp=heroMaxHp(lh);lh.mp=heroMaxMp(lh);
    if(G.party[0]){lh.x=G.party[0].x+36;lh.y=G.party[0].y+12}
@@ -30874,7 +30996,183 @@ function drawSabatoWyvern(dc,now){
  ctx.moveTo(-36,24);ctx.lineTo(-12,4);ctx.stroke();
  return true;
 }
+/* v266: frame-illustration water. Rivers, lakes, the oasis and
+   every other 'W' tile are no longer flat pixel tiles: an 8-frame
+   hand-drawn cycle carries current streaks along the channel
+   (downhill where the map has height, otherwise along the
+   waterway's shape), lakes drift slowly with expanding ripple
+   rings, depth darkens away from the shore, and foam laps the
+   banks in stepped frames. Draw-only; collision is unchanged. */
+var WATER_REDUCED=!!(window.matchMedia&&
+ window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+function waterFrame(now){
+ return WATER_REDUCED?Math.floor(now*2):Math.floor(now*8)}
+function drawWaterTile(tx,ty,sx,sy,theme,now){
+ var m=(G&&MAPS[G.mapId])?MAPS[G.mapId]:null;
+ function tileAt(dx,dy){
+  if(!m||ty+dy<0||ty+dy>=m.h||tx+dx<0||tx+dx>=m.w)return '#';
+  return m.tiles[ty+dy][tx+dx]}
+ function isWater(dx,dy){var c=tileAt(dx,dy);return c==='W'||c==='B'}
+ var dirs=[[0,-1],[1,0],[0,1],[-1,0]];
+ var nb=dirs.map(function(d){return isWater(d[0],d[1])});
+ var edge=nb.some(function(v){return !v});
+ var near=edge||!isWater(-1,-1)||!isWater(1,-1)||
+  !isWater(-1,1)||!isWater(1,1)||!isWater(0,-2)||
+  !isWater(2,0)||!isWater(0,2)||!isWater(-2,0);
+ var depth=edge?0:near?1:2;
+ var waterCount=0;
+ for(var wy=-2;wy<=2;wy++)for(var wx=-2;wx<=2;wx++)
+  if(isWater(wx,wy))waterCount++;
+ var lake=waterCount>=14;
+ var oasis=m&&m.id&&m.id.indexOf('Oasis')>=0;
+ var pal=oasis||theme==='waste'?
+  ['#7fe0d4','#35b6c9','#177a9e','#d8fff6','#0f5f86']:
+  theme==='forest'||theme==='shrine'?
+  ['#6fc7b8','#2e9a9e','#17647e','#dcfff2','#124f6e']:
+  theme==='snow'||theme==='cave'?
+  ['#b8e4fa','#6fb6e4','#3578b0','#ffffff','#2a6396']:
+  theme==='ruins'||theme==='tower'?
+  ['#7fd0d8','#3a9ab0','#1f6a86','#e2fbff','#185a76']:
+  theme==='port'?
+  ['#7fc4ec','#3a8fd8','#1d5f9e','#eaf7ff','#174f86']:
+  ['#8fd8ec','#45a8dc','#2273b4','#eaf9ff','#1a5f96'];
+ var frame=waterFrame(now),phase=((frame%8)+8)%8;
+ var lite=(typeof HD2D!=='undefined'&&HD2D.tier===0);
+ var h=hash2(tx,ty);
+ /* base: shallow at the shore, deep in the middle, with a slow
+    large-scale light drift so neighbouring tiles read as one
+    body of water instead of a checkerboard */
+ ctx.fillStyle=pal[depth];ctx.fillRect(sx,sy,T+1,T+1);
+ ctx.save();
+ ctx.beginPath();ctx.rect(sx,sy,T+1,T+1);ctx.clip();
+ var drift=((frame*1.5+h*32)%48)-8;
+ ctx.fillStyle='rgba(255,255,255,0.10)';
+ ctx.beginPath();ctx.ellipse(sx+drift,sy+8+h*14,24,7,-0.35,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='rgba(8,48,92,0.13)';
+ ctx.beginPath();ctx.ellipse(sx+40-drift,sy+26-h*10,22,6,-0.3,0,Math.PI*2);ctx.fill();
+ if(depth===0){ /* sunlit shallows along the bank */
+  ctx.fillStyle='rgba(255,255,240,0.16)';
+  ctx.beginPath();ctx.ellipse(sx+16,sy+16,19,13,0,0,Math.PI*2);ctx.fill();}
+ /* flow direction: downhill first, then the channel's shape */
+ var fx=1,fy=0.22;
+ if(m&&m.elev&&typeof tileHeightCenter==='function'){
+  var curH=tileHeightCenter(m,tx,ty,0),bestH=curH-0.01,best=null;
+  dirs.forEach(function(d,i){
+   if(!nb[i])return;
+   var hh=tileHeightCenter(m,tx+d[0],ty+d[1],0);
+   if(hh<bestH){bestH=hh;best=d}});
+  if(best){fx=best[0];fy=best[1]}
+ }else if(!lake){
+  var nCount=nb.filter(Boolean).length;
+  if(nb[0]&&nb[2]&&!nb[1]&&!nb[3]){fx=0;fy=1}
+  else if(nb[1]&&nb[3]&&!nb[0]&&!nb[2]){fx=1;fy=0}
+  else if(nCount===2){ /* a bend: flow turns the corner */
+   fx=(nb[1]?1:0)-(nb[3]?1:0);fy=(nb[2]?1:0)-(nb[0]?1:0);
+   if(fx===0&&fy===0){fx=1;fy=0}
+  }else if(nCount===1){
+   var d1=dirs[nb.indexOf(true)];fx=d1[0];fy=d1[1];
+  }else if(nCount===3){
+   fx=(nb[1]?1:0)-(nb[3]?1:0);fy=(nb[2]?1:0)-(nb[0]?1:0);
+   if(fx===0&&fy===0){fx=1;fy=0.2}
+  }
+ }
+ var ang=Math.atan2(fy,fx);
+ var speed=lake?1.6:waterCount<=9?5.2:3.4;
+ ctx.save();
+ ctx.translate(sx+16,sy+16);ctx.rotate(ang);
+ ctx.lineCap='round';
+ /* caustic light network, drifting against the current */
+ ctx.strokeStyle='rgba(255,255,255,0.16)';ctx.lineWidth=1.6;
+ for(var ci=0;ci<(lite?0:2);ci++){
+  var cx0=-24+((hash2(tx+ci*7,ty)*30+frame*1.1)%48);
+  ctx.beginPath();
+  ctx.moveTo(cx0,-12+ci*17+h*5);
+  ctx.quadraticCurveTo(cx0+9,-16+ci*17+h*5,cx0+19,-11+ci*17+h*5);
+  ctx.stroke();}
+ /* current streaks: shadow, body and white core, stepped frame
+    by frame so the water visibly flows like a koma illustration */
+ var streaks=lite?(lake?2:3):(lake?3:5);
+ for(var i=0;i<streaks;i++){
+  var seed=hash2(tx*3+i*11,ty*5-i*7);
+  var yy=-13+i*(26/Math.max(1,streaks-1))+(seed-0.5)*4;
+  var period=48;
+  var xx=-30+((seed*period+frame*speed*(0.75+seed*0.5))%period);
+  var len=(lake?13:17)+seed*13;
+  var bend=Math.sin(phase*0.9+i*1.7+tx)*2.2;
+  for(var copy=(xx>0?-1:0);copy<=0;copy++){
+   var x0=xx+copy*period;
+   ctx.strokeStyle='rgba(10,64,110,0.28)';ctx.lineWidth=3.4;
+   ctx.beginPath();ctx.moveTo(x0,yy+2.4);
+   ctx.quadraticCurveTo(x0+len*0.5,yy+bend+2.4,x0+len,yy+1.2);ctx.stroke();
+   ctx.strokeStyle=i%2?'rgba(190,240,255,0.62)':'rgba(255,255,255,0.72)';
+   ctx.lineWidth=2.3;
+   ctx.beginPath();ctx.moveTo(x0,yy);
+   ctx.quadraticCurveTo(x0+len*0.5,yy+bend,x0+len,yy-1.2);ctx.stroke();
+   ctx.strokeStyle='rgba(255,255,255,0.9)';ctx.lineWidth=1.2;
+   ctx.beginPath();ctx.moveTo(x0+len*0.18,yy-0.7);
+   ctx.quadraticCurveTo(x0+len*0.5,yy+bend-0.7,x0+len*0.82,yy-1.5);ctx.stroke();
+  }
+ }
+ ctx.restore();
+ /* lake / oasis ripple rings expanding in the frame cycle */
+ if(lake&&h>(lite?0.62:0.38)){
+  var rp=((phase+Math.floor(h*8))%8)/8;
+  var rx=sx+7+hash2(tx*7,ty)*18,ry=sy+8+hash2(tx,ty*7)*16;
+  ctx.strokeStyle='rgba(255,255,255,'+(0.42*(1-rp)).toFixed(3)+')';
+  ctx.lineWidth=1.8;ctx.beginPath();
+  ctx.ellipse(rx,ry,4+rp*14,(4+rp*14)*0.42,0,0,Math.PI*2);ctx.stroke();
+  var rp2=(rp+0.5)%1;
+  ctx.strokeStyle='rgba(220,250,255,'+(0.30*(1-rp2)).toFixed(3)+')';
+  ctx.beginPath();
+  ctx.ellipse(rx,ry,4+rp2*14,(4+rp2*14)*0.42,0,0,Math.PI*2);ctx.stroke();
+ }
+ /* sparkle glints on the surface */
+ if(!lite&&((phase+Math.floor(h*8))%8)<2){
+  var gx=sx+6+hash2(tx*13,ty)*20,gy=sy+6+hash2(tx,ty*13)*20;
+  ctx.strokeStyle='rgba(255,255,255,0.92)';ctx.lineWidth=1.5;
+  ctx.beginPath();
+  ctx.moveTo(gx-4,gy);ctx.lineTo(gx+4,gy);
+  ctx.moveTo(gx,gy-3);ctx.lineTo(gx,gy+3);ctx.stroke();
+  circle(gx,gy,1.3,'rgba(255,255,255,0.95)');
+ }
+ ctx.restore();
+ /* foaming banks: a pale shallow band, two wavy foam lines and
+    bubbles travelling along every shore edge */
+ dirs.forEach(function(d,di){
+  if(nb[di])return;
+  var horiz=d[1]!==0;
+  ctx.fillStyle='rgba(230,255,250,0.30)';
+  if(d[1]===-1)ctx.fillRect(sx,sy,T+1,6);
+  else if(d[1]===1)ctx.fillRect(sx,sy+T-5,T+1,6);
+  else if(d[0]===-1)ctx.fillRect(sx,sy,6,T+1);
+  else ctx.fillRect(sx+T-5,sy,6,T+1);
+  for(var line=0;line<(lite?1:2);line++){
+   var inset=2.4+line*3.6;
+   ctx.strokeStyle=line?'rgba(255,255,255,0.38)':'rgba(255,255,255,0.82)';
+   ctx.lineWidth=line?1.5:2.3;ctx.lineCap='round';
+   ctx.beginPath();
+   for(var p=0;p<=4;p++){
+    var along=p*8;
+    var wave=Math.sin(phase*1.25+p*1.6+tx*0.7+ty*0.9+line*2.1)*1.5;
+    var px,py;
+    if(d[1]===-1){px=sx+along;py=sy+inset+wave}
+    else if(d[1]===1){px=sx+along;py=sy+T-inset+wave}
+    else if(d[0]===-1){px=sx+inset+wave;py=sy+along}
+    else{px=sx+T-inset+wave;py=sy+along}
+    if(p===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+   }
+   ctx.stroke();
+  }
+  for(var b=0;b<3;b++){
+   var bt=((frame*2+b*11+Math.floor(h*17))%34)-1;
+   var bx=horiz?sx+bt:(d[0]===-1?sx+4.5:sx+T-4.5);
+   var by=horiz?(d[1]===-1?sy+4.5:sy+T-4.5):sy+bt;
+   circle(bx,by,1.15+(b%2)*0.55,'rgba(255,255,255,0.78)');
+  }
+ });
+}
 function drawGroundTile(c,tx,ty,sx,sy,theme,now){
+ if(c==='W'){drawWaterTile(tx,ty,sx,sy,theme,now);return} /* v266 */
  if(topDownMap()&&drawTopDownTile(c,tx,ty,sx,sy,theme,now))return;
  if(c==='K')c='c'; /* v85: throne footprint draws as dais carpet */
  var cols=TILE_COL[c]||TILE_COL['.'];
@@ -30999,14 +31297,6 @@ function drawGroundTile(c,tx,ty,sx,sy,theme,now){
   ctx.moveTo(sx+((boff+16)%32),sy+10);ctx.lineTo(sx+((boff+16)%32),sy+21);
   ctx.moveTo(sx+boff,sy+21);ctx.lineTo(sx+boff,sy+T);ctx.stroke();
   ctx.fillStyle='rgba(255,220,170,0.14)';ctx.fillRect(sx,sy,T+1,3);
- }
- if(c==='W'){
-  var wob=Math.sin(now*2.4+tx*1.3+ty*0.7)*3;
-  ctx.strokeStyle='rgba(255,255,255,0.55)';ctx.lineWidth=2;ctx.beginPath();
-  ctx.moveTo(sx+4,sy+11+wob*0.4);ctx.quadraticCurveTo(sx+11,sy+7+wob*0.4,sx+18,sy+11+wob*0.4);
-  ctx.moveTo(sx+13,sy+22-wob*0.4);ctx.quadraticCurveTo(sx+20,sy+18-wob*0.4,sx+27,sy+22-wob*0.4);
-  ctx.stroke();
-  ctx.fillStyle='rgba(255,255,255,0.20)';ctx.fillRect(sx,sy,T,3);
  }
  if(c==='v'){ /* school stair tread, descending east */
   ctx.fillStyle='#b0a088';ctx.fillRect(sx,sy,T+1,T+1);
@@ -31176,20 +31466,6 @@ function drawGroundTile(c,tx,ty,sx,sy,theme,now){
    for(var vp=0;vp<3;vp++)
     circle(sx+6+hash2(tx+vp*7,ty)*20,sy+6+hash2(tx,ty+vp*7)*20,1.7,
      'rgba(120,96,62,0.55)');
-  }
-  if(c==='W'){ /* depth shading, sparkle, foaming banks */
-   var wg2=ctx.createLinearGradient(sx,sy,sx,sy+T);
-   wg2.addColorStop(0,'rgba(190,235,255,0.20)');
-   wg2.addColorStop(1,'rgba(16,70,140,0.26)');
-   ctx.fillStyle=wg2;ctx.fillRect(sx,sy,T+1,T+1);
-   var wsp=Math.sin(now*3.1+tx*2.3+ty*1.7);
-   if(wsp>0.55){ctx.fillStyle='rgba(255,255,255,'+(0.35+wsp*0.4)+')';
-    ctx.fillRect(sx+6+vh*16,sy+9+vh*12,5,2);}
-   ctx.fillStyle='rgba(240,252,255,0.75)';
-   if(vt(0,-1)!=='W'&&vt(0,-1)!=='B')ctx.fillRect(sx,sy,T+1,2.6);
-   if(vt(0,1)!=='W'&&vt(0,1)!=='B')ctx.fillRect(sx,sy+T-2.6,T+1,2.6);
-   if(vt(-1,0)!=='W'&&vt(-1,0)!=='B')ctx.fillRect(sx,sy,2.6,T+1);
-   if(vt(1,0)!=='W'&&vt(1,0)!=='B')ctx.fillRect(sx+T-2.6,sy,2.6,T+1);
   }
   if(c==='B'){ /* planked deck: seams, grain, iron nails */
    ctx.strokeStyle='rgba(84,54,28,0.55)';ctx.lineWidth=1.6;ctx.beginPath();
@@ -34441,27 +34717,62 @@ function drawDeckRail(m,tx,ty,sx,sy,deck){
  ctx.fillStyle='rgba(255,230,180,0.55)';ctx.fillRect(sx,baseY-18,T+1,1.8);
 }
 function drawWaterfall(m,tx,ty,camx,camy,now){
+ /* v266: frame-illustration waterfall -- stepped falling streaks,
+    foam rings spreading in the basin and drifting mist, on the
+    same 8-frame cycle as the water surface */
  var e=tileHeightCenter(m,tx,ty,0);
  var southE=tileHeightCenter(m,tx,ty+1,0);
  var sx=tx*T-camx,topY=(ty+1)*T-camy-e*ELEV_PX;
  var botY=(ty+1)*T-camy-southE*ELEV_PX;
  if(botY-topY<8)return;
+ var frame=waterFrame(now),phase=((frame%8)+8)%8;
  var grad=ctx.createLinearGradient(0,topY,0,botY);
- grad.addColorStop(0,'rgba(190,235,255,0.92)');
- grad.addColorStop(1,'rgba(90,170,240,0.88)');
+ grad.addColorStop(0,'rgba(205,242,255,0.94)');
+ grad.addColorStop(0.55,'rgba(120,200,245,0.90)');
+ grad.addColorStop(1,'rgba(70,155,225,0.90)');
  ctx.fillStyle=grad;ctx.fillRect(sx+2,topY,T-3,botY-topY);
- ctx.strokeStyle='rgba(255,255,255,0.85)';ctx.lineWidth=2.2;ctx.beginPath();
- for(var i=0;i<4;i++){
-  var wx=sx+6+i*7+Math.sin(now*7+i*2+tx)*1.6;
-  ctx.moveTo(wx,topY+2);ctx.lineTo(wx+Math.sin(now*9+i)*2,botY-2);
+ ctx.save();
+ ctx.beginPath();ctx.rect(sx+2,topY,T-3,botY-topY);ctx.clip();
+ ctx.lineCap='round';
+ for(var i=0;i<5;i++){
+  var wx=sx+5+i*6+Math.sin(phase*0.9+i*2+tx)*1.4;
+  var span=(botY-topY)+22;
+  var segY=topY-11+((frame*7+i*13+tx*5)%span);
+  ctx.strokeStyle='rgba(40,120,190,0.35)';ctx.lineWidth=3.6;
+  ctx.beginPath();ctx.moveTo(wx+1.6,segY);
+  ctx.quadraticCurveTo(wx+3,segY+9,wx+1.2,segY+19);ctx.stroke();
+  ctx.strokeStyle=i%2?'rgba(220,248,255,0.92)':'rgba(255,255,255,0.96)';
+  ctx.lineWidth=2.3;
+  ctx.beginPath();ctx.moveTo(wx,segY);
+  ctx.quadraticCurveTo(wx+1.6,segY+9,wx,segY+19);ctx.stroke();
+  ctx.strokeStyle='rgba(160,225,255,0.55)';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(wx-2.6,topY+2);
+  ctx.quadraticCurveTo(wx-3.4,(topY+botY)/2,wx-2.4,botY-2);ctx.stroke();
  }
- ctx.stroke();
- ctx.fillStyle='rgba(255,255,255,0.95)';ctx.fillRect(sx+1,topY-2,T-1,4);
- var foam=0.6+0.4*Math.sin(now*6+tx*2);
- ctx.fillStyle='rgba(255,255,255,'+(0.55+foam*0.3)+')';
+ ctx.restore();
+ /* lip foam where the river tips over */
+ ctx.fillStyle='rgba(255,255,255,0.95)';
+ ctx.beginPath();ctx.ellipse(sx+T/2,topY-1,16,3.6,0,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.ellipse(sx+8,topY+1.6,7,2.6,0,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.ellipse(sx+T-8,topY+1.6,7,2.6,0,0,Math.PI*2);ctx.fill();
+ /* basin: foam mound, expanding rings and mist */
+ var foam=0.6+0.4*Math.sin(phase*1.1+tx*2);
+ ctx.fillStyle='rgba(255,255,255,'+(0.62+foam*0.28)+')';
  ctx.beginPath();ctx.ellipse(sx+T/2,botY+4,17,5.6,0,0,Math.PI*2);ctx.fill();
- ctx.beginPath();ctx.ellipse(sx+T/2-9,botY+8,10,4,0,0,Math.PI*2);ctx.fill();
- ctx.beginPath();ctx.ellipse(sx+T/2+10,botY+8,10,4,0,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.ellipse(sx+T/2-10,botY+8,10,4,0,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.ellipse(sx+T/2+11,botY+8,10,4,0,0,Math.PI*2);ctx.fill();
+ for(var r=0;r<2;r++){
+  var rp=((phase+r*4)%8)/8;
+  ctx.strokeStyle='rgba(255,255,255,'+(0.55*(1-rp)).toFixed(3)+')';
+  ctx.lineWidth=2;ctx.beginPath();
+  ctx.ellipse(sx+T/2,botY+7,8+rp*19,(8+rp*19)*0.30,0,0,Math.PI*2);
+  ctx.stroke();}
+ ctx.fillStyle='rgba(235,250,255,'+(0.16+foam*0.10)+')';
+ ctx.beginPath();ctx.ellipse(sx+T/2-6,botY-4,13,6,0,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.ellipse(sx+T/2+9,botY-9,10,5,0,0,Math.PI*2);ctx.fill();
+ for(var sp=0;sp<4;sp++){
+  var spx=sx+6+((frame*3+sp*9+tx*7)%22);
+  circle(spx,botY-2-((phase+sp*2)%4)*2.4,1.5,'rgba(255,255,255,0.9)');}
 }
 
 
@@ -34721,8 +35032,13 @@ function drawDecor(dc,sx,sy,now){
     ctx.beginPath();ctx.ellipse(fx-pr*0.3,fy-pr*0.3,pr*0.42,pr*0.24,-0.5,0,Math.PI*2);ctx.fill();
    }
   }else if(k==='reeds'){
-   if(dc.g==='W'){ctx.strokeStyle='rgba(220,245,255,0.55)';ctx.lineWidth=1.7;
-    ctx.beginPath();ctx.ellipse(0,10,15+Math.sin(now*2.4+(dc.tx||0))*2,4.6,0,0,Math.PI*2);ctx.stroke();}
+   if(dc.g==='W'){ /* v266: stepped ripple rings around the reeds */
+    var rwf=waterFrame(now);
+    for(var rw=0;rw<2;rw++){
+     var rwp=(((rwf+rw*4+(dc.tx||0))%8)+8)%8/8;
+     ctx.strokeStyle='rgba(230,250,255,'+(0.55*(1-rwp)).toFixed(3)+')';
+     ctx.lineWidth=1.8;ctx.beginPath();
+     ctx.ellipse(0,11,9+rwp*13,(9+rwp*13)*0.34,0,0,Math.PI*2);ctx.stroke();}}
    for(fi=0;fi<7;fi++){
     fx=-12+fi*4+hash2(dc.tx+fi,dc.ty)*2.4;
     var rh=26+hash2(dc.tx,dc.ty+fi)*17,
@@ -34736,8 +35052,12 @@ function drawDecor(dc,sx,sy,now){
      ctx.fillStyle='rgba(255,220,170,0.5)';ctx.fillRect(fx+rsw-1.4,11-rh,1.5,8);}
    }
   }else if(k==='lily'){
-   ctx.strokeStyle='rgba(220,245,255,0.45)';ctx.lineWidth=1.6;
-   ctx.beginPath();ctx.ellipse(0,6,16+Math.sin(now*2+(dc.tx||0))*2,6,0,0,Math.PI*2);ctx.stroke();
+   var lwf=waterFrame(now); /* v266: stepped rings under the pads */
+   for(var lw=0;lw<2;lw++){
+    var lwp=(((lwf+lw*4+(dc.ty||0))%8)+8)%8/8;
+    ctx.strokeStyle='rgba(230,250,255,'+(0.50*(1-lwp)).toFixed(3)+')';
+    ctx.lineWidth=1.7;ctx.beginPath();
+    ctx.ellipse(0,6,11+lwp*13,(11+lwp*13)*0.36,0,0,Math.PI*2);ctx.stroke();}
    [[-8,4,9],[7,8,11],[1,-4,7]].forEach(function(pd2,pi){
     ctx.fillStyle=pi%2?'#2f8a4a':'#3da85e';
     ctx.beginPath();ctx.ellipse(pd2[0],pd2[1],pd2[2],pd2[2]*0.52,0,0.35,Math.PI*2-0.35);
@@ -44499,30 +44819,32 @@ function drawRing(now){
 }
 function drawShop(now){
  ctx.fillStyle='rgba(6,10,32,0.66)';ctx.fillRect(0,0,W,H);
- var x=150,y=58,w=660,h=424;
+ var items=shopItems();
+ var x=130,y=34,w=700,h=472;
+ var rowH=items.length>8?38:items.length>6?42:47;
  ctx.fillStyle='rgba(16,24,64,0.97)';rr(x,y,w,h,20);ctx.fill();
  ctx.strokeStyle='#ffd75e';ctx.lineWidth=2.4;rr(x,y,w,h,20);ctx.stroke();
- ctx.textAlign='left';ctx.fillStyle='#ffe9b8';ctx.font='bold 30px sans-serif';
- ctx.fillText((G.mapId==='port'?'道具屋ナギ':G.mapId==='snowtown'?'道具屋フロスト':'道具屋ルル')+'（'+WEEKDAYS[G.weekday]+'曜'+(isNight()?'・夜の品揃え':'')+'）',x+34,y+48);
+ ctx.textAlign='left';ctx.fillStyle='#ffe9b8';ctx.font='bold 28px sans-serif';
+ ctx.fillText((G.mapId==='port'?'道具屋ナギ':G.mapId==='snowtown'?'道具屋フロスト':'道具屋')+'（'+WEEKDAYS[G.weekday]+'曜'+(isNight()?'・夜の品揃え':'')+'）装備推奨Lv'+equipRecommended(equipStoryAct()),x+30,y+42);
  ctx.textAlign='right';ctx.fillStyle='#ffd75e';ctx.font='bold 24px sans-serif';
- ctx.fillText(G.gold+' G',x+w-34,y+48);
- var items=shopItems();
+ ctx.fillText(G.gold+' G',x+w-30,y+42);
  items.forEach(function(it,i){
-  var iy=y+70+i*47,sel=G.shopSel===i,afford=G.gold>=it.price;
+  var iy=y+58+i*rowH,sel=G.shopSel===i;
+  var afford=G.gold>=it.price&&!it.locked;
   ctx.fillStyle=sel?'rgba(255,215,94,0.92)':'rgba(255,255,255,0.07)';
-  rr(x+24,iy,w-48,42,12);ctx.fill();
-  ctx.textAlign='left';ctx.font='bold 20px sans-serif';
+  rr(x+22,iy,w-44,rowH-5,11);ctx.fill();
+  ctx.textAlign='left';ctx.font='bold 19px sans-serif';
   ctx.fillStyle=sel?'#4a3410':afford?'#ffffff':'#8a90a8';
-  ctx.fillText((sel?'▶ ':'')+it.name,x+44,iy+28);
+  ctx.fillText((sel?'▶ ':'')+it.name,x+40,iy+rowH-13);
   ctx.font='15px sans-serif';ctx.fillStyle=sel?'#6e5418':'#b8c4e8';
-  ctx.fillText(it.desc,x+340,iy+28);
-  ctx.textAlign='right';ctx.font='bold 20px sans-serif';
+  ctx.fillText(it.desc,x+322,iy+rowH-13);
+  ctx.textAlign='right';ctx.font='bold 19px sans-serif';
   ctx.fillStyle=sel?'#4a3410':afford?'#ffd75e':'#ff8a7a';
-  ctx.fillText(it.price+'G',x+w-44,iy+28);
-  G.clickRects.push({x:x+24,y:iy,w:w-48,h:42,action:'shop',index:i});
+  ctx.fillText(it.price+'G',x+w-40,iy+rowH-13);
+  G.clickRects.push({x:x+22,y:iy,w:w-44,h:rowH-5,action:'shop',index:i});
  });
- ctx.textAlign='center';ctx.fillStyle='#c8d4f5';ctx.font='bold 16px sans-serif';
- ctx.fillText('A：購入　B：店を出る　スティック上下：選択',W/2,y+h-18);
+ ctx.textAlign='center';ctx.fillStyle='#c8d4f5';ctx.font='bold 15px sans-serif';
+ ctx.fillText('武器・防具は推奨Lvに合わせて更新しよう　A：購入　B：店を出る',W/2,y+h-14);
 }
 function drawPause(now){
  ctx.fillStyle='rgba(6,10,32,0.7)';ctx.fillRect(0,0,W,H);
@@ -44544,12 +44866,16 @@ function drawPause(now){
   if(heroHidden(i))return;
   ctx.fillStyle='#e8eefc';ctx.font='bold 16px sans-serif';
   ctx.fillText(displayName(h)+'（'+jobOf(h).name+'） Lv'+h.lv+'　HP '+Math.ceil(h.hp)+'/'+heroMaxHp(h)+
-    '　'+(h.id==='sota'?'気力 ':'MP ')+Math.floor(h.mp)+'/'+heroMaxMp(h)+'　稽古・装備+'+h.equipW+' 防具+'+h.equipA+(h===leader()?'　【操作中】':heroEscort(h)?'　【同行中】':'　【AI】'),
+    '　'+(h.id==='sota'?'気力 ':'MP ')+Math.floor(h.mp)+'/'+heroMaxMp(h)+'　武器Lv'+equipTier(h.equipW)+' 防具Lv'+equipTier(h.equipA)+'（推奨Lv'+equipRecommended(equipStoryAct())+'）'+(h===leader()?'　【操作中】':heroEscort(h)?'　【同行中】':'　【AI】'),
    W/2,y+156+i*24);
  });
  var items=['冒険に戻る','ワールドマップ',sabatoGroundId()?'全体図（ラバト）':'ダンジョン全体図'+(M().dungeon?'':'（ダンジョン内のみ）'),
   soloAct1()?'仲間AI作戦：―（単独行動中）':'仲間AI作戦：'+TACTICS[G.tactics||0],
-  'ソータの武器：'+((G.flags&&G.flags.canEquipSword)?(G.sotaSword?(G.sotaEquipped?'剣（装備中）':'素手（空手）／剣装備可'):'剣は未所持（道具屋 380G）'):'素手（剣は修行後に装備可）'),
+  (function(){var so=heroById('sota'),lv=so?equipTier(so.equipW):0;
+   if(!G.sotaSword)return 'ソータの剣：未所持（店で購入）';
+   if(!(G.flags&&G.flags.canEquipSword))return 'ソータ剣Lv'+lv+'（修行後に装備可）';
+   return 'ソータ剣Lv'+lv+'・'+equipName('sota','weapon',lv)+
+    (G.sotaEquipped?'（装備中）':'（素手）')})(),
   'セーブする（枠1〜3）','タイトルへ戻る'];
  items.forEach(function(label,i){
   var iy=y+198+i*36,sel=G.pauseSel===i;
@@ -44995,9 +45321,11 @@ function toggleSotaSword(){
    :G.sotaSword?'剣はまだ装備できない。セレスの修行（砦ロア中庭・訓練場）を終えよう'
    :'剣は未所持。買っても装備はセレスの修行後（砦ロア中庭・訓練場）');
   sfx('cancel');return false}
- if(!G.sotaSword){toast('剣は道具屋で買えます（380G）');sfx('cancel');return false}
+ if(!G.sotaSword){toast('剣は店で買えます（380G）。段階強化も店で');sfx('cancel');return false}
  G.sotaEquipped=!G.sotaEquipped;sfx('decide');
- toast(G.sotaEquipped?'ソータは剣を装備した（斬撃・間合い広め）':'ソータは素手に戻った（空手）');
+ toast(G.sotaEquipped?equipName('sota','weapon',leader().equipW)+
+  ' Lv'+equipTier(leader().equipW)+'を装備した（斬撃・間合い広め）'
+  :'素手に戻った（空手）。先の敵には剣の段階が要る'); /* v266 */
  burst(leader().x,leader().y-16,'#bfe0ff',16,110,0.5,3.2,-40);
  saveGame(false);return true;
 }
@@ -45396,6 +45724,17 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  heroSpecial:heroSpecial,interactTarget:interactTarget,doInteract:doInteract,
  travelDestinations:travelDestinations,doTravel:doTravel,shopItems:shopItems,
  buyItem:buyItem,jobOf:jobOf,setTrack:setTrack,update:update,render:render,
+ equipmentState:function(){return{build:BUILD,act:equipStoryAct(),
+  mapAct:equipMapAct(),shopCap:equipShopCap(),
+  recommended:equipRecommended(equipStoryAct()),
+  party:G.party.map(function(h){return{id:h.id,lv:h.lv,
+   equipW:equipTier(h.equipW),equipA:equipTier(h.equipA),
+   weapon:equipName(h.id,'weapon',h.equipW),
+   armor:equipName(h.id,'armor',h.equipA),
+   atk:Math.round(heroAtk(h)),def:Math.round(heroDef(h)),
+   maxHp:heroMaxHp(h)}}),
+  shop:shopItems().map(function(it){return{id:it.id,heroId:it.heroId||null,
+   kind:it.kind||null,name:it.name,price:it.price,locked:!!it.locked}})}},
  sprites:SPR,spriteReady:spriteReady,drawHeroSprite:drawHeroSprite,npcSprite:npcSprite,drawNpcSprite:drawNpcSprite,drawPortrait:drawPortrait,
  npcPortraitId:npcPortraitId,npcDialogueLines:npcDialogueLines,
  toggleSotaSword:toggleSotaSword,pauseAction:pauseAction,sotaSwordOn:sotaSwordOn,
