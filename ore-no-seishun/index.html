@@ -29,7 +29,7 @@
 <link rel="preload" as="image" href="assets/sprites/npc_mei_v254.webp">
 <link rel="preload" as="image" href="assets/sprites/npc_mei_adult_v254.webp">
 <link rel="preload" as="image" href="assets/sprites/npc_student_f_v260.webp">
-<link rel="preload" as="image" href="assets/sprites/npc_student_m_v260.webp">
+<link rel="preload" as="image" href="assets/sprites/npc_student_m_v270.webp">
 <link rel="preload" as="image" href="assets/sprites/npc_teacher_v260.webp">
 <link rel="preload" as="image" href="assets/sprites/npc_karate_m_v254.webp">
 <link rel="preload" as="image" href="assets/sprites/npc_karate_f_v254.webp">
@@ -181,7 +181,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v269-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v270-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -233,7 +233,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v269-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v270-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -396,7 +396,7 @@ var SPR_DATA={
 'npc_daisuke':'assets/sprites/v171-2131d99d3327.webp',
 'npc_kosaka':'assets/sprites/v171-1f1ce6529b11.webp',
 'npc_student_f':'assets/sprites/v171-acdb6fff3c04.webp',
-'npc_student_m':'assets/sprites/v171-d27b4c1aea90.webp',
+'npc_student_m':'assets/sprites/npc_student_m_v270.webp',
 'npc_teacher':'assets/sprites/v171-26b80d17cff7.webp',
 'npc_karate_m':'assets/sprites/v171-be07ff701fb7.webp',
 'npc_karate_f':'assets/sprites/v171-93b625fc2b3d.webp'};
@@ -466,10 +466,23 @@ Object.keys(SPR_DATA).forEach(function(k){var img=new Image();img.src=SPR_DATA[k
    opposite; true front for down, true side profiles for left and
    right, straight back for up. New v260 filenames so no cached
    v254 sheet can survive; 512x256 cell, feet at bottom centre. */
-['npc_student_f','npc_student_m','npc_teacher',
+['npc_student_f','npc_teacher',
  'npc_modern_woman','npc_modern_man'
 ].forEach(function(k){var img=new Image();
  img.src='assets/sprites/'+k+'_v260.webp';SPR[k]=img;});
+/* v270: the male student Sota meets after returning to the modern
+   world, redrawn again -- his head was still far too big next to
+   Sota. Now the same head-to-body proportions as Sota (about 4
+   heads tall, head incl. hair ~30% of the height): messy black
+   hair, round glasses, navy blazer open over a white shirt, black
+   trousers. 4 rows down/left/right/up x 4 frames -- step / stand /
+   opposite step / stand, feet alternating, arms swinging opposite;
+   true front for down, true side profiles for left and right,
+   straight back for up. New v270 filename so no cached v260 sheet
+   can survive; 512x256 cell, feet at bottom centre. */
+(function(){var img=new Image();
+ img.src='assets/sprites/npc_student_m_v270.webp';
+ SPR['npc_student_m']=img;})();
 /* v170: train NPC walk atlas -- all 12 kinds x 4 directions
    (down/left/right/up) x 4 frames (step / stand / opposite step /
    stand), 220x440 cells, feet alternating in every step frame.
