@@ -6,6 +6,9 @@
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<meta name="theme-color" content="#0b1026">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0b1026;color:#fff;
@@ -146,14 +149,11 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
  #rescueWrap.show #rescueImg,#rescueNext{animation:none}
 }
 </style>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-<meta name="theme-color" content="#0b1026">
 </head>
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v234-20261231</span>
+  <span class="stamp">俺の青春を返せ。 v235-20261231</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v234-20261231',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v235-20261231',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -413,6 +413,12 @@ Object.keys(SPR_DATA).forEach(function(k){var img=new Image();img.src=SPR_DATA[k
 (function(){var img=new Image();
  img.src='assets/sprites/v171-1e45a36f190c.webp';
  SPR['npc_sabato_king']=img;})();
+/* v235: Mei six years on -- adult, pregnant, cream maternity
+   dress and cardigan. Same 4 rows down/left/right/up x 4 frames,
+   512x256 cell, feet at bottom centre as the school sheet. */
+(function(){var img=new Image();
+ img.src='assets/v235-c7980cd0edc9.webp';
+ SPR['npc_mei_adult']=img;})();
 /* v170: train NPC walk atlas -- all 12 kinds x 4 directions
    (down/left/right/up) x 4 frames (step / stand / opposite step /
    stand), 220x440 cells, feet alternating in every step frame.
@@ -455,6 +461,7 @@ var WORLD_IMG=new Image();WORLD_IMG.src='data:image/webp;base64,UklGRkywAgBXRUJQ
    normalised in the sheet itself). If a sheet ever fails to load the NPC
    falls back to the procedural figure in uniform colours. */
 var MODERN_NPC_SHEETS={daisuke:'npc_daisuke',kosaka:'npc_kosaka',mei:'npc_mei',
+ meiAdult:'npc_mei_adult', /* v235 */
  student_f:'npc_student_f',student_m:'npc_student_m',teacher:'npc_teacher',
  karate_m:'npc_karate_m',karate_f:'npc_karate_f'};
 /* Shiraishi Mei (karate club manager) key visual, user-supplied */
@@ -540,6 +547,12 @@ var STAND_ART={};
 (function(){var img=new Image();
  img.src='assets/stand-mei.webp';
  STAND_ART.mei=img;})();
+/* v235: adult Mei (six years on, pregnant) standing illustration,
+   shown large on the LEFT half on her own lines in the modern
+   return, exactly where school Mei stood. */
+(function(){var img=new Image();
+ img.src='assets/v235-9bc0cbcd9470.webp';
+ STAND_ART.meiAdult=img;})();
 /* v191: Grumm (白夜将グルム) standing illustration -- the supplied
    art, mirrored left/right, cut out on transparency and cropped to
    an upper-body zoom (horns, head, chest and arms; no legs). Shown
@@ -776,14 +789,20 @@ function atkFrame(p){ /* 6 frames: stance -> swing fast -> strike held -> recove
    confession memory, epilogue classroom) always keeps the school
    uniform, whatever the flag says. */
 var SOTA_ADV_DEF=12; /* v92: the leather armour's defence bonus */
+function modernReturnMap(){return !!(G&&G.mapId&&
+ G.mapId.indexOf('Area_Modern_')===0)} /* v235 */
 function sotaAdvOn(){return !!(G&&G.flags&&G.flags.sotaAdventurer&&
- MAPS[G.mapId]&&MAPS[G.mapId].theme!=='modern')}
+ MAPS[G.mapId]&&(MAPS[G.mapId].theme!=='modern'||modernReturnMap()))}
+/* v235: he comes home in the adventurer gear he left in -- mantle,
+   armour and the sword on his back -- so the modern-return maps
+   keep the adventurer sheets even though their theme is modern.
+   The prologue's modern maps still keep the school uniform. */
 function sotaSheet(base){
  if(sotaAdvOn()){
   var adv='sota_adv_'+base.slice(5);
   if(spriteReady(adv))return adv;}
  return base;}
-function sotaSwordOn(){return !!(G&&G.sotaEquipped&&G.flags&&G.flags.canEquipSword&&MAPS[G.mapId]&&MAPS[G.mapId].theme!=='modern'&&!soloAct1())} /* v68: sword only after Celes's training */
+function sotaSwordOn(){return !!(G&&G.sotaEquipped&&G.flags&&G.flags.canEquipSword&&MAPS[G.mapId]&&(MAPS[G.mapId].theme!=='modern'||modernReturnMap())&&!soloAct1())} /* v68: sword only after Celes's training */
 function drawHeroSprite(h,x,y,height){
  var row=DIR_ROW[h.dir]||0,sheet=h.id+'_walk',col=0,sword=h.id==='sota'&&sotaSwordOn();
  if(h.down){col=1} /* stand frame: odd columns are both-feet-together */
@@ -10213,6 +10232,170 @@ function act11FinalPass(){
  MAPS.Area_Xenos_Castle=MAPS.Area_Xenos_VolcanoApproach;
 }
 act11FinalPass();
+
+/* ============================================================
+   v235: the modern return -- three event areas, no battles.
+   Area_Modern_Street (the familiar street at dusk) ->
+   Area_Modern_SchoolGate (the school gate after classes) ->
+   Area_Modern_Slope (the slope home, Mei again) -> the ending
+   scene on the slope. Sota keeps his adventurer gear (mantle,
+   armour, sword) the whole way; see sotaAdvOn(). Every scene
+   change waits out the shared 1.5s cooldown (queueRest +
+   act10Fade / enterMap all arm transCd, interact gates refuse
+   while it runs). Progress lives in G.flags.modernStage plus
+   modernReturnStarted / learnedSixYearsPassed /
+   metMeiPregnant / gameCleared / endingCompleted, so a save
+   left mid-scene resumes at that scene.
+   ============================================================ */
+function modernReturnPass(){
+ function base(id,name,w,h){
+  var m=MapDef(id,name,'evening',w,h,'.','modern');
+  fillMap(m);ensureElev(m);m.fallSet={};m.pickups=[];m.heals=[];
+  m.safe=true;m.tier=0;m.spawns=[];m.chests=[];
+  MAPS[id]=m;return m;
+ }
+ function gate(m,x,y,w,h,to,tx,ty,label,action){
+  var ex={x:x,y:y,w:w,h:h,to:to,tx:tx,ty:ty,req:null,msg:'',
+   kind:'road',label:label,interact:true};
+  if(action)ex.actionLabel=action;
+  m.exits.push(ex);rectT(m,x,y,w,h,',');return ex;
+ }
+ function finish(m){
+  m.npcs.forEach(function(o){
+   o.z=tileHeightCenter(m,Math.floor(o.x/T),Math.floor(o.y/T),0);
+   o.zVis=o.z;o.homeZ=o.z;});
+  (m.decor||[]).forEach(function(dc){
+   dc.z=tileHeightCenter(m,dc.tx,dc.ty,0);dc.zVis=dc.z;});
+ }
+ var m,n;
+ /* ---- 1. Area_Modern_Street: 見覚えのある街〜通学路 ---- */
+ m=base('Area_Modern_Street','見覚えのある街〜通学路',48,36);
+ m.entrance=[6,27];
+ borderT(m,'T');rectT(m,2,2,44,32,'.');
+ rectT(m,0,16,48,3,',');               /* asphalt road */
+ rectT(m,0,15,48,1,'S');rectT(m,0,19,48,1,'S'); /* sidewalks */
+ rectT(m,5,19,3,13,'S');               /* the alley he returns in */
+ rectT(m,24,8,3,8,'S');rectT(m,36,20,3,9,'S');
+ scatter(m,'F',26,2351,['.']);scatter(m,'g',40,2352,['.']);
+ addHouse(m,3,3,10,6,'#e8dcc8','#7a6a9e','');
+ m.houses[m.houses.length-1].style='house2';
+ addHouse(m,16,3,11,6,'#f2e2c4','#4a7a8a','');
+ m.houses[m.houses.length-1].style='house2';
+ addHouse(m,31,3,12,6,'#e6e2da','#5a6e8a','');
+ m.houses[m.houses.length-1].style='house2';
+ addHouse(m,11,24,10,6,'#f0e6d2','#8a5a6e','');
+ m.houses[m.houses.length-1].style='house2';
+ addHouse(m,27,25,11,6,'#e8dcc8','#6e7a5a','');
+ m.houses[m.houses.length-1].style='house2';
+ addHouse(m,40,24,7,6,'#f2e8d8','#7a6a9e','');
+ m.houses[m.houses.length-1].style='house2';
+ [9,19,29,39].forEach(function(px){addDecor(m,'pole',px,14)});
+ [12,26,40].forEach(function(px){addDecor(m,'lamp',px,20)});
+ addDecor(m,'vending',14,20);addDecor(m,'vending',15,20);
+ addDecor(m,'bench',21,20);addDecor(m,'bench',33,14);
+ addDecor(m,'momiji',22,11,1.2);addDecor(m,'momiji',44,11);
+ addDecor(m,'momiji',9,21);addDecor(m,'hedge',17,21);
+ addDecor(m,'hedge',30,12);addDecor(m,'hedge',42,21);
+ addDecor(m,'bikeshed',34,11,1.3);
+ [35,37].forEach(function(bx){addDecor(m,'bike',bx,13)});
+ addDecor(m,'crates',4,21);addDecor(m,'crates',4,22);
+ m.lamps=[[12,15],[26,15],[40,15],[19,20]];
+ n=addNpc(m,20,21,'おばさん','villager','#4a3220','#7a5a7e',
+  ['おばさん「あら、演劇の衣装かしら。……マントに剣なんて、ずいぶん本格的ねえ」']);
+ n.roamS=true;
+ n=addNpc(m,32,13,'通行人','villager','#1c1c22','#4a5a6e',
+  ['通行人「……コスプレ？ 撮影かな。まあ、夕方の路地じゃ目立つよ」']);
+ n.roamS=true;
+ var g1=gate(m,45,16,2,3,'Area_Modern_SchoolGate',5,17,
+  '高校・校門前','東の通学路から高校へ向かう');
+ g1.req='modernStreetSeen';
+ g1.msg='まだ足がすくむ。……アスファルトの感触も、車の音も、本物だ。';
+ finish(m);
+ /* ---- 2. Area_Modern_SchoolGate: 高校・校門前 ---- */
+ m=base('Area_Modern_SchoolGate','高校・校門前',46,34);
+ m.entrance=[5,17];
+ borderT(m,'T');rectT(m,2,2,42,30,'.');
+ rectT(m,0,16,46,3,',');
+ rectT(m,0,15,46,1,'S');rectT(m,0,19,46,1,'S');
+ rectT(m,14,10,20,6,'b');              /* brick forecourt */
+ rectT(m,21,10,4,6,'S');               /* gate approach */
+ scatter(m,'F',22,2353,['.']);scatter(m,'g',34,2354,['.']);
+ addHouse(m,12,2,22,8,'#f0e6d2','#5a6e8a','');
+ m.houses[m.houses.length-1].style='school';
+ m.houses[m.houses.length-1].stair=true;
+ addHouse(m,36,3,8,6,'#e8dcc8','#3a3f4a','');
+ m.houses[m.houses.length-1].style='dojo';
+ addHouse(m,3,24,9,6,'#f2e2c4','#7a6a9e','');
+ m.houses[m.houses.length-1].style='house2';
+ addHouse(m,34,24,10,6,'#e6e2da','#4a7a8a','');
+ m.houses[m.houses.length-1].style='house2';
+ addDecor(m,'gatepost',20,14,1.2);addDecor(m,'gatepost',25,14,1.2);
+ rectT(m,14,14,6,1,'T');rectT(m,26,14,8,1,'T'); /* block wall */
+ [8,30,40].forEach(function(px){addDecor(m,'pole',px,14)});
+ [16,28].forEach(function(px){addDecor(m,'lamp',px,20)});
+ addDecor(m,'momiji',10,11,1.2);addDecor(m,'momiji',35,12);
+ addDecor(m,'bikeshed',15,21,1.3);
+ [16,18,20].forEach(function(bx){addDecor(m,'bike',bx,23)});
+ addDecor(m,'vending',38,20);addDecor(m,'bench',24,21);
+ addDecor(m,'hedge',8,21);addDecor(m,'hedge',31,21);
+ m.lamps=[[16,15],[28,15],[38,15],[22,20]];
+ /* after-school students: none of them know him any more */
+ [['男子生徒','student_m',19,17],['女子生徒','student_f',21,18],
+  ['男子生徒','student_m',24,17],['女子生徒','student_f',26,18],
+  ['男子生徒','student_m',17,19],['女子生徒','student_f',28,19]
+ ].forEach(function(sp,i){
+  var sn=addNpc(m,sp[2],sp[3],sp[0],'villager','#1c1c22','#26355e',
+   [sp[0]+'「……あの人、まだいる。先生、呼んでこようか」']);
+  sn.roamS=true;sn.look=sp[1];sn.modernStudent=i;
+  sn.dir='left';});
+ n=addNpc(m,23,11,'担任の先生','villager','#3a2a1c','#4a4460',
+  ['担任の先生「……神谷。神谷蒼太、なんだな。本当に、生きていたんだな」']);
+ n.roamS=true;n.look='teacher';n.modernTeacher=true;n.dir='down';
+ gate(m,1,16,2,3,'Area_Modern_Street',42,17,
+  '見覚えのある街','西の通学路へ戻る');
+ var g2=gate(m,43,16,2,3,'Area_Modern_Slope',5,17,
+  '自宅への帰り道','東の坂道から自宅へ向かう');
+ g2.req='learnedSixYearsPassed';
+ g2.msg='知っている顔は、一人もいない。……校門の前で、立ち尽くすしかなかった。';
+ finish(m);
+ /* ---- 3. Area_Modern_Slope: 自宅への帰り道 ---- */
+ m=base('Area_Modern_Slope','自宅への帰り道',46,36);
+ m.entrance=[5,17];
+ borderT(m,'T');rectT(m,2,2,42,32,'.');
+ rectT(m,0,16,46,3,',');
+ rectT(m,0,15,46,1,'S');rectT(m,0,19,46,1,'S');
+ /* the slope: the road climbs eastward in broad steps */
+ rectT(m,28,13,18,3,',');rectT(m,28,12,18,1,'S');
+ rectT(m,28,16,18,1,'S');
+ scatter(m,'F',26,2355,['.']);scatter(m,'g',38,2356,['.']);
+ addHouse(m,3,3,10,6,'#f2e2c4','#6e7a5a','');
+ m.houses[m.houses.length-1].style='house2';
+ addHouse(m,17,3,11,6,'#e8dcc8','#7a6a9e','');
+ m.houses[m.houses.length-1].style='house2';
+ addHouse(m,32,3,11,6,'#f0e6d2','#4a7a8a','');
+ m.houses[m.houses.length-1].style='house2';
+ addHouse(m,5,24,10,6,'#e6e2da','#8a5a6e','');
+ m.houses[m.houses.length-1].style='house2';
+ addHouse(m,20,25,11,6,'#f2e8d8','#5a6e8a','');
+ m.houses[m.houses.length-1].style='house2';
+ addHouse(m,35,23,9,6,'#e8dcc8','#7a6a9e','');
+ m.houses[m.houses.length-1].style='house2';
+ [9,19,29,39].forEach(function(px){addDecor(m,'pole',px,14)});
+ [14,26,38].forEach(function(px){addDecor(m,'lamp',px,20)});
+ addDecor(m,'momiji',15,11,1.25);addDecor(m,'momiji',30,21);
+ addDecor(m,'momiji',42,10);addDecor(m,'bench',22,20);
+ addDecor(m,'vending',17,20);addDecor(m,'hedge',11,21);
+ addDecor(m,'hedge',33,11);addDecor(m,'bike',24,21);
+ m.lamps=[[14,15],[26,15],[38,14],[20,20]];
+ n=addNpc(m,31,17,'白石芽衣','mei','#23202a','#e8ddc8',
+  ['芽衣「あとでゆっくり話そっ。……またね、蒼太くん」']);
+ n.roamS=true;n.look='meiAdult';n.modernMei=true;n.dir='left';
+ gate(m,1,16,2,3,'Area_Modern_SchoolGate',40,17,
+  '高校・校門前','西の坂道を下りて校門前へ戻る');
+ finish(m);
+}
+modernReturnPass();
+
 function act10Stage(){
  var f=G.flags;
  if(!f.act9Cleared&&!f.defeatedKarnaKing)return null;
@@ -10262,10 +10445,20 @@ function restDelayTick(dt){
  if(G.mode==='dialogue')G.mode='play';
  if(fn)fn();
 }
+function modernObjective(){
+ var f=G.flags,st=f.modernStage||1;
+ if(f.endingCompleted||st>=7)
+  return 'ゲームクリア。夕暮れの街を、もう少し歩いてみよう';
+ if(st<=1)return '帰還の門の光が収まっていく……';
+ if(st===2)return '見覚えのある通学路を東へ。真っ直ぐ高校へ向かおう';
+ if(st===3)return '放課後の校門前。知っている生徒は、一人もいない';
+ if(st===4)return '呆然としたまま、自宅への坂道を東へ帰ろう';
+ if(st===5)return '坂道で、芽衣と再会した';
+ return '夕陽に染まる住宅街で、一人残された';
+}
 function restObjective(){
  var f=G.flags,id=G.mapId;
- if(f.act11Cleared)
-  return 'ソータは帰還の門から現代へ旅立った。門の光は静かに収まっている';
+ if(f.act11Cleared)return modernObjective(); /* v235 */
  if(f.act11Started){
   if(f.defeatedXenos){
    if(!f.xenosEscapeDone)return '崩れゆく魔王城ゼノスから脱出しよう';
@@ -10752,22 +10945,264 @@ function startGateFarewell(){
    var f=G.flags;
    f.gateFarewellDone=true;
    f.act11Cleared=true;
-   f.modernReturnStarted=true; /* next chapter: modern return */
+   f.modernStage=1; /* v235: the modern return begins */
    G._restFlow='transfer';saveGame(false);
-   queueRest(function(){
-    G.transCd=Math.max(G.transCd,1.5);
-    G.mode='dialogue';
-    G.fade={t:0,phase:'out',dur:1.1,hold:true,white:true,
-     to:'Area_GateOfReturn',tx:22,ty:25,
-     after:function(){
-      G.mode='play';G._restFlow=null;
-      setTrack('field');saveGame(false);
-      toast('ソータは現代へ旅立った');
-     }};
+   queueRest(startModernReturn);
+  });
+ });
+}
+
+/* ============================================================
+   v235: the modern return scenes. No battles -- conversation
+   and staging only, ending in the staff roll. Sota is solo
+   (restParty 'solo': Celes and Lilith stayed in Aster) and
+   keeps his adventurer gear. modernStage checkpoints:
+   1 street intro / 2 walk to the school / 3 school gate /
+   4 walk home / 5 Mei again / 6 the shout / 7 staff roll done.
+   ============================================================ */
+function modernNpc(mapId,key){
+ var m=MAPS[mapId];if(!m)return null;
+ return m.npcs.find(function(n){return n[key]})||null;
+}
+function modernStageSota(tx,ty,dir){
+ var h=heroById('sota');if(!h)return;
+ h.x=tx*T+16;h.y=ty*T+22;h.dir=dir||'down';
+ h.face=dir==='left'?Math.PI:dir==='right'?0:
+  dir==='up'?-Math.PI/2:Math.PI/2;
+ h.moving=false;h.walk=0;h.atkAnim=0;h.charging=false;
+ h.guarding=false;h.down=false;
+ h.z=heightAt(M(),h.x,h.y,undefined);h.zVis=h.z;
+ G.leader=0;refreshControlLabels(true);updateCamera(1);
+}
+function modernFx(moves,dur,onDone){
+ /* staged NPC movement that runs through dialogue: students
+    backing away, the teacher running up, Mei walking home */
+ G._modernFx={t:0,dur:dur,onDone:onDone||null,
+  moves:moves.map(function(mv){
+   return {n:mv[0],x0:mv[0].x,y0:mv[0].y,
+    x1:mv[1]*T+16,y1:mv[2]*T+22,dir:mv[3]||null};})};
+}
+function modernFxTick(dt){
+ var fx=G._modernFx;if(!fx)return;
+ fx.t+=dt;
+ var p=clamp(fx.t/fx.dur,0,1),e=p*p*(3-2*p);
+ fx.moves.forEach(function(mv){
+  var n=mv.n;if(!n)return;
+  n.x=mv.x0+(mv.x1-mv.x0)*e;
+  n.y=mv.y0+(mv.y1-mv.y0)*e;
+  n.moving=p<1;n.walk=(n.walk||0)+dt*6.4;
+  n.dir=mv.dir||(Math.abs(mv.x1-mv.x0)>Math.abs(mv.y1-mv.y0)?
+   (mv.x1<mv.x0?'left':'right'):(mv.y1<mv.y0?'up':'down'));
+  n.tx=n.x;n.ty=n.y;n.homeX=n.x;n.homeY=n.y;
+ });
+ if(p>=1){
+  fx.moves.forEach(function(mv){if(mv.n)mv.n.moving=false});
+  G._modernFx=null;
+  if(fx.onDone)fx.onDone();
+ }
+}
+function modernSoloGear(){
+ var f=G.flags;
+ f.restParty='solo'; /* Celes and Lilith stayed in Aster */
+ f.sotaAdventurer=true; /* mantle and armour, as he left */
+ G.sotaSword=true;G.sotaEquipped=true; /* sword on his back */
+ G.leader=0;refreshControlLabels(true);
+}
+function startModernReturn(){
+ if(G._restFlow==='modernStreet')return;
+ G._restFlow='modernStreet';
+ modernSoloGear();
+ G.flags.modernStage=1;saveGame(false);
+ G.transCd=Math.max(G.transCd,1.5);
+ G.mode='dialogue'; /* input locked through the white-out */
+ G.fade={t:0,phase:'out',dur:1.1,hold:true,white:true,
+  to:'Area_Modern_Street',tx:6,ty:27,
+  after:function(){
+   var f=G.flags;
+   f.modernReturnStarted=true;
+   G.time=17.9;modernStageSota(6,27,'up');
+   restoreMusic();setTrack('evening');startAmbient();
+   saveGame(false);
+   startDialogue([
+    {name:'',text:'帰還の門の光が、ゆっくりと収まっていった。夕暮れの路地裏。アスファルトの匂いと、遠くを走る車の音がした。'},
+    {name:'蒼太',port:'sota',text:'蒼太「……戻った。ここは、俺の街だ」'},
+    {name:'',text:'少し様変わりした街並みだった。見覚えのある店の看板が消え、新しい家が建ち、電柱の影だけが昔と同じ長さで伸びていた。'},
+    {name:'蒼太',port:'sota',text:'蒼太「マントも剣も、そのままだ。……夢じゃなかったんだな」'},
+    {name:'蒼太',port:'sota',text:'蒼太「高校へ行こう。芽衣への返事の続きは、そこからだ」'},
+    {name:'',text:'蒼太は路地を抜け、通学路を東へ歩き出した。'}
+   ],function(){
+    f.modernStreetSeen=true;f.modernStage=2;
+    G._restFlow=null;saveGame(false);toast(objective());
+   });
+  }};
+}
+function startModernSchoolGate(){
+ if(G._restFlow==='modernSchool')return;
+ G._restFlow='modernSchool';
+ modernSoloGear();
+ G.flags.modernStage=3;saveGame(false);
+ act10Fade('Area_Modern_SchoolGate',22,18,function(){
+  G.time=17.9;modernStageSota(22,18,'up');
+  restoreMusic();setTrack('evening');startAmbient();
+  saveGame(false);
+  /* the students back away from the man in the mantle */
+  var scatterTo=[[15,15],[17,20],[27,15],[29,20],[13,18],[31,17]];
+  var moves=[];
+  MAPS.Area_Modern_SchoolGate.npcs.forEach(function(n){
+   if(n.modernStudent===undefined)return;
+   n.x=n.homeX;n.y=n.homeY;
+   var t=scatterTo[n.modernStudent%scatterTo.length];
+   moves.push([n,t[0],t[1],null]);});
+  modernFx(moves,2.6,null);
+  startDialogue([
+   {name:'',text:'放課後の校門。部活帰りの生徒たちが、夕日の校舎から出てきていた。だが、知っている顔は一人もいなかった。'},
+   {name:'女子生徒',port:'npc_student_f',text:'女子生徒「ねえ、あの人……マントに剣。コスプレの不審者じゃない？」'},
+   {name:'男子生徒',port:'npc_student_m',text:'男子生徒「近づくなって。先生、呼んでくる」'},
+   {name:'',text:'生徒たちは蜘蛛の子を散らすように、蒼太から遠退いていった。'},
+   {name:'蒼太',port:'sota',text:'蒼太「おい、待ってくれ。俺はこの学校の……」'}
+  ],function(){
+   var teacher=modernNpc('Area_Modern_SchoolGate','modernTeacher');
+   if(teacher){
+    teacher.x=23*T+16;teacher.y=11*T+22;
+    modernFx([[teacher,23,15.6,'down']],1.8,function(){
+     teacher.dir='down';teacher.moving=false;});
+   }
+   startDialogue([
+    {name:'',text:'騒ぎを聞きつけた担任教師が、校舎から駆けつけてきた。そして蒼太の顔を見た瞬間、青ざめて立ち止まった。'},
+    {name:'担任の先生',port:'npc_teacher',text:'担任の先生「あぁ……成仏してください」'},
+    {name:'蒼太',port:'sota',text:'蒼太「先生俺だよ、蒼太だよ。どうしちまったんだ」'},
+    {name:'担任の先生',port:'npc_teacher',text:'担任の先生「あなたは死んだはずじゃ……」'},
+    {name:'蒼太',port:'sota',text:'蒼太「生きてるよ。ここにいる。まー、いろいろあったけどな」'},
+    {name:'担任の先生',port:'npc_teacher',text:'担任の先生「神谷……本当に、神谷蒼太なのか。あの日の放課後、校門前で姿を消してから……」'},
+    {name:'担任の先生',port:'npc_teacher',text:'担任の先生「もう、6年が経っているんだよ。行方不明のまま、卒業式も終わって……皆、諦めていたんだ」'},
+    {name:'',text:'6年。蒼太の中で、何かが音を立てて崩れた。異世界で過ごした時間と、現代の時間は、同じ速さでは流れていなかったのだ。'},
+    {name:'蒼太',port:'sota',text:'蒼太「6年……。そんな、はずは……」'},
+    {name:'担任の先生',port:'npc_teacher',text:'担任の先生「とにかく、生きていて良かった。……家に帰りなさい。ご家族が、ずっと待っている」'}
+   ],function(){
+    var f=G.flags;
+    f.learnedSixYearsPassed=true;f.modernStage=4;
+    G._restFlow=null;saveGame(false);toast(objective());
    });
   });
  });
 }
+function startModernMei(){
+ if(G._restFlow==='modernMei')return;
+ G._restFlow='modernMei';
+ modernSoloGear();
+ G.flags.modernStage=5;saveGame(false);
+ act10Fade('Area_Modern_Slope',26,17,function(){
+  G.time=18.1;modernStageSota(26,17,'right');
+  restoreMusic();setTrack('evening');startAmbient();
+  saveGame(false);
+  var mei=modernNpc('Area_Modern_Slope','modernMei');
+  if(mei){
+   mei._gone=false;
+   mei.x=31*T+16;mei.y=17*T+22;mei.dir='left';
+   modernFx([[mei,28.6,17,'left']],1.6,function(){
+    mei.dir='left';mei.moving=false;});
+  }
+  startDialogue([
+   {name:'',text:'呆然としたまま、自宅への坂道を歩いた。夕陽に染まる住宅街で、向かいから歩いてくる女性と、目が合った。'},
+   {name:'芽衣',port:'npc_mei_adult',text:'芽衣「……蒼太くん？ えっどうして……」'},
+   {name:'蒼太',port:'sota',text:'蒼太「えっ……芽衣……？」'},
+   {name:'芽衣',port:'npc_mei_adult',text:'芽衣「良かったぁ。生きててくれて」'},
+   {name:'蒼太',port:'sota',text:'蒼太「そのお腹……」'},
+   {name:'芽衣',port:'npc_mei_adult',text:'芽衣「うん。結婚したんだ。もう少しで生まれるの」'}
+  ],function(){
+   /* the music stops dead here -- silence, and he freezes */
+   silenceAll(0.35);
+   startDialogue([
+    {name:'',text:'車の音も、夕方のざわめきも、遠くへ引いていった。蒼太は、その場で固まっていた。'},
+    {name:'芽衣',port:'npc_mei_adult',text:'芽衣「あとでゆっくり話そっ。旦那がお腹空かせてるから帰るね。バイバイ」'},
+    {name:'',text:'芽衣は昔と同じ明るい笑顔で手を振り、坂道を歩いていった。左手の指輪が、夕日に光っていた。'}
+   ],function(){
+    var mei2=modernNpc('Area_Modern_Slope','modernMei');
+    var leave=function(){
+     var f=G.flags;
+     f.metMeiPregnant=true;f.modernStage=6;
+     if(mei2)mei2._gone=true;
+     G._restFlow=null;saveGame(false);
+     queueRest(startSceneEnding);
+    };
+    G.mode='dialogue'; /* hold still while she walks away */
+    if(mei2)modernFx([[mei2,42,14,'right']],3.4,leave);
+    else leave();
+   });
+  });
+ });
+}
+function startSceneEnding(){
+ if(G._restFlow==='sceneEnding')return;
+ G._restFlow='sceneEnding';
+ modernSoloGear();
+ G.flags.modernStage=6;saveGame(false);
+ act10Fade('Area_Modern_Slope',26,17,function(){
+  G.time=18.3;modernStageSota(26,17,'right');
+  silenceAll(0.1); /* the silence carries into the memory */
+  var mei=modernNpc('Area_Modern_Slope','modernMei');
+  if(mei)mei._gone=true;
+  saveGame(false);
+  startDialogue([
+   {name:'',text:'夕陽に染まる住宅街で、蒼太は一人残された。6年分の時間が、音もなく押し寄せてきた。'},
+   {name:'',text:'その時、記憶が蘇った。休養の日々、二人の言葉が。'}
+  ],function(){
+   G._modernFlashback=true;
+   startDialogue([
+    {name:'セレス',port:'celes',text:'セレス「魔王を倒した後、元の世界には帰らず、私と共に生きていかないか」'},
+    {name:'リリス',port:'lilith',text:'リリス「私は、あなたに元の世界へ帰ってほしくない。私と一緒に、この世界で生きてほしい」'}
+   ],function(){
+    G._modernFlashback=false;
+    startDialogue([
+     {name:'',text:'二人の想いは、本物だった。それでも蒼太は、元の世界へ帰ることを選んだ。'},
+     {name:'蒼太',port:'sota',text:'蒼太「……セレス……。リリス……。」'}
+    ],function(){
+     G.shake=Math.max(G.shake,10);
+     startDialogue([
+      {name:'蒼太',port:'sota',text:'蒼太「俺の青春を返せ〜！」'}
+     ],function(){
+      var f=G.flags;
+      f.gameCleared=true;f.endingCompleted=true;f.modernStage=7;
+      G.clearTime=G.playTime;
+      saveGame(false);
+      /* darkening and the ending theme, together: a plain
+         black overlay (not a map fade, which would fade back
+         in over the slope) that hands over to the staff roll */
+      restoreMusic();setTrack('ending');
+      G.transCd=Math.max(G.transCd,1.5);
+      G.mode='dialogue';
+      G._modernDark=0.0001;
+     });
+    });
+   });
+  });
+ });
+}
+function modernReturnTrigger(dt){
+ var f=G.flags,st=f.modernStage||1,id=G.mapId,L=leader();
+ if(st>=7){ /* staff roll done: the evening street, freely */
+  if(modernReturnMap()&&AU.ctx&&!AU.amb&&!AU.silenced)startAmbient();
+  return false;
+ }
+ if(st===1){G._restFlow='modernQueued';queueRest(startModernReturn);return true}
+ if(st===2){
+  if(id==='Area_Modern_SchoolGate'){
+   G._restFlow='modernQueued';queueRest(startModernSchoolGate);return true}
+  if(id!=='Area_Modern_Street'){
+   G._restFlow='modernQueued';queueRest(startModernReturn);return true}
+  return false; /* walk the school road east */
+ }
+ if(st===3){G._restFlow='modernQueued';queueRest(startModernSchoolGate);return true}
+ if(st===4){
+  if(id==='Area_Modern_Slope'&&L&&L.x>=23*T&&G.transCd<=0){
+   G._restFlow='modernQueued';queueRest(startModernMei);return true}
+  return false; /* walk home east */
+ }
+ if(st===5){G._restFlow='modernQueued';queueRest(startModernMei);return true}
+ /* st===6: the shout, then the staff roll */
+ G._restFlow='modernQueued';queueRest(startSceneEnding);return true;
+}
+
 /* volcano waves + incubation capsule adds, in play only */
 function xenosFieldTick(dt){
  var f=G.flags,id=G.mapId,L=leader();
@@ -10815,6 +11250,7 @@ function act11Triggers(dt){
  if(!G.party.length||G.mode!=='play'||G.fade||G.dialogue)return false;
  if(G._restFlow||G._restNextFn)return false;
  var f=G.flags,id=G.mapId,L=leader();
+ if(f.act11Cleared)return modernReturnTrigger(dt); /* v235 */
  /* epilogue rescue: a save left between the final blow and the
     farewell is walked forward through escape -> report ->
     farewell, each scene change behind the 1.5s cooldown */
@@ -12685,6 +13121,11 @@ function sabatoDebugState(){
    reportedXenosToKing:!!G.flags.reportedXenosToKing,
    act11Cleared:!!G.flags.act11Cleared,
    modernReturnStarted:!!G.flags.modernReturnStarted,
+   modernStage:G.flags.modernStage||0,
+   learnedSixYearsPassed:!!G.flags.learnedSixYearsPassed,
+   metMeiPregnant:!!G.flags.metMeiPregnant,
+   gameCleared:!!G.flags.gameCleared,
+   endingCompleted:!!G.flags.endingCompleted,
    xenos:(function(){var xb=xenosKing();
     return xb?{hp:xb.hp,maxHp:xb.maxHp,phase:xb.xenosPhase,
      aggro:xb.aggro}:null})(),
@@ -12723,6 +13164,7 @@ function act10Triggers(dt){
   return;
  }
  if(act11Triggers(dt))return; /* v233 report / rest days / Xenos */
+ if(G.flags.act11Cleared)return; /* v235: modern return owns the flow */
  if(G.mapId==='Scene_Sabato_SkyRoute'){
   if(!G._sky&&!G._act10Flow)startSkyBattle(true);
   return;
@@ -17492,6 +17934,7 @@ function capitalRouteObjective(){
  return null;
 }
 function objective(){
+ if(G.flags.act11Cleared)return modernObjective(); /* v235 */
  if(G.pro&&!G.flags.summoned){
   if(G.pro.scene===1)return '別棟の武道場へ向かおう';
   if(G.pro.scene===2)return G.flags.proDojo?'中庭から南の校門へ。芽衣が待っている':'稽古：'+proInstruction();
@@ -22578,6 +23021,15 @@ function update(dt){
   var pageText=dialoguePageText(G.dialogue);
   if(G.dialogue.chars<pageText.length)G.dialogue.chars=Math.min(pageText.length,G.dialogue.chars+dt*46);}
  if(G._restDelayT!==undefined&&G._restDelayT!==null)restDelayTick(dt); /* v233 */
+ if(G._modernFx)modernFxTick(dt); /* v235 */
+ if(G._modernDark){ /* v235: shout -> black -> staff roll */
+  G._modernDark+=dt;
+  if(G._modernDark>=1.6){
+   G._modernDark=null;G._restFlow=null;
+   G.mode='ending';G.endingT=0;
+   setTrack('ending');saveGame(false);
+  }
+ }
  if(G._banquetScene)updateBanquetGuests(dt); /* v170 */
  if(G._cut9)updateAct9Cutscene(dt);
  if(G.cutin){G.cutin.t+=dt;if(G.cutin.t>0.95)G.cutin=null}
@@ -25619,7 +26071,27 @@ if(!G.flags.sabatoRouteV168){
   G.flags.defeatedXenos=true;
   G.flags.reportedXenosToKing=true;
   G.flags.gateFarewellDone=true;
-  G.flags.modernReturnStarted=true;
+  /* v235: resume the modern return at its checkpoint; a save
+     from before it existed starts at the street */
+  if(G.flags.endingCompleted){
+   G.flags.gameCleared=true;G.flags.metMeiPregnant=true;
+   G.flags.learnedSixYearsPassed=true;G.flags.modernStage=7;
+  }
+  if(G.flags.metMeiPregnant){
+   G.flags.learnedSixYearsPassed=true;
+   if(!G.flags.modernStage||G.flags.modernStage<6)
+    G.flags.modernStage=G.flags.endingCompleted?7:6;
+  }
+  if(G.flags.learnedSixYearsPassed){
+   G.flags.modernStreetSeen=true;
+   if(!G.flags.modernStage||G.flags.modernStage<4)
+    G.flags.modernStage=4;
+  }
+  if(!G.flags.modernStage)
+   G.flags.modernStage=G.flags.modernStreetSeen?2:1;
+  if(G.flags.modernStage>=2)G.flags.modernReturnStarted=true;
+  G.flags.restParty='solo'; /* Celes and Lilith stayed in Aster */
+  G.flags.sotaAdventurer=true; /* the gear he came home in */
  }
  if(G.flags.act10Started){
   G.flags.sabatoAirCleared=true;
@@ -29462,6 +29934,7 @@ function render(now){
   if(G.toastT>0)drawToast();
   return}
  drawWorld(now);
+ if(G._modernFlashback)drawModernFlashbackVeil(now); /* v235 */
  /* v182: the semi-transparent castle/ruins silhouette overlay
     that used to be drawn over the field here is removed. */
  drawAct9FieldStand(now,false); /* v147/v150 */
@@ -29504,6 +29977,11 @@ function render(now){
   ctx.restore();
  }
  if(G.fade)drawFade();
+ if(G._modernDark){ /* v235 */
+  ctx.fillStyle='rgba(2,2,10,'+
+   clamp(G._modernDark/1.6,0,1).toFixed(3)+')';
+  ctx.fillRect(0,0,W,H);
+ }
  if(G.toastT>0&&G.mode!=='dialogue'&&G.mode!=='dmap'&&G.mode!=='wmap')drawToast();
 }
 function drawToast(){
@@ -36020,11 +36498,12 @@ function drawTrainTalkStand(now,spk){
     the RIGHT half, like adventurer Sota (v135); v178: no left-half
     Sota stand any more. v179: Mei stands on the LEFT half, like
     Lilith. */
- var artKey=(spk==='sota'&&!sotaAdvOn())?sotaUniformArtKey():spk;
+ var artKey=(spk==='sota'&&!sotaAdvOn())?sotaUniformArtKey():
+  (spk==='mei'&&modernReturnMap())?'meiAdult':spk; /* v235 */
  if(!standArtReady(artKey))return;
  /* v135: fixed side per character, no left/right flipping */
  c.standSide=(spk==='lilith'||spk==='mei'||spk==='grumm'||
-   spk==='karna'||spk==='necron')?'left':'right';
+   spk==='karna'||spk==='necron')?'left':'right'; /* v235 meiAdult too */
  /* v178/v179/v191/v200/v222 */
  if(c.standSpk!==artKey){
   c.standSpk=artKey;c.standAt=now;
@@ -36046,8 +36525,8 @@ function drawTrainTalkStand(now,spk){
     height) rather than by the feet. Slide-in, fade, glow and
     bob are the shared ones below. */
  var bigBust=(artKey==='sotaUniform'||artKey==='sotaUniformOpen'||
-  artKey==='mei'||artKey==='grumm'||artKey==='karna'||
-  artKey==='necron'); /* v191/v200/v222 */
+  artKey==='mei'||artKey==='meiAdult'||artKey==='grumm'||
+  artKey==='karna'||artKey==='necron'); /* v191/v200/v222/v235 */
  var fieldLeft=!G._cut9&&c.standSide==='left'&&!bigBust;
  var fh=fieldLeft?492:516,fw=fh*img.naturalWidth/img.naturalHeight;
  if(bigBust){fw=240;fh=fw*img.naturalHeight/img.naturalWidth;}
@@ -36428,6 +36907,27 @@ function drawXenosSummitSky(camx,camy,now){
   ctx.fill();
  }
 }
+
+/* v235: the confession flashback -- a warm sepia veil and soft
+   vignette over the evening street while Celes and Lilith speak
+   from memory; their stands draw over it, the street stays dim. */
+function drawModernFlashbackVeil(now){
+ ctx.save();
+ ctx.fillStyle='rgba(112,72,38,0.30)';ctx.fillRect(0,0,W,H);
+ var vg=ctx.createRadialGradient(W/2,H*0.44,H*0.30,W/2,H*0.5,H*0.95);
+ vg.addColorStop(0,'rgba(40,24,16,0)');
+ vg.addColorStop(1,'rgba(40,24,16,0.62)');
+ ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='rgba(255,240,210,0.10)';
+ ctx.fillRect(0,0,W,26);ctx.fillRect(0,H-26,W,26);
+ for(var i=0;i<36;i++){
+  var x=hash2(i,235)*(W+80)-40;
+  var y=H-((hash2(i,236)*H+now*16)%(H+60))+30;
+  circle(x,y,1.4+hash2(i,237)*2.0,'rgba(255,226,180,0.55)');
+ }
+ ctx.restore();
+}
+
 function drawWorld(now){
  var m=M(),camx=G.cam.x,camy=G.cam.y;
  if(m.id==='Scene_Sabato_SkyRoute'){drawSkyRoute(now);return} /* v151 */
@@ -36764,7 +37264,7 @@ function drawWorld(now){
   /* v50: no signboards in the modern era — the portal keeps its
      gold frame and arrow, but the destination label pill is not
      drawn on Mod_* scenes or the epilogue schoolyard. */
-  if(m.id.indexOf('Mod_')!==0&&m.id!=='school'){
+  if(m.id.indexOf('Mod_')!==0&&m.id.indexOf('Area_Modern_')!==0&&m.id!=='school'){ /* v235 */
    var icon={gate:'門',door:'扉',stairs:'段',road:'道',cave:'洞',port:'港',circle:'陣',bridge:'橋'}[ex.kind]||'道';
    var label=exitChapterSealed(ex)?'封鎖中':icon+' '+((ex.trainExit&&!G.flags.arrivedFrontier)?'車両の扉':(ex.label||ex.to)); /* v97 */
    ctx.font='bold 13px sans-serif';
@@ -37657,7 +38157,8 @@ function drawDialogue(now){
    'リリス':'lilith','カルナ':'karna','灰燼将カルナ':'karna',
    '竜人ドラゴニュート':'dragonewt','ミーナ':'npc_child',
    'トワ':'npc_townswoman','ガレス':'npc_guard',
-  '芽衣':'npc_mei','白石芽衣':'npc_mei',
+  '芽衣':(typeof modernReturnMap==='function'&&modernReturnMap())?'npc_mei_adult':'npc_mei',
+  '白石芽衣':(typeof modernReturnMap==='function'&&modernReturnMap())?'npc_mei_adult':'npc_mei', /* v235 */
   '高坂先輩':spriteReady('npc_kosaka')?'npc_kosaka':'npc_townsman',
   '大輔':spriteReady('npc_daisuke')?'npc_daisuke':'npc_townsman',
   'オルフェ':'npc_elder','宮廷魔導師オルフェ':'npc_elder','師範':'npc_teacher','国王':'king',
@@ -38747,7 +39248,82 @@ function drawGameOver(now){
   G.clickRects.push({x:W/2-210,y:y,w:420,h:50,action:'gameover',index:i});
  });
 }
+
+/* v235: the staff roll. After the shout the screen darkens and
+   the ending theme plays over the credits; a tap returns to the
+   title (the clear save stays, and continuing walks the evening
+   street freely). */
+function drawStaffRoll(now){
+ var bg=ctx.createLinearGradient(0,0,0,H);
+ bg.addColorStop(0,'#070a1c');bg.addColorStop(0.62,'#141433');
+ bg.addColorStop(0.88,'#4a2c44');bg.addColorStop(1,'#8a4a3a');
+ ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ for(var i=0;i<90;i++){
+  var sx=hash2(i,241)*W,sy=hash2(i,242)*H*0.72;
+  var tw=0.35+0.65*Math.abs(Math.sin(now*1.4+i*1.7));
+  ctx.globalAlpha=tw*(1-sy/(H*0.8));
+  circle(sx,sy,1.3,'#fff3d8');
+ }
+ ctx.globalAlpha=1;
+ /* the setting sun, low over the rooftops */
+ var sg=ctx.createRadialGradient(W/2,H+70,20,W/2,H+70,430);
+ sg.addColorStop(0,'rgba(255,214,150,0.85)');
+ sg.addColorStop(0.35,'rgba(255,150,90,0.38)');
+ sg.addColorStop(1,'rgba(255,120,70,0)');
+ ctx.fillStyle=sg;ctx.fillRect(0,H-380,W,380);
+ ctx.fillStyle='rgba(10,8,24,0.92)';
+ var roofs=[[0,452,150],[120,470,190],[300,458,140],[430,478,210],
+  [620,462,160],[760,474,200],[900,456,120]];
+ roofs.forEach(function(rf){ctx.fillRect(rf[0],rf[1],rf[2],H-rf[1])});
+ ctx.fillStyle='rgba(255,214,140,0.85)';
+ for(var wi=0;wi<42;wi++){
+  var wx=hash2(wi,243)*W,wy=466+hash2(wi,244)*58;
+  if(Math.sin(now*0.7+wi*2.9)>-0.75)ctx.fillRect(wx,wy,5,7);
+ }
+ var lines=[
+  ['俺の青春を返せ。',44,1],['〜空手高校生、異世界へ〜',24,1],['',20,0],
+  ['神谷蒼太（ソータ）',25,0],['セレス',25,0],['リリス',25,0],
+  ['白石芽衣',25,0],['国王',25,0],['担任の先生',25,0],['',20,0],
+  ['四天王',27,1],['冥翼将アストロギアス',23,0],
+  ['白夜将グルム',23,0],['灰燼将カルナ',23,0],
+  ['屍将ネクロン',23,0],['',20,0],['魔王ゼノス',27,1],['',20,0],
+  ['企画・シナリオ',21,1],['Kai Works',25,0],
+  ['プログラム',21,1],['Kai Works',25,0],
+  ['グラフィック',21,1],['Kai Works',25,0],
+  ['音楽',21,1],['Kai Works',25,0],['',20,0],
+  ['SPECIAL THANKS',21,1],
+  ['最後まで遊んでくれた、あなたへ',25,0],['',26,0],
+  ['― THE END ―',38,1],
+  ['クリア時間 '+fmtTime(G.clearTime||G.playTime)+
+   '　パーティ Lv'+(G.party[0]?G.party[0].lv:1),21,0]];
+ var lh=42,total=lines.length*lh;
+ var scroll=Math.min(G.endingT*52,total+H*0.34);
+ ctx.textAlign='center';
+ lines.forEach(function(ln,i){
+  var y=H+50+i*lh-scroll;
+  if(y<-50||y>H+50)return;
+  var edge=clamp(Math.min(y, H-y)/90,0,1);
+  ctx.globalAlpha=0.25+0.75*edge;
+  ctx.font=(ln[2]?'bold ':'')+ln[1]+
+   'px "Hiragino Mincho ProN","Yu Mincho",serif';
+  ctx.lineWidth=6;ctx.strokeStyle='rgba(8,8,26,0.85)';
+  ctx.strokeText(ln[0],W/2,y);
+  ctx.fillStyle=ln[2]?'#ffd75e':'#fff3d8';
+  ctx.fillText(ln[0],W/2,y);
+ });
+ ctx.globalAlpha=1;
+ if(G.endingT>3){
+  var pulse=0.65+0.35*Math.sin(now*3.4);
+  ctx.globalAlpha=pulse;
+  ctx.font='bold 17px sans-serif';ctx.fillStyle='#fff3d8';
+  ctx.fillText('Aボタン / タップでタイトルへ（セーブ済み：つづきから夕暮れの街を歩けます）',W/2,H-18);
+  ctx.globalAlpha=1;
+ }
+ G.clickRects.push({x:0,y:0,w:W,h:H,action:'ending',index:0});
+}
+
 function drawEnding(now){
+ if(G.flags.endingCompleted||G.flags.gameCleared){drawStaffRoll(now);return} /* v235 */
  /* next-morning classroom: window, silver-haired transfer student, Sota */
  var bg=ctx.createLinearGradient(0,0,0,H);
  bg.addColorStop(0,'#bfe0f5');bg.addColorStop(0.6,'#e8f2e0');bg.addColorStop(1,'#f5e8c8');
