@@ -181,7 +181,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v260-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v261-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -233,7 +233,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v260-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v261-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -1472,6 +1472,7 @@ function loaNpcVisible(n){
  if(n.role==='elder'&&n.name!=='国王'&&chapterStage()<1)return false;
  if(n.role==='captain'&&chapterStage()<3)return false;
  if(n.role==='priest2'&&chapterStage()<5)return false;
+ if(n.modernMei&&G&&G.flags&&G.flags.postEndingStarted)return false; /* v261 */
  if(n._gone&&!n._depart)return false;
  if(!n.loaShow)return true;
  if(n._gone)return false;
@@ -10946,82 +10947,40 @@ function act11FinalPass(){
   gate(m,60,34,4,2,'Area_Xenos_OuterWall',24,31,
    '黒鉄の外郭・大門','大門から魔王城ゼノスの外壁へ進む');
   finish(m);
-  /* ---- v243: Area_WorldMap_Flight -- after the ending Sota
-     returns to Astel and the three ride a wyvern freely over
-     the otherworld: the snow north, Astel at the centre, Roa
-     and the deep forest to the south-west, the harbour south,
-     the sky ruins over the inland sea, Sabato island to the
-     south-east and the demon area in the north-east. Flight
-     ignores terrain (moveEntity) at triple speed; the signed
-     gates are the landing places. ---- */
+  /* ---- v261: Area_WorldMap_Flight -- the wyvern flies over
+     the top-down world-map illustration itself
+     (assets/world-map-topdown.webp, 2288x1088; the map is
+     160x76 tiles so the picture is never stretched). Every
+     place the party has been is named on the map at the spot
+     the illustration shows it -- the snow station in the
+     northern snow town, the harbour town on the west bay,
+     Astel in the walled circle at the centre, Roa the grey
+     castle north of it, the deep forest to the south, Rabat
+     in the eastern desert, the Gate of Return on the
+     south-east coast and the demon area / volcano in the
+     north-east -- and pressing A on a name lands there.
+     Flight ignores terrain (moveEntity) at triple speed. ---- */
   m=base('Area_WorldMap_Flight','異世界ワールドマップ',
-   'field',128,76,'W','field');
-  m.safe=true;m.tier=0;m.entrance=[40,34];
-  rectT(m,0,0,128,76,'W');                 /* the sea */
-  rectT(m,16,12,62,50,'.');                /* main continent */
-  rectT(m,22,8,44,10,'n');                 /* snow north */
-  rectT(m,16,12,10,8,'W');rectT(m,68,12,10,10,'W');
-  rectT(m,16,54,12,8,'W');rectT(m,64,52,14,10,'W');
-  rectT(m,18,42,24,18,'.');                /* deep forest SW */
-  rectT(m,88,32,32,34,'s');                /* Sabato island */
-  rectT(m,94,38,20,18,'s');
-  rectT(m,88,32,8,6,'W');rectT(m,112,58,8,8,'W');
-  rectT(m,90,6,32,22,'k');                 /* demon area NE */
-  rectT(m,90,6,8,6,'W');rectT(m,114,20,8,8,'W');
-  rectT(m,96,10,8,4,'L');rectT(m,108,18,6,3,'L');
-  rectT(m,66,20,16,12,'S');                /* sky ruins isle */
-  rectT(m,66,20,5,4,'W');rectT(m,77,27,5,5,'W');
-  scatter(m,'T',260,2432,['.']);
-  scatter(m,'F',160,2433,['.']);
-  scatter(m,'g',220,2434,['.']);
-  scatter(m,'r',60,2435,['n','k','s']);
-  scatter(m,'T',40,2436,['n']);
-  /* roads on the continent */
-  rectT(m,39,18,3,38,',');rectT(m,25,37,24,3,',');
-  rectT(m,32,47,16,3,',');
-  addDecor(m,'volcano',112,12,1.9);
-  addDecor(m,'volcano',98,22,1.2);
-  addDecor(m,'returngate',103,56,1);
-  addDecor(m,'castlegate',41,27,1.7);
-  addDecor(m,'arch',72,23,1.4);
-  addDecor(m,'crystal',70,28,1.1);addDecor(m,'crystal',76,22,1.1);
-  /* v244: registered towns -- Astel, Roa, the harbour town,
-     Rabat castle town, the desert city Rabat, the snow station
-     and the demon area; A on a sign lands there */
-  function town(tx,ty,label,to,lx,ly,wall,roof){
-   addHouse(m,tx-3,ty-4,7,5,wall,roof,'');
-   addHouse(m,tx+4,ty-3,5,4,wall,roof,'');
-   sign(m,tx-2,ty+3,'【'+label+'】A：着陸');
-   gate(m,tx,ty,4,2,to,lx,ly,label,label+'へ着陸する');
+   'field',160,76,'.','field');
+  m.safe=true;m.tier=0;m.entrance=[65,43];
+  function town(tx,ty,label,to,lx,ly){
+   var ex=gate(m,tx-2,ty-1,5,3,to,lx,ly,label,label+'へ着陸する');
+   ex.reach=96; /* land from anywhere over the name */
   }
-  town(40,30,'王都アステル','Area_Capital_Gate',28,20,
-   '#f2e6cc','#3a5a8a');
-  town(38,18,'召喚の神殿跡','Area_SummonRuins',20,18,
-   '#d8d2c8','#6e6858');
-  town(30,10,'雪の駅・極北忘却駅','Area_Snow_Station',27,11,
-   '#e8eefc','#4a6a9a');
-  town(25,38,'砦ロア','Area_FortressLoa',27,15,
-   '#e6dcc4','#7a4a3a');
-  town(33,48,'深緑の迷宮樹海','Area_Forest_West',13,31,
-   '#dce8cc','#3a6a3a');
-  town(47,54,'港町','Area_Capital_SouthHarbor',20,14,
-   '#f2e6cc','#2e7a8a');
-  town(72,25,'天空古代遺跡','Area_Ruins_Entrance',22,24,
-   '#d8d8e8','#5a5a8a');
-  town(92,38,'ラバト島・強行着陸地','Area_Sabato_Landing',20,24,
-   '#f0dcb8','#a86a3a');
-  town(106,37,'ラバト城下町','Area_Sabato_CastleTown',40,34,
-   '#f0dcb8','#8a2432');
-  town(100,46,'砂塵都市ラバト','Area_Sabato_Rabat',20,48,
-   '#f0dcb8','#8a5a2e');
-  town(102,58,'帰還の門','Area_Sabato_GateOfReturn',48,31,
-   '#e8e0cc','#6a7a8a');
-  town(100,14,'魔王エリア','Area_Xenos_Field',12,48,
-   '#4a4458','#1c1626');
-  town(112,22,'終焉の灼熱火山','Area_Xenos_VolcanoApproach',32,43,
-   '#4a4038','#2c2422');
-  m.chests=[];m.spawns=[];
-  sign(m,36,34,'【異世界ワールドマップ】登録地点の看板でA：着陸');
+  town(65,38,'王都アステル','Area_Capital_Gate',28,20);
+  town(55,22,'召喚の神殿跡','Area_SummonRuins',20,18);
+  town(46,9,'雪の駅・極北忘却駅','Area_Snow_Station',27,11);
+  town(82,21,'砦ロア','Area_FortressLoa',27,15);
+  town(47,59,'深緑の迷宮樹海','Area_Forest_West',13,31);
+  town(25,33,'港町','Area_Capital_SouthHarbor',20,14);
+  town(145,54,'天空古代遺跡','Area_Ruins_Entrance',22,24);
+  town(98,36,'ラバト島・強行着陸地','Area_Sabato_Landing',20,24);
+  town(118,33,'ラバト城下町','Area_Sabato_CastleTown',40,34);
+  town(120,40,'砂塵都市ラバト','Area_Sabato_Rabat',20,48);
+  town(130,51,'帰還の門','Area_Sabato_GateOfReturn',48,31);
+  town(145,12,'魔王エリア','Area_Xenos_Field',12,48);
+  town(114,10,'終焉の灼熱火山','Area_Xenos_VolcanoApproach',32,43);
+  m.chests=[];m.spawns=[];m.signs=[];m.decor=[];m.houses=[];
   finish(m);
 
  /* ---- epilogue: Area_GateOfReturn ---- */
@@ -11255,6 +11214,11 @@ function modernReturnPass(){
  n.roamS=true;n.look='meiAdult';n.modernMei=true;n.dir='left';
  gate(m,1,16,2,3,'Area_Modern_SchoolGate',40,17,
   '高校・校門前','西の坂道を下りて校門前へ戻る');
+ /* v261: the Gate of Return stands at the east end of the
+    slope after the ending; examining it crosses back to the
+    other world. Drawn only once postEndingStarted. */
+ m.pickups.push({id:'modernReturnGate',kind:'modernReturnGate',
+  x:42*T+16,y:18*T+16,z:0,label:'帰還の門を調べる（異世界へ）'});
  finish(m);
 }
 modernReturnPass();
@@ -11473,44 +11437,112 @@ function startPostEndingReturn(){
     {name:'リリス',port:'lilith',text:'リリス「栞の続きが、こんなに早く開くなんて。……お帰りなさい、ソータ」'},
     {name:'ソータ',port:'sota',text:'ソータ「ただいま。……なあ、二人とも。この世界を、もう一度ゆっくり見て回りたい。戦いのためじゃなく、俺たちの足で」'},
     {name:'セレス',port:'celes',text:'セレス「なら、砦ロアの戦用ワイバーンを借りよう。陛下の許可は、私が取る。空からなら、雪原もラバトも、魔王エリアの空まで自由だ」'},
-    {name:'リリス',port:'lilith',text:'リリス「王都アステル、砦ロア、港町、ラバト城下町、砂塵都市ラバト、雪の駅、魔王エリアをワールドマップに登録しました。屋外でBのリングメニューから「ワイバーンで飛ぶ」を選んで空へ出て、登録地点の看板の上でAを押せば、そこへ着陸できます」'},
+    {name:'リリス',port:'lilith',text:'リリス「王都アステル、砦ロア、港町、ラバト城下町、砂塵都市ラバト、雪の駅、魔王エリア……今まで行った場所の名前を、ワールドマップに入れました。屋外でBのリングメニューから「ワイバーンで飛ぶ」を選んで空へ出て、地名の上でAを押せば、そこへ着陸できます」'},
     {name:'ソータ',port:'sota',text:'ソータ「よし。……青春は、取り戻すもんじゃないな。これから作るもんだ。行くぞ、二人とも！」'},
-    {name:'',text:'エンディング後の自由な旅が始まった。アステルに戻り、ワイバーンで異世界ワールドマップ上を自由に飛べる。'}],
+    {name:'リリス',port:'lilith',text:'リリス「それと、帰還の門は二つの世界を繋いだままです。南の海岸の門に入れば現代へ、現代の坂道に開いた門に入れば、こちらへ戻ってこられます」'},
+    {name:'',text:'エンディング後の自由な旅が始まった。アステルに戻り、ワイバーンで異世界ワールドマップ上を自由に飛べる。帰還の門で、現代と異世界を行き来もできる。'}],
    function(){
     G._restFlow=null;saveGame(false);toast(objective());
    });
   });
  });
 }
+/* ---- v261: the Gate of Return joins the two worlds for good.
+   After the ending, examining the gate on the south coast (or
+   the oasis gate) takes Sota to the modern slope, where the
+   same gate stands at the east end of the road; examining
+   that one brings him back to the south coast, where Celes
+   and Lilith wait. He crosses alone -- restParty 'solo' hides
+   the companions in the modern era, and it is cleared on the
+   way back. ---- */
+function travelGateToModern(pk){
+ if(G._restFlow)return;
+ G._restFlow='gateModern';G.leader=0;refreshControlLabels(true);
+ sfx('spirit');
+ burst(pk?pk.x:48*T+16,(pk?pk.y:25*T+16)-120,'#8fe3ff',64,260,1.0,4.6,-60);
+ startDialogue([
+  {name:'帰還の門',text:'門に触れると、青い光の道がまっすぐ伸びた。向こう側から、夕方の車の音と、アスファルトの匂いが吹き込んでくる。'},
+  {name:'セレス',port:'celes',text:'セレス「行ってこい、ソータ。向こうの暮らしも、お前の人生だ。……帰りたくなったら、坂道の門から戻ってこい」'},
+  {name:'リリス',port:'lilith',text:'リリス「門は閉じません。私たちは、ここで待っています。……いってらっしゃい、ソータ」'},
+  {name:'ソータ',port:'sota',text:'ソータ「ああ。行ってくる。……ただいま、って言える場所が、二つあるってのは、悪くないな」'}],
+  function(){
+   queueRest(function(){
+    act10Fade('Area_Modern_Slope',38,18,function(){
+     clearPartyBlink();
+     var f=G.flags;
+     f.restParty='solo';f.modernStage=8;
+     G.leader=0;refreshControlLabels(true);
+     G.time=17.9;restoreMusic();setTrack('evening');startAmbient();
+     var mei=modernNpc('Area_Modern_Slope','modernMei');
+     if(mei)mei._gone=true;
+     saveGame(false);
+     startDialogue([
+      {name:'',text:'光を抜けると、夕暮れの坂道だった。背後では、帰還の門が静かに光を放っている。'},
+      {name:'蒼太',port:'sota',text:'蒼太「……戻った。門は、坂道の東にそのまま立ってる。入れば、またあっちへ行ける」'},
+      {name:'',text:'現代の街を自由に歩ける。異世界へ戻る時は、坂道の東の帰還の門を調べよう。'}],
+      function(){G._restFlow=null;saveGame(false);toast(objective());});
+    });
+   });
+  });
+}
+function travelGateToIsekai(pk){
+ if(G._restFlow)return;
+ G._restFlow='gateIsekai';G.leader=0;refreshControlLabels(true);
+ sfx('spirit');
+ burst(pk?pk.x:42*T+16,(pk?pk.y:18*T+16)-100,'#8fe3ff',64,260,1.0,4.6,-60);
+ startDialogue([
+  {name:'帰還の門',text:'門に触れると、青い光の道が開いた。向こう側から、海風と、遠い鐘の音が聞こえてくる。'},
+  {name:'蒼太',port:'sota',text:'蒼太「……よし。あっちでも、やることは山ほどある。行くぞ」'}],
+  function(){
+   queueRest(function(){
+    act10Fade('Area_Sabato_GateOfReturn',48,31,function(){
+     clearPartyBlink();
+     var f=G.flags;
+     f.restParty=null;
+     G.leader=0;refreshControlLabels(true);
+     G.time=10.2;restoreMusic();setTrack('town');
+     saveGame(false);
+     startDialogue([
+      {name:'',text:'光を抜けると、南の海岸、帰還の門の前だった。セレスとリリスが、駆け寄ってきた。'},
+      {name:'セレス',port:'celes',text:'セレス「お帰り、ソータ。……相棒の顔だな。よし、行くぞ」'},
+      {name:'リリス',port:'lilith',text:'リリス「お帰りなさい、ソータ。ワイバーンも、みんなも、待っていましたよ」'},
+      {name:'ソータ',port:'sota',text:'ソータ「ただいま。……さあ、今日はどこへ飛ぶ？」'}],
+      function(){G._restFlow=null;saveGame(false);toast(objective());});
+    });
+   });
+  });
+}
 function wyvernTakeoff(){
  var f=G.flags;
  if(!f.wyvernFlight)return false;
- var id=G.mapId,pin=[40,34];
- if(id==='Area_Sabato_CastleTown'||id==='Area_Sabato_Castle')pin=[108,41];
- else if(id==='Area_Sabato_Landing')pin=[94,42];
- else if(id==='Area_Sabato_GateOfReturn')pin=[104,62];
- else if(id.indexOf('Area_Sabato_')===0)pin=[102,50];
- else if(id.indexOf('Area_Xenos_')===0)pin=[100,18];
- else if(id.indexOf('Area_Snow_')===0||id==='Area_Frontier_Snowfield'||id==='Area_Ice_Maze')pin=[30,14];
- else if(id.indexOf('Area_Forest_')===0)pin=[33,52];
- else if(id.indexOf('Area_Ruins_')===0)pin=[72,29];
- else if(id==='Area_FortressLoa'||id.indexOf('Loa_')===0)pin=[25,42];
- else if(id==='Area_SummonRuins')pin=[38,22];
- else if(id==='Area_Capital_SouthHarbor')pin=[47,58];
+ var id=G.mapId,pin=[65,43];
+ if(id==='Area_Sabato_CastleTown'||id==='Area_Sabato_Castle')pin=[118,37];
+ else if(id==='Area_Sabato_Landing')pin=[98,40];
+ else if(id==='Area_Sabato_GateOfReturn')pin=[130,55];
+ else if(id.indexOf('Area_Sabato_')===0)pin=[120,44];
+ else if(id.indexOf('Area_Xenos_')===0)pin=[145,16];
+ else if(id.indexOf('Area_Snow_')===0||id==='Area_Frontier_Snowfield'||id==='Area_Ice_Maze')pin=[46,13];
+ else if(id.indexOf('Area_Forest_')===0)pin=[47,63];
+ else if(id.indexOf('Area_Ruins_')===0)pin=[145,58];
+ else if(id==='Area_FortressLoa'||id.indexOf('Loa_')===0)pin=[82,25];
+ else if(id==='Area_SummonRuins')pin=[55,26];
+ else if(id==='Area_Capital_SouthHarbor')pin=[25,37];
  G.mode='play';sfx('dash');
  act10Fade('Area_WorldMap_Flight',pin[0],pin[1],function(){
   setTrack('field');saveGame(false);
-  toast('ワイバーンで空へ！ 登録地点の看板でA：着陸');
+  toast('ワイバーンで空へ！ 地名の上でA：着陸');
  });
  return true;
 }
 
 function modernObjective(){
  var f=G.flags,st=f.modernStage||1;
- if(f.postEndingStarted)
-  return G.mapId==='Area_WorldMap_Flight'?
-   'ワイバーンで異世界ワールドマップを自由に飛ぼう。登録地点（街・雪の駅・魔王エリア）の看板でA：着陸':
-   'アステルに戻った。屋外でBリング「ワイバーンで飛ぶ」から空へ出よう';
+ if(f.postEndingStarted){
+  if(G.mapId==='Area_WorldMap_Flight')
+   return 'ワイバーンで異世界ワールドマップを自由に飛ぼう。地名（街・雪の駅・魔王エリア）の上でA：着陸';
+  if(modernReturnMap())
+   return '現代に戻った。坂道の東の帰還の門から異世界へ戻れる。街も自由に歩こう';
+  return '屋外でBリング「ワイバーンで飛ぶ」から空へ出よう。帰還の門（南の海岸）から現代へも行ける';}
  if(f.endingCompleted||st>=7)
   return 'ゲームクリア。夕暮れの街を、もう少し歩いてみよう';
  if(st<=1)return '帰還の門の光が収まっていく……';
@@ -14557,6 +14589,7 @@ function useSabatoReturnGate(pk){ /* v237: examined gate itself */
    {name:'セレス',port:'celes',text:'セレス「生存者を守り、ゾンビをすべて倒してから門を開けるぞ」'}]);
   return;
  }
+ if(f.postEndingStarted){travelGateToModern(pk);return} /* v261 */
  if(f.act11Started&&!f.defeatedXenos){
   enterGateToXenosField(pk);return;
  }
@@ -28083,6 +28116,8 @@ function doInteract(t){
  }
  if(t.kind==='sabatoTrail'){useSabatoTrail(t.obj);return} /* v164 */
  if(t.kind==='sabatoReturnGate'){useSabatoReturnGate(t.obj);return} /* v237 */
+ if(t.kind==='modernReturnGate'){ /* v261 */
+  if(G.flags.postEndingStarted)travelGateToIsekai(t.obj);return}
  if(t.kind==='xenosCapsule'){ /* v233 */
   startDialogue([
    {name:'培養液カプセル',text:'緑色の培養液の中で、形の定まらない魔物が蠢いている。管が何本も繋がり、脈打つように光が明滅していた。'},
@@ -41755,8 +41790,70 @@ function drawXenosLavaField(now){
  drawXenosParty(now,camx,camy,108);
  ctx.restore();
 }
+/* v261: the top-down world-map illustration the wyvern flies
+   over, with every visited place named on it. */
+var WORLD_MAP_IMG=new Image();
+WORLD_MAP_IMG.src='assets/world-map-topdown.webp';
+function drawFlightMap(now,camx,camy){
+ var m=M(),L=leader();
+ ctx.fillStyle='#0a4a7d';ctx.fillRect(0,0,W,H); /* sea beyond the map */
+ if(WORLD_MAP_IMG.complete&&WORLD_MAP_IMG.naturalWidth){
+  ctx.imageSmoothingEnabled=true;
+  if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';
+  ctx.drawImage(WORLD_MAP_IMG,-camx,-camy,m.w*T,m.h*T);
+  ctx.imageSmoothingEnabled=false;
+ }
+ /* named places: a gold ring on the spot, the name above it;
+    the name the wyvern is over lights up with the landing key */
+ m.exits.forEach(function(ex){
+  var cx=(ex.x+ex.w/2)*T-camx,cy=(ex.y+ex.h/2)*T-camy;
+  if(cx<-190||cx>W+190||cy<-120||cy>H+120)return;
+  var near=false;
+  if(L){
+   var qx=clamp(L.x,ex.x*T,(ex.x+ex.w)*T),
+       qy=clamp(L.y,ex.y*T,(ex.y+ex.h)*T);
+   near=dist(L.x,L.y,qx,qy)<(ex.reach||58);
+  }
+  var pulse=0.5+0.5*Math.sin(now*3.4+ex.x);
+  ctx.strokeStyle=near?'rgba(255,240,170,0.98)':
+   'rgba(255,215,94,'+(0.55+pulse*0.35)+')';
+  ctx.lineWidth=near?3.4:2.2;
+  ctx.beginPath();
+  ctx.ellipse(cx,cy,near?58:48,near?20:16,0,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle=near?'rgba(255,215,94,0.30)':'rgba(255,215,94,0.13)';
+  ctx.beginPath();
+  ctx.ellipse(cx,cy,near?58:48,near?20:16,0,0,Math.PI*2);ctx.fill();
+  var label=ex.label+(near?'　A：着陸':'');
+  ctx.font='bold '+(near?19:16)+'px sans-serif';ctx.textAlign='center';
+  var lw=ctx.measureText(label).width+26,lh=near?30:26;
+  var lx=clamp(cx,lw/2+6,W-lw/2-6),ly=cy-(near?74:62);
+  ctx.fillStyle=near?'rgba(64,44,6,0.92)':'rgba(10,16,40,0.78)';
+  rr(lx-lw/2,ly,lw,lh,lh/2);ctx.fill();
+  ctx.strokeStyle=near?'#ffd75e':'rgba(255,215,94,0.75)';
+  ctx.lineWidth=near?2:1.3;rr(lx-lw/2,ly,lw,lh,lh/2);ctx.stroke();
+  ctx.fillStyle=near?'#fff3c8':'#fff3d8';
+  ctx.fillText(label,lx,ly+lh/2+(near?7:6));
+ });
+ /* the wyvern and its three riders, shadow on the map below */
+ if(L){
+  var fsx=L.x-camx,fsy=L.y-camy;
+  ctx.fillStyle='rgba(10,16,40,0.30)';
+  ctx.beginPath();ctx.ellipse(fsx,fsy+34,64,15,0,0,Math.PI*2);
+  ctx.fill();
+  drawWyvern(G._flightWyvern||(G._flightWyvern={}),fsx,fsy-26,now,0.40);
+  G.party.forEach(function(ph,pi){
+   if(pi===G.leader)return;
+   var ox=pi===1?-40:40;
+   if(!drawHeroSprite(ph,fsx+ox,fsy-92,72))
+    drawPerson(fsx+ox,fsy-92,heroOpt(ph));});
+  if(!drawHeroSprite(L,fsx,fsy-104,84))
+   drawPerson(fsx,fsy-104,heroOpt(L));
+ }
+}
 function drawWorld(now){
  var m=M(),camx=G.cam.x,camy=G.cam.y;
+ if(m.id==='Area_WorldMap_Flight'){ /* v261 */
+  drawFlightMap(now,Math.round(camx),Math.round(camy));return}
  if(m.id==='Scene_Sabato_SkyRoute'){drawSkyRoute(now);return} /* v151 */
  if(m.id==='Area_Xenos_LavaField'){drawXenosLavaField(now);return} /* v241 */
  if(m.id==='Area_Xenos_EscapeDescent'){drawXenosDescent(now);return} /* v241 */
@@ -42019,6 +42116,17 @@ function drawWorld(now){
    ctx.fillText(label7,tx7,ty7+18);
    return;
   }
+  if(pk.kind==='modernReturnGate'){ /* v261 */
+   if(!G.flags.postEndingStarted)return;
+   drawDecor({kind:'returngate',s:0.78},pk.x-camx,pk.y-camy,now);
+   ctx.font='bold 14px sans-serif';ctx.textAlign='center';
+   var glw=ctx.measureText('帰還の門').width+22;
+   ctx.fillStyle='rgba(10,16,40,0.78)';
+   rr(pk.x-camx-glw/2,pk.y-camy-238,glw,23,11);ctx.fill();
+   ctx.strokeStyle='rgba(143,227,255,0.85)';ctx.lineWidth=1.4;
+   rr(pk.x-camx-glw/2,pk.y-camy-238,glw,23,11);ctx.stroke();
+   ctx.fillStyle='#eaf6ff';ctx.fillText('帰還の門',pk.x-camx,pk.y-camy-222);
+   return;}
   if(pk.kind==='sabatoReturnGate')return; /* v237: the front
      illustration (returngate decor) is the gate; no marker drawn */
   if(pk.kind==='sabatoTrail'){ /* v164 */
@@ -42812,7 +42920,12 @@ function drawHUD(now){
  /* minimap */
  var m=M(),mw=132,mh=Math.round(mw*m.h/m.w),mx=W-mw-14,my=56;
  ctx.fillStyle='rgba(8,12,34,0.72)';rr(mx-4,my-4,mw+8,mh+8,9);ctx.fill();
- if(m.dungeon&&!sabatoGroundId()){
+ if(m.id==='Area_WorldMap_Flight'&&WORLD_MAP_IMG.complete&&
+    WORLD_MAP_IMG.naturalWidth){ /* v261 */
+  ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(WORLD_MAP_IMG,mx,my,mw,mh);
+  ctx.imageSmoothingEnabled=false;
+ }else if(m.dungeon&&!sabatoGroundId()){
   var dcols={forest:'#3d8549',magma:'#c85a30',cave:'#7ab8e8',ruins:'#a89a78'};
   ctx.strokeStyle='rgba(255,243,200,0.75)';ctx.lineWidth=2.4;ctx.beginPath();
   m.roomLinks.forEach(function(lk){
