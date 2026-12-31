@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v232-20261231</span>
+  <span class="stamp">俺の青春を返せ。 v233-20261231</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v232-20261231',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v233-20261231',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -7901,6 +7901,7 @@ function act9InteriorId(id){
 }
 function act9SoloIndex(){
  if(!G)return -1;
+ if(G.flags&&G.flags.restParty)return -1; /* v233 rest scenes */
  if(G.mapId==='Area_Astel_Wall_AA')return 2; /* Lilith alone */
  if(G.mapId==='Area_Astel_CastleGate')return 1; /* Celes alone */
  /* v117 Area_Astel_Streets: Sota alone until the plaza reunion
@@ -9757,6 +9758,177 @@ function act10MapPassV168(){
  finish(m);
 }
 act10MapPassV168();
+/* ============================================================
+   v233: Demon Castle Xenos approach. Three walkable areas in a
+   straight advance route -- outer wall -> corridor -> throne.
+   The culture capsules stand only in the corridor (and flanking
+   the throne): nobody on the party's side has seen or heard of
+   them before the corridor reveal, so no capsule decor, sign or
+   line exists anywhere earlier in the game. Every exit is an
+   interact gate, so the shared 1.5s transition cooldown covers
+   the whole route.
+   ============================================================ */
+function act11Pass(){
+ function base(id,name,w,h){
+  var m=MapDef(id,name,'shitennoBossBattle',w,h,'D','tower');
+  fillMap(m);ensureElev(m);m.fallSet={};m.pickups=[];m.heals=[];
+  m.safe=false;m.tier=6;MAPS[id]=m;return m;
+ }
+ function gate(m,x,y,w,h,to,tx,ty,label,action){
+  var ex={x:x,y:y,w:w,h:h,to:to,tx:tx,ty:ty,req:null,msg:'',
+   kind:'gate',label:label,interact:true};
+  if(action)ex.actionLabel=action;
+  m.exits.push(ex);rectT(m,x,y,w,h,'S');return ex;
+ }
+ function sign(m,tx,ty,text){
+  m.signs.push({x:tx*T+16,y:ty*T+16,z:0,zVis:0,homeZ:0,text:text});
+  addDecor(m,'signpost',tx+1,ty,1.1);
+ }
+ function pickup(m,id,kind,tx,ty,label){
+  var pk={id:id,kind:kind,x:tx*T+16,y:ty*T+16,z:0,label:label};
+  m.pickups.push(pk);return pk;
+ }
+ function finish(m){
+  m.npcs.concat(m.chests,m.signs).forEach(function(o){
+   o.z=tileHeightCenter(m,Math.floor(o.x/T),Math.floor(o.y/T),0);
+   o.zVis=o.z;o.homeZ=o.z;});
+  (m.decor||[]).forEach(function(dc){
+   dc.z=tileHeightCenter(m,dc.tx,dc.ty,0);dc.zVis=dc.z;});
+ }
+ var m;
+ /* ---- Area_Xenos_OuterWall: the castle gate court ---- */
+ m=base('Area_Xenos_OuterWall','魔王城ゼノス・外壁',48,36);
+ m.entrance=[24,31];
+ rectT(m,0,0,48,36,'D');
+ rectT(m,0,0,48,2,'X');rectT(m,0,34,48,2,'X');
+ rectT(m,0,0,2,36,'X');rectT(m,46,0,2,36,'X');
+ rectT(m,22,2,4,32,'c'); /* the advance carpet, south to north */
+ rectT(m,6,16,36,3,'S'); /* cross court */
+ rectT(m,2,10,20,2,'X');rectT(m,26,10,20,2,'X'); /* inner wall, gate gap */
+ rectT(m,2,24,14,2,'X');rectT(m,32,24,14,2,'X');
+ scatter(m,'r',26,2331,['D']);
+ addHouse(m,4,3,7,6,'#4a4258','#241c30','','castlewall');
+ addHouse(m,37,3,7,6,'#4a4258','#241c30','','castlewall');
+ addHouse(m,4,27,6,5,'#453c52','#20182c','','castlewall');
+ addHouse(m,38,27,6,5,'#453c52','#20182c','','castlewall');
+ addDecor(m,'castlegate',23,8,1.7);
+ addDecor(m,'statue',19,12,1.35);addDecor(m,'statue',28,12,1.35);
+ addDecor(m,'pillar',14,14,1.3);addDecor(m,'pillar',33,14,1.3);
+ addDecor(m,'pillar',14,21,1.3);addDecor(m,'pillar',33,21,1.3);
+ addDecor(m,'banner',20,15,1.25);addDecor(m,'banner',27,15,1.25);
+ addDecor(m,'banner',20,22,1.25);addDecor(m,'banner',27,22,1.25);
+ addDecor(m,'brazier',17,18,1.2);addDecor(m,'brazier',30,18,1.2);
+ addDecor(m,'brazier',17,29,1.2);addDecor(m,'brazier',30,29,1.2);
+ m.decor.forEach(function(dc){
+  if(dc.kind==='brazier')dc.alwaysLit=true;});
+ addDecor(m,'rubble',9,20,1.15);addDecor(m,'rubble',38,20,1.15);
+ addDecor(m,'crates',12,28,0.95);addDecor(m,'barrels',35,28,0.95);
+ addDecor(m,'gravestone',8,14,1.05);addDecor(m,'gravestone',39,14,1.05);
+ m.lamps=[[17,18],[30,18],[17,29],[30,29],[24,13]];
+ m.chests=[{id:'xenos_outer1',x:6*T+16,y:13*T+16,loot:{item:'revive',n:1}},
+  {id:'xenos_outer2',x:41*T+16,y:13*T+16,loot:{gold:2600}}];
+ m.spawns=[['emberKnight',16,19],['emberKnight',31,19],
+  ['flameMage',12,15],['shadowArcher',35,15],
+  ['charredHeavy',24,14],['darkKnight',18,27],
+  ['abyssMage',29,27]];
+ sign(m,20,30,'【魔王城ゼノス・外壁】');
+ gate(m,22,0,4,2,'Area_Xenos_Corridor',20,40,
+  '魔王城ゼノス・回廊','北の城門から回廊へ進む');
+ gate(m,22,34,4,2,'Area_Capital_Gate',22,30,
+  '王都アステル・正門','南の門から王都方面へ戻る');
+ finish(m);
+ /* ---- Area_Xenos_Corridor: the capsule hall ---- */
+ m=base('Area_Xenos_Corridor','魔王城ゼノス・回廊',40,44);
+ m.entrance=[20,40];
+ rectT(m,0,0,40,44,'D');
+ rectT(m,0,0,40,2,'X');rectT(m,0,42,40,2,'X');
+ rectT(m,0,0,2,44,'X');rectT(m,38,0,2,44,'X');
+ rectT(m,18,2,4,40,'c');
+ rectT(m,4,20,32,3,'S'); /* cross aisle */
+ scatter(m,'r',18,2332,['D']);
+ /* rows of culture capsules, west and east walls */
+ [7,12,17,27,32,37].forEach(function(cy){
+  addDecor(m,'capsule',5,cy,1.35);
+  addDecor(m,'capsule',10,cy,1.35);
+  addDecor(m,'capsule',29,cy,1.35);
+  addDecor(m,'capsule',34,cy,1.35);});
+ addDecor(m,'pillar',15,9,1.3);addDecor(m,'pillar',24,9,1.3);
+ addDecor(m,'pillar',15,24,1.3);addDecor(m,'pillar',24,24,1.3);
+ addDecor(m,'pillar',15,34,1.3);addDecor(m,'pillar',24,34,1.3);
+ addDecor(m,'banner',17,5,1.25);addDecor(m,'banner',22,5,1.25);
+ addDecor(m,'brazier',16,19,1.15);addDecor(m,'brazier',23,19,1.15);
+ addDecor(m,'brazier',16,38,1.15);addDecor(m,'brazier',23,38,1.15);
+ m.decor.forEach(function(dc){
+  if(dc.kind==='brazier')dc.alwaysLit=true;});
+ addDecor(m,'statue',13,4,1.3);addDecor(m,'statue',26,4,1.3);
+ addDecor(m,'rubble',13,29,1.1);addDecor(m,'rubble',26,29,1.1);
+ m.lamps=[[16,19],[23,19],[16,38],[23,38],[20,10]];
+ m.chests=[{id:'xenos_corr1',x:4*T+16,y:41*T+16,loot:{item:'elixir',n:1}},
+  {id:'xenos_corr2',x:35*T+16,y:41*T+16,loot:{item:'revive',n:2}}];
+ m.spawns=[['darkKnight',14,16],['darkKnight',25,16],
+  ['abyssMage',20,12],['shadowArcher',8,24],
+  ['shadowArcher',31,24],['emberKnight',20,30]];
+ pickup(m,'xenosCapsule1','xenosCapsule',10,22,'培養液カプセルを調べる');
+ pickup(m,'xenosSave','trainSave',20,39,'セーブポイントを使う');
+ sign(m,16,40,'【魔王城ゼノス・回廊】');
+ gate(m,18,0,4,2,'Area_Xenos_Throne',22,31,
+  '魔王城ゼノス・玉座の間','北の大扉から玉座の間へ進む');
+ gate(m,18,42,4,2,'Area_Xenos_OuterWall',24,4,
+  '魔王城ゼノス・外壁','南の門から外壁へ戻る');
+ finish(m);
+ /* ---- Area_Xenos_Throne: the demon king's hall ---- */
+ m=base('Area_Xenos_Throne','魔王城ゼノス・玉座の間',44,36);
+ m.entrance=[22,31];
+ rectT(m,0,0,44,36,'D');
+ rectT(m,0,0,44,2,'X');rectT(m,0,34,44,2,'X');
+ rectT(m,0,0,2,36,'X');rectT(m,42,0,2,36,'X');
+ rectT(m,20,8,4,26,'c');
+ rectT(m,12,3,20,6,'c'); /* dais carpet */
+ rectT(m,20,3,4,3,'K'); /* throne footprint, never walked through */
+ rectT(m,6,18,32,3,'S');
+ scatter(m,'r',14,2333,['D']);
+ addDecor(m,'altar',21,4,1.6);
+ addDecor(m,'capsule',9,6,1.45);addDecor(m,'capsule',34,6,1.45);
+ addDecor(m,'statue',15,7,1.4);addDecor(m,'statue',28,7,1.4);
+ addDecor(m,'pillar',12,13,1.35);addDecor(m,'pillar',31,13,1.35);
+ addDecor(m,'pillar',12,23,1.35);addDecor(m,'pillar',31,23,1.35);
+ addDecor(m,'banner',18,10,1.3);addDecor(m,'banner',25,10,1.3);
+ addDecor(m,'banner',18,26,1.25);addDecor(m,'banner',25,26,1.25);
+ addDecor(m,'brazier',16,16,1.2);addDecor(m,'brazier',27,16,1.2);
+ addDecor(m,'brazier',16,29,1.2);addDecor(m,'brazier',27,29,1.2);
+ m.decor.forEach(function(dc){
+  if(dc.kind==='brazier')dc.alwaysLit=true;});
+ addDecor(m,'arch',21,11,1.6);
+ m.lamps=[[16,16],[27,16],[16,29],[27,29],[22,9]];
+ m.chests=[{id:'xenos_throne1',x:5*T+16,y:32*T+16,loot:{item:'elixir',n:2}},
+  {id:'xenos_throne2',x:38*T+16,y:32*T+16,loot:{gold:3400}}];
+ m.spawns=[['darkKnight',15,15],['darkKnight',28,15],
+  ['abyssMage',22,13],['charredHeavy',22,20]];
+ pickup(m,'xenosThroneSave','trainSave',22,32,'セーブポイントを使う');
+ sign(m,18,30,'【魔王城ゼノス・玉座の間】');
+ gate(m,20,34,4,2,'Area_Xenos_Corridor',20,4,
+  '魔王城ゼノス・回廊','南の大扉から回廊へ戻る');
+ finish(m);
+ /* spec names: the castle as a whole, and the king's hall in Astel */
+ MAPS.Area_Xenos_Castle=MAPS.Area_Xenos_OuterWall;
+ MAPS.Area_Aster_Castle=MAPS.Area_Astel_ThroneRoom;
+ /* the road back: a south gate in the capital's main-gate field,
+    open only once the party has marched out (act11Started) */
+ var cg=MAPS.Area_Capital_Gate;
+ if(cg&&!cg.exits.some(function(ex){return ex.to==='Area_Xenos_OuterWall'})){
+  var cex={x:20,y:32,w:4,h:2,to:'Area_Xenos_OuterWall',tx:24,ty:31,
+   req:'act11Started',
+   msg:'南の街道は、決戦の朝まで閉ざされている。今は王都で英気を養おう。',
+   kind:'gate',label:'魔王城ゼノス',interact:true,
+   actionLabel:'南の街道から魔王城ゼノスへ進む'};
+  cg.exits.push(cex);rectT(cg,20,32,4,2,'S');
+  cg.signs.push({x:18*T+16,y:31*T+16,z:0,zVis:0,homeZ:0,
+   text:'【魔王城ゼノス】'});
+  addDecor(cg,'signpost',19,31,1.1);
+  addDecor(cg,'castlegate',21,31,1.5);
+ }
+}
+act11Pass();
 function act10Stage(){
  var f=G.flags;
  if(!f.act9Cleared&&!f.defeatedKarnaKing)return null;
@@ -9776,6 +9948,326 @@ function queueAct10(next){
  /* every scene change waits out the 1.5s cooldown first */
  G._act10Pending=next;G._act10Delay=1.5;
  G.transCd=Math.max(G.transCd,1.5);
+}
+/* ============================================================
+   v233: after Necron -- the Gate of Return, the report to the
+   king, five days of rest in Astel, and the march on Demon
+   Castle Xenos.
+   Secrecy: partyKnowsXenosFactory / xenosFactoryDisclosed stay
+   false through the report and rest days 1-4. Nothing in those
+   scenes mentions or hints at how Xenos raises his monsters;
+   the truth is first shown inside the castle corridor.
+   Every scene change waits out the shared 1.5s cooldown
+   (queueRest + act10Fade / enterMap all arm transCd).
+   Progress checkpoints (restDay / restStage / restDayPending /
+   restAwaitSleep) live in G.flags, so a save left mid-scene
+   resumes at the next step instead of replaying the day.
+   ============================================================ */
+function queueRest(fn){
+ G._restNextFn=fn;G._restDelayT=1.5;
+ G.transCd=Math.max(G.transCd,1.5);
+ G.mode='dialogue'; /* input locked through the wait */
+}
+function restDelayTick(dt){
+ if(G.dialogue||G.fade)return;
+ if(G._restDelayT===undefined||G._restDelayT===null)return;
+ G._restDelayT-=dt;
+ if(G._restDelayT>0)return;
+ var fn=G._restNextFn;
+ G._restDelayT=null;G._restNextFn=null;
+ if(G.mode==='dialogue')G.mode='play';
+ if(fn)fn();
+}
+function restObjective(){
+ var f=G.flags,id=G.mapId;
+ if(f.act11Started){
+  if(id==='Area_Xenos_Throne')
+   return f.xenosThroneSeen?
+    '玉座の奥、魔王ゼノスの気配と対峙しよう。決戦の備えを整えよう':
+    '玉座の間を北へ進み、魔王ゼノスの気配を確かめよう';
+  if(id==='Area_Xenos_Corridor')
+   return f.xenosFactoryDisclosed?
+    '回廊を北へ抜け、玉座の間へ進もう':
+    '回廊を北へ進み、魔王城の奥を確かめよう';
+  if(id==='Area_Xenos_OuterWall')
+   return '外壁の守備隊を退け、北の城門から回廊へ進もう';
+  return '王都アステル正門の南の街道から、魔王城ゼノスへ進もう';
+ }
+ if(f.restAwaitSleep)
+  return '宿屋で休んで、翌日を迎えよう（市場広場の宿屋、または下町の宿屋）';
+ if(f.restDay===1)return '休養1日目：三人で中央市場から訓練場跡を散策しよう';
+ if(f.restDay===2)return '休養2日目：セレスと二人で下町を散策しよう';
+ if(f.restDay===3)return '休養3日目：リリスと二人で城下を散策しよう';
+ if(f.restDay===4)return '休養4日目：それぞれ別行動。ソータは神殿跡を望む高台へ';
+ if(f.restDay===5)return '休養5日目：正門前に集結し、魔王城ゼノスへ出陣しよう';
+ if(f.reportedGateToKing)return '王都アステルで英気を養おう';
+ return null;
+}
+function startGateReport(){
+ if(G._restFlow==='report')return;
+ G._restFlow='report';
+ G.leader=0;refreshControlLabels(true);
+ act10Fade('Area_Astel_ThroneRoom',18,14,function(){
+  G.time=10.2;setTrack('town');saveGame(false);
+  startDialogue([
+   {name:'',text:'王都アステル、アステル城・玉座の間。帰還の門の光に包まれた三人は、玉座の前に膝をついた。'},
+   {name:'セレス',port:'celes',text:'セレス「陛下、ご報告いたします。冥翼将アストロギアス、白夜将グルム、灰燼将カルナ、屍将ネクロン。四天王はすべて討ち果たしました」'},
+   {name:'リリス',port:'lilith',text:'リリス「サバト島の城と城下町も、生存者を守り抜きました。父上、島の人たちは無事です」'},
+   {name:'ソータ',port:'sota',text:'ソータ「南の海岸の帰還の門も開いた。だが、異変がある。門の光の道が二つに割れて、一方はこの王都へ、もう一方は魔王城の方角へ伸びている」'},
+   {name:'リリス',port:'lilith',text:'リリス「帰還の手がかりと、魔王ゼノスの気配が、同じ門に重なっているのです。決戦を避けては、ソータを帰す道も開けません」'},
+   {name:'国王',text:'国王「……四天王を討ち、サバトを救い、帰還の門を開いたか。よくぞ、ここまで辿り着いた」'},
+   {name:'国王',text:'国王「だが、傷と疲れを抱えたまま魔王城へは行かせん。五日間、王都で英気を養え。城下の復興と、決戦の備えは我らに任せよ」'},
+   {name:'セレス',port:'celes',text:'セレス「五日……承知しました。その間に、剣も体も研ぎ直します」'},
+   {name:'ソータ',port:'sota',text:'ソータ「五日か。……ああ。焦って踏み込んで、帰る道まで失うわけにはいかない」'},
+   {name:'リリス',port:'lilith',text:'リリス「決戦の前に、静かな時間を。……それも、戦いの備えの一つです」'},
+   {name:'',text:'国王への報告を終えた。全員のHP・MPが全回復した。五日間の休養が始まる。'}
+  ],function(){
+   var f=G.flags;
+   f.reportedGateToKing=true;
+   f.partyKnowsXenosFactory=false;
+   f.xenosFactoryDisclosed=false;
+   f.restDay=1;f.restStage=0;
+   f.restDayPending=true;f.restAwaitSleep=false;
+   healPartyFull();saveGame(false);
+   G._restFlow='dayQueued';
+   queueRest(startRestDayCurrent);
+  });
+ });
+}
+function restDaySteps(day){
+ var S=function(map,tx,ty,time,party,lines,onDone){
+  return {map:map,tx:tx,ty:ty,time:time,party:party,
+   lines:lines,onDone:onDone||null};};
+ if(day===1)return [
+  S('Area_Capital_Market',24,20,10.4,'trio',[
+   {name:'',text:'休養1日目。王都アステル・中央市場。戦いの傷跡はまだ残るが、屋台の湯気と人の声が、街に少しずつ戻っていた。'},
+   {name:'ソータ',port:'sota',text:'ソータ「すげえな。昨日まで灰の匂いがしてたのに、もう焼きたてのパンの匂いだ」'},
+   {name:'セレス',port:'celes',text:'セレス「市場が開けば、街は生き返る。……ほら、串焼きの屋台だ。今日は訓練も作戦会議もなしだぞ」'},
+   {name:'リリス',port:'lilith',text:'リリス「果物のタルトもあります。……三人で、分け合いましょう」'},
+   {name:'ソータ',port:'sota',text:'ソータ「よし、今日は食うぞ。セレス、その串、半分くれ。リリス、タルトはそっちの方が大きいだろ」'},
+   {name:'セレス',port:'celes',text:'セレス「ふふ、戦場ではあれほど頼もしいのに、食い物になると子供だな」'},
+   {name:'リリス',port:'lilith',text:'リリス「……美味しい。こうして三人で歩くのは、久しぶりですね」'},
+   {name:'',text:'束の間の平穏だった。誰も剣に手をかけず、誰も明日の話をしなかった。'}]),
+  S('Area_Capital_Castle',28,21,15.8,'trio',[
+   {name:'',text:'午後。城壁の下、旧訓練場跡。木人の影も、掛け声もない。石畳に、穏やかな日差しだけが落ちていた。'},
+   {name:'セレス',port:'celes',text:'セレス「ここで何度、剣を振ったか。……今日は、振らなくていい日だ」'},
+   {name:'ソータ',port:'sota',text:'ソータ「型の稽古も、今日はなし。……なあ、こういう日があっても、いいんだよな」'},
+   {name:'リリス',port:'lilith',text:'リリス「ええ。守りたい日常というのは、きっとこういう時間のことです」'},
+   {name:'セレス',port:'celes',text:'セレス「明日は各自、好きに過ごそう。私も、たまには剣を置いて街を歩きたい」'},
+   {name:'ソータ',port:'sota',text:'ソータ「ああ。五日間、ちゃんと休んで、ちゃんと笑って。それから行こう」'},
+   {name:'',text:'三人は訓練場跡の石畳に腰を下ろし、夕方の鐘が鳴るまで、静かに話し続けた。'}])];
+ if(day===2)return [
+  S('Area_AstelCity',20,18,11.2,'celes',[
+   {name:'',text:'休養2日目。下町通り。今日はセレスと二人きり。屋台の香辛料の匂いが、通りに満ちていた。'},
+   {name:'セレス',port:'celes',text:'セレス「この串焼き、香辛料が効いていると評判だ。……む、こほっ。な、なんだこの辛さは」'},
+   {name:'ソータ',port:'sota',text:'ソータ「はは、セレスがむせてる。ほら、水。水を飲めって」'},
+   {name:'セレス',port:'celes',text:'セレス「……く、油断した。だが、美味い。辛さの奥に、肉の甘みがある」'},
+   {name:'ソータ',port:'sota',text:'ソータ「剣の達人も、香辛料には勝てないか。……あ、こっちの食堂のシチューも分けようぜ」'},
+   {name:'',text:'大衆食堂のシチューとパンを分け合い、二人は穏やかに笑い合った。'},
+   {name:'セレス',port:'celes',text:'セレス「……こうして笑うのは、いつ以来だろうな。ソータ、お前といると、肩の力が抜ける」'},
+   {name:'ソータ',port:'sota',text:'ソータ「俺もだ。セレスと歩く街は、戦場じゃない。ただの、いい街だ」'}]),
+  S('Area_Capital_Market',10,12,17.4,'celes',[
+   {name:'',text:'夕方。鍛冶場の前。セレスは研ぎ上がった剣を受け取り、刃を夕日に透かした。'},
+   {name:'セレス',port:'celes',text:'セレス「刃は整った。……ソータ、少し歩かないか。東の城壁まで」'},
+   {name:'ソータ',port:'sota',text:'ソータ「ああ、行こう。夕焼けがきれいだ」'}]),
+  S('Area_Astel_Wall_AA',32,12,18.6,'celes',[
+   {name:'',text:'東側城壁。街の灯りが、一つ、また一つと点り始めていた。セレスは城壁に手をつき、しばらく黙って街を見下ろした。'},
+   {name:'セレス',port:'celes',text:'セレス「ソータ。……魔王を倒した後、元の世界には帰らず、私と共に生きていかないか」'},
+   {name:'ソータ',port:'sota',text:'ソータ「……セレス」'},
+   {name:'セレス',port:'celes',text:'セレス「お前を帰すと誓った。その誓いに、嘘はない。だが、これは騎士の言葉じゃない。私自身の、気持ちだ」'},
+   {name:'セレス',port:'celes',text:'セレス「返事は、今でなくていい。決戦の前だ。……ただ、知ってほしかった」'},
+   {name:'ソータ',port:'sota',text:'ソータ「……ありがとう。軽い言葉で返したくない。ちゃんと受け止めて、ちゃんと考える。約束する」'},
+   {name:'セレス',port:'celes',text:'セレス「ああ。それでいい。……さあ、帰ろう。街の灯りが、こんなに温かいとはな」'},
+   {name:'',text:'二人は並んで城壁を下りた。言葉は少なく、けれど確かなものが、胸に残った。'}],
+   function(){G.flags.celesConfessed=true;})];
+ if(day===3)return [
+  S('Area_Capital_District',19,12,11.4,'lilith',[
+   {name:'',text:'休養3日目。城下地区の路地裏。今日はリリスと二人きり。古書店の軒先に、色あせた本が並んでいた。'},
+   {name:'リリス',port:'lilith',text:'リリス「この店、子供の頃から通っています。……あ、この栞。押し花が挟んである」'},
+   {name:'ソータ',port:'sota',text:'ソータ「栞か。リリスらしいな。……よし、俺が買う。今日の記念だ」'},
+   {name:'リリス',port:'lilith',text:'リリス「え……。ありがとうございます。大切にします」'},
+   {name:'ソータ',port:'sota',text:'ソータ「じゃあ次は甘いものだ。昨日のタルト、リリスが一番うまそうに食ってたからな」'}]),
+  S('Area_Capital_Market',31,22,14.6,'lilith',[
+   {name:'',text:'甘味処。果実のタルトと紅茶。リリスは一口食べて、少しだけ表情を緩めた。'},
+   {name:'リリス',port:'lilith',text:'リリス「……美味しい」'},
+   {name:'ソータ',port:'sota',text:'ソータ「その顔、初めて見たかもな。リリスが、ただの女の子みたいに笑ってる」'},
+   {name:'リリス',port:'lilith',text:'リリス「皇女として、笑い方まで決められてきましたから。……あなたといると、忘れてしまいます」'},
+   {name:'ソータ',port:'sota',text:'ソータ「忘れていいんだよ、今日くらい。ほら、紅茶、冷めるぞ」'},
+   {name:'',text:'穏やかな時間が流れた。タルトの甘さと、紅茶の香りと、静かな笑い声だけがそこにあった。'}]),
+  S('Area_Capital_Market',24,22,20.3,'lilith',[
+   {name:'',text:'夜。噴水広場のベンチ。水音と、街の灯り。リリスは昼に買った栞を、指先でそっと撫でていた。'},
+   {name:'リリス',port:'lilith',text:'リリス「この栞、本のどこに挟もうか、ずっと考えていました。……読みかけの物語の、続きが気になる場所に」'},
+   {name:'ソータ',port:'sota',text:'ソータ「続き、か。……俺たちの物語も、まだ途中だな」'},
+   {name:'',text:'別れ際。リリスは立ち上がりかけたソータの袖を、そっと引き止めた。'},
+   {name:'リリス',port:'lilith',text:'リリス「ソータ。……あなたに元の世界へ帰ってほしくない。私と一緒に、この世界で生きてほしい」'},
+   {name:'ソータ',port:'sota',text:'ソータ「……リリス」'},
+   {name:'リリス',port:'lilith',text:'リリス「帰すための研究を続けてきた私が、こんなことを言うなんて。……でも、本心です」'},
+   {name:'ソータ',port:'sota',text:'ソータ「……二人の想い、どっちも本物だ。だからこそ、ごまかしたくない。ちゃんと受け止めて、答えを出す」'},
+   {name:'リリス',port:'lilith',text:'リリス「はい。……待っています。決戦の、その先で」'},
+   {name:'',text:'袖を離す指先が、わずかに震えていた。ソータの胸は、二つの想いに静かに揺れていた。'}],
+   function(){G.flags.lilithConfessed=true;})];
+ if(day===4)return [
+  S('Area_Capital_NorthGarden',24,20,10.6,'solo',[
+   {name:'',text:'休養4日目。三人はそれぞれ別行動を取った。セレスは城の兵たちと、リリスは文書館で、静かな一日を過ごしていた。'},
+   {name:'ソータ',port:'sota',text:'ソータ「（セレスの言葉。リリスの言葉。……どっちも、嘘のない本物だった）」'},
+   {name:'',text:'ソータは一人、召喚神殿跡を望む高台へ向かった。'}]),
+  S('Area_SummonRuins',20,18,15.6,'solo',[
+   {name:'',text:'召喚神殿跡。あの日、魔法陣に飲まれた場所。ソータは石段に腰を下ろし、剣の刃を布で拭いながら、独り言ちた。'},
+   {name:'ソータ',port:'sota',text:'ソータ「ここに来て、戦って、守って、笑って。……この世界は、もう他人事じゃない」'},
+   {name:'ソータ',port:'sota',text:'ソータ「セレスと生きる未来も、リリスと生きる未来も、想像できてしまう。それが、一番怖い」'},
+   {name:'ソータ',port:'sota',text:'ソータ「だが、二人の言葉は本物だが、逃げ道としてこの世界は選べない。俺は元の世界の人間として帰る」'},
+   {name:'ソータ',port:'sota',text:'ソータ「芽衣への返事の続きも、日常も、全部俺の人生だ。……決めた。魔王を倒して、帰る。その上で、二人には誠実に答える」'},
+   {name:'',text:'刃が夕日を返した。迷いは消え、静かな決意だけが残った。'}],
+   function(){G.flags.sotaDecidedToReturn=true;})];
+ if(day===5)return [
+  S('Area_Capital_Gate',31,17,7.1,'trio',[
+   {name:'',text:'休養5日目、朝。王都アステル正門前。三人は、約束の場所に集まった。'},
+   {name:'セレス',port:'celes',text:'セレス「全員、そろったな。……いい顔をしている、ソータ」'},
+   {name:'リリス',port:'lilith',text:'リリス「五日間、ありがとうございました。……行きましょう、魔王城へ」'},
+   {name:'ソータ',port:'sota',text:'ソータ「ああ。……二人の言葉、忘れてない。答えは、決戦の後で、ちゃんと伝える」'},
+   {name:'セレス',port:'celes',text:'セレス「それでいい。今は、背中を預け合う戦友として行くぞ」'},
+   {name:'リリス',port:'lilith',text:'リリス「ええ。私たちは、三人で帰ってきます。必ず」'},
+   {name:'ソータ',port:'sota',text:'ソータ「行くぞ。魔王ゼノスを倒して、俺の青春を取り戻す！」'},
+   {name:'',text:'告白の答えは、あえて口にしなかった。静かな覚悟と、戦友としての視線だけを交わし、三人は正門を出た。'}])];
+ return [];
+}
+function startRestDayCurrent(){
+ var f=G.flags,day=f.restDay;
+ if(!day||day<1||day>5){G._restFlow=null;return}
+ G._restFlow='day'+day;
+ runRestStep(day,f.restStage||0);
+}
+function runRestStep(day,stage){
+ var steps=restDaySteps(day);
+ if(stage>=steps.length){finishRestDay(day);return}
+ var step=steps[stage],f=G.flags;
+ f.restParty=step.party||'trio';
+ G.leader=0;refreshControlLabels(true);
+ act10Fade(step.map,step.tx,step.ty,function(){
+  G.time=step.time;G.leader=0;
+  refreshControlLabels(true);saveGame(false);
+  startDialogue(step.lines,function(){
+   if(step.onDone)step.onDone();
+   f.restStage=stage+1;saveGame(false);
+   queueRest(function(){runRestStep(day,stage+1)});
+  });
+ });
+}
+function finishRestDay(day){
+ var f=G.flags;
+ f.restParty=null;healPartyFull();
+ G.leader=0;refreshControlLabels(true);
+ if(day<5){
+  f.restDay=day+1;f.restStage=0;
+  f.restDayPending=false;f.restAwaitSleep=true;
+  G._restFlow=null;saveGame(false);
+  toast(objective());
+  return;
+ }
+ f.restStage=0;f.restDayPending=false;f.restAwaitSleep=false;
+ f.act11Started=true;f.act11Ready=true;
+ G._restFlow='depart';saveGame(false);
+ queueRest(startXenosDeparture);
+}
+function startXenosDeparture(){
+ G._restFlow='depart';
+ G.leader=0;refreshControlLabels(true);
+ act10Fade('Area_Xenos_OuterWall',24,31,function(){
+  G.time=9.4;setTrack('shitennoBossBattle');
+  saveGame(false);
+  startDialogue([
+   {name:'',text:'魔王城ゼノス・外壁。黒い城壁が、空を覆うようにそびえていた。城門の向こうは、静まり返っている。'},
+   {name:'セレス',port:'celes',text:'セレス「静かすぎる。……だが、守備隊の気配はある。油断するな」'},
+   {name:'リリス',port:'lilith',text:'リリス「魔力の流れが、城の奥へ集まっています。ゼノスは、玉座の間にいます」'},
+   {name:'ソータ',port:'sota',text:'ソータ「北の城門から回廊へ進むぞ。……ここからは、一歩も引かない」'},
+   {name:'',text:'外壁の守備隊を退け、北の城門から回廊へ進もう。'}
+  ],function(){
+   G.flags.xenosOuterSeen=true;
+   G._restFlow=null;saveGame(false);toast(objective());
+  });
+ });
+}
+function startXenosFactoryReveal(){
+ if(G.flags.xenosFactoryDisclosed||G._restFlow)return;
+ G._restFlow='factoryReveal';
+ G.leader=0;refreshControlLabels(true);
+ sfx('boss');G.shake=Math.max(G.shake,7);
+ startDialogue([
+  {name:'',text:'回廊の両側に、緑色の光を放つ巨大な筒が、ずらりと並んでいた。培養液に満たされたカプセルの中で、何かが蠢いている。'},
+  {name:'リリス',port:'lilith',text:'リリス「……嘘。カプセルの中身、魔物です。まだ形も定まっていない、魔物の幼体が……」'},
+  {name:'セレス',port:'celes',text:'セレス「まさか。魔王軍の魔物は、ここで造られていたのか。無から、量産されていたというのか」'},
+  {name:'ソータ',port:'sota',text:'ソータ「四天王を倒しても、魔物が尽きなかった理由がこれか。……ゼノスは、命を部品みたいに作ってたんだな」'},
+  {name:'リリス',port:'lilith',text:'リリス「培養液カプセルによる、魔物の量産装置。……こんなもの、誰も知りませんでした。父上も、私たちも」'},
+  {name:'',text:'その時、カプセルの一つに亀裂が走り、培養液とともに魔物が這い出してきた！'},
+  {name:'セレス',port:'celes',text:'セレス「来るぞ！ 装置ごと止めるには、ゼノス本人を倒すしかない。北の玉座の間へ進むぞ！」'}
+ ],function(){
+  var f=G.flags;
+  f.partyKnowsXenosFactory=true;
+  f.xenosFactoryDisclosed=true;
+  G._restFlow=null;
+  [['emberKnight',12,26],['flameMage',27,26],
+   ['charredHeavy',20,24]].forEach(function(p){
+   var e=makeEnemy(p[0],p[1],p[2],6);
+   e.aggro=true;G.enemies.push(e);
+   burst(e.x,e.y-30,'#7dffc8',30,200,0.8,4.2,-50);});
+  sfx('boss');saveGame(false);toast(objective());
+ });
+}
+function startXenosThroneScene(){
+ if(G.flags.xenosThroneSeen||G._restFlow)return;
+ G._restFlow='throneScene';
+ G.leader=0;refreshControlLabels(true);
+ sfx('boss');G.shake=Math.max(G.shake,8);
+ startDialogue([
+  {name:'',text:'玉座の間。玉座は深い闇に沈み、魔王の姿はまだ見えない。だが、重い声が石壁を震わせた。'},
+  {name:'魔王ゼノス',text:'魔王ゼノス「四天王を討ち、我が城の奥まで来たか。……培養の回廊も、見たようだな」'},
+  {name:'ソータ',port:'sota',text:'ソータ「見たよ。命を量産する装置も、お前のやり方も。……全部、ここで終わらせる」'},
+  {name:'セレス',port:'celes',text:'セレス「ゼノス、姿を現せ。王都も、サバトも、もうお前の魔物には渡さない」'},
+  {name:'リリス',port:'lilith',text:'リリス「帰還の門の光も、ここに繋がっています。ソータを帰す道も、決戦の先にあります」'},
+  {name:'魔王ゼノス',text:'魔王ゼノス「帰還の代償を恐れるか、拳聖。……来い。第三の道とやら、踏み込んで掴んでみせよ」'},
+  {name:'ソータ',port:'sota',text:'ソータ「ああ、行くぞ二人とも。俺の青春を返してもらう！」'}
+ ],function(){
+  G.flags.xenosThroneSeen=true;
+  G._restFlow=null;saveGame(false);toast(objective());
+ });
+}
+function act11Triggers(dt){
+ if(!G.party.length||G.mode!=='play'||G.fade||G.dialogue)return false;
+ if(G._restFlow||G._restNextFn)return false;
+ var f=G.flags,id=G.mapId,L=leader();
+ /* old save: gate already examined, report still owed */
+ if(f.defeatedNecron&&f.returnGateClueSeen&&
+    !f.reportedGateToKing&&!f.act11Started){
+  G._restFlow='reportQueued';
+  queueRest(startGateReport);
+  return true;
+ }
+ /* a rest day is due (report done, or slept at the inn, or a
+    save left mid-day) */
+ if(f.reportedGateToKing&&f.restDay>=1&&f.restDay<=5&&
+    f.restDayPending&&!f.act11Started){
+  G._restFlow='dayQueued';
+  queueRest(startRestDayCurrent);
+  return true;
+ }
+ /* marched out but the castle arrival scene was interrupted */
+ if(f.act11Started&&!f.xenosOuterSeen&&
+    id.indexOf('Area_Xenos_')!==0){
+  G._restFlow='departQueued';
+  queueRest(startXenosDeparture);
+  return true;
+ }
+ if(id==='Area_Xenos_Corridor'&&!f.xenosFactoryDisclosed&&
+    L.y<37*T&&G.transCd<=0){
+  startXenosFactoryReveal();
+  return true;
+ }
+ if(id==='Area_Xenos_Throne'&&!f.xenosThroneSeen&&
+    L.y<17*T&&G.transCd<=0){
+  startXenosThroneScene();
+  return true;
+ }
+ return false;
 }
 function startKarnaReport(){
  if(G._act10Flow)return;
@@ -10541,7 +11033,7 @@ function sabatoIntroIfNeeded(){
   lines=[
    {name:'',text:'南の海岸に、石造りの帰還の門が立っていた。野営地では、逃げ延びた人々が残存ゾンビに囲まれている。'},
    {name:'セレス',port:'celes',text:'セレス「門を調べる前に、野営地の生存者を守るぞ。倒れた者はここでもゾンビ化する」'},
-   {name:'リリス',port:'lilith',text:'リリス「この門が、第11幕への接続です。生存者を安全にしてから調べましょう」'},
+   {name:'リリス',port:'lilith',text:'リリス「この門が、帰還の手がかりへの接続です。生存者を安全にしてから調べましょう」'},
    {name:'ソータ',port:'sota',text:'ソータ「最後まで見捨てない。海岸の人々を守って、門を開こう」'}];
  }
  if(!lines)return false;
@@ -11070,21 +11562,23 @@ function updateSabatoGround(dt){
 }
 function act10GroundObjective(){
  var f=G.flags,id=G.mapId;
+ var restObj=restObjective(); /* v233 */
+ if(restObj&&(f.reportedGateToKing||f.act11Started))return restObj;
  function counts(){
   return '（生存者'+sabatoAliveNpcs().length+'人・ゾンビ残り'+
    sabatoZombiesLeft()+'体）';
  }
  if(id==='Area_Sabato_GateOfReturn'){
   if(f.returnGateClueSeen)
-   return '第11幕へ。帰還の門の先へ進む準備をしよう';
+   return '帰還の門の光に触れ、王都アステルへ帰還しよう';
   if(f.sabatoGateReturnCleared)
-   return '帰還の門を調べ、第11幕への道を確かめよう';
+   return '帰還の門を調べ、王都アステルへの帰路を確かめよう';
   return '帰還の門の海岸で生存者を守り、ゾンビをすべて倒そう'+counts();
  }
  if(f.defeatedNecron||f.act10Cleared){
   return f.returnGateClueSeen?
-   '第11幕へ。帰還の門の先へ進む準備をしよう':
-   '東の海岸道から帰還の門へ進み、第11幕への道を確かめよう';
+   '帰還の門の光に触れ、王都アステルへ帰還しよう':
+   '東の海岸道から帰還の門へ進み、王都アステルへの帰路を確かめよう';
  }
  if(id==='Area_Sabato_Oasis'){
   var boss=necronKing();
@@ -11221,14 +11715,26 @@ function useSabatoReturnGate(){
    {name:'セレス',port:'celes',text:'セレス「生存者を守り、ゾンビをすべて倒してから門を開けるぞ」'}]);
   return;
  }
- f.returnGateClueSeen=true;f.act11Ready=true;sfx('spirit');
+ if(f.reportedGateToKing||f.act11Started){
+  startDialogue([
+   {name:'帰還の門',text:'門の光は静かに揺れている。二つに割れた光の道は、今も王都と魔王城の方角へ伸びていた。'}]);
+  return;
+ }
+ f.returnGateClueSeen=true;f.act11Ready=true;
+ f.partyKnowsXenosFactory=false; /* v233: still unknown to everyone */
+ f.xenosFactoryDisclosed=false;
+ sfx('spirit');
  burst(48*T+16,22*T,'#8fe3ff',54,240,1.0,4.6,-60);
  startDialogue([
-  {name:'帰還の門',text:'門の封印がほどけ、石の向こうに青い光の道が見えた。魔王城へ続く気配と、元の世界へ帰るための手がかりが重なっている。'},
-  {name:'ソータ',port:'sota',text:'ソータ「帰還の門……。芽衣への返事の続きも、ここでの約束も、全部持って帰る。そのための道だ」'},
-  {name:'セレス',port:'celes',text:'セレス「第11幕は、この門の先だ。準備を整えてから進むぞ」'},
-  {name:'リリス',port:'lilith',text:'リリス「サバトの人たちも、もう大丈夫です。行きましょう」'}],
-  function(){saveGame(false);toast(objective())});
+  {name:'帰還の門',text:'門の封印がほどけ、石の向こうに青い光の道が見えた。だが光は二つに割れ、一方は王都アステルへ、もう一方は魔王城の方角へ伸びている。'},
+  {name:'リリス',port:'lilith',text:'リリス「異変です。帰還の手がかりと、魔王ゼノスの気配が、同じ門に重なっています」'},
+  {name:'セレス',port:'celes',text:'セレス「決戦を避けては帰れない、ということか。……まず王都へ戻り、国王陛下に報告するぞ」'},
+  {name:'ソータ',port:'sota',text:'ソータ「ああ。一度王都へ帰って、備えを整えよう。芽衣への返事の続きも、ここでの約束も、全部持って帰る。そのための道だ」'}],
+  function(){
+   saveGame(false);
+   G._restFlow='reportQueued';
+   queueRest(startGateReport);
+  });
 }
 function drawSabatoCorpses(camx,camy,now){
  if(!sabatoGroundId()||!G._sabatoCorpses)return;
@@ -11546,6 +12052,16 @@ function sabatoDebugState(){
    G.flags.sabatoGateReturnSurvivorsSaved||0,
   returnGateClueSeen:!!G.flags.returnGateClueSeen,
   act11Ready:!!G.flags.act11Ready,
+  partyKnowsXenosFactory:!!G.flags.partyKnowsXenosFactory,
+  xenosFactoryDisclosed:!!G.flags.xenosFactoryDisclosed,
+  reportedGateToKing:!!G.flags.reportedGateToKing,
+  restDay:G.flags.restDay||0,restStage:G.flags.restStage||0,
+  restDayPending:!!G.flags.restDayPending,
+  restAwaitSleep:!!G.flags.restAwaitSleep,
+  celesConfessed:!!G.flags.celesConfessed,
+  lilithConfessed:!!G.flags.lilithConfessed,
+  sotaDecidedToReturn:!!G.flags.sotaDecidedToReturn,
+  act11Started:!!G.flags.act11Started,
   defeatedNecron:!!G.flags.defeatedNecron,
   act10Cleared:!!G.flags.act10Cleared,
   leakedToSabato:G.flags.leakedToSabato||0,
@@ -11578,6 +12094,7 @@ function act10Triggers(dt){
   else if(next==='skyDefeat')startSkyDefeatReturn(); /* v161 */
   return;
  }
+ if(act11Triggers(dt))return; /* v233 report / rest days / Xenos */
  if(G.mapId==='Scene_Sabato_SkyRoute'){
   if(!G._sky&&!G._act10Flow)startSkyBattle(true);
   return;
@@ -16508,6 +17025,9 @@ function lilithEscorting(){return !!(G&&G.flags&&G.flags.lilithRescued&&!G.flags
 function heroEscort(h){return !!(h&&h.id==='lilith'&&lilithEscorting())}
 function ceresDefending(){return !!(G&&G.flags&&G.flags.ceresDefendingCar1)}
 function heroHidden(i){if(G&&G._gateReunionWalk&&i===2)return false; /* v143 */
+ var rp233=G&&G.flags&&G.flags.restParty; /* v233 rest-day party */
+ if(rp233){var inc233=rp233==='celes'?[0,1]:rp233==='lilith'?[0,2]:
+  rp233==='solo'?[0]:[0,1,2];return inc233.indexOf(i)<0}
  var solo9=act9SoloIndex();if(solo9>=0)return i!==solo9;return (i>=2&&!(G&&G.flags&&(G.flags.lilithJoined||G.flags.lilithRescued)))||(soloAct1()&&i>0)||(trainingDuel()&&i>0)||(i===1&&ceresDefending())}
 /* v63 playable-character switching: the leader is whoever the player
    controls (stick / A attack+charge special / skill button / B ring
@@ -16521,6 +17041,9 @@ function heroHidden(i){if(G&&G._gateReunionWalk&&i===2)return false; /* v143 */
 function heroAvailable(i){
  var h=G&&G.party?G.party[i]:null;if(!h||h.down)return false;
  if(h.id==='lilith'&&!G.flags.lilithJoined)return false;
+ var rp233b=G.flags&&G.flags.restParty; /* v233 */
+ if(rp233b){var inc233b=rp233b==='celes'?[0,1]:rp233b==='lilith'?[0,2]:
+  rp233b==='solo'?[0]:[0,1,2];if(inc233b.indexOf(i)<0)return false}
  var solo9b=act9SoloIndex();if(solo9b>=0&&i!==solo9b)return false;
  if(h.id==='celes'&&ceresDefending())return false; /* v98: holding the Car1 door */
  if(MAPS[G.mapId]&&MAPS[G.mapId].theme==='modern')return i===0;
@@ -19772,7 +20295,7 @@ function enterMap(id,tx,ty,quiet){
 function spawnEnemies(){
  var m=M();G.enemies=[];
  m.spawns.forEach(function(s){G.enemies.push(makeEnemy(s[0],s[1],s[2],m.tier))});
- var act1Map=['Area_SummonRuins','Area_AncientForest','Area_AstelOutskirts','Area_GreatPlain','Area_AstelGate','Area_AstelCity','Area_SouthGateFields','Area_GrasslandRoad','Area_FrontierWaste','Area_FortressLoa','Area_Forest_West','Area_Forest_Center','Area_Forest_North','Area_Forest_South','Area_Forest_East','Area_Train_Station_Royal','Area_Train_Car5','Area_Train_Car4','Area_Train_Car3','Area_Train_Car2','Area_Train_Car1','Area_Train_Roof','Area_Frontier_Snowfield','Area_Snow_Station','Area_Snow_Plains_Wide','Area_Ice_Maze','Area_Snow_Climb','Area_Snow_Summit','Area_Astel_Wall_AA','Area_Astel_CastleGate','Area_Astel_Burning','Scene_Sabato_SkyRoute','Area_Sabato_Gate','Area_Sabato_Landing','Area_Sabato_CastleTown','Area_Sabato_Castle','Area_Sabato_Desert','Area_Sabato_Ruins_Dungeon','Area_Sabato_Oasis','Area_Sabato_GateOfReturn'].indexOf(G.mapId)>=0; /* v97/v111/v151: authored spawns only */
+ var act1Map=['Area_SummonRuins','Area_AncientForest','Area_AstelOutskirts','Area_GreatPlain','Area_AstelGate','Area_AstelCity','Area_SouthGateFields','Area_GrasslandRoad','Area_FrontierWaste','Area_FortressLoa','Area_Forest_West','Area_Forest_Center','Area_Forest_North','Area_Forest_South','Area_Forest_East','Area_Train_Station_Royal','Area_Train_Car5','Area_Train_Car4','Area_Train_Car3','Area_Train_Car2','Area_Train_Car1','Area_Train_Roof','Area_Frontier_Snowfield','Area_Snow_Station','Area_Snow_Plains_Wide','Area_Ice_Maze','Area_Snow_Climb','Area_Snow_Summit','Area_Astel_Wall_AA','Area_Astel_CastleGate','Area_Astel_Burning','Scene_Sabato_SkyRoute','Area_Sabato_Gate','Area_Sabato_Landing','Area_Sabato_CastleTown','Area_Sabato_Castle','Area_Sabato_Desert','Area_Sabato_Ruins_Dungeon','Area_Sabato_Oasis','Area_Sabato_GateOfReturn','Area_Xenos_OuterWall','Area_Xenos_Corridor','Area_Xenos_Throne'].indexOf(G.mapId)>=0; /* v97/v111/v151: authored spawns only */
  if(isNight()&&!m.safe&&!act1Map){
   var extra=m.theme==='forest'?['bat','ghost','bat']:m.theme==='snow'||m.theme==='cave'?['icebat','ghost']:['ghost','bat'];
   extra.forEach(function(t,i){G.enemies.push(makeEnemy(t,10+i*14,8+i*9,m.tier))});
@@ -20598,6 +21121,8 @@ function onBossDown(e){
  if(e.necronKing){ /* v164 Act 10 clear */
   var nf=G.flags;
   nf.defeatedNecron=true;nf.act10Cleared=true;
+  nf.partyKnowsXenosFactory=false; /* v233: nobody knows yet */
+  nf.xenosFactoryDisclosed=false;
   nf.sabatoAirCleared=true;nf.act10Started=true;
   nf.sabatoLandingSeen=true;nf.sabatoLandingCleared=true;
   nf.sabatoTownCleared=true;nf.sabatoCastleRouteCleared=true;
@@ -20630,7 +21155,7 @@ function onBossDown(e){
    {name:'セレス',port:'celes',text:'セレス「終わったな。生存者は'+nf.oasisSurvivorsSaved+'人。……よく守り抜いた」'},
    {name:'リリス',port:'lilith',text:'リリス「東の海岸道の先、帰還の門から封印がほどけていく気配がします」'},
    {name:'ソータ',port:'sota',text:'ソータ「東の海岸道から帰還の門へ行こう。芽衣への返事の続きも、ここでの約束も、全部持って帰る。そのための道だ」'},
-   {name:'',text:'ゴールド+'+e.gold+'、経験値+'+e.exp+'。第10幕クリア。東の海岸道から帰還の門へ進み、第11幕への道を確かめよう。'}],
+   {name:'',text:'ゴールド+'+e.gold+'、経験値+'+e.exp+'。屍将ネクロンを討ち果たした。東の海岸道から帰還の門へ進み、王都アステルへの帰路を確かめよう。'}],
    function(){G.transCd=Math.max(G.transCd,1.5);
     setTrack(M().bgm||'dungeon');saveGame(false);
     toast(objective());},true);
@@ -21291,6 +21816,7 @@ function update(dt){
  if(G.dialogue&&!(G.fade&&G.fade.hold)){
   var pageText=dialoguePageText(G.dialogue);
   if(G.dialogue.chars<pageText.length)G.dialogue.chars=Math.min(pageText.length,G.dialogue.chars+dt*46);}
+ if(G._restDelayT!==undefined&&G._restDelayT!==null)restDelayTick(dt); /* v233 */
  if(G._banquetScene)updateBanquetGuests(dt); /* v170 */
  if(G._cut9)updateAct9Cutscene(dt);
  if(G.cutin){G.cutin.t+=dt;if(G.cutin.t>0.95)G.cutin=null}
@@ -23477,6 +24003,13 @@ function doInteract(t){
  }
  if(t.kind==='sabatoTrail'){useSabatoTrail(t.obj);return} /* v164 */
  if(t.kind==='sabatoReturnGate'){useSabatoReturnGate();return}
+ if(t.kind==='xenosCapsule'){ /* v233 */
+  startDialogue([
+   {name:'培養液カプセル',text:'緑色の培養液の中で、形の定まらない魔物が蠢いている。管が何本も繋がり、脈打つように光が明滅していた。'},
+   {name:'リリス',port:'lilith',text:'リリス「命を、こんなふうに造るなんて。……止めなければ、魔物は尽きません」'},
+   {name:'ソータ',port:'sota',text:'ソータ「装置を止めるには、ゼノス本人を倒すしかない。北の玉座の間へ進もう」'}]);
+  return;
+ }
  if(t.kind==='trainTalk'){trainTalkEvent();return} /* v100 Act 7 */
  if(t.kind==='flameValve'){useFlameValve(t.obj);return}
  if(t.kind==='trainSave'){sfx('save');openSaveSlots('save','play');return}
@@ -23653,7 +24186,7 @@ function talkNpc(n){
    {name:'鍛冶師ドラン',text:'鍛冶師ドラン「修行を終えたら来な。騎士剣の購入も、装備の強化も引き受ける」'}]);
   return;
  }
- if(n.name==='宿屋のロゼ'&&!G.flags.capitalInnSeen){
+ if(n.name==='宿屋のロゼ'&&!G.flags.capitalInnSeen&&!G.flags.restAwaitSleep){ /* v233 */
   G.flags.capitalInnSeen=true;
   startDialogue([
    {name:'宿屋のロゼ',text:'宿屋のロゼ「あら、セレス様と……'+(G.flags.sotaAdventurer?'冒険者の格好の坊や':'黒い服の坊や')+'。関所を抜けてきたって噂の二人ね」'},
@@ -23700,6 +24233,26 @@ function talkNpc(n){
     {name:'',text:'蒼太は財布の日本円を見せて、泊まれないか頼んだ。'},
     {name:'宿屋のマリア',text:'宿屋のマリア「その紙切れは何だい？ ここじゃ使えないよ。ゴールドがなきゃ泊められないね」'},
     {name:'',text:'日本円は全く通じず、宿にも入れなかった。'}]);
+   return;
+  }
+  if(G.flags.restAwaitSleep){ /* v233: sleep -> next rest day */
+   var shortR=n.name.split('の').pop();
+   startDialogue([{name:n.name,
+    text:shortR+'「王宮からの手配で、お代はいただかないわ。ゆっくり休んで、明日に備えてね。泊まりますか？」',
+    choice:['はい','いいえ'],
+    onChoice:function(sel){
+     if(sel!==0){
+      startDialogue([{name:n.name,text:shortR+'「そう、またいつでも来てね」'}]);
+      return;
+     }
+     G.flags.restAwaitSleep=false;
+     G.flags.restDayPending=true;
+     reviveParty(true);G.time=7.2;
+     G.weekday=(G.weekday+1)%7;sfx('heal');
+     G.enemies=[];spawnEnemies();
+     toast('ゆっくり休んだ。'+WEEKDAYS[G.weekday]+'曜日の朝！ HP・MP全回復');
+     saveGame(true);
+    }}]);
    return;
   }
   var cost=parentId==='snowtown'?60:parentId==='port'?45:30;
@@ -24110,6 +24663,26 @@ if(!G.flags.sabatoRouteV168){
  if(G.flags.desertCleared&&
     G.flags.desertSurvivorsSaved===undefined)
   G.flags.desertSurvivorsSaved=0;
+ /* v233 rest-day / Xenos save compatibility */
+ if(G.flags.defeatedNecron||G.flags.act10Cleared){
+  if(G.flags.partyKnowsXenosFactory===undefined)
+   G.flags.partyKnowsXenosFactory=false;
+  if(G.flags.xenosFactoryDisclosed===undefined)
+   G.flags.xenosFactoryDisclosed=!!G.flags.partyKnowsXenosFactory;
+ }
+ if(G.flags.xenosFactoryDisclosed)G.flags.partyKnowsXenosFactory=true;
+ if(G.flags.reportedGateToKing&&!G.flags.restDay&&
+    !G.flags.act11Started){
+  G.flags.restDay=1;G.flags.restStage=0;G.flags.restDayPending=true;
+ }
+ if(G.flags.restDay>5)G.flags.restDay=5;
+ if(G.flags.act11Started){
+  G.flags.reportedGateToKing=true;
+  G.flags.celesConfessed=true;G.flags.lilithConfessed=true;
+  G.flags.sotaDecidedToReturn=true;
+  G.flags.restDay=5;G.flags.restDayPending=false;
+  G.flags.restAwaitSleep=false;G.flags.restParty=null;
+ }
  if(G.flags.act10Started){
   G.flags.sabatoAirCleared=true;
   G.flags.reportedKarnaToKing=true;G.flags.wyvernPermitGranted=true;
@@ -28297,6 +28870,36 @@ function drawDecor(dc,sx,sy,now){
   circle(0,0,6,'#3a2c18');circle(0,0,2.6,'#8fe3ff');
   ctx.restore();
   ctx.fillStyle='rgba(90,70,40,0.85)';rr(-4,-8,8,10,2);ctx.fill();
+ }else if(k==='capsule'){ /* v233 culture capsule, Xenos corridor */
+  var bub=(now*0.35+hash2(dc.tx||0,dc.ty||0))%1;
+  circle(0,-52,30,'rgba(110,255,190,'+(0.10+0.05*Math.sin(now*2.6+dc.tx))+')');
+  ctx.fillStyle='#1c2430';rr(-17,-6,34,9,3);ctx.fill();
+  ctx.fillStyle='#2e3a4a';rr(-13,-12,26,7,3);ctx.fill();
+  var lg=ctx.createLinearGradient(0,-104,0,-8);
+  lg.addColorStop(0,'rgba(120,255,205,0.55)');
+  lg.addColorStop(0.6,'rgba(46,190,140,0.42)');
+  lg.addColorStop(1,'rgba(20,110,90,0.55)');
+  ctx.fillStyle=lg;rr(-15,-102,30,94,14);ctx.fill();
+  /* the thing inside: a curled silhouette, barely formed */
+  ctx.fillStyle='rgba(16,34,30,0.78)';
+  ctx.beginPath();ctx.ellipse(0,-58+Math.sin(now*1.3+dc.tx*2)*2.4,8.5,15,0.12,0,Math.PI*2);ctx.fill();
+  circle(1,-76+Math.sin(now*1.3+dc.tx*2)*2.4,6,'rgba(16,34,30,0.78)');
+  ctx.strokeStyle='rgba(16,34,30,0.6)';ctx.lineWidth=3.4;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-6,-64);ctx.quadraticCurveTo(-13,-50,-8,-38);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(7,-64);ctx.quadraticCurveTo(13,-52,9,-40);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-3,-44);ctx.quadraticCurveTo(-6,-32,-2,-24);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(4,-44);ctx.quadraticCurveTo(8,-33,5,-25);ctx.stroke();
+  for(var bi=0;bi<5;bi++){
+   var by=-14-((bub+bi*0.21)%1)*80;
+   circle(-8+((bi*37+dc.tx*13)%15),by,1.4+(bi%3)*0.7,'rgba(220,255,240,0.75)');}
+  ctx.strokeStyle='rgba(190,240,255,0.85)';ctx.lineWidth=2.4;
+  rr(-15,-102,30,94,14);ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,0.5)';ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(-9,-94);ctx.quadraticCurveTo(-12,-58,-9,-22);ctx.stroke();
+  ctx.fillStyle='#39465c';rr(-17,-110,34,10,4);ctx.fill();
+  ctx.fillStyle='#ffd75e';circle(0,-105,2.6,'#ffd75e');
+  ctx.strokeStyle='rgba(90,110,140,0.9)';ctx.lineWidth=2.6;
+  ctx.beginPath();ctx.moveTo(0,-110);ctx.quadraticCurveTo(10,-122,20,-120);ctx.stroke();
  }else if(k==='lilithCage'){ /* Lilith stays in the cage until the talk rescue */
   var rescued=!!(G.flags&&(G.flags.lilithJoined||G.flags.lilithRescued));
   var weakened=!rescued&&!!(G.flags&&G.flags.baalDefeated);
@@ -35057,6 +35660,12 @@ function drawWorld(now){
     pk.id==='sabatoTrailBelongings'?'遺留品':'死霊の痕跡';
    ctx.fillStyle='#fff3d8';ctx.font='bold 12px sans-serif';
    ctx.textAlign='center';ctx.fillText(glabel,gx,gy+18);
+   return;
+  }
+  if(pk.kind==='xenosCapsule'){ /* v233 */
+   var cx9=pk.x-camx,cy9=pk.y-camy-(pk.z||0)*ELEV_PX;
+   ctx.fillStyle='#fff3d8';ctx.font='bold 12px sans-serif';
+   ctx.textAlign='center';ctx.fillText('培養液カプセル',cx9,cy9+18);
    return;
   }
   if(pk.id==='diary'&&G.flags.pickedUpDiary)return;
