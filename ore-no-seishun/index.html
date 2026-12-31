@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v239-20261231</span>
+  <span class="stamp">俺の青春を返せ。 v240-20261231</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v239-20261231',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v240-20261231',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -10426,7 +10426,7 @@ function act10Fade(to,tx,ty,after){
     next rest day, step -> step), stay black through the map swap
     instead of flashing the old field back in for the fade-out. */
  var wasBlack=!!(G.fade&&G.fade.restHold);
- G.fade={t:0,phase:'out',dur:wasBlack?0.15:0.65,hold:true,
+ G.fade={t:0,phase:'out',dur:wasBlack?0.15:0.65,inDur:0.65,hold:true,
   startAlpha:wasBlack?1:0,to:to,tx:tx,ty:ty,
   after:function(){G.mode='play';if(after)after();}};
 }
@@ -10691,6 +10691,7 @@ function runRestStep(day,stage){
   f.restParty=step.party||'trio';
   G.time=step.time;G.leader=0;
   refreshControlLabels(true);saveGame(false);
+  G.toastT=0;G.saveFlash=0; /* v240: nothing pops over the fade-in */
   startDialogue(step.lines,function(){
    if(step.onDone)step.onDone();
    f.restStage=stage+1;saveGame(false);
@@ -23171,6 +23172,9 @@ function castRing(opt){
 function update(dt){
  G.menuCd=Math.max(0,G.menuCd-dt);
  if(G.toastT>0)G.toastT-=dt;
+ if(G._pendingToast){G._pendingToast.t-=dt; /* v240 */
+  if(G._pendingToast.t<=0){toast(G._pendingToast.msg);
+   G._pendingToast=null}}
  G.saveFlash=Math.max(0,G.saveFlash-dt);
  if(G.dialogue&&!(G.fade&&G.fade.hold)){
   var pageText=dialoguePageText(G.dialogue);
@@ -23236,9 +23240,15 @@ function update(dt){
    if(!fd.cutOnly)enterMap(fd.to,fd.tx,fd.ty);
    if(fd.after)fd.after();
    if(!G.fade||G.fade===fd)
-    G.fade={t:0,phase:'in',dur:fdur,hold:fd.hold};
+    G.fade={t:0,phase:'in',dur:fd.inDur||fdur,hold:fd.hold,
+     unlock:fd.unlock}; /* v240 */
    if(G.mode!=='dialogue')G.mode='play';
-  }else if(G.fade.phase==='in'&&G.fade.t>=fdur)G.fade=null;
+  }else if(G.fade.phase==='in'&&G.fade.t>=fdur){
+   var fdIn=G.fade;G.fade=null;
+   /* v240: an inn sleep keeps input locked until the morning
+      has fully faded in, then hands control back */
+   if(fdIn.unlock&&G.mode==='dialogue'&&!G.dialogue)G.mode='play';
+  }
   updateParts(dt);return;
  }
  if(G.mapId==='Scene_Sabato_SkyRoute'&&G._sky&&G.mode==='play'){
@@ -25772,18 +25782,21 @@ function talkNpc(n){
       startDialogue([{name:n.name,text:shortR+'「そう、またいつでも来てね」'}]);
       return;
      }
-     G.flags.restAwaitSleep=false;
-     G.flags.restDayPending=true;
-     reviveParty(true);
-     G.weekday=(G.weekday+1)%7;sfx('heal');
-     /* v239: no visible morning jump / enemy respawn / toast in
-        the inn, then a frozen field, then another fade -- that
-        sequence flickered. One black fade (queueRest) carries
-        straight into the next rest day's first scene, which sets
-        its own time under the black. */
+     /* v240: one black fade (queueRest) carries straight into
+        the next rest day's first scene. Healing, the weekday
+        jump and the save all happen under the held black --
+        doing them on choosing "yes" made the HP bars, clock,
+        save badge and toast pop on screen while it faded,
+        which read as flickering. */
      G._restFlow='dayQueued';
-     saveGame(true);
-     queueRest(startRestDayCurrent);
+     queueRest(function(){
+      G.flags.restAwaitSleep=false;
+      G.flags.restDayPending=true;
+      reviveParty(true);
+      G.weekday=(G.weekday+1)%7;sfx('heal');
+      saveGame(false);G.toastT=0;G.saveFlash=0;
+      startRestDayCurrent();
+     });
     }}]);
    return;
   }
@@ -25803,14 +25816,30 @@ function talkNpc(n){
       text:short+'「あら、ゴールドが足りないみたい。一泊'+cost+'ゴールドよ」'}]);
      return;
     }
-    G.gold-=cost;
-    reviveParty(true);G.time=7.2;G.weekday=(G.weekday+1)%7;sfx('heal');
-    G.enemies=[];spawnEnemies();
-    toast('ゆっくり休んだ。'+WEEKDAYS[G.weekday]+'曜日の朝！ HP・MP全回復');
-    if(n.upstairsId&&MAPS[n.upstairsId]&&G.mapId!==n.upstairsId){
-     G.fade={t:0,phase:'out',to:n.upstairsId,tx:5,ty:6};
-    }
-    saveGame(true);
+    /* v240: sleeping used to flip everything on screen at once
+       (healed bars, morning clock, respawned enemies, toast,
+       autosave toast + badge) and only then fade quickly to
+       the 2F room -- or not fade at all at inns without one.
+       That instant flip plus the short fade read as blinking.
+       Now one held black fade covers the whole night: payment,
+       healing, morning, enemy respawn and the save all happen
+       under full black, input stays locked until the morning
+       has faded in, and a single toast follows. */
+    var dest=(n.upstairsId&&MAPS[n.upstairsId]&&
+     G.mapId!==n.upstairsId)?n.upstairsId:null;
+    G.mode='dialogue'; /* input locked through the night */
+    G.fade={t:0,phase:'out',dur:0.6,inDur:0.6,hold:true,
+     unlock:true,cutOnly:!dest,to:dest,tx:5,ty:6,
+     after:function(){
+      G.gold-=cost;
+      reviveParty(true);G.time=7.2;
+      G.weekday=(G.weekday+1)%7;sfx('heal');
+      spawnEnemies();
+      saveGame(false);
+      G.toastT=0;G.saveFlash=0;
+      G._pendingToast={t:0.65,msg:'ゆっくり休んだ。'+
+       WEEKDAYS[G.weekday]+'曜日の朝！ HP・MP全回復'};
+     }};
    }}]);
   return;
  }
