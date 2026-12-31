@@ -163,7 +163,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v247-20261231</span>
+  <span class="stamp">俺の青春を返せ。 v249-20261231</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -215,7 +215,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v247-20261231',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v249-20261231',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -2593,8 +2593,10 @@ function morphCanvases(A,B,t){
  ga.putImageData(out,0,0);
  return ca;
 }
-function enemyMorphFrame(sprKey,dir,fiA,fiB,t,flash){
- var tq=Math.round(clamp(t,0,1)*4)/4;
+function enemyMorphFrame(sprKey,dir,fiA,fiB,t,flash,steps){
+ /* v249: steps=8 gives eighth-step in-betweens (Xenos first
+    form); the default quarter steps are unchanged elsewhere */
+ var tq=Math.round(clamp(t,0,1)*(steps||4))/(steps||4);
  if(tq<=0)return enemyFrame(sprKey,dir,fiA,flash);
  if(tq>=1)return enemyFrame(sprKey,dir,fiB,flash);
  var key=sprKey+'|'+dir+'|'+fiA+'>'+fiB+'|'+tq+(flash?'|w':'');
@@ -2603,7 +2605,7 @@ function enemyMorphFrame(sprKey,dir,fiA,fiB,t,flash){
  var B=enemyFrame(sprKey,dir,fiB,flash);
  if(!A||!B)return A||B;
  c=morphCanvases(A,B,tq);
- if(++ENEMY_MORPH_COUNT>220){ENEMY_MORPH_CACHE={};ENEMY_MORPH_COUNT=0;}
+ if(++ENEMY_MORPH_COUNT>380){ENEMY_MORPH_CACHE={};ENEMY_MORPH_COUNT=0;} /* v249: room for the eighth-step frames */
  ENEMY_MORPH_CACHE[key]=c;return c;
 }
 /* v60: archer bow motion. The painted bow hangs at the hip in
@@ -11259,19 +11261,19 @@ function restObjective(){
    return '崩れゆく魔王城ゼノスから脱出しよう';
   if(id==='Area_Xenos_Summit'){
    if(f.xenosBarrierBroken)
-    return '結界の割れた第一形態ゼノスを倒そう。背後の量産装置は壊せない。量産体に注意';
+    return '結界の割れた第一形態ゼノスを倒そう。培養液から魔物が大量生成中。装置は壊せず、生成が止まるのは第一形態討伐のみ';
    var devLeft=G.enemies.filter(function(e){
     return e.xenosDevice&&!e.dead}).length;
    return '天守外周の制御装置を破壊して結界に亀裂を入れよう（残り'+
-    devLeft+'基）。量産体の奔流に注意';
+    devLeft+'基）。培養液から魔物が大量生成中。生成は第一形態を倒すまで止まらない';
   }
   if(id==='Area_Xenos_Throne'){
    if((f.xenosBossPhase||1)>=2)
     return '玉座の奥から崩落の天守へ上がり、魔王ゼノスを追おう';
    return f.xenosThroneSeen?
     (f.xenosCloneCleared?
-      '1体に戻った第一形態ゼノスを追い詰めよう。背後の量産装置から魔物が出てくる':
-      '分身3体を倒そう。剣・魔法・回復妨害、倒す順で戦いが変わる。能力はそれぞれ1/3'): 
+      '1体に戻った第一形態ゼノスを追い詰めよう。培養液から魔物が大量生成中。生成が止まるのは第一形態討伐のみ':
+      '分身3体を倒そう。剣・魔法・回復妨害、倒す順で戦いが変わる。培養液からの魔物生成も止まらない'): 
     '玉座の間を北へ進み、魔王ゼノスと対峙しよう';
   }
   if(id==='Area_Xenos_IncubationFacility'){
@@ -11544,7 +11546,7 @@ function startXenosThroneScene(){
  startDialogue([
   {name:'',text:'魔王城・最奥玉座。赤い月の光の中、玉座の前に立つのは、美しく魅惑的な女性だった。その背後では、巨大な量産装置が脈打ち、培養液の光を放っている。'},
   {name:'魔王ゼノス',text:'魔王ゼノス「四天王を討ち、培養プラントまで見たか。……魔族は滅びかけていた。命の芽吹きを待つだけでは、世界は静かに終わる。だから我は造った。尽きぬ兵を、尽きぬ秩序を」'},
-  {name:'魔王ゼノス',text:'魔王ゼノス「背後の装置は壊せぬ。ここから魔物は生まれ続ける。培養液カプセルが世界を覆い、兵も、獣も、王も、すべて我に従う。それが新しい秩序だ」'},
+  {name:'魔王ゼノス',text:'魔王ゼノス「背後の装置は壊せぬ。ここから魔物は生まれ続ける。我がこの姿で倒れるまで、生成は止まらぬ。培養液カプセルが世界を覆い、兵も、獣も、王も、すべて我に従う。それが新しい秩序だ」'},
   {name:'ソータ',port:'sota',text:'ソータ「命を部品みたいに作って、支配するのが秩序かよ。……そんな世界、認めない」'},
   {name:'セレス',port:'celes',text:'セレス「ゼノス、ここで終わらせる。王都も、ラバトも、もうお前の魔物には渡さない」'},
   {name:'リリス',port:'lilith',text:'リリス「帰還の門の光も、ここに繋がっています。ソータを帰す道も、決戦の先にあります」'},
@@ -11605,20 +11607,76 @@ function spawnXenosCapsuleAdd(kind,tx,ty){
  return e;
 }
 function spawnXenosFactoryAdd(kind){
+ /* v248: copies crawl out of the culture fluid all around the
+    indestructible device and the reserve capsules, not from one
+    spot -- eight mouths per arena so the mass never stacks up. */
  var pts=G.mapId==='Area_Xenos_Summit'?
-  [[24,16],[33,16],[22,19],[35,19]]:
-  [[18,10],[26,10],[19,13],[25,13]];
+  [[22,15],[33,15],[16,17],[39,17],[10,20],[45,20],[24,19],[31,19]]:
+  [[16,10],[27,10],[12,14],[31,14],[9,9],[34,9],[18,15],[25,15]];
  var n=(G._xenosFactoryN=(G._xenosFactoryN||0)+1);
  var pt=pts[n%pts.length];
  var e=makeEnemy(kind,pt[0],pt[1],6);
  e.aggro=true;e.xenosAdd=true;e.xEmergeT=0.95;
+ e.name='量産体・'+e.name;
+ e.exp=0;e.gold=0; /* v248: endless copies give no exp/gold */
  G.enemies.push(e);
  /* the device behind her opens: glass, fluid and violet light */
  burst(e.x,e.y-64,'#bffcff',24,220,0.75,4,-30);
  burst(e.x,e.y-44,'#35e8a8',30,190,0.85,4.4,110);
  burst(e.x,e.y-30,'#ff5ea8',18,170,0.7,3.8,-50);
+ burst(e.x,e.y-6,'#7dffc8',20,150,0.9,4.6,160); /* fluid splash */
  sfx('boss');
  return e;
+}
+/* v248: first-form mass production. The culture device behind her
+   breeds monsters at the train-zombie inflow rate (a wave every
+   ~3.6s, two at a time and often a third, refilled at once when
+   one falls) through every first-form phase -- the laugh, the
+   three clones, one body again, the summit barrier and the
+   broken-barrier duel, flying or stunned or mid-attack alike,
+   because this runs from update(), not from her AI. The device
+   itself stays indestructible decor; generation stops only when
+   the first form is defeated (killEnemy clears the copies). */
+function updateXenosFactory(dt){
+ var f=G.flags;
+ if(f.xenosForm1Defeated||f.defeatedXenos)return;
+ if(G.mapId!=='Area_Xenos_Throne'&&
+    G.mapId!=='Area_Xenos_Summit')return;
+ var boss=null,battle=false;
+ G.enemies.forEach(function(e){
+  if(e.xenosKing&&!e.dead&&(e.xenosPhase||1)<4){
+   boss=e;if(e.aggro)battle=true;}});
+ if(!boss)return;
+ if(G.mapId==='Area_Xenos_Throne'&&f.xenosThroneSeen)battle=true;
+ if(G.mapId==='Area_Xenos_Summit'&&f.xenosSummitSeen)battle=true;
+ if(!battle)return;
+ var cap=G.mapId==='Area_Xenos_Summit'?10:8;
+ var adds=G.enemies.filter(function(o){
+  return o.xenosAdd&&!o.dead}).length;
+ G._xenosFactoryT=(G._xenosFactoryT===undefined?0.6:
+  G._xenosFactoryT)-dt;
+ if(adds>=cap){ /* full: the next copy is already in the fluid */
+  G._xenosFactoryT=Math.min(G._xenosFactoryT,0.45);return;}
+ if(G._xenosFactoryT>0)return;
+ var desperate=boss.xenosPhase===3&&boss.hp<boss.maxHp*0.25;
+ G._xenosFactoryT=(desperate?2.9:3.6)*(0.82+Math.random()*0.4);
+ var kinds=['emberKnight','flameMage','darkKnight',
+  'abyssMage','emberKnight','flameMage','charredHeavy'];
+ var n=2;if(Math.random()<0.4)n=3; /* zombie waves came in pairs */
+ n=Math.min(n,cap-adds);
+ for(var si=0;si<n;si++){
+  var ki=(G._xenosFactoryKind=(G._xenosFactoryKind||0)+1);
+  spawnXenosFactoryAdd(kinds[ki%kinds.length]);
+ }
+ var devX=(G.mapId==='Area_Xenos_Summit'?28:22)*T;
+ var devY=(G.mapId==='Area_Xenos_Summit'?11:7)*T;
+ floatText(devX,devY,'培養液から魔物が這い出してきた！',
+  '#7dffc8',true);
+ if(G._xenosFactoryToastMap!==G.mapId){
+  G._xenosFactoryToastMap=G.mapId;
+  toast('培養液から魔物が大量に這い出してきた！ 装置は壊せない。'+
+   '生成が止まるのは第一形態を倒した時だけだ');
+ }
 }
 var XENOS_CLONE_ROLES=[
  {role:'sword',name:'魔王ゼノス（剣の分身）',x:16,y:14,col:'#ff8a7a'},
@@ -11653,7 +11711,7 @@ function splitXenosClones(b){
   if(G._xenosClonePhase===3){e.atk=82;e.def=18;e.spd=41;} /* v247 */
   e.exp=0;e.gold=0;e.aggro=true;e.xCd=1.1+i*0.7;
   e.xPattern=i;e.face=Math.PI/2;e.dir='down';
-  e.xFlyAlt=0;e.xFlyState=null;e.atkState=null;
+  e.xFlyAlt=0;e.xFlyState=null;e.xShadowState=null;e.atkState=null; /* v249 */
   if(i>0)G.enemies.push(e);
   burst(e.x,e.y-70,rd.col,44,260,0.9,4.6,-50);
   floatText(e.x,e.y-150,rd.name,'#ffd8ec',true);
@@ -11675,9 +11733,8 @@ function mergeXenosClones(allDown){
  clones.forEach(function(o){
   burst(o.x,o.y-70,'#ff5ea8',40,260,0.9,4.6,-50);
   o.dead=true;o.xenosClone=false;});
- G.enemies.forEach(function(o){
-  if(o.xenosAdd&&!o.dead){o.dead=true;
-   burst(o.x,o.y-24,'#7dffc8',24,190,0.8,4,-40);}});
+ /* v248: merging does not stop the device -- the copies already
+    out of the fluid stay, and more keep coming */
  G.projs=G.projs.filter(function(pr){return pr.from==='hero'});
  G.tele=[];
  var dmgTaken=Math.max(0,cloneMaxSum-cloneHpSum);
@@ -11689,8 +11746,9 @@ function mergeXenosClones(allDown){
  b.xenosKing=true;b.xenosPhase=phase;b.xCloneDone=true;
  b.maxHp=mainMax;b.hp=clamp(mergeHp,1,mainMax);
  if(phase===3){b.atk=Math.round(b.atk*1.12);b.spd=Math.round(b.spd*1.18);}
- b.aggro=true;b.xCd=1.6;b.xPattern=0;b.xSummonT=8;
- b.xCloneCd=16;b.xFlyCd=7;b.xFlyAlt=0;
+ b.aggro=true;b.xCd=1.6;b.xPattern=0; /* v248: factory runs on */
+ b.xCloneCd=16;b.xFlyCd=6;b.xShadowCd=13;b.xFlyAlt=0; /* v249: Karna flight first, then Necron shadow */
+  b.xFlyState=null;b.xShadowState=null;
  b.face=Math.PI/2;b.dir='down';
  G.enemies.push(b);
  burst(b.x,b.y-80,'#ff5ea8',80,320,1.1,5,-50);
@@ -11703,7 +11761,7 @@ function mergeXenosClones(allDown){
   b.aggro=false;
   startDialogue([
    {name:'',text:'三つの分身が光の粒となって集まり、玉座の前に一つの姿が戻った。魅惑の微笑みは消え、瞳だけが冷たく光っている。'},
-   {name:'魔王ゼノス',text:'魔王ゼノス「分身をすべて倒すか。……ならば、我が身一つで相手をしよう。背後の装置は壊せぬ。魔物は、まだ生まれ続ける。分身は我が技の一つに過ぎぬがな」'},
+   {name:'魔王ゼノス',text:'魔王ゼノス「分身をすべて倒すか。……ならば、我が身一つで相手をしよう。背後の装置は壊せぬ。培養液から魔物は生まれ続ける。生成が止まるのは、この第一形態が倒れた時だけだ。分身は我が技の一つに過ぎぬ。灰燼将カルナの飛行攻撃も、屍将ネクロンの影移動も、我がものだ」'},
    {name:'セレス',port:'celes',text:'セレス「1体に戻った。だが、また分かれるかもしれん。気を抜くな」'},
    {name:'ソータ',port:'sota',text:'ソータ「ああ。追い詰めて、決着をつける！」'}
   ],function(){
@@ -11860,7 +11918,7 @@ function startXenosSummitIntro(){
  startDialogue([
   {name:'',text:'崩落の天守。赤い月と黒雲、燃える火山を背に、吹きさらしの広大な決戦場が広がっていた。天守の外周では、予備培養槽が次々にせり上がっている。'},
   {name:'魔王ゼノス',text:'魔王ゼノス「玉座は通過点に過ぎぬ。背後の装置から、量産体は生まれ続ける。結界に守られた我に、刃は届かぬ」'},
-  {name:'リリス',port:'lilith',text:'リリス「量産装置自体は壊せません。でも外周の制御装置が供給源です。壊すたびに結界へ亀裂が入ります」'},
+  {name:'リリス',port:'lilith',text:'リリス「量産装置自体は壊せません。外周の制御装置を壊せば結界に亀裂が入りますが、魔物の生成は止まりません。止まるのは、第一形態を倒した時だけです」'},
   {name:'セレス',port:'celes',text:'セレス「量産体は私とソータで引き受ける。装置を壊して、ゼノスを引きずり出すぞ」'},
   {name:'ソータ',port:'sota',text:'ソータ「結界ごと、全部ぶち壊す。……行くぞ！」'}
  ],function(){
@@ -11902,18 +11960,17 @@ function startXenosBarrierBreak(b){
  if(G._restFlow)return;
  G._restFlow='barrierBreak';
  G.leader=0;refreshControlLabels(true);
- G.enemies.forEach(function(e){
-  if(e.xenosAdd&&!e.dead){e.dead=true;
-   burst(e.x,e.y-24,'#7dffc8',26,200,0.8,4,-40);}});
+ /* v248: breaking the last control device cracks the barrier
+    only -- the copies stay and the culture fluid keeps breeding */
  G.projs=G.projs.filter(function(pr){return pr.from==='hero'});
  G.tele=[];
  sfx('boss');G.shake=Math.max(G.shake,12);
  if(b)burst(b.x,b.y-70,'#ffd75e',80,320,1.1,5,-50);
  startDialogue([
-  {name:'',text:'最後の制御装置が砕け、天守外周の培養槽が次々に沈黙した。ゼノスを守っていた結界に、大きな亀裂が走る――！'},
-  {name:'リリス',port:'lilith',text:'リリス「供給が絶たれました。結界が、割れます！」'},
-  {name:'魔王ゼノス',text:'魔王ゼノス「制御装置を……我が秩序を、よくも。ならばこの身の魔力を解放し、貴様らごと天守を焼き尽くす！」'},
-  {name:'セレス',port:'celes',text:'セレス「来るぞ。ここからは、押し切るだけだ」'},
+  {name:'',text:'最後の制御装置が砕け、ゼノスを守っていた結界に大きな亀裂が走る。だが天守外周の培養槽は止まらない。培養液の中で、魔物が次々に蠢いている――！'},
+  {name:'リリス',port:'lilith',text:'リリス「結界が、割れます！ でも量産装置は止まりません。魔物の生成が止まるのは、ゼノスの第一形態を倒した時だけです！」'},
+  {name:'魔王ゼノス',text:'魔王ゼノス「制御装置を……我が秩序を、よくも。ならばこの身の魔力を解放する。カルナの飛行で空から焼き、ネクロンの影で地を這い、貴様らごと天守を焼き尽くす！」'},
+  {name:'セレス',port:'celes',text:'セレス「来るぞ。量産体の奔流ごと、押し切るだけだ」'},
   {name:'ソータ',port:'sota',text:'ソータ「ああ。極限の連撃で、決着をつける！」'}
  ],function(){
   var f=G.flags;
@@ -11921,7 +11978,8 @@ function startXenosBarrierBreak(b){
   var bb=xenosKing();
   if(bb){bb.xenosPhase=3;bb.form=1;bb.aggro=true; /* v241: still first form */
    bb.atk=Math.round(bb.atk*1.12);bb.spd=Math.round(bb.spd*1.18);
-   bb.xCd=1.2;}
+   bb.xCd=1.2;bb.xFlyCd=5;bb.xShadowCd=12; /* v249 */
+   bb.xFlyState=null;bb.xShadowState=null;bb.xFlyAlt=0;}
   setTrack('shitennoBossBattle');
   G._restFlow=null;saveGame(false);toast(objective());
  });
@@ -14384,9 +14442,18 @@ function sabatoDebugState(){
    endingCompleted:!!G.flags.endingCompleted,
    xenos:(function(){var xb=xenosKing();
     return xb?{hp:xb.hp,maxHp:xb.maxHp,phase:xb.xenosPhase,
-     aggro:xb.aggro}:null})(),
+     aggro:xb.aggro,flyState:xb.xFlyState||null,
+     flyAlt:Math.round(xb.xFlyAlt||0),
+     flyCd:+(xb.xFlyCd||0).toFixed(2),
+     shadowState:xb.xShadowState||null,
+     shadowCd:+(xb.xShadowCd||0).toFixed(2),
+     dir:xb.dir,face:+(xb.face||0).toFixed(2)}:null})(),
    xenosDevices:G.enemies.filter(function(e){
     return e.xenosDevice&&!e.dead}).length,
+   xenosAdds:G.enemies.filter(function(e){
+    return e.xenosAdd&&!e.dead}).length, /* v248 */
+   xenosFactoryT:G._xenosFactoryT===undefined?null:
+    +G._xenosFactoryT.toFixed(2),
   defeatedNecron:!!G.flags.defeatedNecron,
   act10Cleared:!!G.flags.act10Cleared,
   leakedToSabato:G.flags.leakedToSabato||0,
@@ -22795,7 +22862,7 @@ function spawnEnemies(){
     (G.flags.xenosBossPhase||1)<2){
   var xk=makeEnemy('boss_xenos',22,9,6);
   xk.xenosKing=true;xk.xenosPhase=1;xk.xCd=1.6;xk.xPattern=0;
-  xk.xSummonT=8;
+  G._xenosFactoryT=0.6; /* v248 */
   if(G.flags.xenosCloneCleared){
    xk.xCloneDone=true;xk.hp=Math.round(xk.maxHp*0.5);}
   xk.face=Math.PI/2;xk.dir='down';
@@ -22811,7 +22878,8 @@ function spawnEnemies(){
   var xk2=makeEnemy('boss_xenos',28,14,6);
   xk2.xenosKing=true;xk2.xenosPhase=phase;
   xk2.hp=Math.round(xk2.maxHp*0.5);
-  xk2.xCd=1.6;xk2.xPattern=0;xk2.xSummonT=7;xk2.xCloneDone=true;
+  xk2.xCd=1.6;xk2.xPattern=0;xk2.xCloneDone=true;
+  G._xenosFactoryT=0.6; /* v248 */
   xk2.face=Math.PI/2;xk2.dir='down';
   if(phase===3){xk2.form=1; /* v241: first form until she falls */
    xk2.atk=Math.round(xk2.atk*1.12);
@@ -23012,6 +23080,11 @@ function damageEnemy(e,dmg,elem,srcX,srcY,knock,opts){
    sfx('guard');}
   burst(e.x+rnd(-36,36),e.y-rnd(10,70),'#ff5ea8',8,140,0.4,3.4,-30);
   return;}
+ if(e.xenosKing&&e.xShadowState){ /* v249: Necron shadow movement -- in the shadow, no attack reaches */
+  if((e._reachFxT||0)<=0){e._reachFxT=1.2;
+   floatText(e.x,e.y-70,'影の中だ！ 攻撃が届かない','#c8d4f5',true);
+   sfx('cancel');}
+  return;}
  if(e.xenosKing&&(e.xFlyAlt||0)>24){ /* v246: flying -- invincible, like the Shitenno */
   if((e._reachFxT||0)<=0){e._reachFxT=1.2;
    floatText(e.x,e.y-(e.xFlyAlt||0)-170,
@@ -23051,7 +23124,7 @@ function damageEnemy(e,dmg,elem,srcX,srcY,knock,opts){
  if(e.wyvernKing&&e.wyvernState==='downRec')mul*=1.35;
  if(e.dragonewtKing&&e.dgState==='broken')mul*=1.35;
  if(e.karnaKing&&e.karnaState==='broken')mul*=1.35; /* v148 */
- if(e.xenosKing&&(e.xFlyRecover||0)>0)mul*=1.35; /* v246: landed -- punish window */
+ if(e.xenosKing&&((e.xFlyRecover||0)>0||(e.xShadowRecover||0)>0))mul*=1.35; /* v246/v249: landed / surfaced -- punish window */
  if(e.necronKing&&e.necronState==='broken')mul*=1.35; /* v164 */
  if(e.dragonewtKing&&srcX!==undefined&&srcX>e.x+18){mul*=1.25;
   if((e.dgBackFxT||0)<=0){e.dgBackFxT=2.4;
@@ -24593,6 +24666,7 @@ function update(dt){
  markRoomVisited();
  updateCompanions(dt);
  updateEnemies(dt);
+ updateXenosFactory(dt); /* v248 first-form mass production */
  updateSabatoGround(dt); /* v164 */
  updateProjectiles(dt);
  updateTelegraphs(dt);
@@ -25859,95 +25933,302 @@ function bossAI2(e,target,d,dt,chase,melee){
    reserve capsules pour out mass-produced monsters while he
    bombards from the dais. Phase 3: supply cut, last magic
    released -- faster, harder, chained dashes. */
-/* v246: the Shitenno flight attack, taken into Xenos -- she
-   rises beyond reach (invincible while airborne, like Karna /
-   Astrogias), bombards from the sky, then dives in a telegraphed
-   slam and lands vulnerable for a moment. */
+/* v249: first form takes in two Shitenno signature moves.
+   - Karna's flight attack: crouch with flame wings spread,
+     rise beyond reach (invincible airborne), orbit the party
+     raining fire pillars (a pillar per hero, then a sweeping
+     lane of pillars, alternating), then descend onto a spot
+     clear of the party with a landing shockwave and a
+     vulnerable recovery.
+   - Necron's shadow movement: sink into the shadow, move
+     underground with only the blurred shadow showing
+     (invincible), firing light-particle beams from the
+     shadow, then surface with a vulnerable recovery.
+   The two alternate through the duel; each finish brings the
+   other one sooner, so both keep coming. Mass production
+   (v248) runs through both, untouched. */
 function xenosFlyTick(e,target,d,dt){
  e.xFlyRecover=Math.max(0,(e.xFlyRecover||0)-dt);
+ e.xFlyCastT=Math.max(0,(e.xFlyCastT||0)-dt);
+ var phase=e.xenosPhase||1,enraged=!!e.xEnraged;
+ var mw=M().w*T,mh=M().h*T;
  if(!e.xFlyState){
-  e.xFlyCd=(e.xFlyCd===undefined?9:e.xFlyCd)-dt;
-  if(e.xFlyCd<=0&&e.aggro&&!e.atkState){
-   e.xFlyState='rise';e.xFlyT=0;e.xFlyAlt=0;
-   e.xFlyKind=((e.xFlyN=(e.xFlyN||0)+1)%2)?'karna':'grumm';
-   floatText(e.x,e.y-170,'ゼノスが飛翔した！','#ffd8ec',true);
-   toast('飛行無敵攻撃！ 空中のゼノスには攻撃が届かない。影と予告を見ろ');
-   sfx('boss');burst(e.x,e.y-40,'#ff8ad8',36,220,0.8,4.2,-70);
+  e.xFlyCd=(e.xFlyCd===undefined?6:e.xFlyCd)-dt;
+  if(e.xFlyCd<=0&&e.aggro&&!e.atkState&&!e.xShadowState){
+   e.xFlyState='wind';e.xFlyT=e.xFlyDur=0.9;e.xFlyAlt=0;
+   e.xFlyVolley=0;e.xFlyCastT=0;
+   floatText(e.x,e.y-170,'灰燼将カルナの飛行攻撃！','#ffb37a',true);
+   toast('カルナの飛行攻撃！ ゼノスが飛び上がる。空中では攻撃が届かない。火柱の予告と影を見ろ');
+   sfx('boss');
+   burst(e.x,e.y-30,'#ff7a2e',36,220,0.8,4.4,-60);
+   burst(e.x,e.y-90,'#ffb84a',24,170,0.8,4.0,-80);
    return true;
   }
   return false;
  }
- e.xFlyT+=dt;
- e.face=angTo(e.x,e.y,target.x,target.y);e.dir=dirName(e.face);
- if(e.xFlyState==='rise'){
-  e.xFlyAlt=Math.min(178,e.xFlyAlt+dt*230);
-  if(e.xFlyAlt>=178){e.xFlyState='hover';e.xFlyT=0;e.xFlyShot=0;}
+ e.xFlyT-=dt;
+ if(e.xFlyState==='wind'){ /* crouch, flame wings spread */
+  e.face=angTo(e.x,e.y,target.x,target.y);e.dir=dirName(e.face);
+  if(Math.random()<0.9){
+   burst(e.x+rnd(-58,58),e.y-rnd(0,46),'#ff7a2e',3,140,0.5,4.2,-40);
+   burst(e.x+rnd(-42,42),e.y-rnd(110,220),'#ffb84a',2,110,0.5,3.6,-70);}
+  if(e.xFlyT<=0){
+   e.xFlyState='rise';e.xFlyT=e.xFlyDur=1.1;
+   e.xFlyAng=rnd(0,Math.PI*2);
+   sfx('dash');sfx('fire');G.shake=Math.max(G.shake,6);
+   burst(e.x,e.y,'#ff7a2e',52,300,0.8,5,30);
+   burst(e.x,e.y,'#d8c8b0',28,210,0.9,4.6,60);
+   floatText(e.x,e.y-190,'ゼノスが空へ舞い上がった！','#ff8a7a',true);}
   return true;
  }
- if(e.xFlyState==='hover'){
-  /* drift toward a point above the party, staying out of reach */
-  var hx=target.x+Math.sin(G.playTime*1.7)*120,hy=target.y-90;
-  moveEntity(e,clamp(hx-e.x,-1,1)*150*dt,clamp(hy-e.y,-1,1)*150*dt,e.r*0.7);
-  e.xFlyAlt=178+Math.sin(G.playTime*5)*9;
-  e.xFlyShot-=dt;
-  if(e.xFlyShot<=0&&e.xFlyT<2.6){
-   e.xFlyShot=0.85;
-   if(e.xFlyKind==='karna'){
-    /* Karna's fire pillars from the sky */
-    var av=availableHeroes();if(!av.length)av=[G.leader];
-    av.forEach(function(hi,idx){
-     var pp=G.party[hi];
-     G.tele.push({x:pp.x+rnd(-30,30),y:pp.y+rnd(-18,18),z:pp.z,
-      r:88,t:-idx*0.18,delay:0.85,dmg:e.atk*1.05,col:'#ff7a2e'});});
-    floatText(e.x,e.y-e.xFlyAlt-150,'灰燼の火柱！','#ffb37a',true);
-    sfx('fire');
-   }else{
-    /* Grumm's blizzard breath: slowing shards */
-    for(var bi=0;bi<5;bi++){
-     var ba=angTo(e.x,e.y,target.x,target.y)+(bi-2)*0.16;
-     G.projs.push({x:e.x,y:e.y-30,z:e.z,vx:Math.cos(ba)*380,
-      vy:Math.sin(ba)*380,from:'enemy',dmg:e.atk*0.8,elem:'ice',
-      col:'#8fe3ff',r:11,life:1.5,slow:true});}
-    floatText(e.x,e.y-e.xFlyAlt-150,'白夜の吹雪！','#bfe8ff',true);
-    sfx('magic');
+ if(e.xFlyState==='rise'||e.xFlyState==='hover'){
+  var hover=e.xFlyState==='hover';
+  var rp=hover?1:clamp(1-e.xFlyT/(e.xFlyDur||1.1),0,1);
+  var re=rp*rp*(3-2*rp); /* eased climb, like Karna */
+  e.xFlyAlt=185*re+(hover?Math.sin(G.playTime*2.3)*9:0);
+  e.xFlyAng=(e.xFlyAng||0)+dt*((phase===3||enraged)?0.72:0.55);
+  var ax=clamp(target.x+Math.cos(e.xFlyAng)*250,90,mw-90);
+  var ay=clamp(target.y+40+Math.sin(e.xFlyAng)*46,110,mh-70);
+  var ox=e.x,oy=e.y,mk=Math.min(1,dt*(hover?1.7:2.4));
+  e.x+=(ax-e.x)*mk;e.y+=(ay-e.y)*mk;
+  /* direction: along the orbit while flying, at the party
+     while casting a volley */
+  if(e.xFlyCastT>0){
+   e.face=angTo(e.x,e.y,target.x,target.y);
+  }else if(dist(ox,oy,e.x,e.y)>0.6){
+   e.face=Math.atan2(e.y-oy,e.x-ox);
+  }
+  e.dir=dirName(e.face);
+  if(Math.random()<0.9)
+   burst(e.x+rnd(-46,46),e.y-(e.xFlyAlt||0)-rnd(40,150),
+    '#ff9a3c',3,110,0.55,3.8,26);
+  if(!hover){
+   if(e.xFlyT<=0){
+    e.xFlyState='hover';
+    e.xFlyT=e.xFlyDur=(phase===3||enraged)?9.0:7.5;
+    e.xFlyShot=0.55;
+    floatText(e.x,e.y-e.xFlyAlt-160,'上空から灰燼の火柱が降る！',
+     '#ff8a7a',true);sfx('boss');}
+  }else{
+   e.xFlyShot=(e.xFlyShot===undefined?0.55:e.xFlyShot)-dt;
+   if(e.xFlyShot<=0&&e.xFlyT>0.75){
+    e.xFlyShot=(phase===3||enraged)?1.0:1.15;
+    e.xFlyCastT=0.5;
+    var vol=e.xFlyVolley=(e.xFlyVolley||0)+1;
+    e.face=angTo(e.x,e.y,target.x,target.y);e.dir=dirName(e.face);
+    sfx('fire');sfx('wind');G.shake=Math.max(G.shake,3);
+    if(vol%3===0){
+     /* Karna's sweeping lane of pillars through the leader */
+     floatText(e.x,e.y-e.xFlyAlt-160,'業火の薙ぎ払い！','#ff5e5e',true);
+     var horiz=(vol/3)%2===1;
+     for(var li2=0;li2<5;li2++){
+      var off=(li2-2)*(horiz?152:134);
+      G.tele.push({x:clamp(horiz?target.x+off:target.x,70,mw-70),
+       y:clamp(horiz?target.y:target.y+off*0.82,80,mh-50),
+       z:target.z,r:88,t:0,delay:0.85+Math.abs(li2-2)*0.10,
+       dmg:e.atk*1.02,col:'#ff7a2e'});}
+    }else{
+     /* a fire pillar for each hero, plus stray pillars */
+     floatText(e.x,e.y-e.xFlyAlt-160,'灰燼の火柱！','#ffb37a',true);
+     var av=availableHeroes();if(!av.length)av=[G.leader];
+     av.forEach(function(hi,idx){
+      var pp=G.party[hi];
+      G.tele.push({x:pp.x,y:pp.y,z:pp.z,r:90,t:0,
+       delay:0.95,dmg:e.atk*0.95,col:'#ff7a2e'});});
+     var extra=(phase===3||enraged)?3:2;
+     for(var xi=0;xi<extra;xi++){
+      var xa=rnd(0,Math.PI*2),xr=rnd(150,310);
+      G.tele.push({x:clamp(target.x+Math.cos(xa)*xr,70,mw-70),
+       y:clamp(target.y+Math.sin(xa)*xr*0.72,80,mh-50),
+       z:target.z,r:86,t:0,delay:1.13+xi*0.14,
+       dmg:e.atk*0.92,col:'#ff9a3c'});}
+    }
    }
-  }
-  if(e.xFlyT>=3.1){
-   e.xFlyState='diveAim';e.xFlyT=0;
-   e.xDiveX=target.x;e.xDiveY=target.y;
-   G.tele.push({x:e.xDiveX,y:e.xDiveY,z:target.z,r:118,t:0,
-    delay:0.95,dmg:0,col:'#ff5ea8',noDmg:true});
-   floatText(e.x,e.y-e.xFlyAlt-150,'急降下が来る！ 円から離れろ','#ff8ad8',true);
-   sfx('boss');
+   if(e.xFlyT<=0){
+    /* pick a landing spot clear of the party, like Karna */
+    var cands=[[215,95],[-215,95],[215,-95],[-215,-95],
+     [0,185],[0,-165],[320,0],[-320,0]];
+    var bestC=null,bestScore=-1;
+    cands.forEach(function(c){
+     var cx=clamp(target.x+c[0],90,mw-90);
+     var cy=clamp(target.y+c[1],110,mh-70);
+     var md=1e9;
+     G.party.forEach(function(h,hi){
+      if(!h.down&&!heroHidden(hi))
+       md=Math.min(md,dist(cx,cy,h.x,h.y));});
+     if(md>bestScore){bestScore=md;bestC=[cx,cy];}});
+    e.xLandX=bestC[0];e.xLandY=bestC[1];
+    e.xFlyFromX=e.x;e.xFlyFromY=e.y;
+    e.xFlyState='return';e.xFlyT=e.xFlyDur=1.3;
+    G.tele.push({x:e.xLandX,y:e.xLandY,z:target.z,r:122,t:0,
+     delay:1.3,dmg:0,col:'#ff7a2e',noDmg:true});
+    floatText(e.x,e.y-e.xFlyAlt-160,
+     'ゼノスが降りてくる！ 着地衝撃に注意','#ffd75e',true);
+    sfx('wind');}
   }
   return true;
  }
- if(e.xFlyState==='diveAim'){
-  moveEntity(e,clamp(e.xDiveX-e.x,-1,1)*260*dt,
-   clamp(e.xDiveY-40-e.y,-1,1)*260*dt,e.r*0.7);
-  if(e.xFlyT>=0.95){e.xFlyState='dive';e.xFlyT=0;sfx('dash');}
-  return true;
- }
- if(e.xFlyState==='dive'){
-  e.xFlyAlt=Math.max(0,e.xFlyAlt-dt*520);
-  moveEntity(e,clamp(e.xDiveX-e.x,-1,1)*420*dt,
-   clamp(e.xDiveY-e.y,-1,1)*420*dt,e.r*0.7);
-  burst(e.x,e.y-e.xFlyAlt-60,'#ff8ad8',3,120,0.35,3.6,40);
-  if(e.xFlyAlt<=0){
-   e.xFlyState=null;e.xFlyCd=rnd(13,17);e.xFlyRecover=1.6;
-   e.xCd=Math.max(e.xCd||0,1.2);
-   G.shake=Math.max(G.shake,13);sfx('boss');
-   burst(e.x,e.y-20,'#ff9a3c',56,300,0.9,4.8,60);
-   G.parts.push({ring:true,x:e.x,y:e.y,z:e.z,r:130,
-    col:'#ff8ad8',t:0,life:0.5,vx:0,vy:0,size:1});
+ if(e.xFlyState==='return'){
+  var dp=clamp(1-e.xFlyT/(e.xFlyDur||1.3),0,1);
+  var de=dp*dp*(3-2*dp);
+  var rox=e.x,roy=e.y;
+  e.x=lerp(e.xFlyFromX,e.xLandX,de);
+  e.y=lerp(e.xFlyFromY,e.xLandY,de);
+  e.xFlyAlt=185*Math.pow(1-dp,1.25);
+  if(dist(rox,roy,e.x,e.y)>0.6)e.face=Math.atan2(e.y-roy,e.x-rox);
+  e.dir=dirName(e.face);
+  if(Math.random()<0.9)
+   burst(e.x+rnd(-40,40),e.y-(e.xFlyAlt||0)-rnd(30,130),
+    '#ff9a3c',3,105,0.5,3.8,30);
+  if(e.xFlyT<=0){
+   e.x=e.xLandX;e.y=e.xLandY;e.xFlyAlt=0;e.xFlyState=null;
+   e.xFlyCd=(phase===3||enraged)?rnd(9,12):rnd(11,15);
+   e.xFlyRecover=1.6;
+   e.xShadowCd=Math.min(e.xShadowCd===undefined?7:e.xShadowCd,
+    rnd(6,8)); /* Necron's shadow comes next */
+   e.xCd=Math.max(e.xCd||0,1.0);
+   sfx('boss');sfx('fire');G.shake=Math.max(G.shake,12);
+   burst(e.x,e.y,'#ff7a2e',62,330,0.9,5,40);
+   burst(e.x,e.y,'#ffd75e',30,220,0.7,4.2,-60);
+   burst(e.x,e.y,'#d8c8b0',34,230,1.0,4.8,70);
+   G.parts.push({ring:true,x:e.x,y:e.y-6,z:e.z,r:122,
+    col:'#ffb84a',t:0,life:0.5,vx:0,vy:0,size:1});
    G.tele.push({x:e.x,y:e.y,z:e.z,r:122,t:0,delay:0.05,
-    dmg:e.atk*1.25,col:'#ff7a2e'});
-   floatText(e.x,e.y-170,'着地した！ 今が攻撃の好機だ','#ffd75e',true);
-   toast('ゼノスが着地した！ 隙を突け');
-  }
+    dmg:e.atk*1.1,col:'#ff7a2e'});
+   floatText(e.x,e.y-180,'着地した！ 今が攻撃の好機だ','#ffd75e',true);
+   toast('ゼノスが着地した！ 隙を突け');}
   return true;
  }
  return false;
+}
+function xenosShadowBeamFx(e,fire){
+ /* Necron's light-particle beam, from Xenos's shadow */
+ var a=e.xBeamAng||0,len=720;
+ var x2=e.x+Math.cos(a)*len,y2=e.y+Math.sin(a)*len;
+ G.parts.push({beam:true,x:e.x,y:e.y-6,x2:x2,y2:y2-6,z:e.z||0,
+  t:0,life:0.07,vx:0,vy:0,size:1,col:'#b07fe8',
+  beamW:fire?26:5,beamA:fire?0.95:0.4});
+ if(fire){
+  var cols=['#ffffff','#e6d4ff','#b07fe8','#fff3b0'];
+  for(var i=0;i<16;i++){
+   var fr=Math.random(),px=e.x+Math.cos(a)*len*fr,
+    py=e.y-6+Math.sin(a)*len*fr;
+   G.parts.push({x:px+rnd(-9,9),y:py+rnd(-9,9),z:e.z||0,
+    vx:Math.cos(a)*rnd(120,320)+rnd(-36,36),
+    vy:Math.sin(a)*rnd(120,320)+rnd(-52,10),t:0,
+    life:rnd(0.22,0.45),col:cols[i%4],size:rnd(2.6,5.2),grav:-60});
+  }
+  burst(e.x,e.y-8,'#e6d4ff',10,150,0.35,3.8,-30);
+ }
+}
+function xenosShadowBeamHit(e){
+ var a=e.xBeamAng||0,len=720;
+ var x2=e.x+Math.cos(a)*len,y2=e.y+Math.sin(a)*len;
+ G.party.forEach(function(h,hi){
+  if(!h.down&&!heroHidden(hi)&&!heroEscort(h)&&
+     Math.abs((h.z||0)-(e.z||0))<=0.62&&
+     segDist(h.x,h.y,e.x,e.y,x2,y2)<54)
+   damageHero(h,e.atk*1.25,e.x,e.y);});
+}
+function xenosShadowTick(e,target,d,dt){
+ e.xShadowRecover=Math.max(0,(e.xShadowRecover||0)-dt);
+ var phase=e.xenosPhase||1,enraged=!!e.xEnraged;
+ if(!e.xShadowState){
+  e.xShadowCd=(e.xShadowCd===undefined?13:e.xShadowCd)-dt;
+  if(e.xShadowCd<=0&&e.aggro&&!e.atkState&&!e.xFlyState){
+   e.xShadowState='sink';e.xShadowT=e.xShadowDur=0.75;
+   e.atkState=null;e.dashT=0;e.vx=0;e.vy=0;e.xBeamT=0;
+   e.xShadowOrbit=Math.random()<0.5?-1:1;
+   floatText(e.x,e.y-180,'屍将ネクロンの影移動！','#c9a8ff',true);
+   toast('ネクロンの影移動！ ゼノスが影に潜った。影だけが見え、攻撃は届かない。影からの光線に注意！');
+   sfx('boss');sfx('dash');G.shake=Math.max(G.shake,6);
+   burst(e.x,e.y-4,'#24183e',34,210,0.7,4.6,150);
+   burst(e.x,e.y-10,'#b07fe8',24,175,0.8,4.0,-40);
+   return true;
+  }
+  return false;
+ }
+ e.xShadowT-=dt;
+ if(e.xShadowState==='sink'){
+  e.face=angTo(e.x,e.y,target.x,target.y);e.dir=dirName(e.face);
+  if(Math.random()<dt*22)
+   burst(e.x+rnd(-52,52),e.y-2,'#3a2a5e',2,90,0.5,3.8,170);
+  if(e.xShadowT<=0){
+   e.xShadowState='burrow';
+   e.xShadowT=e.xShadowDur=(phase===3||enraged)?8.5:7.0;
+   e.xBeamCd=0.4;e.xBeamT=0;
+   floatText(e.x,e.y-60,'影移動中！ 影から光線が来る','#b07fe8',true);
+   sfx('magic');}
+  return true;
+ }
+ if(e.xShadowState==='rise'){
+  if(Math.random()<dt*22)
+   burst(e.x+rnd(-52,52),e.y-2,'#3a2a5e',2,100,0.5,3.8,170);
+  if(e.xShadowT<=0){
+   e.xShadowState=null;
+   e.xShadowCd=(phase===3||enraged)?rnd(10,13):rnd(12,16);
+   e.xShadowRecover=1.6;
+   e.xFlyCd=Math.min(e.xFlyCd===undefined?7:e.xFlyCd,
+    rnd(6,8)); /* Karna's flight comes next */
+   e.xCd=Math.max(e.xCd||0,0.9);
+   e.face=angTo(e.x,e.y,target.x,target.y);e.dir=dirName(e.face);
+   floatText(e.x,e.y-180,'影から浮上した！ 今が攻撃の好機だ',
+    '#ffd75e',true);
+   toast('ゼノスが影から浮上した！ 隙を突け');
+   sfx('boss');G.shake=Math.max(G.shake,7);
+   burst(e.x,e.y-6,'#24183e',36,240,0.75,4.8,160);
+   burst(e.x,e.y-30,'#b07fe8',32,215,0.8,4.2,-50);}
+  return true;
+ }
+ /* burrow: circle the party in the shadow, beams from it */
+ var toA=angTo(e.x,e.y,target.x,target.y);
+ var tang=toA+(e.xShadowOrbit||1)*Math.PI/2;
+ var mx=Math.cos(tang),my=Math.sin(tang);
+ if(d>300){mx+=Math.cos(toA)*0.95;my+=Math.sin(toA)*0.95}
+ else if(d<170){mx-=Math.cos(toA)*0.8;my-=Math.sin(toA)*0.8}
+ var ml=Math.sqrt(mx*mx+my*my)||1;
+ var spd=(phase===3||enraged)?290:255;
+ var ox=e.x,oy=e.y;
+ moveEntity(e,mx/ml*spd*dt,my/ml*spd*dt,e.r*0.55);
+ if(dist(ox,oy,e.x,e.y)<spd*dt*0.25)
+  e.xShadowOrbit=-(e.xShadowOrbit||1); /* wedged: circle back */
+ e.face=toA;e.dir=dirName(toA);
+ if(Math.random()<dt*16)
+  burst(e.x+rnd(-46,46),e.y-rnd(0,10),'#4a3478',2,80,0.5,3.6,120);
+ if(e.xBeamT>0){
+  var wasCharge=e.xBeamT>0.28;
+  e.xBeamT-=dt;
+  if(wasCharge){ /* sight line tracks slowly -- dodgeable */
+   var want=angTo(e.x,e.y,target.x,target.y);
+   e.xBeamAng+=clamp(angDiff(want,e.xBeamAng||0),-1.5*dt,1.5*dt);
+   xenosShadowBeamFx(e,false);
+   if(Math.random()<dt*30)
+    burst(e.x,e.y-8,'#e6d4ff',2,70,0.4,3.2,-70);
+  }else{
+   if(!e.xBeamFired){
+    e.xBeamFired=true;xenosShadowBeamHit(e);
+    sfx('magic');sfx('boss');G.shake=Math.max(G.shake,5);
+    floatText(e.x,e.y-70,'死光線！','#e6d4ff',true);}
+   xenosShadowBeamFx(e,true);
+  }
+  if(e.xBeamT<=0){
+   e.xBeamT=0;
+   e.xBeamCd=(phase===3||enraged)?0.45:0.55;}
+ }else{
+  e.xBeamCd=Math.max(0,(e.xBeamCd||0)-dt);
+  if(e.xBeamCd<=0&&e.xShadowT>0.55){
+   e.xBeamT=0.70; /* 0.42 charge + 0.28 fire, like Necron */
+   e.xBeamFired=false;
+   e.xBeamAng=angTo(e.x,e.y,target.x,target.y);
+   sfx('magic');}
+ }
+ if(e.xShadowT<=0){
+  e.xShadowState='rise';e.xShadowT=e.xShadowDur=0.75;e.xBeamT=0;
+  floatText(e.x,e.y-70,'影が盛り上がる！ 浮上する','#c9a8ff',true);
+  burst(e.x,e.y-4,'#24183e',30,220,0.7,4.6,160);
+  burst(e.x,e.y-14,'#b07fe8',24,190,0.8,4.0,-45);
+  sfx('dash');}
+ return true;
 }
 function xenosKingAI(e,target,d,dt,chase,melee){
  var phase=e.xenosPhase||1;
@@ -25983,21 +26264,9 @@ function xenosKingAI(e,target,d,dt,chase,melee){
     col:col,r:12,life:1.5});}
   sfx('fire');
  }
- function factorySummon(cap,interval,count){
-  e.xSummonT=(e.xSummonT===undefined?8:e.xSummonT)-dt;
-  var adds=G.enemies.filter(function(o){
-   return o.xenosAdd&&!o.dead}).length;
-  if(e.xSummonT>0||adds>=cap)return;
-  e.xSummonT=interval;
-  var kinds=['emberKnight','flameMage','darkKnight',
-   'abyssMage','charredHeavy'];
-  for(var si=0;si<count;si++){
-   var kind=kinds[((e.xPattern||0)+si)%kinds.length];
-   spawnXenosFactoryAdd(kind);
-  }
-  e.xPattern=(e.xPattern||0)+1;
-  toast('背後の量産装置から魔物が出てきた！ 装置は壊せない');
- }
+ /* v248: mass production runs from updateXenosFactory() in
+    update(), so it never pauses for her attacks, flight, stun
+    or clone split -- only her first-form defeat stops it. */
  /* v241/v246: the three clones, one-third ability, different
     skills; after a while they merge back into one body */
  if(e.xenosClone){
@@ -26166,7 +26435,6 @@ function xenosKingAI(e,target,d,dt,chase,melee){
   e.face=angTo(e.x,e.y,target.x,target.y);
   e.dir=dirName(e.face);
   if(d>300)chase(280,e.spd*0.55);
-  factorySummon(5,11,2);
   if(e.xCd<=0&&!e.atkState){
    e.xPattern=(e.xPattern||0)+1;
    if(e.xPattern%3===0){
@@ -26190,15 +26458,24 @@ function xenosKingAI(e,target,d,dt,chase,melee){
   return;
  }
  /* phases 1 (one body again) and 3: the frontal duel, with the
-    indestructible device behind her still producing monsters.
-    v246: flight attack + clone skill again + Shitenno skills. */
- if(xenosFlyTick(e,target,d,dt))return;
+    indestructible device behind her mass-producing monsters
+    from the culture fluid until she falls (v248).
+    v246: flight attack + clone skill again + Shitenno skills.
+  v249: Karna flight and Necron shadow movement alternate;
+  a running skill finishes before the clone split, and the
+  landing / surfacing recovery is a real punish window. */
+ if(e.xShadowState){xenosShadowTick(e,target,d,dt);return;}
+ if(e.xFlyState){xenosFlyTick(e,target,d,dt);return;}
  e.xCloneCd=(e.xCloneCd===undefined?14:e.xCloneCd)-dt;
  if(e.xCloneCd<=0&&e.aggro&&!e.atkState&&
     (phase===3||G.flags.xenosCloneCleared)){
   splitXenosClones(e);return;
  }
- factorySummon(3,13,1);
+ if(xenosFlyTick(e,target,d,dt))return;
+ if(xenosShadowTick(e,target,d,dt))return;
+ if((e.xFlyRecover||0)>0.55||(e.xShadowRecover||0)>0.55){
+  e.face=angTo(e.x,e.y,target.x,target.y);e.dir=dirName(e.face);
+  return;} /* landed / surfaced: she is open, hit her */
  chase(e.r+42,e.spd*(phase===3?1.22:1)*(enraged?1.18:1));
  melee(e.r+48,phase===3?0.95:1.1,phase===3?1.25:1.15);
  if(e.xCd>0||e.atkState)return;
@@ -26264,9 +26541,9 @@ function xenosKingAI(e,target,d,dt,chase,melee){
     var ra2=ri/8*Math.PI*2;
     G.tele.push({x:e.x+Math.cos(ra2)*210,y:e.y+Math.sin(ra2)*150,
      z:e.z,r:78,t:-0.15,delay:0.9,dmg:e.atk*0.95,col:'#b07fe8'});}
-   spawnXenosFactoryAdd('emberKnight');
-   spawnXenosFactoryAdd('flameMage');
-   sfx('boss');toast('ネクロンの鐘！ 衝撃波の輪と量産体に注意');
+   e.xShadowCd=Math.min(e.xShadowCd===undefined?13:e.xShadowCd,1.8);
+   floatText(e.x,e.y-120,'影が蠢く……次は影移動だ','#c9a8ff',true);
+   sfx('boss');toast('ネクロンの鐘！ 衝撃波の輪に注意。影移動が来る');
   }});
  }
 }
@@ -31931,7 +32208,31 @@ function drawXenosForm1(e,sx,sy,now){
     until the sheet loads. */
  var phase=e.xenosPhase||1;
  var alt=e.xFlyAlt||0;
- hdSoftShadow(sx,sy+5,58*(1-alt/420),16*(1-alt/420),0.48*(1-alt/300));
+ /* v249: Necron shadow movement -- burrowing shows only the
+    blurred shadow (Necron's own), ringed in violet */
+ if(e.xShadowState==='burrow'){
+  drawNecronBurrowShadow(e,sx,sy,now);
+  ctx.save();
+  ctx.strokeStyle='rgba(176,127,232,'+
+   (0.45+0.25*Math.sin(now*5)).toFixed(3)+')';
+  ctx.lineWidth=2.4;
+  ctx.beginPath();
+  ctx.ellipse(sx,sy+6,86+Math.sin(now*5)*6,22,0,0,Math.PI*2);
+  ctx.stroke();ctx.restore();
+  return;
+ }
+ var sinkK=e.xShadowState==='sink'?
+   clamp(1-(e.xShadowT||0)/(e.xShadowDur||0.75),0,1):
+  e.xShadowState==='rise'?
+   clamp((e.xShadowT||0)/(e.xShadowDur||0.75),0,1):0;
+ sinkK=sinkK*sinkK*(3-2*sinkK); /* eased sink / rise */
+ hdSoftShadow(sx,sy+5,(58+sinkK*44)*(1-alt/420),
+  (16+sinkK*10)*(1-alt/420),0.48*(1-alt/300)+sinkK*0.18);
+ if(e.xFlyState) /* Karna flame glow around the flying body */
+  circle(sx,sy-104-alt,96,'rgba(255,122,46,'+
+   (0.13+0.05*Math.sin(now*7)).toFixed(3)+')');
+ if(sinkK>0)
+  circle(sx,sy-40,74,'rgba(58,38,110,'+(sinkK*0.30).toFixed(3)+')');
  if(phase===3)
   circle(sx,sy-104-alt,104,'rgba(255,60,120,'+
    (0.10+0.05*Math.sin(now*6)).toFixed(3)+')');
@@ -31951,31 +32252,49 @@ function drawXenosForm1(e,sx,sy,now){
   flip=e.atkState.dir==='left';}
  var anim=enemyAnimState(e,now);
  var pose=enemyAtkPose(e);
- /* v247: more frame illustrations between the painted poses --
-    quarter-step morph in-betweens through the whole action
-    (walk 8-phase passing frames, stand -> windup -> strike ->
-    recover), a flapping morph aloft, and a short cross-fade
-    on direction changes, so she never hard-switches a pose */
+ /* v247/v249: more frame illustrations between the painted
+    poses -- eighth-step morph in-betweens through the whole
+    action (walk 16-phase graded passing frames, idle sway,
+    stand -> windup -> strike -> recover, Karna flight wind /
+    flap / cast / descent, Necron sink / rise), and a short
+    cross-fade on direction changes, so she never
+    hard-switches a pose in any direction or action */
  var flashF=e.flash>0,img=null;
  if(pose){
   if(pose.phase==='windup')
-   img=enemyMorphFrame('boss_xenos',sprDir,0,2,pose.k,flashF);
+   img=enemyMorphFrame('boss_xenos',sprDir,0,2,pose.k,flashF,8);
   else if(pose.phase==='strike')
-   img=enemyMorphFrame('boss_xenos',sprDir,2,3,0.2+0.8*pose.k,flashF);
+   img=enemyMorphFrame('boss_xenos',sprDir,2,3,0.2+0.8*pose.k,flashF,8);
   else
-   img=enemyMorphFrame('boss_xenos',sprDir,3,0,pose.k,flashF);
+   img=enemyMorphFrame('boss_xenos',sprDir,3,0,pose.k,flashF,8);
+ }else if(sinkK>0){
+  img=enemyMorphFrame('boss_xenos',sprDir,0,2,sinkK,flashF,8);
+ }else if(e.xFlyState==='wind'){
+  var windK=clamp(1-(e.xFlyT||0)/(e.xFlyDur||0.9),0,1);
+  img=enemyMorphFrame('boss_xenos',sprDir,0,2,
+   windK*windK*(3-2*windK),flashF,8);
+ }else if((e.xFlyCastT||0)>0){
+  var castK=clamp(1-(e.xFlyCastT||0)/0.5,0,1);
+  img=enemyMorphFrame('boss_xenos',sprDir,2,3,
+   castK*castK*(3-2*castK),flashF,8);
+ }else if(e.xFlyState==='return'){
+  var retK=clamp(1-(e.xFlyT||0)/(e.xFlyDur||1.3),0,1);
+  img=enemyMorphFrame('boss_xenos',sprDir,3,0,retK,flashF,8);
  }else if(alt>24){
-  var flapK=0.5+0.5*Math.sin(now*9+(e.sx||0)*0.02);
-  img=enemyMorphFrame('boss_xenos',sprDir,2,3,flapK,flashF);
+  var flapK=0.5+0.5*Math.sin(now*7.5+(e.sx||0)*0.02);
+  img=enemyMorphFrame('boss_xenos',sprDir,2,3,flapK,flashF,8);
  }else if((e._spdVis||0)>14){
   var wcyc=((anim.ph%1)+1)%1;
-  var wseg=Math.floor(wcyc*8)%8;
-  var wtab=[[0,0],[0,0.5],[0,1],[1,0.5],[1,0],[1,0.5],[1,1],[0,0.5]];
+  var wseg=Math.floor(wcyc*16)%16;
+  var wtab=[[0,0],[0,0.25],[0,0.5],[0,0.75],[0,1],[1,0.75],
+   [1,0.5],[1,0.25],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],
+   [0,0.75],[0,0.5],[0,0.25]];
   img=wtab[wseg][1]>0
    ?enemyStandFrame('boss_xenos',sprDir,wtab[wseg][0],flashF,wtab[wseg][1])
    :enemyFrame('boss_xenos',sprDir,wtab[wseg][0],flashF);
  }else{
-  img=enemyFrame('boss_xenos',sprDir,0,flashF);
+  var idleK=0.25+0.25*Math.sin(now*1.6+(e.sx||0)*0.01);
+  img=enemyMorphFrame('boss_xenos',sprDir,0,1,idleK,flashF,8);
  }
  if(e._f1Dir===undefined){e._f1Dir=sprDir;e._f1Prev=sprDir;
   e._f1Flip=flip;e._f1DirT=-9;}
@@ -31997,16 +32316,22 @@ function drawXenosForm1(e,sx,sy,now){
   var walkK=clamp((e._spdVis||0)/90,0,1);
   var bobY=bob+(pose?pose.crouch*1.6
    :-Math.abs(Math.sin(anim.ph*Math.PI*2))*4.5*walkK);
-  var lean=clamp((e._mvx||0)/1600,-0.06,0.06)
+  var lean=(alt>24?clamp((e._mvx||0)/900,-0.14,0.14)
+    :clamp((e._mvx||0)/1600,-0.06,0.06))
    +0.018*Math.sin(now*1.8+(e.sx||0)*0.01)
    +(pose?pose.shear*(sprDir==='side'?0.055:0.02):0);
   var breathe=1+0.008*Math.sin(now*2.1+(e.sx||0)*0.01)
    +(pose?0.02*Math.max(0,pose.shear):0);
+  /* Karna sky shrink with altitude; Necron sink squash */
+  var flyScale=1-0.28*clamp(alt/185,0,1);
+  var windSquash=e.xFlyState==='wind'?
+   1-0.08*clamp(1-(e.xFlyT||0)/(e.xFlyDur||0.9),0,1):1;
   ctx.translate(sx+lx+(pose?Math.cos(e.face||0)*pose.lunge*1.4:0),
-   sy+bobY-alt);
+   sy+bobY-alt+sinkK*26);
   ctx.rotate(lean);
-  ctx.scale(breathe,breathe);
-  var turnK=f2ss((now-e._f1DirT)/0.14);
+  ctx.scale(breathe*flyScale,
+   breathe*flyScale*windSquash*(1-sinkK*0.82));
+  var turnK=f2ss((now-e._f1DirT)/0.20);
   function drawF1(im,dirFlip,alpha){
    if(!im)return;
    ctx.save();ctx.globalAlpha=alpha;
@@ -32014,10 +32339,11 @@ function drawXenosForm1(e,sx,sy,now){
    ctx.drawImage(im,-fw/2,ly+4-fh,fw,fh);
    ctx.restore();
   }
+  var sinkAlpha=1-sinkK*0.5;
   if(turnK<1&&e._f1Prev!==sprDir)
    drawF1(enemyFrame('boss_xenos',e._f1Prev,0,flashF),
-    e._f1PrevFlip,1-turnK);
-  drawF1(img,flip,turnK<1?turnK:1);
+    e._f1PrevFlip,(1-turnK)*sinkAlpha);
+  drawF1(img,flip,(turnK<1?turnK:1)*sinkAlpha);
   ctx.restore();
   if('filter' in ctx)ctx.filter='none';
  }else if(standArtReady('xenos')){
@@ -32025,7 +32351,9 @@ function drawXenosForm1(e,sx,sy,now){
   var sfw=fh*simg.naturalWidth/simg.naturalHeight;
   ctx.save();ctx.imageSmoothingEnabled=true;
   if(e.flash>0&&'filter' in ctx)ctx.filter='brightness(1.9) saturate(0.35)';
-  ctx.translate(sx+lx,sy+bob-alt);
+  ctx.globalAlpha=1-sinkK*0.5; /* v249 */
+  ctx.translate(sx+lx,sy+bob-alt+sinkK*26);
+  ctx.scale(1,1-sinkK*0.82);
   if(Math.cos(e.face||0)<-0.35)ctx.scale(-1,1);
   ctx.drawImage(simg,-sfw/2,ly+4-fh,sfw,fh);
   ctx.restore();
@@ -32033,13 +32361,15 @@ function drawXenosForm1(e,sx,sy,now){
  }else{
   circle(sx,sy-90-alt,54,'rgba(120,60,160,0.85)');
  }
- if(e.atkState&&e.atkState.style==='cast'){
+ if((e.atkState&&e.atkState.style==='cast')||(e.xFlyCastT||0)>0){
   var cp=0.5+0.5*Math.sin(now*14);
   var charge=pose?(pose.phase==='windup'?pose.k
-   :pose.phase==='strike'?1.35:1-pose.k):0.5;
+   :pose.phase==='strike'?1.35:1-pose.k)
+   :clamp(1-(e.xFlyCastT||0)/0.5,0,1);
   var orbR=(7+17*f2ss(charge))*(0.9+0.18*cp);
-  circle(sx+lx,sy-150+bob-alt,orbR*1.9,'rgba(255,94,168,0.30)');
-  circle(sx+lx,sy-150+bob-alt,orbR,'rgba(255,138,216,0.75)');
+  var orbCol=(e.xFlyCastT||0)>0?'rgba(255,122,46,':'rgba(255,94,168,';
+  circle(sx+lx,sy-150+bob-alt,orbR*1.9,orbCol+'0.30)');
+  circle(sx+lx,sy-150+bob-alt,orbR,orbCol+'0.75)');
   circle(sx+lx,sy-150+bob-alt,orbR*0.45,'#ffd8ec');
   for(var oi2=0;oi2<6;oi2++){
    var oa2=now*4.2+oi2*Math.PI/3;
@@ -32047,8 +32377,8 @@ function drawXenosForm1(e,sx,sy,now){
     sy-150+bob-alt+Math.sin(oa2)*orbR*1.7,2.4,
     'rgba(255,190,240,0.85)');}
  }
- if(alt>24){ /* flying: wind ring under her */
-  ctx.strokeStyle='rgba(220,200,255,0.55)';ctx.lineWidth=2.6;
+ if(alt>24){ /* flying: flame wind ring under her shadow */
+  ctx.strokeStyle='rgba(255,160,80,0.60)';ctx.lineWidth=2.6;
   ctx.beginPath();
   ctx.ellipse(sx,sy-6,44+Math.sin(now*7)*7,13,0,0,Math.PI*2);
   ctx.stroke();
@@ -33341,8 +33671,14 @@ function drawDecor(dc,sx,sy,now){
  }else if(k==='capsule'){ /* v233 culture capsule, Xenos corridor */
   var bub=(now*0.35+hash2(dc.tx||0,dc.ty||0))%1;
   var brokenC=xenosCapsuleBroken(dc); /* v241 */
-  var stopped=brokenC||!!(G.flags&&(G.flags.xenosFactoryDestroyed||
-   G.flags.xenosCoreDestroyed)); /* v234 */
+  /* v248: throne/summit reserve capsules keep breeding until
+     the first form falls, even after the plant core is gone */
+  var stopped=brokenC||!!(G.flags&&
+   ((G.mapId==='Area_Xenos_Throne'||
+     G.mapId==='Area_Xenos_Summit')?
+    (G.flags.xenosForm1Defeated||G.flags.defeatedXenos):
+    (G.flags.xenosFactoryDestroyed||
+     G.flags.xenosCoreDestroyed)));
   if(!stopped)
    circle(0,-52,30,'rgba(110,255,190,'+(0.10+0.05*Math.sin(now*2.6+dc.tx))+')');
   ctx.fillStyle='#1c2430';rr(-17,-6,34,9,3);ctx.fill();
@@ -41627,6 +41963,11 @@ function drawHUD(now){
     return a2+Math.max(0,e2.hp)},0)/
     Math.max(1,parts.reduce(function(a2,e2){return a2+e2.maxHp},0));
   }
+  var xenosNote=xenosB?(b.xShadowState==='burrow'?'（ネクロン影移動中！ 攻撃は届かない）':
+    b.xShadowState?'（影に潜る／浮上する！）':
+    (b.xFlyAlt||0)>24?'（カルナ飛行攻撃中！ 攻撃は届かない）':
+    b.xFlyState==='wind'?'（飛び上がる！）':
+    ((b.xFlyRecover||0)>0||(b.xShadowRecover||0)>0)?'（着地／浮上直後！ 攻撃チャンス）':null):null;
   ctx.fillText((xenosB?xenosTitle:b.name)+(bird?(b.birdState==='grounded'?'（落下中）':'（飛行中）'):
     karnaB?'（Phase '+(b.karnaPhase||1)+
      (b.karnaState==='broken'?'・ブレイク中！':
@@ -41638,11 +41979,11 @@ function drawHUD(now){
      (b.necronState==='broken'?'・ブレイク中！':
       b.necronState==='march'?'・屍の行進 詠唱中！':
        necronUnderground(b)?'・地中移動中！ 攻撃は届かない':'')+'）':
-    xenosB?(b.xenosClone?'（剣・魔法・回復妨害）':
+    xenosB?(xenosNote||(b.xenosClone?'（剣・魔法・回復妨害）':
      b.xenosPhase===4?'（腕・角・胸のコア）':
      b.xenosPhase===2?'（結界中！ 制御装置を破壊しろ）':
      b.xenosPhase===3?'（結界破壊！ 第一形態を倒せ）':
-     '（第一形態）'):
+     '（第一形態）')):
     ''),W/2,by2+22);
   bar(W/2-bw/2+18,by2+28,bw-36,11,xenosB?xenosHpFrac:b.hp/b.maxHp,'#ff3a7a');
   if(bird){
@@ -41673,16 +42014,24 @@ function drawHUD(now){
      return e2.xenosDevice&&!e2.dead}).length;
     ctx.fillStyle='#d8ffe9';ctx.font='bold 12px sans-serif';
     ctx.textAlign='left';
-   ctx.fillText(b.xenosClone?
-    '分身を全て倒せば1体に戻る。倒すたび残りが少し強くなる':
+   var xAdds=G.enemies.filter(function(e2){
+    return e2.xenosAdd&&!e2.dead}).length; /* v248 */
+   ctx.fillText(b.xShadowState==='burrow'?
+    '影移動中 — 影から光線が来る！ 浮上を待て。生成は止まらない':
+    (b.xFlyAlt||0)>24?
+    '飛行中は無敵 — 火柱の予告から逃げろ。生成は止まらない':
+    ((b.xFlyRecover||0)>0||(b.xShadowRecover||0)>0)?
+    '着地／浮上直後 — 攻撃チャンス！ 生成は止まらない':
+    b.xenosClone?
+    '分身を倒せば1体に戻る。魔物生成は止まらない':
     b.xenosPhase===4?
     (xenosArmsAlive()>0?
      '両腕を壊せば胸のコアが開く。角を壊せば魔法が弱くなる':
      '胸のコアが開いた！ 押し切れ'):
     b.xenosPhase===2?
-    '結界中 — 制御装置を壊すたび亀裂が入る（残り'+devLeft+'基）':
-    b.xenosPhase===3?'結界破壊 — 第一形態を倒せ。城が崩れ始める':
-    '第一形態 — 背後の量産装置から魔物が出てくる',
+    '結界中 — 装置を壊せ（残り'+devLeft+'基）生成は止まらない':
+    b.xenosPhase===3?'結界破壊 — 生成が止まるのは第一形態討伐のみ':
+    '第一形態 — 培養液から魔物が大量生成中（量産体'+xAdds+'体）',
      W/2-bw/2+18,by2+55);
    bar(W/2-bw/2+330,by2+45,bw-348,10,
     b.xenosPhase===2?1-devLeft/4:
