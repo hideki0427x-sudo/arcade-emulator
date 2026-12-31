@@ -181,7 +181,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v268-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v269-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -233,7 +233,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v268-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v269-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -12117,13 +12117,35 @@ function modernReturnFieldsPass(){
    o.zVis=o.z;o.homeZ=o.z;});
   MAPS[pr[1]]=m;
  });
- /* in through the school gate: the forecourt of the return
-    SchoolGate opens into the cloned campus (A to enter) */
+ /* v269: the buildings themselves are the entrances. On the
+    return SchoolGate the whole school facade (not just the
+    forecourt centre) opens into the cloned campus, and the
+    dojo annex next door opens straight into the cloned dojo;
+    the cloned school road gets the same two facade entrances,
+    so walking up to either building and pressing A enters --
+    campus -> stairs -> hallway -> classroom / rooftop, and
+    the dojo beside it, exactly as in the opening era. Maps
+    are rebuilt at load, so old saves standing in the modern
+    era gain these entrances too. */
  var sg=MAPS.Area_Modern_SchoolGate;
  if(sg&&MAPS.Area_Modern_Campus)
-  sg.exits.push({x:21,y:12,w:4,h:2,to:'Area_Modern_Campus',
+  sg.exits.push({x:14,y:10,w:18,h:3,to:'Area_Modern_Campus',
    tx:22,ty:28,req:null,msg:'',kind:'gate',label:'校内・中庭',
-   interact:true,actionLabel:'校舎・中庭へ入る'});
+   interact:true,actionLabel:'校舎・中庭へ入る',reach:80});
+ if(sg&&MAPS.Area_Modern_Dojo){
+  rectT(sg,36,9,8,2,'o'); /* gravel before the dojo annex */
+  sg.exits.push({x:36,y:9,w:8,h:2,to:'Area_Modern_Dojo',
+   tx:6,ty:15,req:null,msg:'',kind:'door',label:'武道場（別棟）',
+   interact:true,actionLabel:'武道場へ入る',reach:80});}
+ var so=MAPS.Area_Modern_Outside;
+ if(so&&MAPS.Area_Modern_Campus)
+  so.exits.push({x:4,y:10,w:15,h:3,to:'Area_Modern_Campus',
+   tx:22,ty:28,req:null,msg:'',kind:'gate',label:'校内・中庭',
+   interact:true,actionLabel:'校舎・中庭へ入る',reach:80});
+ if(so&&MAPS.Area_Modern_Dojo)
+  so.exits.push({x:30,y:10,w:10,h:3,to:'Area_Modern_Dojo',
+   tx:6,ty:15,req:null,msg:'',kind:'door',label:'武道場（別棟）',
+   interact:true,actionLabel:'武道場へ入る',reach:80});
 }
 modernReturnFieldsPass();
 
@@ -13815,7 +13837,15 @@ function modernReturnTrigger(dt){
  if(st===2){
   if(id==='Area_Modern_SchoolGate'){
    G._restFlow='modernQueued';queueRest(startModernSchoolGate);return true}
-  if(id!=='Area_Modern_Street'){
+  /* v269: the cloned school fields (campus / stairs / hallway /
+     classroom / rooftop / dojo / school road) are free to walk
+     even before the gate scene -- entering the school must not
+     yank him back to the street. The teacher scene still fires
+     on returning to the SchoolGate. */
+  if(id!=='Area_Modern_Street'&&
+     ['Area_Modern_Campus','Area_Modern_Stairs','Area_Modern_Hallway',
+      'Area_Modern_Classroom','Area_Modern_Rooftop','Area_Modern_Dojo',
+      'Area_Modern_Outside'].indexOf(id)<0){
    G._restFlow='modernQueued';queueRest(startModernReturn);return true}
   return false; /* walk the school road east */
  }
