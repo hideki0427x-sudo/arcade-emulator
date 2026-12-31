@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v237-20261231</span>
+  <span class="stamp">俺の青春を返せ。 v238-20261231</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v237-20261231',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v238-20261231',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -11500,7 +11500,8 @@ function sabatoPhaseCleared(id){
  if(id==='Area_Sabato_Castle')return !!f.sabatoRoyalsRescued;
  if(id==='Area_Sabato_Desert')return !!f.desertCleared;
  if(id==='Area_Sabato_Ruins_Dungeon')return !!f.oasisTrailFound;
- if(id==='Area_Sabato_Oasis')return !!f.defeatedNecron;
+ if(id==='Area_Sabato_Oasis')return !!f.defeatedNecron&&
+  !(f.oasisZombiesLeft>0); /* v238: leftover zombies stay */
  if(id==='Area_Sabato_GateOfReturn')return !!f.sabatoGateReturnCleared;
  return false;
 }
@@ -11740,6 +11741,24 @@ function spawnSabatoGround(){
   'zombieBrute','zombieWoman','zombieConductor','zombieAxe',
   'zombieMutant','zombie','zombieWoman','zombieAxe',
   'zombieBrute','zombieConductor','zombieMutant'];
+ if(id==='Area_Sabato_Oasis'&&G.flags.defeatedNecron){
+  /* v238: Necron is gone for good, but any zombies that were
+     still standing when he fell are still here -- exactly as
+     many as were left, never a fresh pack */
+  var remainZ=G.flags.oasisZombiesLeft||0;
+  if(remainZ>0){
+   var ptsZ=packs.base.concat(packs.extra);
+   for(var zi=0;zi<remainZ;zi++){
+    var pz=ptsZ[zi%ptsZ.length];
+    var ringZ=Math.floor(zi/ptsZ.length);
+    makeSabatoZombieAt(kinds[zi%kinds.length],
+     pz[0]*T+16+(ringZ?((zi%3)-1)*44:0),
+     pz[1]*T+16+(ringZ?((zi%2)*2-1)*40:0),{});
+   }
+   G._sabatoHadZombies=true;
+  }
+  return true;
+ }
  if(!gone){ /* v220: the authored pack fields once only */
   var pts=packs.base.concat(
    packs.extra.slice(0,Math.min(packs.extraN,packs.extra.length)));
@@ -11828,6 +11847,8 @@ function zombifySabatoNpc(n){
   formerName:n.name,active:true});
  e.face=n.face||Math.PI/2;e.dir=n.dir||'down';
  G._sabatoHadZombies=true;
+ if(G.mapId==='Area_Sabato_Oasis'&&G.flags.defeatedNecron)
+  G.flags.oasisZombiesLeft=sabatoZombiesLeft(); /* v238 */
  floatText(n.x,n.y-34,n.name+'がゾンビ化した！','#a8e86a',true);
  sfx('boss');G.shake=Math.max(G.shake,6);
  burst(n.x,n.y-14,'#a8e86a',30,190,0.8,4.2,50);
@@ -12601,6 +12622,8 @@ function updateSabatoGround(dt){
   if(!kingDown){
    G._sabatoHadZombies=false;
    sabatoMarkZombiesGone(G.mapId);
+   if(G.mapId==='Area_Sabato_Oasis')
+    G.flags.oasisZombiesLeft=0; /* v238 */
    saveGame(false);
    if(G.mapId==='Area_Sabato_Ruins_Dungeon'||
       G.mapId==='Area_Sabato_Oasis')
@@ -12634,6 +12657,9 @@ function act10GroundObjective(){
   return '帰還の門の海岸で生存者を守り、ゾンビをすべて倒そう'+counts();
  }
  if(f.defeatedNecron||f.act10Cleared){
+  if(id==='Area_Sabato_Oasis'&&sabatoZombiesLeft()>0)
+   return 'ネクロンは倒した。だが残ったゾンビは消えない。'+
+    '生存者を守り、すべて倒そう'+counts(); /* v238 */
   return f.returnGateClueSeen?
    '帰還の門を直接調べ、王都アステルへ帰還しよう':
    '東の海岸道から帰還の門へ進み、王都アステルへの帰路を確かめよう';
@@ -21951,7 +21977,9 @@ function damageEnemy(e,dmg,elem,srcX,srcY,knock,opts){
 }
 function killEnemy(e){
  e.dead=true;burst(e.x,e.y,'#cfe0ff',e.boss?70:24,e.boss?260:170,0.9,4.5,60);
- if(e.sabatoZombie)sabatoRecordCorpse(e); /* v164 */
+ if(e.sabatoZombie){sabatoRecordCorpse(e); /* v164 */
+  if(G.mapId==='Area_Sabato_Oasis'&&G.flags.defeatedNecron)
+   G.flags.oasisZombiesLeft=sabatoZombiesLeft(); /* v238 */}
  sfx('die');G.shake=Math.max(G.shake,e.boss?14:3);
  if(e.type==='wolf'&&!G.quest.wolfDone){G.quest.wolf++;
   if(G.quest.wolf>=8)toast('依頼達成！ 狩人ゴードに報告しよう')}
@@ -22365,9 +22393,12 @@ function onBossDown(e){
    n.sabatoTurnT=0;});
   nf.oasisSurvivorsSaved=sabatoAliveNpcs().length;
   sabatoRecordDeadNpcs();
-  G.enemies.forEach(function(o){
-   if(o!==e&&o.sabatoZombie)o.dead=true});
-  G._sabatoCorpses=[];
+  /* v238: zombies still standing when Necron falls do not
+     vanish with him -- they stay in the oasis and keep hunting
+     until every last one is defeated */
+  var zombiesRemain=sabatoZombiesLeft();
+  nf.oasisZombiesLeft=zombiesRemain;
+  if(zombiesRemain>0)G._sabatoHadZombies=true;
   G.projs=G.projs.filter(function(pr){return pr.from==='hero'});
   G.tele=[];
   G.gold+=e.gold;gainExp(e.exp);healPartyFull();
@@ -22378,12 +22409,22 @@ function onBossDown(e){
   startDialogue([
    {name:'屍将ネクロン',text:'屍将ネクロン「鐘が……止まる……。死者の行進が、崩れる……」'},
    {name:'屍将ネクロン',text:'屍将ネクロン「だが、帰還の門の先で……魔王ゼノスが待っている。貴様らの帰路は、まだ血で濡れている……」'},
-   {name:'',text:'屍将ネクロンは鎌を落とし、骨と布だけを残して崩れ落ちた。オアシスのゾンビも、次々に倒れていく。'+
+   {name:'',text:'屍将ネクロンは鎌を落とし、骨と布だけを残して崩れ落ちた。'+
+     (zombiesRemain>0?
+      'だが、オアシスに残ったゾンビ'+zombiesRemain+
+      '体は消えず、唸り声を上げ続けている。':
+      'オアシスに静寂が戻った。')+
     (downRecovered?'倒れていた生存者も、息を吹き返した。':'')},
-   {name:'セレス',port:'celes',text:'セレス「終わったな。生存者は'+nf.oasisSurvivorsSaved+'人。……よく守り抜いた」'},
+   {name:'セレス',port:'celes',text:zombiesRemain>0?
+     'セレス「ネクロンは倒した。だがゾンビが'+zombiesRemain+
+     '体残っている。生存者を守り、すべて倒すぞ」':
+     'セレス「終わったな。生存者は'+nf.oasisSurvivorsSaved+'人。……よく守り抜いた」'},
    {name:'リリス',port:'lilith',text:'リリス「東の海岸道の先、帰還の門から封印がほどけていく気配がします」'},
    {name:'ソータ',port:'sota',text:'ソータ「東の海岸道から帰還の門へ行こう。芽衣への返事の続きも、ここでの約束も、全部持って帰る。そのための道だ」'},
-   {name:'',text:'ゴールド+'+e.gold+'、経験値+'+e.exp+'。屍将ネクロンを討ち果たした。東の海岸道から帰還の門へ進み、王都アステルへの帰路を確かめよう。'}],
+   {name:'',text:'ゴールド+'+e.gold+'、経験値+'+e.exp+'。屍将ネクロンを討ち果たした。'+
+     (zombiesRemain>0?
+      'だが残ったゾンビは消えない。生存者を守って、すべて倒そう。':
+      '東の海岸道から帰還の門へ進み、王都アステルへの帰路を確かめよう。')}],
    function(){G.transCd=Math.max(G.transCd,1.5);
     setTrack(M().bgm||'dungeon');saveGame(false);
     toast(objective());},true);
