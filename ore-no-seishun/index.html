@@ -153,7 +153,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v235-20261231</span>
+  <span class="stamp">俺の青春を返せ。 v236-20261231</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -205,7 +205,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v235-20261231',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v236-20261231',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -431,16 +431,18 @@ function trainWalkReady(){
 /* v168: Necron's own sheet from the supplied illustration (skull
    face, spiked crown, dragon-skull pauldrons, rib armour, black
    and deep-purple tattered mantle, violet-flame bone scythe).
-   4 cols x 11 rows, 320x360 cell, feet at y=347:
-   rows 0-3 walk down/left/right/up, rows 4-7 scythe attack
-   down/left/right/up, row 8 resurrection chant down, row 9 chant
-   side (right-facing, flipped for left), row 10 chant up.
+   v236: redrawn with twice the frames so every direction, walk
+   cycle and action plays smoothly -- 8 cols x 12 rows, 320x360
+   cell, feet at y=349: rows 0-3 walk down/left/right/up (8-frame
+   loop), rows 4-7 scythe attack down/left/right/up (ready ->
+   windup -> raised -> slash -> follow-through -> recover),
+   rows 8-11 chant/cast down/left/right/up (ready stance ->
+   raised-arm chant, frame 0 doubles as the idle pose).
    Until it loads drawNecron falls back to the procedural figure.
-   v172: restored to this original tall sheet after the v171
-   4-head redraw -- the Four Heavenly Kings keep their original
-   size and proportions; everyone else stays 4-head. */
+   The Four Heavenly Kings keep their original tall size and
+   proportions; everyone else stays 4-head. */
 (function(){var img=new Image();
- img.src='assets/sprites/necron.webp';
+ img.src='assets/v236-f93a856dd143.webp';
  SPR['necron']=img;})();
 /* v85: the king seated on his throne (user-supplied key art:
    white hair and beard, gold crown, red royal robe, white ermine
@@ -12828,53 +12830,92 @@ function drawNecron(e,sx,sy,now){
  if(e.necronState==='burrow'){ /* v223: underground -- shadow only */
   drawNecronBurrowShadow(e,sx,sy,now);return;}
  if(!spriteReady('necron')){drawNecronFallback(e,sx,sy,now);return}
- var dir=e.atkState?e.atkState.dir:(e._faceDir||e.dir||'down');
+ /* v236: 8 painted frames for every direction and action (walk
+    rows 0-3, scythe attack rows 4-7, chant/cast rows 8-11, each
+    down/left/right/up). The frame position is continuous: the
+    walk cycle follows distance travelled, attacks map windup /
+    strike / recover onto ready -> raised -> slash -> follow-
+    through -> recover, and the chant rises through all 8 poses.
+    Facing follows the movement direction while moving (like the
+    other enemies) instead of snapping to the target bearing, and
+    row changes (turns, action starts) cross-fade briefly with
+    complementary alpha -- no opaque double-image ghosting. */
+ var moving=(e._spdVis||0)>14;
+ var dir=e.atkState?e.atkState.dir:
+  (moving&&e._moveDir)?e._moveDir:(e.dir||'down');
  var drow=DIR_ROW[dir]||0;
  var march=e.necronState==='march';
  var broken=e.necronState==='broken';
- var row,col,flip=false;
- /* v228: inbetween (nakawari) blending -- cycFrac is the fractional
-    position inside the current frame interval; the next frame is
-    cross-faded in over the latter part of the interval, and any
-    pose change cross-fades too, so the 4-frame sheet plays as a
-    smooth continuous motion instead of popping frame to frame. */
- var cycFrac=-1,cycNext=0;
- if(march){
-  row=dir==='down'?8:dir==='up'?10:9;
-  flip=dir==='left';
-  var total=e.necronPhase>=3?2.0:e.necronPhase===2?2.3:2.6; /* v228 */
-  var mp=clamp(1-(e.necronT||0)/total,0,0.999)*4;
-  col=Math.min(3,Math.floor(mp));
-  if(col<3){cycFrac=mp-col;cycNext=col+1;}
- }else if(e.atkState&&e.atkState.style==='cast'){
-  row=dir==='down'?8:dir==='up'?10:9;
-  flip=dir==='left';
-  var cp=clamp(e.atkState.t/e.atkState.dur,0,0.999)*4;
-  col=Math.min(3,Math.floor(cp));
-  if(col<3){cycFrac=cp-col;cycNext=col+1;}
- }else if(e.atkState||(e.dashT||0)>0){
-  row=4+drow;
-  var a=e.atkState;
-  col=!a?2:a.t<a.windup?(a.t<a.windup*0.55?0:1):
-   a.t<a.windup+0.10?2:3;
- }else if(broken||e.stunT>0){
-  row=drow;col=1;
- }else if((e._spdVis||0)>14){
-  row=drow;
-  var wp=((e.walk||0)*4)%4;if(wp<0)wp+=4;
-  col=Math.floor(wp)%4;
-  cycFrac=wp-Math.floor(wp);cycNext=(col+1)%4;
- }else{
-  row=drow;col=1;
+ var row=0,col=0,frac=0,nextCol=-1,lean=0;
+ function necSeq(p,loop){
+  if(loop){
+   p=((p%8)+8)%8;col=Math.floor(p)%8;
+   frac=p-Math.floor(p);nextCol=(col+1)%8;
+  }else{
+   p=clamp(p,0,7);col=Math.min(7,Math.floor(p));
+   frac=col<7?p-col:0;nextCol=col<7?col+1:-1;
+  }
  }
- var poseKey=row*4+col+(flip?100:0);
- if(e._necPose===undefined){e._necPose=poseKey;e._necPrev=poseKey;
-  e._necPoseT=now;}
- else if(e._necPose!==poseKey){
-  e._necPrev=e._necPose;e._necPose=poseKey;e._necPoseT=now;}
- var poseFade=clamp((now-e._necPoseT)/0.14,0,1);
+ function necEase(k){k=clamp(k,0,1);return k*k*(3-2*k)}
+ var sideSign=dir==='left'?-1:dir==='right'?1:0;
+ if(march){
+  row=8+drow;
+  var total=e.necronPhase>=3?2.0:e.necronPhase===2?2.3:2.6;
+  var mp=clamp(1-(e.necronT||0)/total,0,1);
+  necSeq(mp*7,false);
+  lean=sideSign*0.018*mp;
+ }else if(e.atkState&&e.atkState.style==='cast'){
+  row=8+drow;
+  necSeq(clamp(e.atkState.t/e.atkState.dur,0,1)*7,false);
+ }else if(e.atkState){
+  row=4+drow;
+  var a=e.atkState,ap;
+  if(a.t<a.windup){ /* ready -> windup -> scythe raised */
+   var wk=clamp(a.t/a.windup,0,1);
+   ap=3*(1-(1-wk)*(1-wk));lean=-sideSign*0.035*wk;
+  }else if(a.t<a.windup+0.10){ /* the slash itself */
+   var sk=clamp((a.t-a.windup)/0.10,0,1);
+   ap=3+2*sk*sk;lean=sideSign*(0.055*sk-0.02);
+  }else{ /* follow-through -> recovering -> ready */
+   var rk=clamp((a.t-a.windup-0.10)/a.recover,0,1);
+   ap=5+2*necEase(rk);lean=sideSign*0.035*(1-rk);
+  }
+  necSeq(ap,false);
+ }else if((e.dashT||0)>0){ /* scythe charge follow-through */
+  row=4+drow;
+  var dk=clamp(1-(e.dashT||0)/0.42,0,1);
+  necSeq(3.2+2.3*dk,false);
+  lean=sideSign*0.05*(1-dk*0.5);
+ }else if(broken||e.stunT>0){
+  row=8+drow;necSeq(0,false); /* ready stance, reeling (tilt below) */
+ }else if(moving){
+  row=drow;
+  necSeq((e.walk||0)*8,true); /* 8 frames per stride cycle */
+  lean=sideSign*0.028;
+ }else{
+  row=8+drow;necSeq(0,false); /* idle ready stance, breathing */
+ }
+ /* turn / action-change cross-fade from the previous row's pose */
+ if(e._necRow===undefined){e._necRow=row;e._necPrevRow=row;
+  e._necPrevCol=col;e._necRowT=-9;}
+ else if(e._necRow!==row){
+  e._necPrevRow=e._necRow;e._necPrevCol=e._necCol||0;
+  e._necRow=row;e._necRowT=now;}
+ e._necCol=col;
+ var poseFade=clamp((now-e._necRowT)/0.16,0,1);
  poseFade=poseFade*poseFade*(3-2*poseFade);
- var bob=march?Math.sin(now*5.2)*3:
+ /* short in-between blend at each frame boundary, complementary
+    alpha so the silhouette stays solid while it travels */
+ var frameBlend=0;
+ if(nextCol>=0&&frac>0.68){
+  var fb=(frac-0.68)/0.32;
+  frameBlend=fb*fb*(3-2*fb)*0.85;
+ }
+ var bob;
+ if(moving&&!march&&!e.atkState)
+  bob=-Math.abs(Math.sin((e.walk||0)*Math.PI*2))*3.2*
+   clamp((e._spdVis||0)/90,0.3,1);
+ else bob=march?Math.sin(now*5.2)*3:
   Math.sin(now*1.7+(e.sx||0)*0.01)*2.2;
  /* v223: dive/rise -- the body sinks through the ground line,
     clipped at the surface (the sheet's poses are reused, sunk) */
@@ -12901,9 +12942,10 @@ function drawNecron(e,sx,sy,now){
    'rgba(140,90,230,0.8)');
  }
  if(broken)ctx.rotate(dir==='left'?-0.09:0.09);
- /* v228: continuous sway/breathing warp anchored at the feet, so
-    even a held pose never sits dead still between frames */
- ctx.rotate(Math.sin(now*(march?3.4:1.7)+(e.sx||0)*0.01)*
+ /* v236: lean into the stride / slash, plus continuous sway and
+    breathing anchored at the feet, so even a held pose never
+    sits dead still between frames */
+ ctx.rotate(lean+Math.sin(now*(march?3.4:1.7)+(e.sx||0)*0.01)*
   (march?0.016:0.010));
  ctx.scale(1,1+Math.sin(now*(march?5.2:2.3)+(e.sx||0)*0.01)*
   (march?0.010:0.007));
@@ -12913,25 +12955,19 @@ function drawNecron(e,sx,sy,now){
  if('imageSmoothingQuality' in ctx)
   ctx.imageSmoothingQuality='high';
  var dh=302,dw=dh*320/360;
- var dx=-dw/2,dy=8-dh*347/360;
- function necFrame(r,c,fl,alpha){
+ var dx=-dw/2,dy=8-dh*349/360;
+ function necFrame(r,c,alpha){
   if(alpha<=0.01)return;
   ctx.save();
-  if(fl)ctx.scale(-1,1);
   ctx.globalAlpha*=alpha;
   ctx.drawImage(SPR['necron'],c*320,r*360,320,360,dx,dy,dw,dh);
   ctx.restore();
  }
- if(poseFade<1&&e._necPrev!==poseKey){
-  var pk=e._necPrev;
-  necFrame(Math.floor((pk%100)/4),pk%4,pk>=100,1-poseFade);
- }
- necFrame(row,col,flip,poseFade<1?Math.max(poseFade,0.3):1);
- if(cycFrac>=0){
-  var blend=cycFrac<0.30?0:(cycFrac-0.30)/0.70;
-  blend=blend*blend*(3-2*blend);
-  necFrame(row,cycNext,flip,blend*0.92);
- }
+ if(poseFade<1&&e._necPrevRow!==row)
+  necFrame(e._necPrevRow,e._necPrevCol,1-poseFade);
+ necFrame(row,col,poseFade*(1-frameBlend));
+ if(frameBlend>0.01&&nextCol>=0)
+  necFrame(row,nextCol,poseFade*frameBlend);
  if('filter' in ctx)ctx.filter='none';
  ctx.restore();
  if(sink>0)ctx.restore(); /* v223: ground-line clip */
@@ -12946,7 +12982,8 @@ function drawNecron(e,sx,sy,now){
 function drawNecronFallback(e,sx,sy,now){
  if(e.necronState==='burrow'){ /* v223: shadow only, v228 old shadow + blur */
   drawNecronBurrowShadow(e,sx,sy,now);return;}
- var dir=e.atkState?e.atkState.dir:(e._faceDir||e.dir||'down');
+ var dir=e.atkState?e.atkState.dir:
+  ((e._spdVis||0)>14&&e._moveDir)?e._moveDir:(e.dir||'down'); /* v236 */
  var flip=dir==='left'?-1:1;
  var march=e.necronState==='march';
  var broken=e.necronState==='broken';
@@ -13014,7 +13051,17 @@ function drawNecronFallback(e,sx,sy,now){
    5,0,Math.PI*2);ctx.stroke();
  }
  /* arms: claw and corpse scythe */
- var raise=march?-58:broken?22:0;
+ /* v236: arms rise/fall continuously with the chant or attack */
+ var raise=broken?22:0;
+ if(march){
+  var mtot=e.necronPhase>=3?2.0:e.necronPhase===2?2.3:2.6;
+  raise=-58*clamp(1-(e.necronT||0)/mtot,0,1);
+ }else if(e.atkState){
+  var aa=e.atkState;
+  raise=aa.t<aa.windup?-52*clamp(aa.t/aa.windup,0,1):
+   aa.t<aa.windup+0.10?-52+86*clamp((aa.t-aa.windup)/0.10,0,1):
+   34*(1-clamp((aa.t-aa.windup-0.10)/aa.recover,0,1));
+ }
  ctx.strokeStyle=C('#d8d0b8');ctx.lineWidth=9;ctx.lineCap='round';
  ctx.beginPath();ctx.moveTo(-30,-184);
  ctx.lineTo(-72,-142+raise);ctx.lineTo(-88,-104+raise);ctx.stroke();
