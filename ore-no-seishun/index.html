@@ -35,9 +35,6 @@
 <link rel="preload" as="image" href="assets/sprites/npc_modern_man_v260.webp">
 <link rel="preload" as="image" href="assets/sprites/flight_wyvern_v262.webp">
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-<meta name="theme-color" content="#0b1026">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0b1026;color:#fff;
@@ -178,11 +175,14 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
  #rescueWrap.show #rescueImg,#rescueNext{animation:none}
 }
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<meta name="theme-color" content="#0b1026">
 </head>
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v262-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v263-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -234,7 +234,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v262-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v263-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -11426,7 +11426,9 @@ function startPostEndingReturn(){
     {name:'リリス',port:'lilith',text:'リリス「それと、帰還の門は二つの世界を繋いだままです。南の海岸の門に入れば現代へ、現代の坂道に開いた門に入れば、こちらへ戻ってこられます」'},
     {name:'',text:'エンディング後の自由な旅が始まった。アステルに戻り、ワイバーンで異世界ワールドマップ上を自由に飛べる。帰還の門で、現代と異世界を行き来もできる。'}],
    function(){
-    G._restFlow=null;saveGame(false);toast(objective());
+    G._restFlow=null;
+    if(rematchActive('xenos'))finishRematch(); /* v263 */
+    saveGame(false);toast(objective());
    });
   });
  });
@@ -11498,6 +11500,8 @@ function travelGateToIsekai(pk){
 }
 function wyvernTakeoff(){
  var f=G.flags;
+ if(rematchActive()){toast('再戦中はワイバーンで飛べない');sfx('cancel');
+  return false} /* v263 */
  if(!f.wyvernFlight)return false;
  var id=G.mapId,pin=[65,43];
  if(id==='Area_Sabato_CastleTown'||id==='Area_Sabato_Castle')pin=[118,37];
@@ -13005,6 +13009,10 @@ function act11Triggers(dt){
  if(!G.party.length||G.mode!=='play'||G.fade||G.dialogue)return false;
  if(G._restFlow||G._restNextFn)return false;
  var f=G.flags,id=G.mapId,L=leader();
+ if(postClear()&&!rematchActive()&&id==='Area_Xenos_Throne'&&
+    L.y<17*T&&G.transCd<=0){
+  beginXenosRematch();return true; /* v263: demon-king rematch */
+ }
  if(f.act11Cleared)return modernReturnTrigger(dt); /* v235 */
  /* v259 rescue: a save left on the lava field before she has
     risen replays the entrance instead of leaving her standing
@@ -13452,6 +13460,25 @@ function makeSabatoZombieAt(type,x,y,opts){
  G.enemies.push(e);
  return e;
 }
+function makeNecronBoss(rematch){ /* v263: shared by story + rematch */
+ var leaked=sabatoLeakCount();
+ var boss=makeEnemy('bossNecron',19,30,5);
+ boss.id='boss_necron';
+ boss.necronKing=true;boss.necronState='idle';
+ boss.necronCd=1.2;boss.necronMarchCd=7;boss.necronSummonN=0;
+ boss.necronBurrowCd=7;boss.necronBeamCd=0;boss.necronBeamT=0;
+ boss.necronT=0;boss.necronBreak=0;boss.necronPhase=1;
+ boss.necronStunCd=0;boss.necronStunCount=0;
+ boss.necronMarchLock=0;boss.necronForceDive=false;
+ boss.necronBreakCount=0;
+ boss.hp=boss.maxHp=boss.maxHp+leaked*250;
+ boss.atk=boss.atk+leaked*2;
+ boss.face=0;boss.dir='right';
+ boss.rematch=!!rematch;
+ boss.aggro=rematch?false:!!G.flags.necronIntroSeen;
+ G.enemies.push(boss);
+ return boss;
+}
 function spawnSabatoGround(){
  if(!sabatoGroundId())return false;
  var id=G.mapId,cleared=sabatoPhaseCleared(id);
@@ -13469,7 +13496,11 @@ function spawnSabatoGround(){
  if(cleared||gone)sabatoTopUpRefugees();
  G._sabatoCorpses=[];G._sabatoFailShown=false;
  G._sabatoHadZombies=false;
- if(cleared)return true;
+ if(cleared){
+  /* v263: post-clear, Necron waits at the oasis shrine again */
+  if(id==='Area_Sabato_Oasis'&&postClear())makeNecronBoss(true);
+  return true;
+ }
  if(gone&&id!=='Area_Sabato_Oasis')return true;
  var leaked=sabatoLeakCount();
  var packs={
@@ -13531,6 +13562,7 @@ function spawnSabatoGround(){
    }
    G._sabatoHadZombies=true;
   }
+  if(postClear())makeNecronBoss(true); /* v263: rematch */
   return true;
  }
  if(!gone){ /* v220: the authored pack fields once only */
@@ -13546,20 +13578,7 @@ function spawnSabatoGround(){
   /* v220: no fallen bodies waiting to rise -- in the field
      zombies only increase by biting a survivor; Necron's own
      chant is the exception (v221, necronSummonZombies) */
-  var boss=makeEnemy('bossNecron',19,30,5);
-  boss.id='boss_necron';
-  boss.necronKing=true;boss.necronState='idle';
-  boss.necronCd=1.2;boss.necronMarchCd=7;boss.necronSummonN=0;
-   boss.necronBurrowCd=7;boss.necronBeamCd=0;boss.necronBeamT=0; /* v223 */
-  boss.necronT=0;boss.necronBreak=0;boss.necronPhase=1;
-  boss.necronStunCd=0;boss.necronStunCount=0; /* v229 */
-  boss.necronMarchLock=0;boss.necronForceDive=false;
-  boss.necronBreakCount=0; /* v230 anti-loop */
-  boss.hp=boss.maxHp=boss.maxHp+leaked*250;
-  boss.atk=boss.atk+leaked*2;
-  boss.face=0;boss.dir='right';
-  boss.aggro=!!G.flags.necronIntroSeen;
-  G.enemies.push(boss);
+  makeNecronBoss(false); /* v263: shared construction */
  }
  return true;
 }
@@ -14404,10 +14423,24 @@ function updateSabatoGround(dt){
     toast('このフィールドのゾンビはすべて倒した。もう現れない');
   }
  }
- if(G.mapId==='Area_Sabato_Oasis'&&!G.flags.defeatedNecron){
+ if(G.mapId==='Area_Sabato_Oasis'&&
+    (!G.flags.defeatedNecron||postClear())){ /* v263: rematch too */
   var boss=necronKing(),L=leader();
   if(boss&&boss.necronState==='march'&&boss.stunT>0)
    interruptNecronMarch(boss); /* v168: any stun breaks the chant */
+  if(boss&&boss.rematch&&!boss.rematchIntroSeen&&L&&
+     (L.x<40*T||dist(L.x,L.y,boss.x,boss.y)<620)){
+   boss.rematchIntroSeen=true;boss.aggro=true;
+   setTrack('shitennoBossBattle');sfx('boss');
+   G.shake=Math.max(G.shake,9);
+   burst(boss.x,boss.y-80,'#b07fe8',54,240,1.0,4.4,-50);
+   startDialogue([
+    {name:'屍将ネクロン',text:'屍将ネクロン「鐘は、再び鳴る。……来い、拳聖。再戦だ」'},
+    {name:'セレス',port:'celes',text:'セレス「ネクロン……！ また祠に現れたか。『屍の行進』は本体を攻撃して止める。地中では影を追え」'},
+    {name:'ソータ',port:'sota',text:'ソータ「何度でも止めてやる。行くぞ、ネクロン！」'}],
+    function(){toast(objective())});
+   return;
+  }
   if(boss&&L&&!G.flags.necronIntroSeen&&
      (L.x<40*T||dist(L.x,L.y,boss.x,boss.y)<620)){
    startNecronIntro(boss);return;
@@ -19339,6 +19372,22 @@ function act8Triggers(dt){
   ],function(){saveGame(false);toast(objective())});
   return;
  }
+ /* v263: post-clear, Grumm waits at the summit altar again */
+ if(id==='Area_Snow_Summit'&&postClear()){
+  var rboss=grummKing();
+  if(rboss&&rboss.rematch&&!rboss.rematchIntroSeen&&L.x>11*T){
+   rboss.rematchIntroSeen=true;
+   sfx('boss');setTrack('shitennoBossBattle');
+   G.shake=Math.max(G.shake,10);
+   startDialogue([
+    {name:'',text:'雪山頂上、円形の祭壇。渦巻く吹雪の奥で、巨大な影がゆっくりと立ち上がった。'},
+    {name:'グルム',text:'グルム「……また来たか。絶零の雪原は、俺の領地だ。再戦と行こうか」'},
+    {name:'セレス',port:'celes',text:'セレス「グルム……！ 氷塊は横へ避け、咆哮の風は盾か柱の陰で耐えるんだ」'},
+    {name:'ソータ',port:'sota',text:'ソータ「上等だ。吹雪ごと、もう一度切り開く！」'}
+   ],function(){rboss.aggro=true;toast(objective())});
+   return;
+  }
+ }
  /* summit boss intro */
  if(id==='Area_Snow_Summit'&&!f.act8Cleared&&!f.grummIntroSeen){
   var boss=grummKing();
@@ -19827,6 +19876,19 @@ function capitalRouteObjective(){
  return null;
 }
 function objective(){
+ if(rematchActive('karna')) /* v263 */
+  return act9Objective()||'カルナ編（再戦）：王都アステル防衛戦を進めよう';
+ if(rematchActive('train')) /* v263 */
+  return trainObjective()||'列車編（再戦）：前方車両を進もう';
+ if(rematchActive('xenos')){ /* v263 */
+  var ro263=restObjective();if(ro263)return ro263;
+  return modernObjective();}
+ if(postClear()&&G.mapId==='Area_Snow_Summit'&&grummKing())
+  return '白夜将グルムを倒そう（再戦）'; /* v263 */
+ if(postClear()&&G.mapId==='Area_Sabato_Oasis'&&necronKing())
+  return '西の祠で屍将ネクロンを倒そう（再戦）'; /* v263 */
+ if(postClear()&&G.mapId.indexOf('Area_Xenos_')===0)
+  return '玉座の間を北へ進めば、魔王ゼノスと再戦できる'; /* v263 */
  if(G.flags.act11Cleared)return modernObjective(); /* v235 */
  if(G.pro&&!G.flags.summoned){
   if(G.pro.scene===1)return '別棟の武道場へ向かおう';
@@ -21592,8 +21654,151 @@ function trainTalkEvent(){
   {name:'セレス',port:'celes',text:'セレス「……悪くない眺めだな、ソータ」'}
  ]);
 }
-function talkConductor(n){
+/* ============================================================
+   v263: post-clear rematches. After the ending the four
+   Heavenly Kings and the demon king can be fought again:
+   - Karna: talk to anyone in Astel, choose はい, and the whole
+     defence replays Lilith (wall) -> Celes (gate) -> Sota
+     (streets) -> the three reunite -> Karna in the plaza.
+   - Astrogias: talk to the conductor, choose はい, and the
+     train chapter replays from the Car5 ride through the
+     carriage battles to the roof boss.
+   - Grumm / Necron: they are simply there again at the snow
+     summit altar / the oasis shrine (spawn + defeat branches).
+   - Xenos: walk north in the throne room and the full final
+     battle replays through to the ending and staff roll,
+     landing back in the post-ending free roam.
+   The Karna / train / Xenos replays run on the original
+   story flags, so beginRematch snapshots every flag it
+   resets and finishRematch restores the snapshot verbatim;
+   saving is blocked while a rematch runs, so a reload always
+   returns to the pre-rematch clear save and progression can
+   never be broken by a replay. Rewards earned are kept. */
+function postClear(){
+ var f=G&&G.flags;
+ return !!(f&&(f.endingCompleted||f.gameCleared));
+}
+function rematchActive(kind){
+ return !!(G&&G._rematch&&(!kind||G._rematch.kind===kind));
+}
+function beginRematch(kind,reset){
+ if(!G||G._rematch)return false;
+ var keys=Object.keys(reset),snap={};
+ keys.forEach(function(k){
+  if(k in G.flags)
+   snap[k]=JSON.parse(JSON.stringify(G.flags[k]));
+ });
+ G._rematch={kind:kind,keys:keys,snap:snap,clearTime:G.clearTime};
+ keys.forEach(function(k){
+  if(reset[k]===undefined)delete G.flags[k];
+  else G.flags[k]=reset[k];
+ });
+ return true;
+}
+function finishRematch(){
+ var r=G&&G._rematch;if(!r)return null;
+ r.keys.forEach(function(k){
+  if(k in r.snap)G.flags[k]=r.snap[k];
+  else delete G.flags[k];
+ });
+ G.clearTime=r.clearTime;
+ G._rematch=null;
+ if(r.kind==='karna')applyAct9State();
+ return r.kind;
+}
+function astelTalkMap(){
+ var id=G.mapId,parent=(M()&&M().parentId)||id;
+ return id==='town'||id==='Area_AstelCity'||
+  id==='Area_Astel_Burning'||id==='Area_Astel_ThroneRoom'||
+  act9InteriorId(id)||id.indexOf('Area_Capital_')===0||
+  parent==='Area_AstelCity'||parent==='Area_Astel_Burning'||
+  parent.indexOf('Area_Capital_')===0;
+}
+function beginKarnaRematch(){
+ if(!beginRematch('karna',{
+  act9Started:true,act9TrainTalkSeen:true,act9ArrivalSeen:true,
+  act9IntroSeen:false,lilithWallCleared:false,defeatedWyvern:false,
+  wyvernIntroSeen:false,wallWaveCleared:0,wallHp:2000,
+  kingReportSeen:false,act9GateSeen:false,celesGateCleared:false,
+  defeatedDragonewt:false,dragonewtIntroSeen:false,gateWaveCleared:0,
+  gateHp:2000,gateMorale:20,gateKills:0,gateSoldierRescuedIds:[],
+  gateReunionSeen:false,act9StreetSeen:false,sotaStreetsCleared:false,
+  streetZone1Cleared:false,streetZone2Cleared:false,
+  streetZone3Cleared:false,streetEnemiesLeft:15,rescuedCitizens:0,
+  citizen1Rescued:false,citizen2Rescued:false,citizen3Rescued:false,
+  citizen4Rescued:false,citizen5Rescued:false,citizen6Rescued:false,
+  flameGateOpen:false,flameBarrierToast:false,
+  plazaReunionSeen:false,karnaIntroSeen:false,
+  defeatedKarnaKing:false,act9Cleared:false,
+  front_lilith:'active',front_celes:'active',front_sota:'active'
+ }))return;
+ ['Area_Astel_Burning','Area_Astel_Inn9','Area_Astel_Shop9',
+  'Area_Astel_Home9'].forEach(function(id){
+  var m=MAPS[id];if(!m)return;
+  m.npcs.forEach(function(n){
+   if(n.citizenId){n._gone=false;n._depart=null;
+    n.x=n.homeX;n.y=n.homeY;n.tx=n.x;n.ty=n.y;n.moving=false;}
+  });
+ });
+ applyAct9State();healPartyFull();
+ G.leader=2;refreshControlLabels(true);sfx('boss');
+ act10Fade('Area_Astel_Wall_AA',8,12,function(){
+  G.leader=2;refreshControlLabels(true);
+  toast('カルナ編（再戦）：リリス編から始まる。再戦中はセーブされない');
+ });
+}
+function beginTrainRematch(){
+ if(!beginRematch('train',{
+  boardedTrain:false,trainDeparted:false,enjoyedTrainRide:false,
+  trainTalkDone:false,trainOutbreak:false,
+  trainCar5Cleared:false,trainCar4Cleared:false,
+  trainCar3Cleared:false,trainCar2Cleared:false,
+  trainVentNorthClosed:false,trainVentSouthClosed:false,
+  trainValve1:false,trainValve2:false,trainValve3:false,
+  trainBirdPeekSeen:false,car1DefenseSeen:false,
+  ceresDefendingCar1:false,birdKingIntroSeen:false,
+  defeatedBirdKing:false,arrivedFrontier:false,act7Cleared:false
+ }))return;
+ healPartyFull();G.leader=0;refreshControlLabels(true);sfx('whistle');
+ act10Fade('Area_Train_Car5',4,12,function(){
+  G.leader=0;refreshControlLabels(true);
+  toast('列車編（再戦）：5号車から始まる。再戦中はセーブされない');
+ });
+}
+function beginXenosRematch(){
+ if(!beginRematch('xenos',{
+  act11Started:true,act11Cleared:false,
+  defeatedXenos:false,xenosForm1Defeated:false,
+  xenosForm2Defeated:false,xenosForm2Seen:false,
+  xenosThroneSeen:false,xenosCloneSeen:false,
+  xenosCloneCleared:false,xenosBossPhase:1,
+  xenosSummitSeen:false,xenosSummitOpen:false,
+  xenosBarrierBroken:false,xenosCoreDestroyed:false,
+  xenosFactoryDestroyed:false,xenosCastleCollapsing:false,
+  xenosEscapeStarted:false,xenosEscapeDone:false,
+  reportedXenosToKing:false,gateFarewellDone:false,
+  xenosCastleNoShake:false,endingCompleted:false,
+  gameCleared:false,postEndingStarted:false,wyvernFlight:false,
+  modernStage:1,modernReturnStarted:false,modernStreetSeen:false,
+  learnedSixYearsPassed:false,metMeiPregnant:false,restParty:null
+ }))return;
+ healPartyFull();G._brokenCapsules={};
+ spawnEnemies(); /* field the throne boss on the reset flags */
+ toast('魔王戦（再戦）：エンディングまで見れる。再戦中はセーブされない');
+ startXenosThroneScene();
+}
+function talkConductor(n,skipRematch){
  var f=G.flags;
+ if(!skipRematch&&postClear()&&!rematchActive()){
+  startDialogue([
+   {name:'車掌',text:'車掌「列車編（魔導列車・感染の軌道）をやるか？ 車内のバトルから、屋根上のボス戦までだ」',
+    choice:['はい','いいえ'],
+    onChoice:function(sel){
+     if(sel===0)beginTrainRematch();
+     else talkConductor(n,true);
+    }}]);
+  return;
+ }
  if(G.mapId==='Area_Snow_Station'){ /* v111 Act 8 base */
   if(!f.snowSupplies){
    f.snowSupplies=true;
@@ -21850,7 +22055,13 @@ function act7Triggers(dt){
    {name:'セレス',port:'celes',text:'セレス「守り切ったぞ、ソータ、リリス。……屋根の上も、よくやった」'},
    {name:'リリス',port:'lilith',text:'リリス「セレス……！ 無事でよかった」'},
    {name:'ソータ',port:'sota',text:'ソータ「三人そろったな。よし、南の降車口から、忘却の雪原へ出よう！」'}
-  ],function(){saveGame(false);toast(objective())});
+  ],function(){
+   if(rematchActive('train')){ /* v263: restore clear flags */
+    finishRematch();saveGame(false);
+    toast('列車編クリア！ 冥翼将アストロギアスを倒した');
+    return;
+   }
+   saveGame(false);toast(objective())});
   return;
  }
  /* Celes holding the door: sword work against the press */
@@ -23450,10 +23661,13 @@ function spawnEnemies(){
    });
   }
  }
- if(G.mapId==='Area_Snow_Summit'&&!G.flags.defeatedGrummKing){
+ if(G.mapId==='Area_Snow_Summit'&&
+    (!G.flags.defeatedGrummKing||postClear())){ /* v263: rematch */
   var gk=makeEnemy('bossGrumm',38,12,5);
   gk.grummKing=true;gk.grummState='idle';gk.gCd=1.1;gk.gPattern=0;
-  gk.face=Math.PI;gk.dir='left';gk.aggro=!!G.flags.grummIntroSeen;
+  gk.rematch=postClear()&&!!G.flags.defeatedGrummKing;
+  gk.face=Math.PI;gk.dir='left';
+  gk.aggro=gk.rematch?false:!!G.flags.grummIntroSeen;
   G.enemies.push(gk); }
 }
 function updateCamera(snap){
@@ -24290,6 +24504,26 @@ function onBossDown(e){
  else if(e.dragonewtKing)setTrack('celesGateBattle');
  else if(e.karnaKing||e.necronKing||e.xenosKing)setTrack('shitennoBossBattle');
  else setTrack(M().bgm);
+ if(e.necronKing&&e.rematch){ /* v263: rematch -- no story flags */
+  G.enemies.forEach(function(o){
+   if(o.necronSummoned&&!o.dead){o.dead=true;
+    burst(o.x,o.y-20,'#b07fe8',26,190,0.8,4,-40);}});
+  G.projs=G.projs.filter(function(pr){return pr.from==='hero'});
+  G.tele=[];
+  G.gold+=e.gold;gainExp(e.exp);healPartyFull();
+  sfx('spirit');G.shake=Math.max(G.shake,10);
+  burst(e.x,e.y-70,'#b07fe8',76,300,1.2,5,-50);
+  burst(e.x,e.y-130,'#ffd75e',48,240,1.0,4.4,-70);
+  startDialogue([
+   {name:'屍将ネクロン',text:'屍将ネクロン「鐘が……また、止まる……」'},
+   {name:'',text:'屍将ネクロンは鎌を落とし、骨と布だけを残して崩れ落ちた。オアシスに静寂が戻った。'},
+   {name:'ソータ',port:'sota',text:'ソータ「……終わったな。何度来ても、結果は同じだ」'},
+   {name:'',text:'ゴールド+'+e.gold+'、経験値+'+e.exp+'。屍将ネクロンとの再戦に勝利した。'}],
+   function(){G.transCd=Math.max(G.transCd,1.5);
+    setTrack(M().bgm||'dungeon');saveGame(false);
+    toast(objective());},true);
+  return;
+ }
  if(e.necronKing){ /* v164 Act 10 clear */
   var nf=G.flags;
   nf.defeatedNecron=true;nf.act10Cleared=true;
@@ -24397,6 +24631,20 @@ function onBossDown(e){
   startXenosFall(e);
   return;
  }
+ if(e.grummKing&&e.rematch){ /* v263: rematch -- no story flags */
+  G._grummRoar=false;G.grummWaves=[];
+  G.gold+=e.gold;gainExp(e.exp);
+  sfx('spirit');G.shake=Math.max(G.shake,8);
+  burst(e.x,e.y-40,'#bfe8ff',70,280,1.1,4.6,-40);
+  burst(e.x,e.y-90,'#ffd75e',44,220,1.0,4.2,-60);
+  startDialogue([
+   {name:'グルム',text:'グルム「ぐ……おお……。絶零の雪原が、また破られるとは……」'},
+   {name:'ソータ',port:'sota',text:'ソータ「吹雪は止んだな。……またいつでも来い、グルム」'},
+   {name:'',text:'ゴールド+'+e.gold+'、経験値+'+e.exp+'。白夜将グルムとの再戦に勝利した。'}
+  ],function(){G.transCd=Math.max(G.transCd,1.5);
+   setTrack(M().bgm||'snow');saveGame(false);toast(objective());});
+  return;
+ }
  if(e.grummKing){ /* v111 Act 8 clear */
   var f=G.flags;
   f.defeatedGrummKing=true;f.hasCompass=true;f.act8Cleared=true;
@@ -24435,7 +24683,14 @@ function onBossDown(e){
    {name:'リリス',port:'lilith',text:'リリス「三戦線とも制圧完了。玉座の間へ戻り、父上に報告しましょう」'},
    {name:'',text:'ゴールド+3400、経験値+2300。王都アステル防衛戦を制した。'}
   ],function(){G.transCd=Math.max(G.transCd,1.5);
-   setTrack(M().bgm||'town');saveGame(false);
+   setTrack(M().bgm||'town');
+   if(rematchActive('karna')){ /* v263: restore clear flags */
+    finishRematch();G.enemies=[];
+    saveGame(false);
+    toast('カルナ編クリア！ 王都アステルを守り抜いた');
+    return;
+   }
+   saveGame(false);
    queueAct10('report'); /* v151: report to the king first */
    toast(objective());},true);
   return;
@@ -28854,12 +29109,25 @@ function applyCapitalPeopleLife(m){
   n.t=Math.min(n.t||0,0.4);
  });
 }
-function talkNpc(n){
+function talkNpc(n,skipRematch){
  var L=leader();
  /* v85: the king answers from his throne, facing front -- he does
     not turn or stand to talk */
  if(n.name!=='国王')n.dir=dirName(angTo(n.x,n.y,L.x,L.y));
  n.tx=n.x;n.ty=n.y;n.moving=false;n.t=Math.max(n.t,2.5);
+ if(!skipRematch&&postClear()&&!rematchActive()&&astelTalkMap()&&
+    n.name!=='車掌'&&n.name!=='駅員'){ /* v263: Karna rematch */
+  startDialogue([
+   {name:n.name,port:npcPortraitId(n),
+    text:n.name.split('の').pop()+
+     '「カルナ編（王都アステル防衛戦）をやるか？ リリス編→セレス編→ソータ編→3人合流してカルナ戦だよ」',
+    choice:['はい','いいえ'],
+    onChoice:function(sel){
+     if(sel===0)beginKarnaRematch();
+     else talkNpc(n,true);
+    }}]);
+  return;
+ }
  if(n.sabatoId){talkSabatoNpc(n);return} /* v164 */
  /* v62: talking to Celes in the war room is the one way into the
     joining scene; approaching her does nothing. Already-joined
@@ -29238,11 +29506,20 @@ function writeSaveData(key){
  catch(e){return false}
 }
 function saveGame(manual){ /* autosave: unchanged key and timing */
+ if(rematchActive()){ /* v263: never persist reset replay flags */
+  if(manual){toast('再戦中はセーブできません。再戦を終えるとセーブされます');
+   sfx('cancel')}
+  return;
+ }
  if(!G.party.length)return;
  if(writeSaveData(SAVE_KEY)){if(manual){toast('オートセーブしました');sfx('save')}}
  else if(manual)toast('セーブできませんでした');
 }
 function saveToSlot(n){ /* manual save into slot 1-3 */
+ if(rematchActive()){ /* v263 */
+  toast('再戦中はセーブできません。再戦を終えるとセーブされます');
+  sfx('cancel');return false;
+ }
  if(!G.party.length||n<1||n>3)return false;
  if(writeSaveData(SAVE_SLOT_KEYS[n])){toast('枠'+n+'にセーブしました');sfx('save');return true}
  toast('セーブできませんでした');sfx('cancel');return false;
@@ -29836,6 +30113,8 @@ function travelDestinations(){
  return all.filter(function(d){return d.id!==G.mapId&&mapChapterStage(d.id)<=chapterStage()});
 }
 function doTravel(dest){
+ if(rematchActive()){G.mode='play';toast('再戦中は飛空艇で移動できない');
+  sfx('cancel');return} /* v263 */
  if(mapChapterStage(dest.id)>chapterStage()){G.mode='play';toast(chapterSealMessage());return}
  G.mode='play';sfx('ship');
  G.flags.visited=G.flags.visited||{};G.flags.visited[dest.id]=true;
@@ -44541,6 +44820,7 @@ function pauseAction(i){
 }
 function gameoverAction(i){
  if(i===0){
+  if(rematchActive())finishRematch(); /* v263 */
   reviveParty(true);normalizeLeader();
   if(!G.flags.act1Cleared&&['Area_SummonRuins','Area_AncientForest',
       'Area_AstelOutskirts','Area_GreatPlain','Area_AstelGate',
