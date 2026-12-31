@@ -181,7 +181,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v270-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v271-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -233,7 +233,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v270-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v271-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -13902,26 +13902,45 @@ function xenosFieldTick(dt){
    burst(dx2,dy2-4,'#c8b8a8',10,110,0.55,3.4,-50);
    floatText(dx2,dy2-54,'床にヒビが…！','#ffd8b0',false);
   }
-  /* v241: mass-produced monsters chase the party down */
+  /* v271: while the party descends from the far side toward
+     the near side (top of screen to bottom), the mass-produced
+     monsters appear on the near side, below the party, and
+     push north (bottom of screen to top) into their path --
+     blocking the escape route instead of chasing from behind */
   G._descentChaseT=(G._descentChaseT===undefined?3.5:
    G._descentChaseT)-dt;
   var chasers=G.enemies.filter(function(e){
    return e.xenosAdd&&!e.dead}).length;
-  if(G._descentChaseT<=0&&chasers<5&&L.y<119*T){ /* v250 */
+  if(G._descentChaseT<=0&&chasers<5&&L.y<114*T){ /* v271: room below */
    G._descentChaseT=rnd(4.6,6.2);
    var kinds2=['ashHarpy','emberKnight','flameMage','darkKnight'];
    var kind2=kinds2[(G._descentChaseN=
     (G._descentChaseN||0)+1)%kinds2.length];
-   var cx3=clamp(Math.floor(L.x/T)+Math.round(rnd(-4,4)),4,25);
-   var cy3=clamp(Math.floor(L.y/T)-8,4,120); /* v250 */
+   var leaderTx=Math.floor(L.x/T),leaderTy=Math.floor(L.y/T);
+   var cx3=clamp(leaderTx+Math.round(rnd(-3,3)),4,25);
+   var cy3=clamp(leaderTy+8,4,121); /* v271: below, near side */
+   /* stand on real footing on the near side: if that spot is
+      lava or wall, step sideways, then a row nearer -- never
+      north of the party, so the approach stays bottom-to-top */
+   var placed3=false;
+   for(var oy3=8;oy3>=5&&!placed3;oy3--){
+    for(var ox3=0;ox3<=8&&!placed3;ox3++){
+     var tryX3=clamp(cx3+(ox3%2?-Math.ceil(ox3/2):
+      Math.ceil(ox3/2)),4,25);
+     var tryY3=clamp(leaderTy+oy3,4,121);
+     if(tryY3>leaderTy&&!isSolid(M(),tryX3*T+16,tryY3*T+16)){
+      cx3=tryX3;cy3=tryY3;placed3=true;}
+    }
+   }
    var ch=makeEnemy(kind2,cx3,cy3,6);
    ch.aggro=true;ch.xenosAdd=true;ch.xEmergeT=0.7;
+   ch.dir='up';ch.face=-Math.PI/2; /* v271: heading up-screen */
    ch.spd=Math.round(ch.spd*1.12);
    G.enemies.push(ch);
    burst(ch.x,ch.y-30,'#7dffc8',28,200,0.8,4.2,-50);
    if(!G.flags.xenosDescentChaseSeen){
     G.flags.xenosDescentChaseSeen=true;
-    toast('量産体が追いかけてくる！ 崩れる床を避けながら下へ！');
+    toast('量産体が下から迫ってくる！ 行く手を塞がれる前に突破しろ！');
    }
    sfx('boss');
   }
@@ -42860,7 +42879,7 @@ function drawCollapsingCastle(now,horizon,scale){
    collapsing castle and sky fill the upper screen, and the cliff
    floor is projected in perspective: far (north) ground shrinks
    toward the horizon, near (south) ground grows toward the
-   viewer. Party and chasers scale with depth. World movement
+   viewer. Party and blockers scale with depth. World movement
    and collision are unchanged. */
 function xenosDescentProj(){
  var L=leader(),lx=L?L.x:15*T,ly=L?L.y:5*T;
@@ -43038,7 +43057,7 @@ function drawXenosDescent(now){
   }
   ctx.restore();
  });
- /* chasers, depth-scaled, far to near */
+ /* v271: blockers from the near side, depth-scaled, far to near */
  G.enemies.slice().sort(function(a,b){return a.y-b.y})
  .forEach(function(e){
   if(e.dead)return;
