@@ -193,7 +193,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v290-20270102</span>
+  <span class="stamp">俺の青春を返せ。 v291-20270102</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -246,7 +246,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v290-20270102',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v291-20270102',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -13350,8 +13350,7 @@ function startXenosFall(e){
  G._xenosFall={t:0,phase:'form2',alpha2:1,alpha1:0,frame:0,
   frameBase:5,gold:e.gold,exp:e.exp};
  G.party.forEach(function(h){
-  if(h.down)return;
-  h.moving=false;h.charging=false;h.guarding=false;
+  resetHeroCombatPose(h,false); /* v291: no frozen attack/cast frame */
   h.face=angTo(h.x,h.y,480,300);h.dir=dirName(h.face);});
 }
 function updateXenosFall(dt){
@@ -13722,6 +13721,11 @@ function startXenosKingReport(){
  G.flags.xenosCastleNoShake=true;G.shake=0;G._xenosFall=null;
  G._restFlow='kingReport';
  G.leader=0;refreshControlLabels(true);
+ /* v291: all three stand front-facing for the report dialogue,
+    whatever pose the last blow left them in */
+ resetPartyPoseFront();
+ G.aHeld=false;G.aHoldT=0;G.kickHeld=false;G.kickHoldT=0;
+ G.guardHeld=false;
  act10Fade('Area_Astel_ThroneRoom',18,14,function(){
   G.time=10.6;setTrack('town');restoreMusic(); /* v242 */
   saveGame(false);
@@ -17768,6 +17772,28 @@ function healPartyFull(){
  G.party.forEach(function(h){
   h.down=false;h.hp=heroMaxHp(h);h.mp=heroMaxMp(h);});
  clearPartyBlink(); /* v245 */
+}
+/* v291: a battle pose must never survive a scene change. Hero
+   combat timers only tick in play mode, so a hero caught
+   mid-attack / mid-cast / charging when the giant Xenos fell
+   kept that exact frame through the fade and the whole
+   throne-room dialogue. Every map transition (enterMap) and
+   the throne-room report reset all three heroes to the
+   front-facing idle frame, and the fall cinematic clears the
+   combat state as well (facing the fallen boss stays staged). */
+function resetHeroCombatPose(h,front){
+ if(!h)return;
+ if(front){h.dir='down';h.face=Math.PI/2}
+ h.moving=false;h.walk=0;
+ h.atkAnim=0;h.atkT=0;h.atkKind=null;h.castT=0;
+ h.charging=false;h.charge=0;h.guarding=false;h.guardT=0;
+ h.hurtT=0;h.invuln=0;h.combo=0;h.comboT=0;h.counterT=0;
+ h.kickT=0;h.kickChainT=0;h.kickQueued=false;
+ h.stepT=0;h.stepVx=0;h.stepVy=0;
+ h.down=h.hp<=0;
+}
+function resetPartyPoseFront(){
+ G.party.forEach(function(h){resetHeroCombatPose(h,true)});
 }
 /* ---- Cutscene_DemonCastle: the Demon King is never shown ---- */
 function startDemonCastleCutscene(){
@@ -25002,8 +25028,8 @@ function enterMap(id,tx,ty,quiet){
     under Lilith for the whole dialogue and never appeared. */
  var takenSpots=[[spawnX,spawnY]];
  G.party.forEach(function(h,i){
-  h.dir='down';h.face=Math.PI/2;h.down=h.hp<=0;
-  h.fallT=0;h.path=null;h.navT=0;h.moving=false;h.walk=0;
+  resetHeroCombatPose(h,true); /* v291: front idle, no battle pose */
+  h.fallT=0;h.path=null;h.navT=0;
   h._rescueX=undefined;h._rescueY=undefined; /* v290 */
   if(i===G.leader){h.x=spawnX;h.y=spawnY;h.z=spawnZ;h.zVis=h.z;return}
   var placed=false;
