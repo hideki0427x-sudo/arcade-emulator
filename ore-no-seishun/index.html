@@ -193,7 +193,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v288-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v289-20270102</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -246,7 +246,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v288-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v289-20270102',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -45268,64 +45268,7 @@ function drawHUD(now){
  ctx.strokeStyle='rgba(150,180,255,0.5)';ctx.lineWidth=1.4;rr(W-gw-14,10,gw,36,18);ctx.stroke();
  ctx.fillStyle='#ffd75e';ctx.textAlign='center';
  ctx.fillText(G.gold+' G　'+clock,W-gw/2-14,34);
- /* minimap */
- var m=M(),mw=132,mh=Math.round(mw*m.h/m.w),mx=W-mw-14,my=56;
- ctx.fillStyle='rgba(8,12,34,0.72)';rr(mx-4,my-4,mw+8,mh+8,9);ctx.fill();
- if(m.id==='Area_WorldMap_Flight'&&WORLD_MAP_IMG.complete&&
-    WORLD_MAP_IMG.naturalWidth){ /* v261 */
-  ctx.imageSmoothingEnabled=true;
-  ctx.drawImage(WORLD_MAP_IMG,mx,my,mw,mh);
-  ctx.imageSmoothingEnabled=false;
- }else if(m.dungeon&&!sabatoGroundId()){
-  var dcols={forest:'#3d8549',magma:'#c85a30',cave:'#7ab8e8',ruins:'#a89a78'};
-  ctx.strokeStyle='rgba(255,243,200,0.75)';ctx.lineWidth=2.4;ctx.beginPath();
-  m.roomLinks.forEach(function(lk){
-   if(!roomVisited(m,lk[0])&&!roomVisited(m,lk[1]))return;
-   var a=m.rooms[lk[0]],b=m.rooms[lk[1]];
-   ctx.moveTo(mx+a.cx/m.w*mw,my+a.cy/m.h*mh);
-   ctx.lineTo(mx+b.cx/m.w*mw,my+b.cy/m.h*mh);});
-  ctx.stroke();
-  m.rooms.forEach(function(r){
-   var vis=roomVisited(m,r.id);
-   ctx.fillStyle=vis?(dcols[m.theme]||'#69b84f'):'rgba(120,130,160,0.28)';
-   rr(mx+r.x/m.w*mw,my+r.y/m.h*mh,r.w/m.w*mw,r.h/m.h*mh,3);ctx.fill();
-   if(!vis&&r.id===m.bossRoom){ctx.fillStyle='#ffd8ec';ctx.font='bold 11px sans-serif';
-    ctx.textAlign='center';ctx.fillText('？',mx+r.cx/m.w*mw,my+r.cy/m.h*mh+4);}
-  });
-  var Ld=leader();
-  circle(mx+Ld.x/(m.w*T)*mw,my+Ld.y/(m.h*T)*mh,4,'#ffffff');
-  circle(mx+Ld.x/(m.w*T)*mw,my+Ld.y/(m.h*T)*mh,2.4,'#ffd75e');
-  ctx.fillStyle='rgba(255,243,200,0.9)';ctx.font='bold 11px sans-serif';ctx.textAlign='right';
-  ctx.fillText('地図：全体図',mx+mw,my+mh+16);
- }else for(var ty=0;ty<m.h;ty+=2)for(var tx=0;tx<m.w;tx+=2){
-  var c=m.tiles[ty][tx];
-  ctx.fillStyle=c==='W'?'#3a8fd8':c==='T'?(m.theme==='modern'?'#9a9a9a':'#2f7a3a'):c==='H'?'#c8a878':
-   c==='L'?'#e85a2e':c==='P'?'#6a6484':c==='n'?'#eef4fa':c==='i'||c==='e'?'#a4d0ec':c==='C'?(m.theme==='waste'?'#b06a48':'#8a7a68'):
-   c==='B'?'#a87a4a':c==='o'?'#9a9484':c==='X'?(m.theme==='waste'?'#e0c9a0':'#e6d9c2'):c==='Q'?'#8a8f98':c==='a'?'#ecd9ae':c==='p'?'#e8d8a8':
-   (c==='c'||c==='K')?'#8a2f45':c==='s'?'#d8a86a':c==='d'?'#3f6e3f':
-   c==='u'?'#e89a72':c==='U'?'#d8c9ae':c==='j'?'#a8a094':
-   c==='f'?'#a87c50':c==='w'?'#e6d8bc':
-   c===','?(m.theme==='modern'?'#5a5e66':'#d8bd8a'):
-   (c==='S'||c==='D')?'#8a8a9a':(m.theme==='modern'?'#b39a5e':'#69b84f');
-  if(m.bridges[key2(tx,ty)]!==undefined)ctx.fillStyle='#c89a5e';
-  else if(m.stairs[key2(tx,ty)])ctx.fillStyle='#e8d8a8';
-  ctx.fillRect(mx+tx/m.w*mw,my+ty/m.h*mh,mw/m.w*2+0.6,mh/m.h*2+0.6);
-  if(m.elev[ty][tx]>=1){ctx.fillStyle='rgba(255,255,255,0.38)';
-   ctx.fillRect(mx+tx/m.w*mw,my+ty/m.h*mh,mw/m.w*2+0.6,mh/m.h*2+0.6)}
-  if(m.elev[ty][tx]-tileHeightCenter(m,tx,ty+2,0)>0.4){
-   ctx.fillStyle='rgba(40,26,14,0.8)';
-   ctx.fillRect(mx+tx/m.w*mw,my+(ty+2)/m.h*mh-1.2,mw/m.w*2+0.6,1.4)}
- }
- if(!m.dungeon||sabatoGroundId()){
-  G.enemies.forEach(function(e){if(!e.dead&&!e.karnaWaiting)
-   circle(mx+e.x/(m.w*T)*mw,my+e.y/(m.h*T)*mh,e.boss?4.4:2.4,e.boss?'#ff3a5e':'#ff8a7a')});
-  var L0=leader();
-  circle(mx+L0.x/(m.w*T)*mw,my+L0.y/(m.h*T)*mh,4,'#ffffff');
-  circle(mx+L0.x/(m.w*T)*mw,my+L0.y/(m.h*T)*mh,2.4,'#ffd75e');
- }
- m.exits.forEach(function(ex){
-  ctx.fillStyle='#ffd75e';
-  ctx.fillRect(mx+ex.x/m.w*mw-2,my+ex.y/m.h*mh-2,4,4)});
+ /* v289: no always-on minimap (map navi) in the top-right; the 地図 button / full map stay. */
  var L=leader();
  /* special gauge */
  var gx=14,gy=H-44;
