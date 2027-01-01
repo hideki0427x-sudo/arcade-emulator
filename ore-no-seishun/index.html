@@ -34,7 +34,7 @@
 <link rel="preload" as="image" href="assets/sprites/npc_karate_m_v273.webp">
 <link rel="preload" as="image" href="assets/sprites/npc_karate_f_v273.webp">
 <link rel="preload" as="image" href="assets/sprites/npc_modern_woman_v260.webp">
-<link rel="preload" as="image" href="assets/sprites/npc_modern_man_v275.webp">
+<link rel="preload" as="image" href="assets/sprites/npc_modern_man_v280.webp">
 <link rel="preload" as="image" href="assets/sprites/flight_wyvern_v262.webp">
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
@@ -181,7 +181,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v279-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v280-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -233,7 +233,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v279-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v280-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -468,19 +468,24 @@ Object.keys(SPR_DATA).forEach(function(k){var img=new Image();img.src=SPR_DATA[k
 ['npc_student_f','npc_teacher','npc_modern_woman'
 ].forEach(function(k){var img=new Image();
  img.src='assets/sprites/'+k+'_v260.webp';SPR[k]=img;});
-/* v275: only the male passer-by on the street redrawn again --
-   his head was still too big next to Sota (the middle-aged woman
-   stays exactly as she was). Now the same head-to-body
-   proportions as Sota (about 4 heads tall, head incl. hair
-   ~25-28% of the height), same clothes, hair and colours.
-   4 rows down/left/right/up x 4 frames -- step / stand /
-   opposite step / stand, feet alternating, arms swinging
-   opposite; true front for down, true side profiles for left
-   and right, straight back for up. New v275 filename so no
-   cached v260 sheet can survive; 512x256 cell, feet at bottom
-   centre. */
+/* v280: only the male passer-by on the street redrawn again --
+   the v275 sheet matched Sota's total height but was far too
+   slim, so beside Sota he read as a smaller person (the
+   middle-aged woman stays exactly as she was). Matching Sota
+   means the whole scale, not just the head-to-body ratio:
+   measured in the 512x256 cell against Sota's adventurer sheet,
+   the new front standing frame is 234px tall (Sota 233), head
+   88px wide, shoulders 80px and torso 98px; side standing
+   frames are 92-97px wide (Sota 92-93) and the back standing
+   frame is 113px wide (Sota 111). Both are drawn at the same
+   110px field height, so the displayed scale matches too. Same clothes, hair and
+   colours. 4 rows down/left/right/up x 4 frames -- step /
+   stand / opposite step / stand, feet alternating, arms
+   swinging opposite; true front for down, true side profiles
+   for left and right, straight back for up. New v280 filename
+   so no cached v275 sheet can survive; feet at bottom centre. */
 (function(){var img=new Image();
- img.src='assets/sprites/npc_modern_man_v275.webp';
+ img.src='assets/sprites/npc_modern_man_v280.webp';
  SPR['npc_modern_man']=img;})();
 /* v270: the male student Sota meets after returning to the modern
    world, redrawn again -- his head was still far too big next to
