@@ -181,7 +181,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v277-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v278-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -233,7 +233,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v277-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v278-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -12578,7 +12578,7 @@ function restObjective(){
     return '結界の割れたゼノスを倒そう';
    var devLeft=G.enemies.filter(function(e){
     return e.xenosDevice&&!e.dead}).length;
-   return '天守外周の装置を壊して、ゼノスの結界を破ろう（残り'+
+   return '天守外周の装置を壊して結界を破ろう。ゼノスが回復している、急げ（残り'+
     devLeft+'基）';
   }
   if(id==='Area_Xenos_Throne'){
@@ -13001,6 +13001,44 @@ function updateXenosFactory(dt){
  if(G._xenosFactoryToastMap!==G.mapId){
   G._xenosFactoryToastMap=G.mapId;
   toast('培養液から魔物が這い出してきた！');
+ }
+}
+/* v278: while even one summit control device stands, the barrier
+   also mends her wounds -- she gradually recovers (0.3% of max HP
+   per second) until all four devices are destroyed, when the
+   recovery stops at once. The cap is half her max HP, the point
+   the summit fight is built around, so the throne fight's work is
+   never undone beyond that. She enters the summit at the quarter
+   she was driven to on the throne (see spawnEnemies), so a slow
+   device hunt visibly pushes her back toward half, while breaking
+   the devices quickly keeps her near a quarter for the duel. */
+function updateXenosBarrierRegen(dt){
+ if(G.mapId!=='Area_Xenos_Summit')return;
+ if(G.flags.xenosForm1Defeated||G.flags.defeatedXenos)return;
+ if(G.flags.xenosBarrierBroken)return;
+ var boss=xenosKing();
+ if(!boss||boss.dead||boss.xenosPhase!==2||boss.xenosClone)return;
+ if(!boss.aggro&&!G.flags.xenosSummitSeen)return;
+ var devLeft=G.enemies.filter(function(e){
+  return e.xenosDevice&&!e.dead}).length;
+ if(devLeft<=0)return;
+ var cap=Math.round(boss.maxHp*0.5);
+ if(boss.hp>=cap)return;
+ var healed=Math.min(cap-boss.hp,boss.maxHp*0.003*dt);
+ boss.hp+=healed;
+ boss._xRegenAcc=(boss._xRegenAcc||0)+healed;
+ if(boss._xRegenFxT===undefined)boss._xRegenFxT=0.2;
+ if(boss._xRegenNumT===undefined)boss._xRegenNumT=1.0;
+ boss._xRegenFxT=(boss._xRegenFxT||0)-dt;
+ if(boss._xRegenFxT<=0){
+  boss._xRegenFxT=0.4;
+  burst(boss.x+rnd(-34,34),boss.y-rnd(10,60),'#7dffc8',5,60,0.8,3.6,-130);
+ }
+ boss._xRegenNumT=(boss._xRegenNumT||0)-dt;
+ if(boss._xRegenNumT<=0&&boss._xRegenAcc>=1){
+  boss._xRegenNumT=1.0;
+  floatText(boss.x,boss.y-150,'+'+Math.round(boss._xRegenAcc),'#7dffc8',true);
+  boss._xRegenAcc=0;
  }
 }
 var XENOS_CLONE_ROLES=[
@@ -13490,8 +13528,8 @@ function startXenosSummitIntro(){
  startDialogue([
   {name:'',text:'崩落の天守。赤い月と黒雲、燃える火山を背に、吹きさらしの広大な決戦場が広がっていた。天守の外周では、予備培養槽が次々にせり上がっている。'},
   {name:'魔王ゼノス',text:'魔王ゼノス「玉座まで来たところで、何も終わらぬ。ここで、貴様らを呑み込む」'},
-  {name:'リリス',port:'lilith',text:'リリス「結界です……！ 刃が届きません。周りの装置が、結界を支えているようです」'},
-  {name:'セレス',port:'celes',text:'セレス「周りの装置を壊すぞ。魔物に囲まれるな」'},
+  {name:'リリス',port:'lilith',text:'リリス「結界です……！ 刃が届きません。周りの装置が結界を支え、ゼノスの傷まで癒やしています」'},
+  {name:'セレス',port:'celes',text:'セレス「周りの装置を壊すぞ。放っておけば傷が塞がっていく。魔物に囲まれるな」'},
   {name:'ソータ',port:'sota',text:'ソータ「結界ごと、全部ぶち壊す。……行くぞ！」'}
  ],function(){
   G.flags.xenosSummitSeen=true;
@@ -24833,7 +24871,11 @@ function spawnEnemies(){
   var phase=G.flags.xenosBarrierBroken?3:2;
   var xk2=makeEnemy('boss_xenos',28,14,6);
   xk2.xenosKing=true;xk2.xenosPhase=phase;
-  xk2.hp=Math.round(xk2.maxHp*0.5);
+  /* v278: behind the barrier she starts at the quarter she was
+     driven to on the throne and mends toward half while any
+     device stands; with the barrier already broken she fields
+     at half as before */
+  xk2.hp=Math.round(xk2.maxHp*(phase===2?0.25:0.5));
   xk2.xCd=1.6;xk2.xPattern=0;xk2.xCloneDone=true;
   G._xenosFactoryT=0.6; /* v248 */
   xk2.face=Math.PI/2;xk2.dir='down';
@@ -25293,7 +25335,7 @@ function killEnemy(e){
      floatText(bk.x,bk.y-190,'結界に亀裂が入った！','#bffcff',true);
     }
     G.shake=Math.max(G.shake,9);
-    toast('装置を壊した！ 結界が割れていく（残り'+left+'基）');
+    toast('装置を壊した！ 結界に亀裂（残り'+left+'基）回復は止まらない！');
     saveGame(false);
    }else{
     startXenosBarrierBreak(xenosKing());
@@ -26715,6 +26757,7 @@ function update(dt){
  updateCompanions(dt);
  updateEnemies(dt);
  updateXenosFactory(dt); /* v248 first-form mass production */
+ updateXenosBarrierRegen(dt); /* v278 barrier mending */
  updateSabatoGround(dt); /* v164 */
  updateProjectiles(dt);
  updateTelegraphs(dt);
@@ -44839,7 +44882,7 @@ function drawHUD(now){
        necronUnderground(b)?'・地中移動中！ 攻撃は届かない':'')+'）':
     xenosB?(xenosNote||(b.xenosClone?'（三人の姿）':
      b.xenosPhase===4?'（巨大な姿）':
-     b.xenosPhase===2?'（結界に守られている）':
+     b.xenosPhase===2?(b.hp<b.maxHp*0.5?'（結界に守られ、回復している）':'（結界に守られている）'):
      b.xenosPhase===3?'（結界が割れた）':
      '')):
     ''),W/2,by2+22);
@@ -44887,7 +44930,7 @@ function drawHUD(now){
      '腕と角を壊し、胸の光を狙え':
      '胸の光がむき出しだ！ 押し切れ'):
     b.xenosPhase===2?
-    '周りの装置を壊せ（残り'+devLeft+'基）':
+    (b.hp<b.maxHp*0.5?'装置を壊せ（残り'+devLeft+'基）ゼノスが回復中！':'周りの装置を壊せ（残り'+devLeft+'基）'):
     b.xenosPhase===3?'結界が割れた！ ゼノスを倒せ':
     'ゼノスを倒せ',
      W/2-bw/2+18,by2+55);
