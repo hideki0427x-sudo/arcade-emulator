@@ -181,7 +181,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v275-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v276-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -233,7 +233,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v275-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v276-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -854,9 +854,19 @@ var XENOS_F2_DEFS=(function(){
  var wingL=[[0.005,0.10],[0.10,0.045],[0.22,0.03],[0.33,0.06],
   [0.385,0.16],[0.36,0.30],[0.30,0.44],[0.24,0.56],[0.16,0.52],
   [0.10,0.42],[0.03,0.34],[0.005,0.24]];
+ /* v276: each arm is cut long, all the way in to the shoulder
+    root (the spiked pauldron and the full upper arm), and turns
+    on the shoulder joint itself. A second cut of the same
+    illustration -- the upper arm / shoulder band -- is drawn
+    under the arm following half of the arm's motion, so the
+    root stays joined to the torso through every raise, slam
+    and sweep instead of tearing away from the body. */
  var armL=[[0.005,0.52],[0.03,0.42],[0.09,0.38],[0.14,0.42],
-  [0.17,0.50],[0.24,0.54],[0.30,0.62],[0.29,0.78],[0.22,0.88],
+  [0.17,0.50],[0.23,0.53],[0.30,0.50],[0.355,0.42],[0.395,0.46],
+  [0.39,0.58],[0.345,0.68],[0.29,0.78],[0.22,0.88],
   [0.12,0.86],[0.05,0.76],[0.01,0.64]];
+ var bridgeL=[[0.13,0.50],[0.22,0.52],[0.32,0.48],[0.40,0.44],
+  [0.425,0.56],[0.38,0.70],[0.29,0.80],[0.19,0.79],[0.125,0.64]];
  return {
   wingL:{poly:wingL,pivot:[0.34,0.30]},
   wingR:{poly:f2Mirror(wingL),pivot:[0.66,0.30]},
@@ -864,8 +874,10 @@ var XENOS_F2_DEFS=(function(){
    [0.74,0.40],[0.715,0.48],[0.76,0.58],[0.78,0.70],[0.74,1.0],
    [0.26,1.0],[0.22,0.70],[0.24,0.58],[0.285,0.48],[0.26,0.40]],
    pivot:[0.50,0.62]}, /* v247: notched so no claw stays behind */
-  armL:{poly:armL,pivot:[0.285,0.56]},
-  armR:{poly:f2Mirror(armL),pivot:[0.715,0.56]},
+  armL:{poly:armL,pivot:[0.345,0.505]},
+  armR:{poly:f2Mirror(armL),pivot:[0.655,0.505]},
+  bridgeL:{poly:bridgeL,pivot:[0.345,0.505]},
+  bridgeR:{poly:f2Mirror(bridgeL),pivot:[0.655,0.505]},
   head:{poly:[[0.315,0.03],[0.38,0.005],[0.50,0.0],[0.62,0.005],
    [0.685,0.03],[0.70,0.16],[0.665,0.32],[0.62,0.46],[0.56,0.54],
    [0.44,0.54],[0.38,0.46],[0.335,0.32],[0.30,0.16]],
@@ -1096,15 +1108,27 @@ function drawXenosForm2(now,sway,bob,defeated,layer,alphaOverride,riseY,armsK){ 
   [['armL',armLE,actL,-1,0],['armR',armRE,actR,1,2.4]]
   .forEach(function(cfg){
    var key=cfg[0],e=cfg[1],act=cfg[2],side=cfg[3],off=cfg[4];
-   if(!e&&!defeated){
-    /* broken arm: only smoke where the limb was */
-    var hp=point(key,side<0?0.10:0.90,0.52);
-    for(var sm=0;sm<6;sm++){
-     var smy=hp.y+40-((now*30+sm*31)%110);
-     circle(hp.x+side*(10+sm*9)+Math.sin(now*2+sm*1.7)*8,smy,
-      16+sm*3.4,'rgba(38,30,40,0.36)');}
+   if(!e){
+    /* broken arm: neither the arm nor its shoulder bridge is
+       drawn again (not even while the body vanishes) -- only
+       smoke where the limb was */
+    if(!defeated){
+     var hp=point(key,side<0?0.10:0.90,0.52);
+     for(var sm=0;sm<6;sm++){
+      var smy=hp.y+40-((now*30+sm*31)%110);
+      circle(hp.x+side*(10+sm*9)+Math.sin(now*2+sm*1.7)*8,smy,
+       16+sm*3.4,'rgba(38,30,40,0.36)');}
+    }
     return;
    }
+   /* v276: shoulder bridge -- the same illustration's upper
+      arm / shoulder band, following half of the arm's motion
+      under the arm itself, so the root never separates from
+      the torso at any point of the swing */
+   var btr=TR[key];
+   drawPart(side<0?'bridgeL':'bridgeR',
+    {rot:btr.rot*0.5,dx:btr.dx*0.5,dy:btr.dy*0.5,
+     s:1+(btr.s-1)*0.5},aK,!!(e&&e.flash>0));
    /* slam ghost in-betweens trailing the falling arm */
    if(act.phase==='strike'||(act.phase==='recover'&&act.k<0.4)){
     drawPart(key,trArm(side,act.lift+0.78,off,act),0.10*aK,false);
@@ -43284,13 +43308,18 @@ function drawXenosLavaField(now){
      circle(px-36+sm*18+Math.sin(now*2+sm)*7,smy,
       15+sm*3,'rgba(40,32,40,0.34)');
     }
-    ctx.strokeStyle='rgba(255,122,46,0.8)';ctx.lineWidth=2.4;
-    ctx.lineCap='round';ctx.beginPath();
-    ctx.moveTo(px-52,pv.y-36);ctx.lineTo(px-14,pv.y-8);
-    ctx.lineTo(px-40,pv.y+30);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(px+46,pv.y-42);
-    ctx.lineTo(px+12,pv.y-4);ctx.lineTo(px+42,pv.y+34);
-    ctx.stroke();
+    /* v276: no crack chevrons on the face -- over the horns /
+       head they read as a >< mark across her face. Broken
+       arms keep their cracks; the face keeps only smoke. */
+    if(key!=='horns'){
+     ctx.strokeStyle='rgba(255,122,46,0.8)';ctx.lineWidth=2.4;
+     ctx.lineCap='round';ctx.beginPath();
+     ctx.moveTo(px-52,pv.y-36);ctx.lineTo(px-14,pv.y-8);
+     ctx.lineTo(px-40,pv.y+30);ctx.stroke();
+     ctx.beginPath();ctx.moveTo(px+46,pv.y-42);
+     ctx.lineTo(px+12,pv.y-4);ctx.lineTo(px+42,pv.y+34);
+     ctx.stroke();
+    }
    }
    return;
   }
