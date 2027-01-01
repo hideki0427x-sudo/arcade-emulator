@@ -25,14 +25,14 @@
 <link rel="preload" as="image" href="assets/stand-xenos-form2.webp">
 <link rel="preload" as="image" href="assets/sprites/xenos_form1_fallen.webp">
 <link rel="preload" as="image" href="assets/sprites/npc_daisuke_v254.webp">
-<link rel="preload" as="image" href="assets/sprites/npc_kosaka_v254.webp">
+<link rel="preload" as="image" href="assets/sprites/npc_kosaka_v273.webp">
 <link rel="preload" as="image" href="assets/sprites/npc_mei_v254.webp">
 <link rel="preload" as="image" href="assets/sprites/npc_mei_adult_v254.webp">
 <link rel="preload" as="image" href="assets/sprites/npc_student_f_v260.webp">
 <link rel="preload" as="image" href="assets/sprites/npc_student_m_v270.webp">
 <link rel="preload" as="image" href="assets/sprites/npc_teacher_v260.webp">
-<link rel="preload" as="image" href="assets/sprites/npc_karate_m_v254.webp">
-<link rel="preload" as="image" href="assets/sprites/npc_karate_f_v254.webp">
+<link rel="preload" as="image" href="assets/sprites/npc_karate_m_v273.webp">
+<link rel="preload" as="image" href="assets/sprites/npc_karate_f_v273.webp">
 <link rel="preload" as="image" href="assets/sprites/npc_modern_woman_v260.webp">
 <link rel="preload" as="image" href="assets/sprites/npc_modern_man_v260.webp">
 <link rel="preload" as="image" href="assets/sprites/flight_wyvern_v262.webp">
@@ -181,7 +181,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v272-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v273-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -233,7 +233,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v272-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v273-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -452,8 +452,7 @@ Object.keys(SPR_DATA).forEach(function(k){var img=new Image();img.src=SPR_DATA[k
    at exactly the same head-to-body proportions as Sota. Other-world
    people are untouched. New v254 filenames so no cached old
    sheet can survive; 512x256 cell, feet at bottom centre. */
-['npc_daisuke','npc_kosaka','npc_mei','npc_mei_adult',
- 'npc_karate_m','npc_karate_f'
+['npc_daisuke','npc_mei','npc_mei_adult'
 ].forEach(function(k){var img=new Image();
  img.src='assets/sprites/'+k+'_v254.webp';SPR[k]=img;});
 /* v260: everyone Sota meets after parting from Celes and Lilith
@@ -483,6 +482,21 @@ Object.keys(SPR_DATA).forEach(function(k){var img=new Image();img.src=SPR_DATA[k
 (function(){var img=new Image();
  img.src='assets/sprites/npc_student_m_v270.webp';
  SPR['npc_student_m']=img;})();
+/* v273: every karate-club member of the modern era -- Kosaka the
+   senior (black belt), the junior boy and the girl member (brown
+   belts, her long ponytail kept) -- redrawn at exactly Sota's
+   head-to-body proportions (about 4 heads tall, head incl. hair
+   ~30% of the height), same white gi, hair and colours as before.
+   They stand in both the prologue dojo/street and the modern-return
+   dojo/street, so both eras change together. Sota, Mei and everyone
+   else are untouched. 4 rows down/left/right/up x 4 frames -- step /
+   stand / opposite step / stand, feet alternating, arms swinging
+   opposite; true front for down, true side profiles for left and
+   right, straight back for up. New v273 filenames so no cached
+   v254 sheet can survive; 512x256 cell, feet at bottom centre. */
+['npc_kosaka','npc_karate_m','npc_karate_f'
+].forEach(function(k){var img=new Image();
+ img.src='assets/sprites/'+k+'_v273.webp';SPR[k]=img;});
 /* v170: train NPC walk atlas -- all 12 kinds x 4 directions
    (down/left/right/up) x 4 frames (step / stand / opposite step /
    stand), 220x440 cells, feet alternating in every step frame.
