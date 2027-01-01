@@ -193,7 +193,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v287-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v288-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -246,7 +246,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v287-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v288-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -27050,6 +27050,39 @@ function update(dt){
  G.autoT=(G.autoT||0)+dt;
  if(G.autoT>45){G.autoT=0;saveGame(false)}
 }
+/* v288: companion retreat / unstick helpers. In the lava-field
+   arena the giant's parts all sit in the north, so a plain
+   "run directly away" target always points south -- past the
+   bottom wall, or diagonally into the corner where a lava
+   fissure tile meets the bottom row. Both movement axes block
+   there, the goal tile is unreachable so nav returns no
+   waypoint, and she wedges in the pocket for good (Lilith at
+   the bottom, unable to move). Retreat targets now fan out to
+   the sides and pick a standable point that actually gains
+   distance, sliding along the arena edge instead of pinning
+   against it. */
+function aiWalkable(x,y){
+ var m=M();if(!m)return false;
+ var fr=13*0.66;
+ return !isSolid(m,x-fr,y-3.9)&&!isSolid(m,x+fr,y-3.9)&&
+  !isSolid(m,x-fr,y+7.15)&&!isSolid(m,x+fr,y+7.15);
+}
+function aiRetreatTarget(h,foe,distAway){
+ var base=angTo(foe.x,foe.y,h.x,h.y),best=null,bestScore=-1e18;
+ [0,0.55,-0.55,1.1,-1.1,1.65,-1.65,2.2,-2.2].forEach(function(off){
+  var a=base+off;
+  var cx=h.x+Math.cos(a)*distAway,cy=h.y+Math.sin(a)*distAway;
+  if(G.mapId==='Area_Xenos_LavaField'){
+   cx=clamp(cx,1.7*T,28.3*T);cy=clamp(cy,9.5*T,15.3*T);}
+  if(!aiWalkable(cx,cy))return;
+  var score=dist(cx,cy,foe.x,foe.y)-Math.abs(off)*38-
+   dist(h.x,h.y,cx,cy)*0.15;
+  if(score>bestScore){bestScore=score;best={x:cx,y:cy};}
+ });
+ if(best)return best;
+ return {x:h.x+Math.cos(base)*distAway,
+  y:h.y+Math.sin(base)*distAway};
+}
 function updateCompanions(dt){
  if(M().theme==='modern'||soloAct1()||trainingDuel()||
     G.mapId==='Area_WorldMap_Flight'||G._dragonRide)return;
@@ -27098,11 +27131,13 @@ function updateCompanions(dt){
     wantRevive=(downAlly.downT||0)>=12||downAllies.length>=2;
    else{
     h.reviveWaitT=(h.reviveWaitT||0)+dt;
-    if(foeD0>=210||h.reviveWaitT>4)wantRevive=true;
+    var rrt=aiRetreatTarget(h,foe,150); /* v288 */
+    if(foeD0>=210||h.reviveWaitT>4||
+       dist(rrt.x,rrt.y,foe.x,foe.y)<=foeD0+30)
+     wantRevive=true; /* cornered: no farther to back to */
     else{
-     var rra=angTo(foe.x,foe.y,h.x,h.y);
-     supportTx=h.x+Math.cos(rra)*150;
-     supportTy=h.y+Math.sin(rra)*150;
+     supportTx=rrt.x;
+     supportTy=rrt.y;
      supportBusy=true;
      h.aiT=Math.max(h.aiT,0.4);
      h.aiSkillCd=Math.max(h.aiSkillCd||0,0.4);
@@ -27124,10 +27159,11 @@ function updateCompanions(dt){
    var foeD1=foe?dist(h.x,h.y,foe.x,foe.y):1e9;
    if(tactic===2&&foeD1<210){
     h.healWaitT=(h.healWaitT||0)+dt;
-    if(h.healWaitT<=4){
-     var hra=angTo(foe.x,foe.y,h.x,h.y);
-     supportTx=h.x+Math.cos(hra)*150;
-     supportTy=h.y+Math.sin(hra)*150;
+    var hrt=aiRetreatTarget(h,foe,150); /* v288 */
+    if(h.healWaitT<=4&&
+       dist(hrt.x,hrt.y,foe.x,foe.y)>foeD1+30){
+     supportTx=hrt.x;
+     supportTy=hrt.y;
      h.aiT=Math.max(h.aiT,0.4);
      h.aiSkillCd=Math.max(h.aiSkillCd||0,0.4);
     }
@@ -27345,8 +27381,8 @@ function updateCompanions(dt){
   if(engaged&&!birdHandled){
    var d=dist(h.x,h.y,foe.x,foe.y);
    if(tactic===2){ /* keep distance, shoot */
-    if(d<165){var ra=angTo(foe.x,foe.y,h.x,h.y);
-     tx=h.x+Math.cos(ra)*90;ty=h.y+Math.sin(ra)*90;}
+    if(d<165){var rt2=aiRetreatTarget(h,foe,120); /* v288 */
+     tx=rt2.x;ty=rt2.y;}
     else if(d>265){tx=foe.x;ty=foe.y}
     else{tx=h.x;ty=h.y}
     h.face=angTo(h.x,h.y,foe.x,foe.y);h.dir=dirName(h.face);
@@ -27388,6 +27424,23 @@ function updateCompanions(dt){
    ty=L.y-Math.sin(L.face)*46+Math.sin(L.face+Math.PI/2)*back*40;
   }
   if(supportTx!==null){tx=supportTx;ty=supportTy} /* v232 retreat-to-support */
+  if(G.mapId==='Area_Xenos_LavaField'&&tx!==undefined&&ty!==undefined){
+   /* v288: never aim a companion at the sky half, past the
+      bottom wall, or into a lava fissure tile -- an unreachable
+      goal is what wedged her at the bottom. Aim at the nearest
+      standable rim instead and let her walk there. */
+   tx=clamp(tx,1.7*T,28.3*T);ty=clamp(ty,9.5*T,15.3*T);
+   if(!aiWalkable(tx,ty)){
+    var rim=null,rimD=1e18;
+    for(var rix=-2;rix<=2;rix++)for(var riy=-2;riy<=2;riy++){
+     var rcx=tx+rix*T*0.6,rcy=ty+riy*T*0.6;
+     if(!aiWalkable(rcx,rcy))continue;
+     var rd2=dist(h.x,h.y,rcx,rcy);
+     if(rd2<rimD){rimD=rd2;rim={x:rcx,y:rcy};}
+    }
+    if(rim){tx=rim.x;ty=rim.y;}
+   }
+  }
   if(h.stepT>0){moveEntity(h,h.stepVx*dt,h.stepVy*dt,13);
    h.moving=true;h.walk+=dt*12;return;}
   var dd=dist(h.x,h.y,tx,ty);
@@ -27406,6 +27459,11 @@ function updateCompanions(dt){
     if(h.navFail>1){h.navFail=0;h.navT=0}
    }
   }
+  h.unstickT=Math.max(0,(h.unstickT||0)-dt); /* v288 */
+  if(h.unstickT>0&&h.unstickX!==undefined){
+   if(dist(h.x,h.y,h.unstickX,h.unstickY)<20)h.unstickT=0;
+   else{gx=h.unstickX;gy=h.unstickY;}
+  }
   var gd=dist(h.x,h.y,gx,gy);
   h.moving=gd>14;
   if(h.moving){
@@ -27420,7 +27478,28 @@ function updateCompanions(dt){
    moveEntity(h,Math.cos(a)*spd*dt,Math.sin(a)*spd*dt,13);
    if(gd>24&&dist(px0,py0,h.x,h.y)<spd*dt*0.2){
     h.stuckT=(h.stuckT||0)+dt;
-    if(h.stuckT>0.55){h.navForce=2.2;h.stuckT=0;h.navT=0}
+    if(h.stuckT>0.55){h.navForce=2.2;h.stuckT=0;h.navT=0;
+     /* v288: wedged (e.g. fissure corner + bottom wall, both
+        axes blocked and nav has no waypoint because the goal
+        itself is unreachable): walk sideways around whatever
+        she is caught on for a beat, then resume. On foot, no
+        warp. Applies to every companion, not only Lilith. */
+     var pa=a+Math.PI/2;
+     var cand1={x:h.x+Math.cos(pa)*120,y:h.y+Math.sin(pa)*120};
+     var cand2={x:h.x-Math.cos(pa)*120,y:h.y-Math.sin(pa)*120};
+     if(G.mapId==='Area_Xenos_LavaField'){
+      [cand1,cand2].forEach(function(c){
+       c.x=clamp(c.x,1.7*T,28.3*T);
+       c.y=clamp(c.y,9.5*T,15.3*T);});}
+     var pick=null;
+     [cand1,cand2].forEach(function(c){
+      if(!aiWalkable(c.x,c.y))return;
+      var sc=dist(c.x,c.y,L.x,L.y)+
+       (engaged&&foe?dist(c.x,c.y,foe.x,foe.y)*0.4:0);
+      if(!pick||sc<pick.sc)pick={x:c.x,y:c.y,sc:sc};});
+     if(pick&&dist(h.x,h.y,pick.x,pick.y)>36){
+      h.unstickX=pick.x;h.unstickY=pick.y;h.unstickT=0.85;}
+    }
    }else h.stuckT=0;
    h.walk+=dt*9*(spd/baseSpd); /* walk cycle tracks the run speed */
   }else h.walk=0;
