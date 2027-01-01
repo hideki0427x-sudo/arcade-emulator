@@ -193,7 +193,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v292-20270102</span>
+  <span class="stamp">俺の青春を返せ。 v293-20270102</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -246,7 +246,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v292-20270102',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v293-20270102',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -14085,22 +14085,23 @@ function startSceneEnding(){
   saveGame(false);
   startDialogue([
    {name:'',text:'夕陽に染まる住宅街で、蒼太は一人残された。6年分の時間が、音もなく押し寄せてきた。'},
-   {name:'',text:'その時、記憶が蘇った。休養の日々、二人の言葉が。'}
+   {name:'',text:'その時、記憶が蘇った。三人の言葉が。'}
   ],function(){
+   /* v293: the three remembered voices in order -- Celes,
+      Lilith, then Mei -- before Sota's own line about the
+      inter-high dream he lost along with her */
    G._modernFlashback=true;
    startDialogue([
-    {name:'セレス',port:'celes',text:'セレス「魔王を倒した後、元の世界には帰らず、私と共に生きていかないか」'},
-    {name:'リリス',port:'lilith',text:'リリス「私は、あなたに元の世界へ帰ってほしくない。私と一緒に、この世界で生きてほしい」'}
+    {name:'セレス',port:'celes',text:'セレス「私と共に生きていかないか」'},
+    {name:'リリス',port:'lilith',text:'リリス「帰ってほしくない」'},
+    {name:'芽衣',port:'npc_mei_adult',text:'芽衣「結婚したんだ。……バイバイ」'}
    ],function(){
     G._modernFlashback=false;
-    startDialogue([
-     {name:'',text:'二人の想いは、本物だった。それでも蒼太は、元の世界へ帰ることを選んだ。'},
-     {name:'蒼太',port:'sota',text:'蒼太「……セレス……。リリス……。」'}
-    ],function(){
      /* v287: two silent beats, then the shout -- the screen
         shakes only while that line is up (xenosSuppressShake
         honours _aoharuShout) and stops as soon as it advances */
      startDialogue([
+      {name:'蒼太',port:'sota',text:'蒼太「芽衣も、インターハイも……。帰ってきたのに、何も残ってねえじゃねえか」'},
       {name:'蒼太',port:'sota',text:'蒼太「…」'},
       {name:'蒼太',port:'sota',text:'蒼太「………」'},
       {name:'蒼太',port:'sota',
@@ -14120,7 +14121,6 @@ function startSceneEnding(){
       G.mode='dialogue';
       G._modernDark=0.0001;
      });
-    });
    });
   });
  });
