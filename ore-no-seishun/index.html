@@ -10972,31 +10972,37 @@ function act11FinalPass(){
      then the lava field and the second form. Sky / burning castle
      in the upper screen, cliff ground below (drawXenosDescent). */
    /* v250: the descent is now about three times longer (126
-      rows), a long vertical-angle escape between magma seas */
+      rows), a long vertical-angle escape between magma seas.
+      v283: doubled again to 252 rows -- the magma sea and the
+      straight horizon simply run twice as far. An old save
+      mid-descent keeps its position on the longer road and
+      just has farther to go; progress is a clamped ratio. */
    m=base('Area_Xenos_EscapeDescent','崩落する魔王城・脱出路',
-    'shitennoBossBattle',30,126,'k','magma');
+    'shitennoBossBattle',30,252,'k','magma');
    m.entrance=[15,5];
-   rectT(m,0,0,30,126,'k');
-   rectT(m,0,0,3,126,'X');rectT(m,27,0,3,126,'X');
-   rectT(m,0,0,30,3,'X');rectT(m,0,124,30,2,'X');
+   rectT(m,0,0,30,252,'k');
+   rectT(m,0,0,3,252,'X');rectT(m,27,0,3,252,'X');
+   rectT(m,0,0,30,3,'X');rectT(m,0,250,30,2,'X');
    /* lava gaps crossed by narrowing stone floors, again and
       again down the long descent; bridge side keeps changing */
    var bridgeX=[12,5,19,8,15,4,17,10,13,6];
-   for(var gy=14;gy<120;gy+=11){
+   for(var gy=14;gy<238;gy+=11){
     rectT(m,3,gy,24,2,'L');
     rectT(m,bridgeX[((gy-14)/11)%bridgeX.length],gy,6,2,'k');
     if(gy%22===3) /* a second, offset crossing on some gaps */
      rectT(m,bridgeX[((gy-14)/11+5)%bridgeX.length],gy,5,2,'k');
    }
    /* magma pools eating into the floor between the gaps */
-   for(var py=8;py<122;py+=7){
+   for(var py=8;py<240;py+=7){
     if((py-14)%11<4&&(py-14)%11>-3)continue; /* keep bridges clear */
     var px=5+((py*7)%17);
     rectT(m,px,py,2,2,'L');
     rectT(m,23-((py*5)%15),py+3,2,2,'L');
    }
    m.lamps=[[15,8],[15,20],[15,32],[15,44],[15,56],[15,68],
-    [15,80],[15,92],[15,104],[15,116]];
+    [15,80],[15,92],[15,104],[15,116],[15,128],[15,140],
+    [15,152],[15,164],[15,176],[15,188],[15,200],[15,212],
+    [15,224],[15,236]];
    m.chests=[];m.spawns=[];
    sign(m,13,5,'【脱出路】両脇はマグマの海。下へ、もっと下へ降りろ');
   finish(m);
@@ -14118,7 +14124,7 @@ function xenosFieldTick(dt){
   if(G._descentT<=0){
    G._descentT=rnd(1.35,1.9);
    var dx2=clamp(L.x+rnd(-150,150),4*T,26*T);
-   var dy2=clamp(L.y+rnd(-30,190),4*T,121*T); /* v250 long descent */
+   var dy2=clamp(L.y+rnd(-30,190),4*T,237*T); /* v283 doubled descent */
    G._lavaCracks.push({x:dx2,y:dy2,t:0,life:4.5,
     a:rnd(0,Math.PI),len:rnd(80,150)});
    sfx('crackle');
@@ -14134,14 +14140,14 @@ function xenosFieldTick(dt){
    G._descentChaseT)-dt;
   var chasers=G.enemies.filter(function(e){
    return e.xenosAdd&&!e.dead}).length;
-  if(G._descentChaseT<=0&&chasers<5&&L.y<114*T){ /* v271: room below */
+  if(G._descentChaseT<=0&&chasers<5&&L.y<223*T){ /* v271 room below; v283 doubled road, same interval/cap */
    G._descentChaseT=rnd(4.6,6.2);
    var kinds2=['ashHarpy','emberKnight','flameMage','darkKnight'];
    var kind2=kinds2[(G._descentChaseN=
     (G._descentChaseN||0)+1)%kinds2.length];
    var leaderTx=Math.floor(L.x/T),leaderTy=Math.floor(L.y/T);
    var cx3=clamp(leaderTx+Math.round(rnd(-3,3)),4,25);
-   var cy3=clamp(leaderTy+8,4,121); /* v271: below, near side */
+   var cy3=clamp(leaderTy+8,4,237); /* v271: below, near side */
    /* stand on real footing on the near side: if that spot is
       lava or wall, step sideways, then a row nearer -- never
       north of the party, so the approach stays bottom-to-top */
@@ -14150,7 +14156,7 @@ function xenosFieldTick(dt){
     for(var ox3=0;ox3<=8&&!placed3;ox3++){
      var tryX3=clamp(cx3+(ox3%2?-Math.ceil(ox3/2):
       Math.ceil(ox3/2)),4,25);
-     var tryY3=clamp(leaderTy+oy3,4,121);
+     var tryY3=clamp(leaderTy+oy3,4,237);
      if(tryY3>leaderTy&&!isSolid(M(),tryX3*T+16,tryY3*T+16)){
       cx3=tryX3;cy3=tryY3;placed3=true;}
     }
@@ -14167,7 +14173,7 @@ function xenosFieldTick(dt){
    }
    sfx('boss');
   }
-  if(L.y>=122.4*T&&G.transCd<=0&&!G._restFlow){ /* v250: bottom of the long descent */
+  if(L.y>=239.8*T&&G.transCd<=0&&!G._restFlow){ /* v283: bottom of the doubled descent (was 122.4) */
    G._restFlow='lavaQueued';queueRest(startXenosLavaIntro);
   }
  }
@@ -43285,7 +43291,7 @@ function xenosDescentProj(){
  var horizon=H*0.38;
  /* v250: camera zoom grows as the long descent goes deeper,
     with a slow breathing push-in for three-dimensional depth */
- var prog=clamp((ly-5*T)/(117.4*T),0,1);
+ var prog=clamp((ly-5*T)/(234.8*T),0,1);
  var zoom=1+prog*0.14+0.028*Math.sin((G.playTime||0)*0.55);
  return function(x,y){
   var rel=(y-ly)/T; /* tiles south of the leader */
@@ -43460,7 +43466,7 @@ function drawXenosDescent(now){
       Math.max(26,rp2.y+10*rp2.s-horizon+40*rp2.s+16)),0.94,!side);
   }
   var fgZoom=1+0.05*Math.sin(now*0.6)
-   +0.08*clamp((L0.y-5*T)/(117.4*T),0,1);
+   +0.08*clamp((L0.y-5*T)/(234.8*T),0,1);
   drawXenosRock(3,-26,H+36,235*fgZoom,0.94,false);
   drawXenosRock(0,W+30,H+40,255*fgZoom,0.94,true);
  })();
@@ -43520,7 +43526,7 @@ function drawXenosDescent(now){
  ctx.restore();
  /* descent progress */
  var L=leader();
- var prog=L?clamp((L.y-5*T)/(117.4*T),0,1):0; /* v250 */
+ var prog=L?clamp((L.y-5*T)/(234.8*T),0,1):0; /* v250 */
  ctx.fillStyle='rgba(12,10,24,0.78)';rr(W-54,120,34,300,17);ctx.fill();
  ctx.strokeStyle='rgba(255,179,122,0.85)';ctx.lineWidth=1.6;
  rr(W-54,120,34,300,17);ctx.stroke();
