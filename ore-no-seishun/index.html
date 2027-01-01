@@ -152,28 +152,31 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 @keyframes rescueIn{from{opacity:0;transform:scale(1.045)}to{opacity:1;transform:scale(1)}}
 @keyframes rescueDrift{from{transform:scale(1)}to{transform:scale(1.025)}}
 #rescueShade{position:absolute;inset:0;pointer-events:none;
- background:linear-gradient(to bottom,rgba(5,6,20,.28),transparent 28%,transparent 52%,rgba(5,6,20,.62))}
-#rescueDialogue{position:absolute;left:16px;right:16px;
- bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
- max-width:980px;margin:0 auto;background:rgba(10,16,44,.93);
- border:2px solid rgba(255,215,94,.88);border-radius:18px;
- box-shadow:0 12px 42px rgba(0,0,0,.55),inset 0 0 0 5px rgba(150,180,255,.14);
- color:#fff;padding:42px 30px 34px;pointer-events:none; /* v281: name chip inside */
- max-height:calc(100dvh - 40px);overflow-y:auto;overflow-wrap:anywhere}
-#rescueName{position:absolute;left:24px;top:9px;background:#ffd75e;color:#4a3410;
- font-weight:800;font-size:17px;line-height:1;padding:9px 20px;border-radius:999px}
+ background:linear-gradient(to bottom,rgba(5,6,20,.16),transparent 28%,transparent 62%,rgba(5,6,20,.30))}
+/* v287: event-CG dialogue at the field dialogue's own size -- the
+   field box is 868x138 with 23px text on the 960x540 stage, so the
+   CG box scales by the same ratios -- and semi-transparent, so the
+   illustration shows through behind the lines. */
+#rescueDialogue{position:absolute;left:50%;right:auto;transform:translateX(-50%);
+ width:min(90.42vw,160.74vh);height:min(14.38vw,25.56vh);
+ bottom:calc(min(2.08vw,3.7vh) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+ max-width:none;margin:0;background:rgba(10,16,44,.52);
+ border:2px solid rgba(255,215,94,.72);border-radius:min(1.88vw,3.33vh);
+ box-shadow:0 8px 28px rgba(0,0,0,.38),inset 0 0 0 5px rgba(150,180,255,.10);
+ color:#fff;font-size:min(2.4vw,4.26vh);
+ padding:1.02em 1.48em .55em;pointer-events:none;
+ max-height:calc(100dvh - 40px);overflow:visible;overflow-wrap:anywhere}
+#rescueName{position:absolute;left:.96em;top:-.74em;background:rgba(255,215,94,.94);color:#4a3410;
+ font-weight:800;font-size:.78em;line-height:1;padding:.44em 1em;border-radius:999px}
 #rescueName[hidden]{display:none}
-#rescueText{font-size:clamp(18px,2.6vw,25px);line-height:1.55;font-weight:650;
- text-shadow:0 2px 8px rgba(0,0,0,.55)}
-#rescueNext{position:absolute;right:26px;bottom:10px;color:#ffd75e;
- font-size:15px;font-weight:800;animation:rescueNextPulse 1.15s ease-in-out infinite alternate}
+#rescueText{font-size:1em;line-height:1.478;font-weight:650;
+ text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 6px rgba(0,0,0,.85),0 2px 10px rgba(0,0,0,.6)}
+#rescueNext{position:absolute;right:1.3em;bottom:.5em;color:#ffd75e;
+ font-size:.83em;font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 6px rgba(0,0,0,.8);
+ animation:rescueNextPulse 1.15s ease-in-out infinite alternate}
 @keyframes rescueNextPulse{from{opacity:.55;transform:translateY(0)}to{opacity:1;transform:translateY(3px)}}
-@media (max-width:600px){
- #rescueDialogue{left:10px;right:10px;padding:40px 18px 36px;border-radius:15px}
- #rescueName{left:16px;font-size:15px;padding:8px 16px}
- #rescueText{font-size:18px;line-height:1.5}
- #rescueNext{right:18px;font-size:14px}
-}
+/* v287: no small-screen override -- the CG dialogue keeps the
+   field dialogue's proportions at every width. */
 @media (orientation:portrait){
  #rescueImg{object-position:center 46%}
  #rescueDialogue{bottom:calc(13vh + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
@@ -190,7 +193,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v286-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v287-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -243,7 +246,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v286-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v287-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -13318,6 +13321,11 @@ function xenosNoShake(){
   f.act11Cleared);
 }
 function xenosSuppressShake(){
+ /* v287: the one exception to the no-shake rule -- while the
+    final shout line is on screen the field shakes; the flag is
+    cleared the moment that line is advanced past, so the
+    darkening and staff roll stay still. */
+ if(G._aoharuShout){G.shake=7;return}
  if(!xenosNoShake())return;
  G.shake=0;
  if(G.cine)G.cine.shake=0;
@@ -14012,16 +14020,14 @@ function startModernMei(){
   restoreMusic();setTrack('evening');startAmbient();
   saveGame(false);
   var mei=modernNpc('Area_Modern_Slope','modernMei');
-  if(mei){
-   mei._gone=false;
-   mei.x=31*T+16;mei.y=17*T+22;mei.dir='left';
-   modernFx([[mei,28.6,17,'left']],1.6,function(){
-    mei.dir='left';mei.moving=false;});
-  }
-  /* v281: the reunion plays over its event CG, with no
-     standing art over the still; the silence beat and the
-     field walk-away after it are unchanged. */
-  playEventStill(
+  /* v287: on the field first -- pregnant Mei walks in from the
+     east end of the slope toward Sota, real alternating-step
+     walk frames, and only once they stand face to face does
+     the reunion CG take over. Input stays locked meanwhile.
+     The CG lines, the silence beat and the field walk-away
+     after it are unchanged (v281). */
+  G.mode='dialogue'; /* hold still while she approaches */
+  var startReunionCg=function(){playEventStill(
    {src:'assets/mei-reunion-v281.jpg',label:'芽衣との再会シーン',
     alt:'夕暮れの坂道で、冒険服の蒼太と、妊娠中で手を振る芽衣が向かい合っている再会イラスト'},
    [
@@ -14048,11 +14054,18 @@ function startModernMei(){
     G.mode='dialogue'; /* hold still while she walks away */
     if(mei2)modernFx([[mei2,42,14,'right']],3.4,leave);
     else leave();
-   },'タップ / A ▼');
+   },'タップ / A ▼');};
+  if(mei){
+   mei._gone=false;
+   mei.x=34*T+16;mei.y=17*T+22;mei.dir='left';mei.moving=true;
+   modernFx([[mei,28.6,17,'left']],3.0,function(){
+    mei.dir='left';mei.moving=false;startReunionCg();});
+  }else startReunionCg();
  });
 }
 function startSceneEnding(){
  if(G._restFlow==='sceneEnding')return;
+ G._aoharuShout=false;G.shake=0; /* v287 */
  G._restFlow='sceneEnding';
  modernSoloGear();
  G.flags.modernStage=6;saveGame(false);
@@ -14076,11 +14089,17 @@ function startSceneEnding(){
      {name:'',text:'二人の想いは、本物だった。それでも蒼太は、元の世界へ帰ることを選んだ。'},
      {name:'蒼太',port:'sota',text:'蒼太「……セレス……。リリス……。」'}
     ],function(){
-     G.shake=Math.max(G.shake,10); /* v254: suppressed --
-        no shake from the royal castle scene onward */
+     /* v287: two silent beats, then the shout -- the screen
+        shakes only while that line is up (xenosSuppressShake
+        honours _aoharuShout) and stops as soon as it advances */
      startDialogue([
-      {name:'蒼太',port:'sota',text:'蒼太「俺の青春を返せ〜！」'}
+      {name:'蒼太',port:'sota',text:'蒼太「…」'},
+      {name:'蒼太',port:'sota',text:'蒼太「………」'},
+      {name:'蒼太',port:'sota',
+       onShow:function(){G._aoharuShout=true;G.shake=7;},
+       text:'蒼太「俺の青春を返せ〜！」'}
      ],function(){
+      G._aoharuShout=false;G.shake=0; /* shake stops here */
       var f=G.flags;
       f.gameCleared=true;f.endingCompleted=true;f.modernStage=7;
       G.clearTime=G.playTime;
@@ -23576,12 +23595,15 @@ function rescueStillEls(){
  return rescueStill.wrap;
 }
 function rescueStillPages(){
- var w=rescueStill.text?rescueStill.text.clientWidth:0,fs=23;
- try{fs=parseFloat(getComputedStyle(rescueStill.text).fontSize)||23}
+ var w=rescueStill.text?rescueStill.text.clientWidth:0,fs=23,font=null;
+ try{var cs=getComputedStyle(rescueStill.text);
+  fs=parseFloat(cs.fontSize)||23;
+  font=cs.fontWeight+' '+fs+'px '+cs.fontFamily;}
  catch(e){}
  rescueStill.lines.forEach(function(line){
   line._pages=dialoguePagesFor(line.text,
-   Math.max(260,Math.min(920,w||696)),3,fs+'px sans-serif');});
+   Math.max(200,Math.min(920,(w||696)*0.96)),3,
+   font||(fs+'px sans-serif'));});
 }
 function showRescueLine(){
  var line=rescueStill.lines[rescueStill.i];if(!line)return;
