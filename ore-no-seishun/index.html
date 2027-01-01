@@ -33,8 +33,8 @@
 <link rel="preload" as="image" href="assets/sprites/npc_teacher_v260.webp">
 <link rel="preload" as="image" href="assets/sprites/npc_karate_m_v273.webp">
 <link rel="preload" as="image" href="assets/sprites/npc_karate_f_v273.webp">
-<link rel="preload" as="image" href="assets/sprites/npc_modern_woman_v260.webp">
-<link rel="preload" as="image" href="assets/sprites/npc_modern_man_v260.webp">
+<link rel="preload" as="image" href="assets/sprites/npc_modern_woman_v275.webp">
+<link rel="preload" as="image" href="assets/sprites/npc_modern_man_v275.webp">
 <link rel="preload" as="image" href="assets/sprites/flight_wyvern_v262.webp">
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
@@ -181,7 +181,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v274-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v275-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -233,7 +233,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v274-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v275-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -465,10 +465,22 @@ Object.keys(SPR_DATA).forEach(function(k){var img=new Image();img.src=SPR_DATA[k
    opposite; true front for down, true side profiles for left and
    right, straight back for up. New v260 filenames so no cached
    v254 sheet can survive; 512x256 cell, feet at bottom centre. */
-['npc_student_f','npc_teacher',
- 'npc_modern_woman','npc_modern_man'
+['npc_student_f','npc_teacher'
 ].forEach(function(k){var img=new Image();
  img.src='assets/sprites/'+k+'_v260.webp';SPR[k]=img;});
+/* v275: the two modern-era passers-by (the middle-aged woman and
+   the man on the street) redrawn again -- their heads were still
+   too big next to Sota. Now the same head-to-body proportions as
+   Sota (about 4 heads tall, head incl. hair ~25-28% of the
+   height), same clothes, hair and colours. 4 rows
+   down/left/right/up x 4 frames -- step / stand / opposite step /
+   stand, feet alternating, arms swinging opposite; true front for
+   down, true side profiles for left and right, straight back for
+   up. New v275 filenames so no cached v260 sheet can survive;
+   512x256 cell, feet at bottom centre. */
+['npc_modern_woman','npc_modern_man'
+].forEach(function(k){var img=new Image();
+ img.src='assets/sprites/'+k+'_v275.webp';SPR[k]=img;});
 /* v270: the male student Sota meets after returning to the modern
    world, redrawn again -- his head was still far too big next to
    Sota. Now the same head-to-body proportions as Sota (about 4
@@ -13749,8 +13761,8 @@ function startModernSchoolGate(){
     {name:'蒼太',port:'sota',text:'蒼太「生きてるよ。ここにいる。まー、いろいろあったけどな」'},
     {name:'担任の先生',port:'npc_teacher',text:'担任の先生「神谷……本当に、神谷蒼太なのか。あの日の放課後、校門前で姿を消してから……」'},
     {name:'担任の先生',port:'npc_teacher',text:'担任の先生「もう、6年が経っているんだよ。行方不明のまま、卒業式も終わって……皆、諦めていたんだ」'},
-    {name:'',text:'6年。蒼太の中で、何かが音を立てて崩れた。異世界で過ごした時間と、現代の時間は、同じ速さでは流れていなかったのだ。'},
-    {name:'蒼太',port:'sota',text:'蒼太「6年……。そんな、はずは……」'},
+    {name:'',text:'6年。蒼太は言葉を失った。戦いの日々に追われ、月日を数える余裕なんてなかった。それでも、ここでは確かに6年が過ぎていた。'},
+    {name:'蒼太',port:'sota',text:'蒼太「もう、そんなに経っているのか……。俺の中じゃ、ついこの間のことみたいなのに」'},
     {name:'担任の先生',port:'npc_teacher',text:'担任の先生「とにかく、生きていて良かった。……家に帰りなさい。ご家族が、ずっと待っている」'}
    ],function(){
     var f=G.flags;
