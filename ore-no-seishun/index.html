@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v284-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v285-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -243,7 +243,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v284-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v285-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -818,6 +818,38 @@ function xenosMagmaTileCanvas(){
    g.restore();
   }
  XENOS_MAGMA_TILE_CANVAS=c;return c;
+}
+/* v285: pixel-art basalt slab texture for the far half of the
+   escape-descent road, in exactly the palette and slab layout
+   of the near tiles drawn below (near-black rock slabs, sparse
+   glowing orange crack pixels, warm rim on the north edge, dark
+   seam on the south/east edges). One texture slab = one map
+   tile (64 texture px at K=2), 16x16 slabs, so it tiles
+   seamlessly and its seams line up with the near tile grid
+   where the two meet. */
+var XENOS_BASALT_CANVAS=null;
+function xenosBasaltTileCanvas(){
+ if(XENOS_BASALT_CANVAS)return XENOS_BASALT_CANVAS;
+ var c=document.createElement('canvas');c.width=1024;c.height=1024;
+ var g=c.getContext('2d');
+ for(var sy2=0;sy2<16;sy2++)for(var sx2=0;sx2<16;sx2++){
+  var gh2=hash2(sx2+31,sy2+57);
+  g.fillStyle=gh2<0.33?'#2c1e24':gh2<0.66?'#33222a':'#281a20';
+  g.fillRect(sx2*64,sy2*64,64,64);
+  for(var py4=0;py4<4;py4++)for(var px4=0;px4<4;px4++){
+   var hv3=hash2((sx2*4+px4)*3+11,(sy2*4+py4)*5+23);
+   if(hv3<0.52)continue;
+   g.fillStyle=hv3>0.93?'rgba(255,122,46,0.95)'
+    :hv3>0.78?'#4a3038':'#3a2830';
+   g.fillRect(sx2*64+px4*16+2.2,sy2*64+py4*16+4.4,11.6,7.2);
+  }
+  g.fillStyle='rgba(255,150,80,0.34)';
+  g.fillRect(sx2*64,sy2*64,64,3);
+  g.fillStyle='rgba(8,4,8,0.9)';
+  g.fillRect(sx2*64,sy2*64+61,64,3);
+  g.fillRect(sx2*64+61,sy2*64,3,64);
+ }
+ XENOS_BASALT_CANVAS=c;return c;
 }
 var XENOS_ROCKS_IMG=new Image();XENOS_ROCKS_IMG.src='assets/xenos-rocks.webp';
 var XENOS_FLY_IMG=new Image();
@@ -43391,23 +43423,130 @@ function drawXenosDescent(now){
    ctx.fillRect(0,hy,W,7);
   }
  })();
- /* stone path base: a perspective wedge whose far edge sits on
-    the same horizontal horizon as the magma seas */
+ /* v285: the stone path is ONE surface from the viewer's feet
+    to the horizon. The near tiles below only reach 13 rows
+    north of the leader (and the projection scale is clamped
+    beyond ~25 rows), so the far half of the wedge used to be a
+    plain brown gradient -- a flat brown bridge above the dark
+    basalt tiles. Now the same basalt slab texture is laid over
+    the whole wedge in perspective strips (fine at the horizon,
+    slab-sized where it meets the near tiles), anchored to the
+    world so it flows past as the party descends, with the far
+    lava gaps, slab seams and glowing crack flecks of the real
+    map rows projected on top. The wedge's far edge still sits
+    on the one straight horizontal horizon. */
  var gr=ctx.createLinearGradient(0,horizon,0,H);
- gr.addColorStop(0,'#4a2c22');gr.addColorStop(0.4,'#38201c');
- gr.addColorStop(1,'#241418');
+ gr.addColorStop(0,'#24161c');gr.addColorStop(0.4,'#1e1218');
+ gr.addColorStop(1,'#180d12');
  ctx.fillStyle=gr;ctx.beginPath();
  ctx.moveTo(W/2-14,horizon);ctx.lineTo(W/2+14,horizon);
  ctx.lineTo(nearR.x,nearR.y);ctx.lineTo(nearL.x,nearL.y);
  ctx.closePath();ctx.fill();
- /* far slab seams across the wedge, shrinking to the horizon */
- [-13,-18,-25,-36,-55,-90].forEach(function(rel){
-  var sc3=7/(7-rel*0.55),yy=horizon+138*sc3;
-  var xl=W/2+(3*T-L0.x)*sc3,xr=W/2+(27*T-L0.x)*sc3;
-  ctx.strokeStyle='rgba(255,150,80,'+
-   (0.10+0.20*sc3).toFixed(3)+')';ctx.lineWidth=1.4;
-  ctx.beginPath();ctx.moveTo(xl,yy);ctx.lineTo(xr,yy);ctx.stroke();
- });
+ (function(){
+  var pat2=xenosBasaltTileCanvas();
+  var progZ=clamp((L0.y-5*T)/(234.8*T),0,1);
+  var zoomZ=1+progZ*0.14+0.028*Math.sin((G.playTime||0)*0.55);
+  /* unclamped ground projection: far rows keep shrinking
+     toward the horizon instead of stacking at the clamp */
+  function gsc(rel){return 7/(7-rel*0.55);}
+  function gy(rel){return horizon+138*gsc(rel)*zoomZ;}
+  function gx(wx,rel){return W/2+(wx-L0.x)*gsc(rel)*zoomZ;}
+  function worldYat2(y){
+   var sc4=Math.max(0.02,(y-horizon)/(138*zoomZ));
+   return L0.y+((7-7/sc4)/0.55)*T;
+  }
+  var tyTop=Math.max(0,Math.floor((L0.y-13*T)/T));
+  var relTop=tyTop-L0.y/T; /* where the near tiles begin */
+  var farBottom=Math.min(H+40,gy(relTop)+8);
+  ctx.save();ctx.beginPath();
+  ctx.moveTo(W/2-14,horizon);ctx.lineTo(W/2+14,horizon);
+  ctx.lineTo(nearR.x,nearR.y);ctx.lineTo(nearL.x,nearL.y);
+  ctx.closePath();ctx.clip();
+  ctx.imageSmoothingEnabled=true;
+  if('imageSmoothingQuality' in ctx)
+   ctx.imageSmoothingQuality='high';
+  var N2=36;
+  for(var si2=0;si2<N2;si2++){
+   var y0=horizon+(farBottom-horizon)*Math.pow(si2/N2,1.6);
+   var y1=horizon+(farBottom-horizon)*Math.pow((si2+1)/N2,1.6);
+   if(y1-y0<1)y1=y0+1;
+   var scEff=Math.max(0.02,((y0+y1)/2-horizon)/138);
+   var tileW2=Math.max(48,512*scEff); /* 1024 tex px at K=2 */
+   var v02=((worldYat2(y0)*2)%1024+1024)%1024;
+   var vSlice2=clamp((worldYat2(y1)-worldYat2(y0))*2,2,1024);
+   var phase2=((L0.x*2)%1024+1024)%1024;
+   var x02=W/2-phase2/1024*tileW2;
+   while(x02>-tileW2)x02-=tileW2;
+   for(var xx2=x02;xx2<W;xx2+=tileW2)
+    ctx.drawImage(pat2,0,v02,1024,vSlice2,xx2,y0,tileW2+1,y1-y0+1);
+  }
+  /* far lava gaps of the real map: an orange band across the
+     road with its stone bridge, shrinking to the horizon */
+  for(var gy2=tyTop-1;gy2>=Math.max(0,tyTop-90);gy2--){
+   var row=m.tiles[gy2];if(!row)continue;
+   var lavaN=0;for(var lx2=3;lx2<27;lx2++)if(row[lx2]==='L')lavaN++;
+   if(lavaN<12)continue;
+   var relA=gy2-L0.y/T,relB=relA+1;
+   var yA=gy(relA),yB=gy(relB);
+   if(yB<horizon+2)break;
+   ctx.fillStyle='rgba(200,72,15,0.88)';
+   ctx.beginPath();
+   ctx.moveTo(gx(3*T,relA),yA);ctx.lineTo(gx(27*T,relA),yA);
+   ctx.lineTo(gx(27*T,relB),yB);ctx.lineTo(gx(3*T,relB),yB);
+   ctx.closePath();ctx.fill();
+   ctx.fillStyle='rgba(255,154,46,0.55)';
+   ctx.fillRect(gx(3*T,relA),yA,gx(27*T,relA)-gx(3*T,relA),
+    Math.max(1,(yB-yA)*0.4));
+   /* the stone bridge crossing(s) stay basalt */
+   for(var bx2=3;bx2<27;bx2++){
+    if(row[bx2]==='L')continue;
+    ctx.fillStyle='#2c1e24';ctx.beginPath();
+    ctx.moveTo(gx(bx2*T,relA),yA);ctx.lineTo(gx((bx2+1)*T,relA),yA);
+    ctx.lineTo(gx((bx2+1)*T,relB),yB);ctx.lineTo(gx(bx2*T,relB),yB);
+    ctx.closePath();ctx.fill();
+   }
+  }
+  /* longitudinal slab seams converging to the horizon, meeting
+     the near tile grid's own seams at the join */
+  ctx.strokeStyle='rgba(8,4,8,0.38)';ctx.lineWidth=1.1;
+  [5,9,13,17,21,25].forEach(function(tx2){
+   ctx.beginPath();
+   ctx.moveTo(gx(tx2*T,-120),gy(-120));
+   ctx.lineTo(gx(tx2*T,relTop),gy(relTop));
+   ctx.stroke();
+  });
+  /* transverse seams on real map rows, spacing widening as
+     they approach, alpha fading into the horizon */
+  var seamRow=tyTop-1,seamGap=1;
+  while(seamRow>Math.max(0,tyTop-110)){
+   var relS=seamRow-L0.y/T,yS=gy(relS);
+   if(yS<horizon+2)break;
+   ctx.strokeStyle='rgba(255,150,80,'+
+    clamp(0.10+0.42*gsc(relS),0.12,0.34).toFixed(3)+')';
+   ctx.lineWidth=1.2;ctx.beginPath();
+   ctx.moveTo(gx(3*T,relS),yS);ctx.lineTo(gx(27*T,relS),yS);
+   ctx.stroke();
+   seamRow-=seamGap;
+   if(seamGap<13)seamGap=Math.ceil(seamGap*1.45);
+  }
+  /* glowing crack flecks on the far slabs, world-anchored */
+  for(var fy2=tyTop-1;fy2>=Math.max(0,tyTop-70);fy2--){
+   var relF=fy2+0.5-L0.y/T,yF=gy(relF);
+   if(yF<horizon+3)break;
+   var rowF=m.tiles[fy2],lavaF=0;
+   if(rowF)for(var lf=3;lf<27;lf++)if(rowF[lf]==='L')lavaF++;
+   if(lavaF>=12)continue; /* gap band already glows */
+   var scF=gsc(relF);
+   var fw=Math.max(1.3,7*scF*zoomZ);
+   ctx.fillStyle='rgba(255,122,46,'+
+    clamp(scF*1.5,0.18,0.8).toFixed(3)+')';
+   for(var fi2=0;fi2<4;fi2++){
+    var ftx=3+hash2(fy2*3+fi2,917)*24;
+    ctx.fillRect(gx(ftx*T,relF)-fw/2,yF-fw*0.25,fw,fw*0.5);
+   }
+  }
+  ctx.restore();
+ })();
  /* the one straight boundary line, glowing where sea, path and
     sky meet */
  ctx.fillStyle='rgba(255,170,90,0.5)';
