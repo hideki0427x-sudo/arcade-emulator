@@ -193,7 +193,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v291-20270102</span>
+  <span class="stamp">俺の青春を返せ。 v292-20270102</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -246,7 +246,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v291-20270102',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v292-20270102',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -14005,6 +14005,10 @@ function startModernSchoolGate(){
     {name:'担任の先生',port:'npc_teacher',text:'担任の先生「もう、6年が経っているんだよ。行方不明のまま、卒業式も終わって……皆、諦めていたんだ」'},
     {name:'',text:'6年。蒼太は言葉を失った。戦いの日々に追われ、月日を数える余裕なんてなかった。それでも、ここでは確かに6年が過ぎていた。'},
     {name:'蒼太',port:'sota',text:'蒼太「もう、そんなに経っているのか……。俺の中じゃ、ついこの間のことみたいなのに」'},
+    {name:'蒼太',port:'sota',text:'蒼太「じゃあ、俺のインターハイ出場の夢は……？ はは、6年も経ってりゃ、そりゃ無理か」'},
+    {name:'担任の先生',port:'npc_teacher',text:'担任の先生「笑うな、神谷。お前は我が校期待のエースだったんだ」'},
+    {name:'蒼太',port:'sota',text:'蒼太「……先生」'},
+    {name:'担任の先生',port:'npc_teacher',text:'担任の先生「本当に、惜しいことをした」'},
     {name:'担任の先生',port:'npc_teacher',text:'担任の先生「とにかく、生きていて良かった。……家に帰りなさい。ご家族が、ずっと待っている」'}
    ],function(){
     var f=G.flags;
