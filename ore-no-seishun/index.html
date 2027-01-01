@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v285-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v286-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -243,7 +243,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v285-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v286-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -43346,7 +43346,9 @@ function drawCollapsingCastle(now,horizon,scale){
    and collision are unchanged. */
 function xenosDescentProj(){
  var L=leader(),lx=L?L.x:15*T,ly=L?L.y:5*T;
- var horizon=H*0.38;
+ var horizon=H*0.50; /* v286: boundary back down at the old
+   far-edge height (~271px) so the sky/castle scenery is wide
+   again; the straight line, magma and path converge here */
  /* v250: camera zoom grows as the long descent goes deeper,
     with a slow breathing push-in for three-dimensional depth */
  var prog=clamp((ly-5*T)/(234.8*T),0,1);
@@ -43355,14 +43357,16 @@ function xenosDescentProj(){
   var rel=(y-ly)/T; /* tiles south of the leader */
   var sc=7/(7-rel*0.55);
   sc=clamp(sc,0.34,2.1)*zoom;
-  return {x:W/2+(x-lx)*sc,y:horizon+138*sc,s:sc};
+  return {x:W/2+(x-lx)*sc,y:horizon+92*sc,s:sc};
  };
 }
 function drawXenosDescent(now){
  var shx=G.shake>0?rnd(-G.shake,G.shake):0;
  var shy=G.shake>0?rnd(-G.shake,G.shake)*0.6:0;
  ctx.save();ctx.translate(shx,shy);
- var horizon=H*0.38;
+ var horizon=H*0.50; /* v286: boundary back down at the old
+   far-edge height (~271px) so the sky/castle scenery is wide
+   again; the straight line, magma and path converge here */
  drawXenosSky(now,horizon);
  drawCollapsingCastle(now,horizon+8,0.92);
  var proj=xenosDescentProj();
@@ -43373,7 +43377,7 @@ function drawXenosDescent(now){
     the world so it flows past as the party descends. The stone
     path narrows to the same horizon line between the seas; no
     diagonal step anywhere along the boundary. */
- var nearSc=(H+40-horizon)/138;
+ var nearSc=(H+40-horizon)/92;
  var nearL={x:W/2+(3*T-L0.x)*nearSc,y:H+40};
  var nearR={x:W/2+(27*T-L0.x)*nearSc,y:H+40};
  (function(){
@@ -43386,7 +43390,7 @@ function drawXenosDescent(now){
   }else{
    var K=2.6; /* texture px per world px */
    function worldYat(y){
-    var sc=Math.max(0.045,(y-horizon)/138);
+    var sc=Math.max(0.045,(y-horizon)/92);
     return L0.y+((7-7/sc)/0.55)*T;
    }
    var N=46;
@@ -43398,7 +43402,7 @@ function drawXenosDescent(now){
     var y0=horizon+(H-horizon)*Math.pow(si/N,2.05);
     var y1=horizon+(H-horizon)*Math.pow((si+1)/N,2.05);
     if(y1-y0<1)y1=y0+1;
-    var sc2=Math.max(0.045,((y0+y1)/2-horizon)/138);
+    var sc2=Math.max(0.045,((y0+y1)/2-horizon)/92);
     var tileW=Math.max(56,1024*sc2/K);
     var v0=((worldYat(y0)*K)%1024+1024)%1024;
     var vSlice=clamp((worldYat(y1)-worldYat(y0))*K,2,1024);
@@ -43449,10 +43453,10 @@ function drawXenosDescent(now){
   /* unclamped ground projection: far rows keep shrinking
      toward the horizon instead of stacking at the clamp */
   function gsc(rel){return 7/(7-rel*0.55);}
-  function gy(rel){return horizon+138*gsc(rel)*zoomZ;}
+  function gy(rel){return horizon+92*gsc(rel)*zoomZ;}
   function gx(wx,rel){return W/2+(wx-L0.x)*gsc(rel)*zoomZ;}
   function worldYat2(y){
-   var sc4=Math.max(0.02,(y-horizon)/(138*zoomZ));
+   var sc4=Math.max(0.02,(y-horizon)/(92*zoomZ));
    return L0.y+((7-7/sc4)/0.55)*T;
   }
   var tyTop=Math.max(0,Math.floor((L0.y-13*T)/T));
@@ -43470,7 +43474,7 @@ function drawXenosDescent(now){
    var y0=horizon+(farBottom-horizon)*Math.pow(si2/N2,1.6);
    var y1=horizon+(farBottom-horizon)*Math.pow((si2+1)/N2,1.6);
    if(y1-y0<1)y1=y0+1;
-   var scEff=Math.max(0.02,((y0+y1)/2-horizon)/138);
+   var scEff=Math.max(0.02,((y0+y1)/2-horizon)/92);
    var tileW2=Math.max(48,512*scEff); /* 1024 tex px at K=2 */
    var v02=((worldYat2(y0)*2)%1024+1024)%1024;
    var vSlice2=clamp((worldYat2(y1)-worldYat2(y0))*2,2,1024);
