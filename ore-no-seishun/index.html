@@ -181,7 +181,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v278-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v279-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -233,7 +233,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v278-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v279-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -854,17 +854,12 @@ var XENOS_F2_DEFS=(function(){
  var wingL=[[0.005,0.10],[0.10,0.045],[0.22,0.03],[0.33,0.06],
   [0.385,0.16],[0.36,0.30],[0.30,0.44],[0.24,0.56],[0.16,0.52],
   [0.10,0.42],[0.03,0.34],[0.005,0.24]];
- /* v277: the arm cut and its joint are back to the original
-    (pre-v276) length. The v276 shoulder bridge stays: a second
-    cut of the same illustration -- the upper arm / shoulder
-    band -- drawn under the arm following half of the arm's
-    motion, so the root stays joined to the torso through
-    every raise, slam and sweep instead of tearing away. */
+ /* v279: the v276 shoulder-bridge parts are gone again -- the
+    arms are cut and jointed exactly as they were before v276
+    (length restored in v277, bridges removed here). */
  var armL=[[0.005,0.52],[0.03,0.42],[0.09,0.38],[0.14,0.42],
   [0.17,0.50],[0.24,0.54],[0.30,0.62],[0.29,0.78],[0.22,0.88],
   [0.12,0.86],[0.05,0.76],[0.01,0.64]];
- var bridgeL=[[0.13,0.50],[0.22,0.52],[0.32,0.48],[0.40,0.44],
-  [0.425,0.56],[0.38,0.70],[0.29,0.80],[0.19,0.79],[0.125,0.64]];
  return {
   wingL:{poly:wingL,pivot:[0.34,0.30]},
   wingR:{poly:f2Mirror(wingL),pivot:[0.66,0.30]},
@@ -874,8 +869,6 @@ var XENOS_F2_DEFS=(function(){
    pivot:[0.50,0.62]}, /* v247: notched so no claw stays behind */
   armL:{poly:armL,pivot:[0.285,0.56]},
   armR:{poly:f2Mirror(armL),pivot:[0.715,0.56]},
-  bridgeL:{poly:bridgeL,pivot:[0.345,0.505]},
-  bridgeR:{poly:f2Mirror(bridgeL),pivot:[0.655,0.505]},
   head:{poly:[[0.315,0.03],[0.38,0.005],[0.50,0.0],[0.62,0.005],
    [0.685,0.03],[0.70,0.16],[0.665,0.32],[0.62,0.46],[0.56,0.54],
    [0.44,0.54],[0.38,0.46],[0.335,0.32],[0.30,0.16]],
@@ -1107,9 +1100,8 @@ function drawXenosForm2(now,sway,bob,defeated,layer,alphaOverride,riseY,armsK){ 
   .forEach(function(cfg){
    var key=cfg[0],e=cfg[1],act=cfg[2],side=cfg[3],off=cfg[4];
    if(!e){
-    /* broken arm: neither the arm nor its shoulder bridge is
-       drawn again (not even while the body vanishes) -- only
-       smoke where the limb was */
+    /* broken arm: the arm is not drawn again (not even while
+       the body vanishes) -- only smoke where the limb was */
     if(!defeated){
      var hp=point(key,side<0?0.10:0.90,0.52);
      for(var sm=0;sm<6;sm++){
@@ -1119,14 +1111,6 @@ function drawXenosForm2(now,sway,bob,defeated,layer,alphaOverride,riseY,armsK){ 
     }
     return;
    }
-   /* v276: shoulder bridge -- the same illustration's upper
-      arm / shoulder band, following half of the arm's motion
-      under the arm itself, so the root never separates from
-      the torso at any point of the swing */
-   var btr=TR[key];
-   drawPart(side<0?'bridgeL':'bridgeR',
-    {rot:btr.rot*0.5,dx:btr.dx*0.5,dy:btr.dy*0.5,
-     s:1+(btr.s-1)*0.5},aK,!!(e&&e.flash>0));
    /* slam ghost in-betweens trailing the falling arm */
    if(act.phase==='strike'||(act.phase==='recover'&&act.k<0.4)){
     drawPart(key,trArm(side,act.lift+0.78,off,act),0.10*aK,false);
