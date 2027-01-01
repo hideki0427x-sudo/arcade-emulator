@@ -181,7 +181,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v273-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v274-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -233,7 +233,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v273-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v274-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -12479,6 +12479,8 @@ function wyvernTakeoff(){
  var f=G.flags;
  if(rematchActive()){toast('再戦中はワイバーンで飛べない');sfx('cancel');
   return false} /* v263 */
+ if(necronFieldSeal()){toast(necronSealShort());sfx('cancel');
+  return false} /* v274: no flying out of the seal */
  if(!f.wyvernFlight)return false;
  var id=G.mapId,pin=[65,43];
  if(id==='Area_Sabato_CastleTown'||id==='Area_Sabato_Castle')pin=[118,37];
@@ -14306,6 +14308,59 @@ function sabatoPhaseCleared(id){
  if(id==='Area_Sabato_GateOfReturn')return !!f.sabatoGateReturnCleared;
  return false;
 }
+/* v274: the oasis is sealed for the whole Necron battle. In the
+   story the seal is up from the moment the party enters the oasis
+   and lifts only when Necron is defeated AND every zombie left in
+   the field (v238: they do not vanish with him) is annihilated,
+   downed survivors about to turn included. In the post-clear
+   rematch the seal rises once the battle is joined (the intro, or
+   a landed hit -- remembered in necronRematchSealed so it survives
+   a reload / a wipe) and lifts under the same two conditions; an
+   unengaged rematch Necron never traps a casual visit. Every way
+   out -- both gates, any auto portal and the wyvern -- checks
+   necronFieldSeal() and explains itself with the zombie count. */
+function necronFieldSeal(){
+ if(!G||G.mapId!=='Area_Sabato_Oasis')return null;
+ var boss=necronKing(),zombies=sabatoZombiesLeft(),
+  down=sabatoDownNpcs().length;
+ var sealed;
+ if(!G.flags.defeatedNecron)sealed=true;
+ else if(zombies>0||down>0)sealed=true;
+ else sealed=!!(boss&&G.flags.necronRematchSealed);
+ if(!sealed)return null;
+ return {boss:!!boss,zombies:zombies,down:down,
+  rematch:!!((boss&&boss.rematch)||G.flags.necronRematchSealed)};
+}
+function necronSealMessage(){
+ var s=necronFieldSeal();if(!s)return '';
+ var downNote=s.down>0?'倒れた生存者'+s.down+
+  '人がゾンビ化する前に守り切る必要もある。':'';
+ if(s.boss&&s.zombies>0)
+  return '屍将ネクロンの鐘の結界が、オアシス全体を封鎖している。'+
+   'ネクロンを倒し、残りのゾンビ'+s.zombies+
+   '体もすべて殲滅しなければ、このフィールドからは出られない。'+downNote;
+ if(s.boss)
+  return '屍将ネクロンの鐘の結界が、オアシス全体を封鎖している。'+
+   'ネクロンを倒し、ゾンビをすべて殲滅するまで、'+
+   'このフィールドからは出られない。'+downNote;
+ if(s.zombies>0)
+  return 'ネクロンは倒した。だが残りのゾンビ'+s.zombies+
+   '体をすべて殲滅するまで、結界は解けず、'+
+   'オアシスからは出られない。'+downNote;
+ return '倒れた生存者'+s.down+'人が、ゾンビ化しようとしている。'+
+  '守り切るまで、結界は解けず、オアシスからは出られない。';
+}
+function necronSealShort(){
+ var s=necronFieldSeal();if(!s)return '';
+ if(s.boss&&s.zombies>0)
+  return '結界に封鎖中：ネクロンとゾンビ残り'+s.zombies+
+   '体を倒すまで出られない';
+ if(s.boss)return '結界に封鎖中：ネクロンを倒すまで出られない';
+ if(s.zombies>0)
+  return '結界に封鎖中：ゾンビ残り'+s.zombies+
+   '体を殲滅するまで出られない';
+ return '結界に封鎖中：倒れた生存者を守り切るまで出られない';
+}
 function sabatoDeadIds(){
  if(!Array.isArray(G.flags.sabatoDeadNpcIds))
   G.flags.sabatoDeadNpcIds=[];
@@ -14918,6 +14973,7 @@ function sabatoIntroIfNeeded(){
    {name:'',text:'秘境のオアシス。湖と村に生存者が集まっていた。だが、西の崩れた祠から重い鐘の音が響く。'},
    {name:'セレス',port:'celes',text:'セレス「屍将ネクロンだ。『屍の行進』の詠唱が終わると、ゾンビを約5体生み出す。詠唱中は本体を攻撃して止めろ」'},
    {name:'リリス',port:'lilith',text:'リリス「生存者も狙われます。ゾンビの群れとネクロン、両方を見てください」'},
+   {name:'リリス',port:'lilith',text:'リリス「鐘の結界がオアシス全体を封鎖しています。ネクロンを倒し、ゾンビをすべて殲滅するまで、外へは出られません」'},
    {name:'ソータ',port:'sota',text:'ソータ「ここで終わらせる。帰還の門の手がかりも、必ず掴む」'}];
  }else if(id==='Area_Sabato_GateOfReturn'&&!f.sabatoGateReturnSeen){
   flag='sabatoGateReturnSeen';
@@ -15052,7 +15108,7 @@ function startNecronIntro(e){
   {name:'屍将ネクロン',text:'屍将ネクロン「よくぞ、ここまで死者を踏み越えてきた。だが、このオアシスで列は終わる」'},
   {name:'屍将ネクロン',text:'屍将ネクロン「我が鐘の音は、死者を生み出す。貴様らも生存者も、やがて我が行進に加わる」'},
   {name:'セレス',port:'celes',text:'セレス「『屍の行進』の詠唱が終わると、ネクロンがゾンビを約5体生み出す。本体へ攻撃を集中して中断させる。地中へ潜れば影だけが残り、攻撃は届かず光線が飛んでくる。影を追って浮上を待て。生存者も守るぞ」'},
-  {name:'リリス',port:'lilith',text:'リリス「帰還の門は、南の海岸を東へ行った先です。ネクロンを倒せば、門への道が開きます」'},
+  {name:'リリス',port:'lilith',text:'リリス「帰還の門は、南の海岸を東へ行った先です。結界がオアシスを封鎖しています。ネクロンを倒し、残りのゾンビもすべて殲滅すれば、封鎖が解けて門への道が開きます」'},
   {name:'ソータ',port:'sota',text:'ソータ「死者を盾にするな。ここで止める。……行くぞ、ネクロン！」'}],
   function(){saveGame(false);toast(objective())});
 }
@@ -15418,6 +15474,18 @@ function updateSabatoGround(dt){
  if(!sabatoGroundId()||G.mode!=='play'||G.fade||G.dialogue)return;
  if(sabatoIntroIfNeeded())return;
  updateSabatoNpcs(dt);
+ /* v274: the seal lifts the moment both conditions are met --
+    Necron down and the last zombie (or downed survivor) resolved */
+ if(G.mapId==='Area_Sabato_Oasis'){
+  if(necronFieldSeal())G._necronSealWasActive=true;
+  else if(G._necronSealWasActive){
+   G._necronSealWasActive=false;
+   G.flags.necronRematchSealed=false;
+   sfx('spirit');
+   toast('ゾンビを殲滅した。オアシスの封鎖が解けた！');
+   saveGame(false);
+  }
+ }
  /* v220: every zombie in the field defeated (and nobody down
     about to turn) -- the field is emptied for good. The castle
     is the one exception while the king has turned: that rescue
@@ -15450,12 +15518,13 @@ function updateSabatoGround(dt){
   if(boss&&boss.rematch&&!boss.rematchIntroSeen&&L&&
      (L.x<40*T||dist(L.x,L.y,boss.x,boss.y)<620)){
    boss.rematchIntroSeen=true;boss.aggro=true;
+   G.flags.necronRematchSealed=true; /* v274: seal up */
    setTrack('shitennoBossBattle');sfx('boss');
    G.shake=Math.max(G.shake,9);
    burst(boss.x,boss.y-80,'#b07fe8',54,240,1.0,4.4,-50);
    startDialogue([
     {name:'屍将ネクロン',text:'屍将ネクロン「鐘は、再び鳴る。……来い、拳聖。再戦だ」'},
-    {name:'セレス',port:'celes',text:'セレス「ネクロン……！ また祠に現れたか。『屍の行進』は本体を攻撃して止める。地中では影を追え」'},
+    {name:'セレス',port:'celes',text:'セレス「ネクロン……！ また祠に現れたか。『屍の行進』は本体を攻撃して止める。地中では影を追え。結界が張られた。ネクロンとゾンビをすべて倒すまで、オアシスからは出られないぞ」'},
     {name:'ソータ',port:'sota',text:'ソータ「何度でも止めてやる。行くぞ、ネクロン！」'}],
     function(){toast(objective())});
    return;
@@ -15485,7 +15554,8 @@ function act10GroundObjective(){
  if(f.defeatedNecron||f.act10Cleared){
   if(id==='Area_Sabato_Oasis'&&sabatoZombiesLeft()>0)
    return 'ネクロンは倒した。だが残ったゾンビは消えない。'+
-    '生存者を守り、すべて倒そう'+counts(); /* v238 */
+    '生存者を守り、すべて殲滅しよう。殲滅するまでオアシスから出られない'+
+    counts(); /* v238/v274 */
   return f.returnGateClueSeen?
    '帰還の門を直接調べ、王都アステルへ帰還しよう':
    '東の海岸道から帰還の門へ進み、王都アステルへの帰路を確かめよう';
@@ -15496,7 +15566,7 @@ function act10GroundObjective(){
    return 'ネクロンは地中だ。影だけが見え、攻撃は届かない。影からの光線を避けて浮上を待とう';
   if(boss&&boss.necronState==='march')
    return '屍の行進を止めろ。完成するとゾンビが約5体増える。本体への攻撃かスタンで中断しよう';
-  return '西の祠で屍将ネクロンを倒そう。生存者を守り、屍の行進は本体への攻撃かスタンで止めよう'+counts();
+  return 'オアシスは封鎖されている。西の祠で屍将ネクロンを倒し、ゾンビもすべて殲滅しよう。屍の行進は本体への攻撃かスタンで止めよう'+counts(); /* v274 */
  }
  if(f.oasisTrailFound)
   return id==='Area_Sabato_Ruins_Dungeon'?
@@ -20907,6 +20977,12 @@ function objective(){
   return modernObjective();}
  if(postClear()&&G.mapId==='Area_Snow_Summit'&&grummKing())
   return '白夜将グルムを倒そう（再戦）'; /* v263 */
+ if(postClear()&&G.mapId==='Area_Sabato_Oasis'&&necronFieldSeal()){
+  var ns274=necronFieldSeal(); /* v274 */
+  return ns274.boss?
+   '西の祠で屍将ネクロンを倒し、ゾンビもすべて殲滅しよう（再戦・封鎖中：ゾンビ残り'+ns274.zombies+'体）':
+   '残りのゾンビ'+ns274.zombies+'体をすべて殲滅しよう（再戦・封鎖中。殲滅するまでオアシスから出られない）';
+ }
  if(postClear()&&G.mapId==='Area_Sabato_Oasis'&&necronKing())
   return '西の祠で屍将ネクロンを倒そう（再戦）'; /* v263 */
  if(postClear()&&G.mapId.indexOf('Area_Xenos_')===0)
@@ -25037,6 +25113,8 @@ function damageEnemy(e,dmg,elem,srcX,srcY,knock,opts){
  if(e.necronKing&&!G.flags.necronIntroSeen){ /* v164 */
   G.flags.necronIntroSeen=true;e.aggro=true;
   setTrack('shitennoBossBattle');}
+ if(e.necronKing&&e.rematch){e.aggro=true;
+  G.flags.necronRematchSealed=true} /* v274: battle joined */
  if(e.necronKing&&e.hp>0&&e.necronState==='march'){
   e.necronBreak=(e.necronBreak||0)+final;
   if(e.necronBreak>=(e.necronBreakNeed||950))
@@ -25587,9 +25665,13 @@ function onBossDown(e){
  else if(e.karnaKing||e.necronKing||e.xenosKing)setTrack('shitennoBossBattle');
  else setTrack(M().bgm);
  if(e.necronKing&&e.rematch){ /* v263: rematch -- no story flags */
-  G.enemies.forEach(function(o){
-   if(o.necronSummoned&&!o.dead){o.dead=true;
-    burst(o.x,o.y-20,'#b07fe8',26,190,0.8,4,-40);}});
+  /* v274: the zombies he raised do not vanish with him any more;
+     the seal holds until every last one is annihilated, exactly
+     as in the story battle */
+  var rematchZombies=sabatoZombiesLeft();
+  if(rematchZombies>0)G._sabatoHadZombies=true;
+  else{G.flags.necronRematchSealed=false;
+   G._necronSealWasActive=false}
   G.projs=G.projs.filter(function(pr){return pr.from==='hero'});
   G.tele=[];
   G.gold+=e.gold;gainExp(e.exp);healPartyFull();
@@ -25598,9 +25680,21 @@ function onBossDown(e){
   burst(e.x,e.y-130,'#ffd75e',48,240,1.0,4.4,-70);
   startDialogue([
    {name:'屍将ネクロン',text:'屍将ネクロン「鐘が……また、止まる……」'},
-   {name:'',text:'屍将ネクロンは鎌を落とし、骨と布だけを残して崩れ落ちた。オアシスに静寂が戻った。'},
-   {name:'ソータ',port:'sota',text:'ソータ「……終わったな。何度来ても、結果は同じだ」'},
-   {name:'',text:'ゴールド+'+e.gold+'、経験値+'+e.exp+'。屍将ネクロンとの再戦に勝利した。'}],
+   {name:'',text:'屍将ネクロンは鎌を落とし、骨と布だけを残して崩れ落ちた。'+
+    (rematchZombies>0?
+     'だが、残ったゾンビ'+rematchZombies+
+     '体は消えず、唸り声を上げ続けている。':
+     'オアシスに静寂が戻った。')},
+   {name:'セレス',port:'celes',text:rematchZombies>0?
+    'セレス「ネクロンは倒した。だがゾンビが'+rematchZombies+
+    '体残っている。すべて殲滅するまで、オアシスからは出られないぞ」':
+    'セレス「終わったな。封鎖も解けた」'},
+   {name:'ソータ',port:'sota',text:rematchZombies>0?
+    'ソータ「ああ。残りも全部止める。行くぞ」':
+    'ソータ「……終わったな。何度来ても、結果は同じだ」'},
+   {name:'',text:'ゴールド+'+e.gold+'、経験値+'+e.exp+'。屍将ネクロンとの再戦に勝利した。'+
+    (rematchZombies>0?
+     'だが残ったゾンビは消えない。すべて殲滅するまでオアシスから出られない。':'')}],
    function(){G.transCd=Math.max(G.transCd,1.5);
     setTrack(M().bgm||'dungeon');saveGame(false);
     toast(objective());},true);
@@ -25631,6 +25725,7 @@ function onBossDown(e){
   var zombiesRemain=sabatoZombiesLeft();
   nf.oasisZombiesLeft=zombiesRemain;
   if(zombiesRemain>0)G._sabatoHadZombies=true;
+  else G._necronSealWasActive=false; /* v274: seal already lifted */
   G.projs=G.projs.filter(function(pr){return pr.from==='hero'});
   G.tele=[];
   G.gold+=e.gold;gainExp(e.exp);healPartyFull();
@@ -25649,13 +25744,17 @@ function onBossDown(e){
     (downRecovered?'倒れていた生存者も、息を吹き返した。':'')},
    {name:'セレス',port:'celes',text:zombiesRemain>0?
      'セレス「ネクロンは倒した。だがゾンビが'+zombiesRemain+
-     '体残っている。生存者を守り、すべて倒すぞ」':
+     '体残っている。生存者を守り、すべて殲滅するぞ。殲滅するまで、オアシスからは出られない」':
      'セレス「終わったな。生存者は'+nf.oasisSurvivorsSaved+'人。……よく守り抜いた」'},
-   {name:'リリス',port:'lilith',text:'リリス「東の海岸道の先、帰還の門から封印がほどけていく気配がします」'},
-   {name:'ソータ',port:'sota',text:'ソータ「東の海岸道から帰還の門へ行こう。芽衣への返事の続きも、ここでの約束も、全部持って帰る。そのための道だ」'},
+   {name:'リリス',port:'lilith',text:zombiesRemain>0?
+    'リリス「結界はまだ解けていません。ゾンビをすべて倒せば、東の海岸道が開きます」':
+    'リリス「東の海岸道の先、帰還の門から封印がほどけていく気配がします」'},
+   {name:'ソータ',port:'sota',text:zombiesRemain>0?
+    'ソータ「まずは残ったゾンビを全部倒す。オアシスを安全にしてから、東の海岸道へ行こう」':
+    'ソータ「東の海岸道から帰還の門へ行こう。芽衣への返事の続きも、ここでの約束も、全部持って帰る。そのための道だ」'},
    {name:'',text:'ゴールド+'+e.gold+'、経験値+'+e.exp+'。屍将ネクロンを討ち果たした。'+
      (zombiesRemain>0?
-      'だが残ったゾンビは消えない。生存者を守って、すべて倒そう。':
+      'だが残ったゾンビは消えない。生存者を守って、すべて殲滅しよう。殲滅するまでオアシスから出られない。':
       '東の海岸道から帰還の門へ進み、王都アステルへの帰路を確かめよう。')}],
    function(){G.transCd=Math.max(G.transCd,1.5);
     setTrack(M().bgm||'dungeon');saveGame(false);
@@ -28946,6 +29045,8 @@ function checkExits(){
  if(guard&&guard.mapId===G.mapId&&guard.rect&&!guard.armed){
   G.portalLatch=key;
   portalLog('SKIP WAIT dist'+portalRectDist(tx,ty,guard.rect)+'/4 '+key);return}
+ if(necronFieldSeal()&&ex.to!==G.mapId){ /* v274 */
+  blockedExit(ex,necronSealMessage());return}
  if(exitChapterSealed(ex)){blockedExit(ex,chapterSealMessage());return}
  if(ex.req==='pickedUpDiary'&&!G.flags.pickedUpDiary){blockedExit(ex);return}
  if(ex.req==='helpedMerchant'&&!G.flags.helpedMerchant){blockedExit(ex);return}
@@ -29104,7 +29205,7 @@ function interactTarget(){
   var cx=clamp(L.x,ex.x*T,(ex.x+ex.w)*T),cy=clamp(L.y,ex.y*T,(ex.y+ex.h)*T);
   var d=dist(L.x,L.y,cx,cy);
   if(d<(ex.building?72:(ex.reach||58))&&d<bd+40)best={kind:'gate',obj:{x:(ex.x+ex.w/2)*T,y:(ex.y+ex.h/2)*T,ex:ex},
-   label:exitChapterSealed(ex)?'封鎖された門を調べる':(ex.trainExit&&!G.flags.arrivedFrontier?'扉を調べる':(ex.actionLabel||((ex.label||ex.to)+'への門を調べる')))}}); /* v97 */
+   label:(exitChapterSealed(ex)||necronFieldSeal())?'封鎖された門を調べる':(ex.trainExit&&!G.flags.arrivedFrontier?'扉を調べる':(ex.actionLabel||((ex.label||ex.to)+'への門を調べる')))}}); /* v97 */
  if(SELECTIONS_ENABLED&&G.mapId==='snowtown'){
   var bx=23*T+16,by=5*T+16;
   if(dist(L.x,L.y,bx,by)<92&&Math.abs((L.z||0)-1)<=0.75)
@@ -29114,6 +29215,9 @@ function interactTarget(){
 }
 function useGate(ex){
  var key=G.mapId+':('+ex.x+','+ex.y+')->'+ex.to;
+ if(necronFieldSeal()&&ex.to!==G.mapId){ /* v274 */
+  portalLog('BLOCK necron-seal '+key);sfx('cancel');
+  startDialogue([{name:'結界',text:necronSealMessage()}]);return;}
  if(ex.trainBoard&&!G.flags.lilithJoined){ /* v97: board only as a party of three */
   startDialogue([
    {name:'駅員',text:'駅員「申し訳ありません。この列車は王室の手配で、三人そろってからの出発です」'},
