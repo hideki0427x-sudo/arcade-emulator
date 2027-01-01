@@ -193,7 +193,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v289-20270102</span>
+  <span class="stamp">俺の青春を返せ。 v290-20270102</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -246,7 +246,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v289-20270102',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v290-20270102',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -21116,6 +21116,87 @@ function moveEntity(e,dx,dy,rad){
   if(!(e.fallT>0))e.zVis=e.z;
  }
 }
+/* v290: trapped-hero rescue. canStand tests only the leading
+   edge of the feet box, so once a hero ends up inside a solid
+   tile -- the lava arena's bottom wall row (row 16) under the
+   fissure at (16,15), exactly where the old enterMap fallback
+   put Lilith (spawn+36,+18 = 532,520, head only above the boss
+   bar in the report video), a fissure tile, or the corner
+   pocket where a fissure meets the bottom wall -- every
+   direction's test points are still inside solid and neither
+   the stick (player) nor the v288 AI unstick (moveEntity) can
+   ever move her again. Detect that state (centre in solid, or
+   no direction can move) for every party member, whoever is
+   controlled, and walk her at normal speed to the nearest
+   standable feet-box spot, biased toward the rest of the
+   party so she steps back into the arena, not out of it.
+   Normal pockets with one open direction are left alone. */
+function heroTrapped(h){
+ var m=MAPS[G.mapId];if(!m||h.fly)return false;
+ if(isSolid(m,h.x,h.y))return true;
+ return !canStand(h,h.x+4,h.y,13,0,1)&&
+  !canStand(h,h.x-4,h.y,13,0,-1)&&
+  !canStand(h,h.x,h.y+4,13,1,0)&&
+  !canStand(h,h.x,h.y-4,13,-1,0);
+}
+function standableFeet(h,x,y){return canStand(h,x,y,13,0,0)}
+function findStandableNear(h,x,y,avoid){
+ var m=MAPS[G.mapId];if(!m)return null;
+ var cx=0,cy=0,cn=0;
+ G.party.forEach(function(p){
+  if(p!==h&&!p.down){cx+=p.x;cy+=p.y;cn++}});
+ if(cn){cx/=cn;cy/=cn}else{cx=m.w*T/2;cy=m.h*T/2}
+ var best=null,bestScore=1e18;
+ for(var gy=-176;gy<=176;gy+=8)
+  for(var gx=-176;gx<=176;gx+=8){
+   var px=x+gx,py=y+gy;
+   if(px<16||py<16||px>m.w*T-16||py>m.h*T-16)continue;
+   if(avoid&&avoid.some(function(sp){
+     return Math.abs(sp[0]-px)<30&&
+      Math.abs(sp[1]-py)<30}))continue;
+   if(!standableFeet(h,px,py))continue;
+   var score=Math.sqrt(gx*gx+gy*gy)+
+    0.3*dist(px,py,cx,cy);
+   if(score<bestScore){bestScore=score;best={x:px,y:py}}
+  }
+ return best;
+}
+function rescueTrappedParty(dt){
+ if(!G.party||!G.party.length)return null;
+ if(G.dialogue||G.fade||G._restFlow||G._cut9||
+    G._xenosRise||G._xenosFall||G._dragonRide||G._sky||
+    G.mapId==='Area_WorldMap_Flight'||
+    G.mapId==='Scene_Sabato_SkyRoute')return null;
+ var rescued=null;
+ G.party.forEach(function(h,i){
+  if(heroHidden(i))return;
+  if(h._rescueX===undefined&&!heroTrapped(h))return;
+  var m=M();
+  if(m&&!isSolid(m,h.x,h.y))
+   h.z=heightAt(m,h.x,h.y,h.z);
+  if(h._rescueX===undefined){
+   var spot=findStandableNear(h,h.x,h.y,null);
+   if(!spot)return;
+   h._rescueX=spot.x;h._rescueY=spot.y;
+  }
+  var d=dist(h.x,h.y,h._rescueX,h._rescueY);
+  if(d<3){
+   h.x=h._rescueX;h.y=h._rescueY;
+   h._rescueX=undefined;h._rescueY=undefined;
+   return;
+  }
+  var a=angTo(h.x,h.y,h._rescueX,h._rescueY);
+  var step=Math.min(d,320*dt);
+  h.x+=Math.cos(a)*step;h.y+=Math.sin(a)*step;
+  h.face=a;h.dir=dirName(a);
+  if(!h.down){h.moving=true;h.walk+=dt*10}
+  h.stepT=0;
+  if(m){h.z=heightAt(m,h.x,h.y,h.z);
+   if(!(h.fallT>0))h.zVis=h.z}
+  if(h===leader())rescued=h;
+ });
+ return rescued;
+}
 /* Tile BFS over (tile, layer) so companions/enemies route via stairs,
    ramps, bridges and one-way drops instead of sticking on cliffs. */
 function findPath(m,sx,sy,sz,tx,ty,tz){
@@ -24923,6 +25004,7 @@ function enterMap(id,tx,ty,quiet){
  G.party.forEach(function(h,i){
   h.dir='down';h.face=Math.PI/2;h.down=h.hp<=0;
   h.fallT=0;h.path=null;h.navT=0;h.moving=false;h.walk=0;
+  h._rescueX=undefined;h._rescueY=undefined; /* v290 */
   if(i===G.leader){h.x=spawnX;h.y=spawnY;h.z=spawnZ;h.zVis=h.z;return}
   var placed=false;
   for(var oi=0;oi<sideOffs.length&&!placed;oi++){
@@ -24936,8 +25018,16 @@ function enterMap(id,tx,ty,quiet){
    h.x=cx2;h.y=cy2;h.z=cz;h.zVis=h.z;placed=true;
    takenSpots.push([cx2,cy2]);
   }
-  if(!placed){h.x=spawnX+(i===1?-36:36);h.y=spawnY+18;
-   h.z=spawnZ;h.zVis=h.z;takenSpots.push([h.x,h.y])}
+  if(!placed){ /* v290: the old fallback (spawn+-36,+18)
+    could land inside a wall/fissure -- in the lava arena
+    that is (532,520), inside the bottom wall, where no
+    direction can move. Take the nearest standable spot
+    instead, or the spawn tile itself. */
+   h.z=spawnZ;h.zVis=h.z;
+   var spot290=findStandableNear(h,spawnX,spawnY,takenSpots);
+   if(spot290){h.x=spot290.x;h.y=spot290.y}
+   else{h.x=spawnX;h.y=spawnY}
+   takenSpots.push([h.x,h.y])}
  });
  if(id==='Area_Train_Car1'&&ceresDefending())placeCelesDefense(); /* v98 */
  G.projs=[];G.tele=[];G.boss=null;G.transCd=1.5;G.cutin=null;G.slide={x:0,y:0};
@@ -26946,6 +27036,7 @@ function update(dt){
  G.transCd=Math.max(0,G.transCd-dt);
  G.shake=Math.max(0,G.shake-dt*34);
  var L=leader();
+ var rescuedLeader=rescueTrappedParty(dt); /* v290 */
  /* leader movement */
  var mx=G.stick.x,my=G.stick.y;
  var kx=(G.keys.right?1:0)-(G.keys.left?1:0),ky=(G.keys.down?1:0)-(G.keys.up?1:0);
@@ -26983,8 +27074,9 @@ function update(dt){
  }else{G.slide.x=wantX;G.slide.y=wantY}
  if(L.stepT>0){G.slide.x=L.stepVx;G.slide.y=L.stepVy}
  var slideSpd=Math.sqrt(G.slide.x*G.slide.x+G.slide.y*G.slide.y);
- L.moving=hasInput||slideSpd>24;
- if(L.moving){
+ L.moving=rescuedLeader?true:(hasInput||slideSpd>24);
+ if(rescuedLeader){/* v290: stepping out of the wall/fissure */}
+ else if(L.moving){
   if(hasInput){var a=Math.atan2(my,mx);L.face=a;L.dir=dirName(a)}
   else if(slideSpd>24){L.face=Math.atan2(G.slide.y,G.slide.x);L.dir=dirName(L.face)}
   var px0=L.x,py0=L.y;
@@ -27089,6 +27181,7 @@ function updateCompanions(dt){
  var L=leader(),tactic=G.tactics||0,followerOrder=0;
  G.party.forEach(function(h,i){
   if(h===L||h.down||heroHidden(i))return;
+  if(h._rescueX!==undefined)return; /* v290: stepping out */
   var order=followerOrder++;
   h.guarding=(h.guardT||0)>0;
   h.aiT-=dt;
