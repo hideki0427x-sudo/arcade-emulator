@@ -35,6 +35,10 @@
 <link rel="preload" as="image" href="assets/sprites/npc_karate_f_v273.webp">
 <link rel="preload" as="image" href="assets/sprites/npc_modern_woman_v260.webp">
 <link rel="preload" as="image" href="assets/sprites/npc_modern_man_v280.webp">
+<link rel="preload" as="image" href="assets/celes-confession-v281.jpg">
+<link rel="preload" as="image" href="assets/lilith-confession-v281.jpg">
+<link rel="preload" as="image" href="assets/gate-farewell-v281.jpg">
+<link rel="preload" as="image" href="assets/mei-reunion-v281.jpg">
 <link rel="preload" as="image" href="assets/sprites/flight_wyvern_v262.webp">
 <title>俺の青春を返せ。〜空手高校生、異世界へ〜</title>
 <style>
@@ -153,9 +157,9 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
  max-width:980px;margin:0 auto;background:rgba(10,16,44,.93);
  border:2px solid rgba(255,215,94,.88);border-radius:18px;
  box-shadow:0 12px 42px rgba(0,0,0,.55),inset 0 0 0 5px rgba(150,180,255,.14);
- color:#fff;padding:24px 30px 34px;pointer-events:none;
+ color:#fff;padding:42px 30px 34px;pointer-events:none; /* v281: name chip inside */
  max-height:calc(100dvh - 40px);overflow-y:auto;overflow-wrap:anywhere}
-#rescueName{position:absolute;left:24px;top:-17px;background:#ffd75e;color:#4a3410;
+#rescueName{position:absolute;left:24px;top:9px;background:#ffd75e;color:#4a3410;
  font-weight:800;font-size:17px;line-height:1;padding:9px 20px;border-radius:999px}
 #rescueName[hidden]{display:none}
 #rescueText{font-size:clamp(18px,2.6vw,25px);line-height:1.55;font-weight:650;
@@ -164,7 +168,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
  font-size:15px;font-weight:800;animation:rescueNextPulse 1.15s ease-in-out infinite alternate}
 @keyframes rescueNextPulse{from{opacity:.55;transform:translateY(0)}to{opacity:1;transform:translateY(3px)}}
 @media (max-width:600px){
- #rescueDialogue{left:10px;right:10px;padding:22px 18px 36px;border-radius:15px}
+ #rescueDialogue{left:10px;right:10px;padding:40px 18px 36px;border-radius:15px}
  #rescueName{left:16px;font-size:15px;padding:8px 16px}
  #rescueText{font-size:18px;line-height:1.5}
  #rescueNext{right:18px;font-size:14px}
@@ -176,12 +180,16 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 @media (prefers-reduced-motion:reduce){
  #rescueWrap.show #rescueImg,#rescueNext{animation:none}
 }
+/* v281: gate white-out over the farewell CG */
+#whiteFlash{position:fixed;inset:0;z-index:80;background:#fffdf4;
+ opacity:0;pointer-events:none}
+#whiteFlash[hidden]{display:none}
 </style>
 </head>
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v280-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v281-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -225,6 +233,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
   <div id="rescueNext">タップ / A ▼</div>
  </div>
 </div>
+<div id="whiteFlash" hidden></div>
 <script>
 "use strict";
 /* ============================================================
@@ -233,7 +242,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v280-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v281-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -2070,6 +2079,7 @@ function syncFileBgm(kind){
  var cfg=FILE_BGMS[kind];
  if(bgmWanted(kind)){
   var el=fileBgmEl(kind);
+  var targetVol=cfg.vol*(AU.bgmDuck==null?1:AU.bgmDuck); /* v281 */
   /* v216: already playing at full volume (the usual case when
      crossing between fields that share this recording, and on
      every tap/key, which re-syncs via audioInit) -- touch
@@ -2077,9 +2087,9 @@ function syncFileBgm(kind){
      so the music continues exactly as if no switch happened.
      A fade-in to full volume already running is likewise left
      alone to finish on its original clock, never restarted. */
-  if(!el.paused&&!AU[kind+'Fade']&&el.volume>=cfg.vol-0.001){
+  if(!el.paused&&!AU[kind+'Fade']&&Math.abs(el.volume-targetVol)<=0.001){
    BGM_LEAVE_POS[kind]=null;return}
-  if(!el.paused&&AU[kind+'Fade']&&AU[kind+'FadeTarget']===cfg.vol){
+  if(!el.paused&&AU[kind+'Fade']&&AU[kind+'FadeTarget']===targetVol){
    BGM_LEAVE_POS[kind]=null;return}
   /* Wanted (again). If it is still fading out it never paused, so
      it simply continues from where it is; if it had settled, it
@@ -2092,8 +2102,8 @@ function syncFileBgm(kind){
      an audible hole. */
   BGM_LEAVE_POS[kind]=null;
   if(el.paused){var pr=el.play();if(pr&&pr.catch)pr.catch(function(){})}
-  fadeFileBgmTo(kind,cfg.vol,
-   0.30*Math.max(0.3,1-el.volume/cfg.vol));
+  fadeFileBgmTo(kind,targetVol,
+   0.30*Math.max(0.3,Math.abs(el.volume-targetVol)/cfg.vol));
  }else{
   var el2=AU[kind+'El'];
   if(!el2||el2.paused)return; /* already settled at its position */
@@ -12662,9 +12672,9 @@ function startGateReport(){
  });
 }
 function restDaySteps(day){
- var S=function(map,tx,ty,time,party,lines,onDone){
+ var S=function(map,tx,ty,time,party,lines,onDone,cg){
   return {map:map,tx:tx,ty:ty,time:time,party:party,
-   lines:lines,onDone:onDone||null};};
+   lines:lines,onDone:onDone||null,cg:cg||null};}; /* v281 */
  if(day===1)return [
   S('Area_Capital_Market',24,20,10.4,'trio',[
    {name:'',text:'休養1日目。王都アステル・中央市場。戦いの傷跡はまだ残るが、屋台の湯気と人の声が、街に少しずつ戻っていた。'},
@@ -12706,7 +12716,9 @@ function restDaySteps(day){
    {name:'ソータ',port:'sota',text:'ソータ「……ありがとう。軽い言葉で返したくない。ちゃんと受け止めて、ちゃんと考える。約束する」'},
    {name:'セレス',port:'celes',text:'セレス「ああ。それでいい。……さあ、帰ろう。街の灯りが、こんなに温かいとはな」'},
    {name:'',text:'二人は並んで城壁を下りた。言葉は少なく、けれど確かなものが、胸に残った。'}],
-   function(){G.flags.celesConfessed=true;})];
+   function(){G.flags.celesConfessed=true;},
+   {src:'assets/celes-confession-v281.jpg',label:'セレス告白シーン',
+    alt:'夕暮れの城壁の上で、蒼太とセレスが手を握り合って向かい合っている告白イラスト'})];
  if(day===3)return [
   S('Area_Capital_District',19,12,11.4,'lilith',[
    {name:'',text:'休養3日目。城下地区の路地裏。今日はリリスと二人きり。古書店の軒先に、色あせた本が並んでいた。'},
@@ -12732,7 +12744,9 @@ function restDaySteps(day){
    {name:'ソータ',port:'sota',text:'ソータ「……二人の想い、どっちも本物だ。だからこそ、ごまかしたくない。ちゃんと受け止めて、答えを出す」'},
    {name:'リリス',port:'lilith',text:'リリス「はい。……待っています。決戦の、その先で」'},
    {name:'',text:'袖を離す指先が、わずかに震えていた。ソータの胸は、二つの想いに静かに揺れていた。'}],
-   function(){G.flags.lilithConfessed=true;})];
+   function(){G.flags.lilithConfessed=true;},
+   {src:'assets/lilith-confession-v281.jpg',label:'リリス告白シーン',
+    alt:'星空と三日月の夜のテラスで、杖を持つリリスと蒼太が向かい合っている告白イラスト'})];
  if(day===4)return [
   S('Area_Capital_NorthGarden',24,20,10.6,'solo',[
    {name:'',text:'休養4日目。三人はそれぞれ別行動を取った。セレスは城の兵たちと、リリスは文書館で、静かな一日を過ごしていた。'},
@@ -12776,11 +12790,14 @@ function runRestStep(day,stage){
   G.time=step.time;G.leader=0;
   refreshControlLabels(true);saveGame(false);
   G.toastT=0;G.saveFlash=0; /* v240: nothing pops over the fade-in */
-  startDialogue(step.lines,function(){
+  var stepDone=function(){
    if(step.onDone)step.onDone();
    f.restStage=stage+1;saveGame(false);
-   queueRest(function(){runRestStep(day,stage+1)});
-  });
+   queueRest(function(){runRestStep(day,stage+1)});};
+  /* v281: confession steps play over their event CG,
+     with no standing art over the still */
+  if(step.cg)playEventStill(step.cg,step.lines,stepDone,'タップ / A ▼');
+  else startDialogue(step.lines,stepDone);
  });
 }
 function finishRestDay(day){
@@ -13658,6 +13675,118 @@ function startXenosKingReport(){
   });
  });
 }
+/* v281: the gate farewell CG. The field dialogue keeps the
+   confession answer and Lilith's bookmark; the embrace itself
+   plays over the still with the six farewell lines (both
+   worlds have lived the same six years -- no time-gap trick),
+   the field BGM ducked under wind, and the last line hands
+   over to the gate SE + white-out into the modern return. */
+function duckBgmForFarewell(){
+ AU.bgmDuck=0.22;
+ Object.keys(FILE_BGMS).forEach(function(kind){
+  var el=AU[kind+'El'];
+  if(el&&!el.paused&&bgmWanted(kind))
+   fadeFileBgmTo(kind,FILE_BGMS[kind].vol*AU.bgmDuck,1.4);});
+ if(AU.ctx&&AU.musicGain&&!AU.silenced){
+  var t=AU.ctx.currentTime;
+  AU.musicGain.gain.cancelScheduledValues(t);
+  AU.musicGain.gain.setValueAtTime(AU.musicGain.gain.value,t);
+  AU.musicGain.gain.linearRampToValueAtTime(0.22,t+1.4);}
+}
+function startFarewellWind(){
+ if(!AU.ctx||!AU.on||AU.farewellWind)return;
+ var ctx=AU.ctx,t=ctx.currentTime;
+ var gain=ctx.createGain();gain.gain.setValueAtTime(0,t);
+ gain.gain.linearRampToValueAtTime(1,t+1.8);gain.connect(AU.master);
+ var nodes=[];
+ var src=ctx.createBufferSource();src.buffer=noiseBuffer(3);src.loop=true;
+ var lp=ctx.createBiquadFilter();lp.type='lowpass';
+ lp.frequency.value=430;lp.Q.value=0.4;
+ var lg=ctx.createGain();lg.gain.value=0.045;
+ var lfo=ctx.createOscillator();lfo.frequency.value=0.09;
+ var lfoG=ctx.createGain();lfoG.gain.value=0.026;
+ lfo.connect(lfoG);lfoG.connect(lg.gain);
+ src.connect(lp);lp.connect(lg);lg.connect(gain);
+ var src2=ctx.createBufferSource();src2.buffer=noiseBuffer(3);src2.loop=true;
+ var bp=ctx.createBiquadFilter();bp.type='bandpass';
+ bp.frequency.value=880;bp.Q.value=0.7;
+ var bg=ctx.createGain();bg.gain.value=0.010;
+ var lfo2=ctx.createOscillator();lfo2.frequency.value=0.13;
+ var lfo2G=ctx.createGain();lfo2G.gain.value=0.006;
+ lfo2.connect(lfo2G);lfo2G.connect(bg.gain);
+ src2.connect(bp);bp.connect(bg);bg.connect(gain);
+ src.start();lfo.start();src2.start();lfo2.start();
+ nodes.push(src,lfo,src2,lfo2);
+ AU.farewellWind={gain:gain,nodes:nodes};
+}
+function stopFarewellWind(){
+ if(!AU.ctx||!AU.farewellWind)return;
+ var w=AU.farewellWind;AU.farewellWind=null;
+ var t=AU.ctx.currentTime;
+ w.gain.gain.cancelScheduledValues(t);
+ w.gain.gain.setValueAtTime(w.gain.gain.value,t);
+ w.gain.gain.linearRampToValueAtTime(0,t+1.1);
+ setTimeout(function(){
+  w.nodes.forEach(function(n){try{n.stop()}catch(e){}});
+  try{w.gain.disconnect()}catch(e){}},1400);
+}
+function playGateFarewellCg(){
+ duckBgmForFarewell();startFarewellWind();sfx('wind');
+ playEventStill(
+  {src:'assets/gate-farewell-v281.jpg',label:'帰還の門の別れシーン',
+   alt:'青白く光る帰還の門の前で、蒼太とセレスとリリスが抱き合って涙を流している別れのイラスト'},
+  [
+   {name:'セレス',text:'セレス「……蒼太。貴殿の帰還は、すでに決定事項だ。止める権利など、私にはない。――だが、どうか約束してくれ。元の世界へ戻っても、私たちが共に剣を交え、この世界を守り抜いた6年間を……決して忘れはしないと。」'},
+   {name:'リリス',text:'リリス「……わかってはいたのに、いざこの門を前にすると、足がすくみます。あなたがいない世界なんて、まだ想像できません……。」'},
+   {name:'蒼太',text:'蒼太「……忘れるわけないだろ。お前たちと戦った日々も、笑い合った夜も、全部俺の中に残ってる。」'},
+   {name:'セレス',text:'セレス「……礼を言う。私情を挟むなと部下には厳しく言っているのに、守護騎士長である私がこれでは……示しがつかんな。……行け、蒼太。胸を張って、お前の世界へ帰れ。」'},
+   {name:'リリス',text:'リリス「どうか、お元気で。……またいつか、どこかで。」'},
+   {name:'蒼太',text:'蒼太「……ああ。必ず、胸を張って生きていく。ありがとう、セレス。リリス。」'}
+  ],beginFarewellWhiteout,'タップ / Aで門の光へ ▼',true);
+}
+function beginFarewellWhiteout(){
+ G.mode='dialogue'; /* input locked through the white-out */
+ stopFarewellWind();
+ sfx('transfer');sfx('spirit'); /* the gate opens */
+ var fl=document.getElementById('whiteFlash');
+ if(fl){fl.hidden=false;fl.style.opacity='0';}
+ G._farewellWhite={phase:'in',t:0};
+ G.transCd=Math.max(G.transCd,1.5); /* shared 1.5s cooldown */
+}
+function farewellWhiteTick(dt){
+ var st=G._farewellWhite;
+ if(!st)return;
+ var fl=document.getElementById('whiteFlash');
+ st.t+=dt;
+ if(st.phase==='in'){
+  var k=Math.min(1,st.t/1.25);
+  if(fl){fl.hidden=false;fl.style.opacity=String(k);}
+  if(k>=1){
+   rescueStillEls();
+   if(rescueStill.wrap){
+    rescueStill.wrap.hidden=true;
+    rescueStill.wrap.classList.remove('show');}
+   var f=G.flags;
+   f.gateFarewellDone=true;
+   f.act11Cleared=true;
+   f.modernStage=1; /* v235: the modern return begins */
+   G._restFlow='transfer';saveGame(false);
+   st.phase='hold';st.t=0;
+   queueRest(startModernReturn);
+  }
+ }else if(st.phase==='hold'){
+  if(fl)fl.style.opacity='1';
+  /* hold the white until the modern street is fading in
+     under it, then let the two whites clear together */
+  if((G.mapId==='Area_Modern_Street'&&G.fade&&
+      G.fade.phase==='in')||st.t>9){
+   st.phase='out';st.t=0;}
+ }else{
+  var k2=Math.max(0,1-st.t/1.15);
+  if(fl)fl.style.opacity=String(k2);
+  if(k2<=0){if(fl)fl.hidden=true;G._farewellWhite=null;}
+ }
+}
 function startGateFarewell(){
  if(G.flags.act11Cleared||G._restFlow==='farewell')return;
  G._restFlow='farewell';
@@ -13669,20 +13798,9 @@ function startGateFarewell(){
    {name:'',text:'帰還の門。夕日の光の中で、門は静かに輝いていた。ソータ、セレス、リリス。三人きりの、最後の時間だった。'},
    {name:'ソータ',port:'sota',text:'ソータ「セレス、リリス。……答えを、伝える。休養の二日目と三日目、二人の言葉は本物だった。だから、ごまかさない」'},
    {name:'ソータ',port:'sota',text:'ソータ「俺は、元の世界へ帰る。逃げ道としてこの世界は選べない。芽衣への返事の続きも、日常も、全部俺の人生だ」'},
-   {name:'セレス',port:'celes',text:'セレス「……分かっていた。お前は、そういう男だ。騎士として、背中を押そう。行け、ソータ」'},
-   {name:'セレス',port:'celes',text:'セレス「だが、忘れるな。ここにも、お前の帰る場所はある。……また会おう、相棒」'},
    {name:'',text:'リリスは涙を堪え、旅の栞を胸に当てた。押し花の栞が、夕日に透けていた。'},
-   {name:'リリス',port:'lilith',text:'リリス「この栞、読みかけの物語の続きの場所に挟みます。……あなたの物語が、幸せに続きますように」'},
-   {name:'ソータ',port:'sota',text:'ソータ「ありがとう、二人とも。ここで戦ったことも、笑ったことも、全部持って帰る」'},
-   {name:'',text:'門が光に包まれた。ソータは一歩を踏み出し、光の中へ旅立っていった。'}
-  ],function(){
-   var f=G.flags;
-   f.gateFarewellDone=true;
-   f.act11Cleared=true;
-   f.modernStage=1; /* v235: the modern return begins */
-   G._restFlow='transfer';saveGame(false);
-   queueRest(startModernReturn);
-  });
+   {name:'リリス',port:'lilith',text:'リリス「この栞、読みかけの物語の続きの場所に挟みます。……あなたの物語が、幸せに続きますように」'}
+  ],function(){playGateFarewellCg();});
  });
 }
 
@@ -13746,6 +13864,7 @@ function modernSoloGear(){
 function startModernReturn(){
  if(G._restFlow==='modernStreet')return;
  G._restFlow='modernStreet';
+ AU.bgmDuck=1; /* v281: farewell duck ends here */
  modernSoloGear();
  G.flags.modernStage=1;saveGame(false);
  G.transCd=Math.max(G.transCd,1.5);
@@ -13838,20 +13957,24 @@ function startModernMei(){
    modernFx([[mei,28.6,17,'left']],1.6,function(){
     mei.dir='left';mei.moving=false;});
   }
-  startDialogue([
+  /* v281: the reunion plays over its event CG, with no
+     standing art over the still; the silence beat and the
+     field walk-away after it are unchanged. */
+  playEventStill(
+   {src:'assets/mei-reunion-v281.jpg',label:'芽衣との再会シーン',
+    alt:'夕暮れの坂道で、冒険服の蒼太と、妊娠中で手を振る芽衣が向かい合っている再会イラスト'},
+   [
    {name:'',text:'呆然としたまま、自宅への坂道を歩いた。夕陽に染まる住宅街で、向かいから歩いてくる女性と、目が合った。'},
    {name:'芽衣',port:'npc_mei_adult',text:'芽衣「……蒼太くん？ えっどうして……」'},
    {name:'蒼太',port:'sota',text:'蒼太「えっ……芽衣……？」'},
    {name:'芽衣',port:'npc_mei_adult',text:'芽衣「良かったぁ。生きててくれて」'},
    {name:'蒼太',port:'sota',text:'蒼太「そのお腹……」'},
-   {name:'芽衣',port:'npc_mei_adult',text:'芽衣「うん。結婚したんだ。もう少しで生まれるの」'}
-  ],function(){
+   {name:'芽衣',port:'npc_mei_adult',text:'芽衣「うん。結婚したんだ。もう少しで生まれるの」'},
    /* the music stops dead here -- silence, and he freezes */
-   silenceAll(0.35);
-   startDialogue([
-    {name:'',text:'車の音も、夕方のざわめきも、遠くへ引いていった。蒼太は、その場で固まっていた。'},
-    {name:'芽衣',port:'npc_mei_adult',text:'芽衣「あとでゆっくり話そっ。旦那がお腹空かせてるから帰るね。バイバイ」'},
-    {name:'',text:'芽衣は昔と同じ明るい笑顔で手を振り、坂道を歩いていった。左手の指輪が、夕日に光っていた。'}
+   {name:'',onShow:function(){silenceAll(0.35);},
+    text:'車の音も、夕方のざわめきも、遠くへ引いていった。蒼太は、その場で固まっていた。'},
+   {name:'芽衣',port:'npc_mei_adult',text:'芽衣「あとでゆっくり話そっ。旦那がお腹空かせてるから帰るね。バイバイ」'},
+   {name:'',text:'芽衣は昔と同じ明るい笑顔で手を振り、坂道を歩いていった。左手の指輪が、夕日に光っていた。'}
    ],function(){
     var mei2=modernNpc('Area_Modern_Slope','modernMei');
     var leave=function(){
@@ -13864,8 +13987,7 @@ function startModernMei(){
     G.mode='dialogue'; /* hold still while she walks away */
     if(mei2)modernFx([[mei2,42,14,'right']],3.4,leave);
     else leave();
-   });
-  });
+   },'タップ / A ▼');
  });
 }
 function startSceneEnding(){
@@ -23350,8 +23472,15 @@ function baalDefeatedAct5(e){
    game is frozen in mode 'rescue' until the last line. Lilith
    does not join here (v91): she only escorts with the party back
    to the capital (escortLilithAct5). */
+/* v281: the rescue still player is shared by the event CGs
+   (Celes / Lilith confessions, gate farewell, Mei reunion):
+   fullscreen still, no standing art over it, dialogue in the
+   same box, long lines wrapped and paged three lines at a
+   time like the field dialogue. Tap / A / B advances page,
+   then line; onDone runs after the last line. */
 var rescueStill={wrap:null,img:null,name:null,text:null,next:null,
- bound:false,active:false,i:0,lines:[]};
+ bound:false,active:false,i:0,page:0,lines:[],onDone:null,
+ nextLast:null,keepWrap:false};
 function rescueStillEls(){
  if(!rescueStill.wrap){
   rescueStill.wrap=document.getElementById('rescueWrap');
@@ -23365,54 +23494,101 @@ function rescueStillEls(){
   rescueStill.wrap.addEventListener('pointerdown',function(ev){
    ev.preventDefault();audioInit();advanceRescueStill();});
   if(rescueStill.img)rescueStill.img.addEventListener('error',function(){
-   /* a missing still never blocks the rescue dialogue */
+   /* a missing still never blocks the dialogue */
    rescueStill.img.style.opacity='0';});
  }
  return rescueStill.wrap;
 }
+function rescueStillPages(){
+ var w=rescueStill.text?rescueStill.text.clientWidth:0,fs=23;
+ try{fs=parseFloat(getComputedStyle(rescueStill.text).fontSize)||23}
+ catch(e){}
+ rescueStill.lines.forEach(function(line){
+  line._pages=dialoguePagesFor(line.text,
+   Math.max(260,Math.min(920,w||696)),3,fs+'px sans-serif');});
+}
 function showRescueLine(){
  var line=rescueStill.lines[rescueStill.i];if(!line)return;
+ if(!line._pages)line._pages=[line.text];
+ rescueStill.page=Math.min(rescueStill.page||0,line._pages.length-1);
+ if((rescueStill.page||0)===0&&line.onShow&&
+    line._shownFor!==rescueStill.i){
+  line._shownFor=rescueStill.i;line.onShow();}
  if(rescueStill.name){
   rescueStill.name.textContent=line.name||'';
   rescueStill.name.hidden=!line.name;}
- if(rescueStill.text)rescueStill.text.textContent=line.text;
+ if(rescueStill.text)
+  rescueStill.text.textContent=line._pages[rescueStill.page];
  if(rescueStill.next)rescueStill.next.textContent=
-  rescueStill.i>=rescueStill.lines.length-1?'タップ / Aで檻の外へ ▼':'タップ / A ▼';
+  (rescueStill.i>=rescueStill.lines.length-1&&
+   rescueStill.page>=line._pages.length-1)
+   ?(rescueStill.nextLast||'タップ / Aで檻の外へ ▼'):'タップ / A ▼';
 }
-function playRescueStill(){
+function showEventStill(lines,onDone,nextLast,keepWrap){
  rescueStillEls();
- rescueStill.lines=[
-  {name:'',text:'セレスの剣が入れた亀裂へ、ソータの正拳が叩き込まれた。弱まった魔力檻は紫の光の破片となって崩れていく。'},
-  {name:'リリス',text:'リリス「……！ 檻が、開いた……。ソータ、セレス。来てくださったのですね」'},
-  {name:'ソータ',text:'ソータ「待たせたな、リリス。もう大丈夫だ。立てるか？ 手、貸すぞ」'},
-  {name:'セレス',text:'セレス「殿下、怪我はありませんか。周囲は私が見張ります。まずはゆっくり、こちらへ」'},
-  {name:'リリス',text:'リリス「ありがとうございます。あなたが、元の世界へ帰りたいという異邦の方ですね」'},
-  {name:'ソータ',text:'ソータ「ああ。俺の青春を返してもらうためにも、あんたの知恵が要る。……まずは王都まで、俺たちが送り届ける。ついてきてくれるか」'}
- ];
- rescueStill.i=0;rescueStill.active=true;
+ rescueStill.lines=lines;rescueStill.i=0;rescueStill.page=0;
+ rescueStill.active=true;rescueStill.onDone=onDone||null;
+ rescueStill.nextLast=nextLast||null;
+ rescueStill.keepWrap=!!keepWrap;
  G.mode='rescue';
  if(rescueStill.wrap){
   rescueStill.wrap.hidden=false;
   rescueStill.wrap.classList.remove('show');
   void rescueStill.wrap.offsetWidth; /* restart the fade-in */
   rescueStill.wrap.classList.add('show');}
+ rescueStillPages();
  showRescueLine();
+}
+function playEventStill(cg,lines,onDone,nextLast,keepWrap){
+ rescueStillEls();
+ if(rescueStill.img){
+  rescueStill.img.style.opacity='';
+  if(rescueStill.img.getAttribute('src')!==cg.src)
+   rescueStill.img.src=cg.src;
+  rescueStill.img.alt=cg.alt||'';}
+ if(rescueStill.wrap)
+  rescueStill.wrap.setAttribute('aria-label',cg.label||'イベントシーン');
+ showEventStill(lines,onDone,nextLast,keepWrap);
+}
+function playRescueStill(){
+ rescueStillEls();
+ if(rescueStill.img){
+  rescueStill.img.style.opacity='';
+  if(rescueStill.img.getAttribute('src')!=='assets/lilith-rescue.jpg')
+   rescueStill.img.src='assets/lilith-rescue.jpg';
+  rescueStill.img.alt='崩れる魔力檻の前で、ソータがリリスの手を取って助け起こし、セレスが見守っている救出イラスト';}
+ if(rescueStill.wrap)
+  rescueStill.wrap.setAttribute('aria-label','リリス救出シーン');
+ showEventStill([
+  {name:'',text:'セレスの剣が入れた亀裂へ、ソータの正拳が叩き込まれた。弱まった魔力檻は紫の光の破片となって崩れていく。'},
+  {name:'リリス',text:'リリス「……！ 檻が、開いた……。ソータ、セレス。来てくださったのですね」'},
+  {name:'ソータ',text:'ソータ「待たせたな、リリス。もう大丈夫だ。立てるか？ 手、貸すぞ」'},
+  {name:'セレス',text:'セレス「殿下、怪我はありませんか。周囲は私が見張ります。まずはゆっくり、こちらへ」'},
+  {name:'リリス',text:'リリス「ありがとうございます。あなたが、元の世界へ帰りたいという異邦の方ですね」'},
+  {name:'ソータ',text:'ソータ「ああ。俺の青春を返してもらうためにも、あんたの知恵が要る。……まずは王都まで、俺たちが送り届ける。ついてきてくれるか」'}
+ ],null,null,false);
 }
 function advanceRescueStill(){
  if(!rescueStill.active)return;
+ if(G.fade&&G.fade.hold)return; /* scene fade still running */
  sfx('decide');
- rescueStill.i++;
+ var line=rescueStill.lines[rescueStill.i];
+ if(line&&line._pages&&(rescueStill.page||0)<line._pages.length-1){
+  rescueStill.page++;showRescueLine();return}
+ rescueStill.i++;rescueStill.page=0;
  if(rescueStill.i>=rescueStill.lines.length)finishRescueStill();
  else showRescueLine();
 }
 function finishRescueStill(){
  if(!rescueStill.active)return;
  rescueStill.active=false;
- if(rescueStill.wrap){
+ var done=rescueStill.onDone;rescueStill.onDone=null;
+ if(rescueStill.wrap&&!rescueStill.keepWrap){
   rescueStill.wrap.hidden=true;
   rescueStill.wrap.classList.remove('show');}
+ rescueStill.keepWrap=false;
  G.mode='play';
- escortLilithAct5();
+ if(done)done();else escortLilithAct5();
 }
 /* Talk-triggered rescue at the cage: field lines first, then the
    cage-breaking still, then the escort dialogue back on the
@@ -24971,8 +25147,8 @@ function dialogueWrapLines(text,maxW,font){
  if(cur||!lines.length)lines.push(cur);
  return lines;
 }
-function dialoguePagesFor(text,maxW,perPage){
- var ls=dialogueWrapLines(text,maxW),pages=[];
+function dialoguePagesFor(text,maxW,perPage,font){
+ var ls=dialogueWrapLines(text,maxW,font),pages=[];
  for(var i=0;i<ls.length;i+=perPage)
   pages.push(ls.slice(i,i+perPage).join(''));
  return pages.length?pages:[''];
@@ -26575,6 +26751,7 @@ function update(dt){
  if(G._restDelayT!==undefined&&G._restDelayT!==null)restDelayTick(dt); /* v233 */
  xenosMarchTick(dt); /* v267: demon-realm march */
  if(G._modernFx)modernFxTick(dt); /* v235 */
+ farewellWhiteTick(dt); /* v281 */
  if(G._modernDark){ /* v235: shout -> black -> staff roll */
   G._modernDark+=dt;
   if(G._modernDark>=1.6){
@@ -26635,8 +26812,8 @@ function update(dt){
    if(fd.after)fd.after();
    if(!G.fade||G.fade===fd)
     G.fade={t:0,phase:'in',dur:fd.inDur||fdur,hold:fd.hold,
-     unlock:fd.unlock}; /* v240 */
-   if(G.mode!=='dialogue')G.mode='play';
+     white:fd.white,unlock:fd.unlock}; /* v240/v281 */
+   if(G.mode!=='dialogue'&&G.mode!=='rescue')G.mode='play'; /* v281: event CG keeps input */
   }else if(G.fade.phase==='in'&&G.fade.t>=fdur){
    var fdIn=G.fade;G.fade=null;
    /* v240: an inn sleep keeps input locked until the morning
@@ -46405,6 +46582,14 @@ function gameoverAction(i){
 }
 function toTitle(){
  var ready=G.titleReady;
+ stopFarewellWind();AU.bgmDuck=1; /* v281 */
+ var fl281=document.getElementById('whiteFlash');
+ if(fl281){fl281.hidden=true;fl281.style.opacity='0';}
+ rescueStillEls();
+ if(rescueStill.wrap&&!rescueStill.wrap.hidden){
+  rescueStill.active=false;rescueStill.onDone=null;
+  rescueStill.wrap.hidden=true;
+  rescueStill.wrap.classList.remove('show');}
  G=freshState();G.titleReady=ready;G.mode='title';
  G.titleSel=hasAnySave()?1:0;setTrack('title');sfx('cancel');
 }
@@ -46758,6 +46943,23 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
    lilithRescued:!!G.flags.lilithRescued,escorting:lilithEscorting(),
    available:availableHeroes(),
    act5Cleared:!!G.flags.act5Cleared,party:G.party.map(function(h){return h.id})}},
+ eventStillState:function(){rescueStillEls();return{
+  active:rescueStill.active,i:rescueStill.i,
+  page:rescueStill.page||0,lines:rescueStill.lines.length,
+  name:rescueStill.name?rescueStill.name.textContent:null,
+  text:rescueStill.text?rescueStill.text.textContent:null,
+  wrapHidden:rescueStill.wrap?rescueStill.wrap.hidden:null,
+  imgSrc:rescueStill.img?rescueStill.img.getAttribute('src'):null,
+  imgReady:!!(rescueStill.img&&rescueStill.img.complete&&
+   rescueStill.img.naturalWidth),
+  mode:G.mode,mapId:G.mapId,build:BUILD,
+  bgmDuck:AU.bgmDuck==null?1:AU.bgmDuck,wind:!!AU.farewellWind,
+  white:G._farewellWhite?G._farewellWhite.phase:null,
+  silenced:!!AU.silenced,restFlow:G._restFlow||null,
+  modernStage:G.flags.modernStage||null,
+  act11Cleared:!!G.flags.act11Cleared}},
+ startGateFarewell:startGateFarewell,startModernMei:startModernMei,
+ startRestDayCurrent:startRestDayCurrent,restDaySteps:restDaySteps,
  damageEnemy:damageEnemy,heroAttack:heroAttack,heroCharged:heroCharged,advanceDialogue:advanceDialogue,talkNpc:talkNpc,summonEvent:summonEvent,loaNpcVisible:loaNpcVisible,celesArmoryTalk:celesArmoryTalk,
  heroSpecial:heroSpecial,interactTarget:interactTarget,doInteract:doInteract,
  travelDestinations:travelDestinations,doTravel:doTravel,shopItems:shopItems,
