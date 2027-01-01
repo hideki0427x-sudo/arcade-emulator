@@ -20,7 +20,7 @@
 <link rel="preload" as="image" href="assets/xenos-form2.webp">
 <link rel="preload" as="image" href="assets/xenos-lava-bg.webp">
 <link rel="preload" as="image" href="assets/xenos-magma-sea.webp">
-<link rel="preload" as="image" href="assets/xenos-magma-tile-v283.webp">
+<link rel="preload" as="image" href="assets/xenos-magma-tile-v284.webp">
 <link rel="preload" as="image" href="assets/xenos-rocks.webp">
 <link rel="preload" as="image" href="assets/sprites/xenos_form1_fly.webp">
 <link rel="preload" as="image" href="assets/stand-xenos-form2.webp">
@@ -190,7 +190,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v283-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v284-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -243,7 +243,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v283-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v284-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -797,12 +797,13 @@ function xenosForm2Ready(){
 var XENOS_BG_IMG=new Image();XENOS_BG_IMG.src='assets/xenos-lava-bg.webp';
 var XENOS_MAGMA_IMG=new Image();
 XENOS_MAGMA_IMG.src='assets/xenos-magma-sea.webp';
-/* v283: approved magma tile for the escape descent -- mostly
-   molten liquid, only small crust fragments. Mirrored 2x2 into
-   a seamless pattern (repeated vertically for strip slicing),
-   so it can loop forever with no visible seam. */
+/* v284: magma tile for the escape descent, replaced with the
+   tile Hide supplied (black rock crust split by orange lava
+   veins). Mirrored 2x2 into a seamless pattern (repeated
+   vertically for strip slicing), so it can loop forever with
+   no visible seam. */
 var XENOS_MAGMA_TILE_IMG=new Image();
-XENOS_MAGMA_TILE_IMG.src='assets/xenos-magma-tile-v283.webp';
+XENOS_MAGMA_TILE_IMG.src='assets/xenos-magma-tile-v284.webp';
 var XENOS_MAGMA_TILE_CANVAS=null;
 function xenosMagmaTileCanvas(){
  if(XENOS_MAGMA_TILE_CANVAS)return XENOS_MAGMA_TILE_CANVAS;
@@ -14163,6 +14164,10 @@ function xenosFieldTick(dt){
    }
    var ch=makeEnemy(kind2,cx3,cy3,6);
    ch.aggro=true;ch.xenosAdd=true;ch.xEmergeT=0.7;
+   /* v284: north bound for this blocker -- it may push up to
+      where the party stood when it appeared, never beyond
+      toward the horizon (enforced in updateEnemies) */
+   ch.descentMinY=Math.max(4*T,L.y-T);
    ch.dir='up';ch.face=-Math.PI/2; /* v271: heading up-screen */
    ch.spd=Math.round(ch.spd*1.12);
    G.enemies.push(ch);
@@ -18138,13 +18143,23 @@ function ashHoundAI(e,target,d,dt){
 function flameMageAI(e,target,d,dt){
  e.face=angTo(e.x,e.y,target.x,target.y);e.dir=dirName(e.face);
  e.streetT=(e.streetT||0)-dt;
+ /* v284: this AI was written for the Act 9 streets (a wide,
+    shallow map), so its y band clamp (<=18.6T) teleported a
+    mage spawned deep in the 252-row escape descent straight
+    to the far north. On the descent use descent bounds: x on
+    the path, y never north of the blocker's north bound. */
+ var descent=(G.mapId==='Area_Xenos_EscapeDescent');
+ var fmMinY=descent?(e.descentMinY!==undefined?e.descentMinY:4*T):5.4*T;
+ var fmMaxY=descent?246*T:18.6*T;
+ var fmMinX=descent?4*T:6*T,fmMaxX=descent?26*T:80*T;
  if(d<150&&e.blinkCd<=0){
   /* blink away through the flames, never into a wall band */
   e.blinkCd=3.4;
   burst(e.x,e.y-24,'#ff9a3c',30,220,0.6,4.4,-40);
   var ba=angTo(target.x,target.y,e.x,e.y)+rnd(-0.5,0.5);
-  e.x=clamp(target.x+Math.cos(ba)*275,6*T,80*T);
-  e.y=clamp(target.y+Math.sin(ba)*205,6*T,18*T);
+  e.x=clamp(target.x+Math.cos(ba)*275,fmMinX,fmMaxX);
+  e.y=clamp(target.y+Math.sin(ba)*205,
+   descent?fmMinY:6*T,descent?fmMaxY:18*T);
   burst(e.x,e.y-24,'#ffb84a',30,220,0.6,4.4,-40);
   sfx('magic');floatText(e.x,e.y-70,'炎術師が跳んだ！','#ffb84a',true);
   return;
@@ -18160,7 +18175,7 @@ function flameMageAI(e,target,d,dt){
   moveEntity(e,Math.cos(sa)*e.spd*0.62*dt,
    Math.sin(sa)*e.spd*0.62*dt,e.r*0.7);
  }
- e.y=clamp(e.y,5.4*T,18.6*T);
+ e.y=clamp(e.y,fmMinY,fmMaxY);
  if(e.atkCd>0||d>520)return;
  e.shotN=(e.shotN||0)+1;
  if(e.shotN%3===0){
@@ -18171,8 +18186,8 @@ function flameMageAI(e,target,d,dt){
    sfx('fire');G.shake=Math.max(G.shake,6);
    var la=angTo(e.x,e.y,target.x,target.y);
    for(var i=1;i<=4;i++){
-    var lx=clamp(target.x+Math.cos(la)*i*54,4*T,82*T);
-    var ly=clamp(target.y+Math.sin(la)*i*54,5.4*T,18.6*T);
+    var lx=clamp(target.x+Math.cos(la)*i*54,4*T,descent?26*T:82*T);
+    var ly=clamp(target.y+Math.sin(la)*i*54,fmMinY,fmMaxY);
     G.tele.push({x:lx,y:ly,z:0,r:74,t:-i*0.09,delay:0.95,
      dmg:e.atk*0.92,col:'#ff7a2e'});
     burst(lx,ly-40,'#ff9a3c',10,140,0.5,4,-30);
@@ -27996,6 +28011,17 @@ function updateEnemies(dt){
    case 'boss2':bossAI2(e,target,d,dt,chase,melee);break;
   }
  });
+ /* v284: escape-descent blockers never end a frame north of
+    their bound, whatever moved them (dodge dash, knockback,
+    strafe, blink) -- no drifting or warping toward the
+    horizon after they appear on the near side */
+ if(G.mapId==='Area_Xenos_EscapeDescent'){
+  G.enemies.forEach(function(e){
+   if(e.dead||e.descentMinY===undefined)return;
+   if(e.y<e.descentMinY){e.y=e.descentMinY;
+    if(e.vy<0)e.vy=0;if(e.dashVy<0)e.dashVy=0;}
+  });
+ }
  var b=G.enemies.find(function(e){return e.boss&&e.aggro});
  G.boss=b||null;
 }
