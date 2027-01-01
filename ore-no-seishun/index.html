@@ -189,7 +189,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v281-20270101</span>
+  <span class="stamp">俺の青春を返せ。 v282-20270101</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -242,7 +242,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v281-20270101',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v282-20270101',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -14077,6 +14077,7 @@ function modernReturnTrigger(dt){
 function xenosFieldTick(dt){
  var f=G.flags,id=G.mapId,L=leader();
  if(!L||f.defeatedXenos)return;
+ if(G.dialogue||G.mode!=='play')return; /* v282: no spawns mid-dialogue */
  if(id==='Area_Xenos_EscapeDescent'&&f.xenosForm1Defeated){
   /* collapsing floors + falling rubble while descending */
   G._lavaCracks=(G._lavaCracks||[]).filter(function(cr){
@@ -24884,13 +24885,17 @@ function spawnEnemies(){
  var m=M();G.enemies=[];
  m.spawns.forEach(function(s){G.enemies.push(makeEnemy(s[0],s[1],s[2],m.tier))});
  var act1Map=['Area_SummonRuins','Area_AncientForest','Area_AstelOutskirts','Area_GreatPlain','Area_AstelGate','Area_AstelCity','Area_SouthGateFields','Area_GrasslandRoad','Area_FrontierWaste','Area_FortressLoa','Area_Forest_West','Area_Forest_Center','Area_Forest_North','Area_Forest_South','Area_Forest_East','Area_Train_Station_Royal','Area_Train_Car5','Area_Train_Car4','Area_Train_Car3','Area_Train_Car2','Area_Train_Car1','Area_Train_Roof','Area_Frontier_Snowfield','Area_Snow_Station','Area_Snow_Plains_Wide','Area_Ice_Maze','Area_Snow_Climb','Area_Snow_Summit','Area_Astel_Wall_AA','Area_Astel_CastleGate','Area_Astel_Burning','Scene_Sabato_SkyRoute','Area_Sabato_Gate','Area_Sabato_Landing','Area_Sabato_CastleTown','Area_Sabato_Castle','Area_Sabato_Desert','Area_Sabato_Ruins_Dungeon','Area_Sabato_Oasis','Area_Sabato_GateOfReturn','Area_Xenos_OuterWall','Area_Xenos_Corridor','Area_Xenos_Throne','Area_Xenos_LavaField','Area_Xenos_Summit','Area_Xenos_IncubationFacility','Area_Xenos_GrandCorridor','Area_Xenos_VolcanoApproach'].indexOf(G.mapId)>=0; /* v97/v111/v151: authored spawns only */
- if(isNight()&&!m.safe&&!act1Map){
+ /* v282: the escape descent is a scripted scene -- no ambient
+    night ghost/bat may wander into its dialogue (the white
+    ghost beside the party); only the chase adds below spawn */
+ var scriptedNoAmbient=(G.mapId==='Area_Xenos_EscapeDescent');
+ if(isNight()&&!m.safe&&!act1Map&&!scriptedNoAmbient){
   var extra=m.theme==='forest'?['bat','ghost','bat']:m.theme==='snow'||m.theme==='cave'?['icebat','ghost']:['ghost','bat'];
   extra.forEach(function(t,i){G.enemies.push(makeEnemy(t,10+i*14,8+i*9,m.tier))});
  }
  /* weekday encounters */
- if(!m.safe&&!act1Map&&G.weekday===2&&G.enemies.length)G.enemies.push(makeEnemy('bee',20,10,m.tier));
- if(!m.safe&&!act1Map&&G.weekday===5&&G.enemies.length)G.enemies.push(makeEnemy('cultist',24,12,m.tier));
+ if(!m.safe&&!act1Map&&!scriptedNoAmbient&&G.weekday===2&&G.enemies.length)G.enemies.push(makeEnemy('bee',20,10,m.tier));
+ if(!m.safe&&!act1Map&&!scriptedNoAmbient&&G.weekday===5&&G.enemies.length)G.enemies.push(makeEnemy('cultist',24,12,m.tier));
  if(G.mapId==='Area_SummonRuins'&&G.flags.ruinsFight&&!G.flags.ruinsFightDone){
   var re=makeEnemy('slime',32,26,0);re.act1Ruins=true;re.aggro=true;G.enemies.push(re); }
  if(!m.safe&&G.weekday===6)G.enemies.forEach(function(e){e.atk*=0.88});
@@ -25164,6 +25169,16 @@ function dialogueLastPage(d){
  var line=d&&d.lines[d.i];
  return !line||!line._pages||(d.page||0)>=line._pages.length-1;}
 function startDialogue(lines,cb){
+ /* v282: on the escape descent no enemy may share the frame
+    with dialogue/narration -- clear whatever is present (chase
+    adds / ambient) and re-arm the chase timer so they return
+    only after the lines end, from below at the usual range.
+    Enemy update already stops outside play mode, so nothing
+    moves, attacks or collides while lines are up. */
+ if(G.mapId==='Area_Xenos_EscapeDescent'&&G.enemies.length){
+  G.enemies=[];G._descentChaseT=3.5;
+  G.projs=G.projs.filter(function(pr){return pr.from==='hero'});
+ }
  lines.forEach(function(line){
   line._pages=dialoguePagesFor(line.text,696,3);});
  G.dialogue={lines:lines,i:0,chars:0,page:0,cb:cb||null,choiceSel:1};
