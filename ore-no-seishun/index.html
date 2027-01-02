@@ -193,7 +193,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v293-20270102</span>
+  <span class="stamp">俺の青春を返せ。 v294-20270102</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -246,7 +246,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v293-20270102',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v294-20270102',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -8526,6 +8526,56 @@ function act8Pass(){
   '白銀の雪原','東の門を調べる','snowSupplies',
   'セレス「待て、ソータ。防寒物資を受け取る前に雪原へ出るのは無謀だ。ホームの車掌に話しかけよう」',
   'gate');
+ finish(m);
+ /* v294: station tool shop. A new front-facing building on the
+    south side of the station village, enterable through its
+    south door; inside, shopkeeper Belk sells the usual staged
+    weapons / armour and supplies (shopItems: one more equip
+    stage per act, Wednesday discount and all). The west street
+    is extended south so the doorstep is easy to reach from the
+    main street, the platform and the train. */
+ var station294=m;
+ addHouse(station294,29,28,9,5,'#e8dcc8','#2f6e8a','道具屋');
+ rectT(station294,26,28,3,6,'S'); /* west street, extended south */
+ rectT(station294,29,33,9,1,'S'); /* doorstep */
+ var shopDoor294=gate(station294,33,32,1,1,'Area_Snow_Station_Shop',
+  12,15,'道具屋','道具屋に入る');
+ shopDoor294.building=true;
+ m=base('Area_Snow_Station_Shop','極北忘却駅・道具屋','snowStation',
+  24,18,'f','interior');
+ m.safe=true;m.tier=0;m.indoor=true;m.interior=true;
+ m.parentId='Area_Snow_Station';m.houseLabel='道具屋';
+ m.interiorType='shop';m.entrance=[12,15];
+ rectT(m,0,0,24,2,'w');rectT(m,0,17,24,1,'w');
+ rectT(m,0,0,1,18,'w');rectT(m,23,0,1,18,'w');
+ function furn294(kind,x,y,sc,flat){
+  addDecor(m,kind,x,y,sc||1);
+  if(flat)m.tiles[y][x]='f';}
+ furn294('iwindow',8,1,1.15);furn294('iwindow',17,1,1.15);
+ furn294('ishelf',2,2,1);furn294('ishelf',3,2,1);
+ furn294('ishelf',4,2,1);furn294('ishelf',5,2,1);
+ furn294('ishelf',6,2,1);furn294('ishelf',7,2,1);
+ furn294('icounter',2,5,1);furn294('icounter',3,5,1);
+ furn294('icounter',4,5,1);furn294('icounter',5,5,1);
+ furn294('icounter',6,5,1);furn294('icounter',7,5,1);
+ furn294('icounter',7,6,1);furn294('icounter',7,7,1);
+ furn294('icurtain',14,2,1.2);furn294('ishelf',12,2,1);
+ furn294('irack',19,3,1.15);furn294('irack',20,3,1.15);
+ furn294('irack',21,3,1.15);
+ furn294('ianvil',19,8,1.25);furn294('crates',21,8,0.95);
+ furn294('barrels',21,12,0.95);furn294('barrels',3,14,0.95);
+ furn294('crates',5,14,0.95);furn294('itable',12,10,1.7);
+ furn294('irug',11,13,2,false);furn294('irug',11,15,1.7,false);
+ furn294('iplant',20,15,1);
+ n=addNpc(m,4,4,'道具屋のベルク','shop','#3a2e22','#2f6e8a',[
+  'ベルク「いらっしゃい。極北の駅じゃ、武器と防具と薬が命綱だ。雪原へ出る前も、王都へ戻る前も、支度はここで整えな」',
+  'ベルク「列車の整備士とは古い付き合いでね。あんたたちが駅へ戻ってくるたび、棚の品を磨いて待ってるんだ」']);
+ n.interiorId='Area_Snow_Station_Shop';
+ rectT(m,11,17,2,1,'f'); /* south door mat */
+ furn294('irug',12,16,1.5,false);
+ var shopExit294=gate(m,11,17,2,1,'Area_Snow_Station',33,33,
+  '外','外へ出る');
+ shopExit294.building=true;
  finish(m);
  /* ---- Area_Snow_Plains_Wide: 広大雪原 ---- */
  m=base('Area_Snow_Plains_Wide','白銀の雪原','snowField',96,56,'n','snow');
@@ -17720,6 +17770,8 @@ function act9Objective(){
    }
    return act10GroundObjective(); /* v164 */
   }
+ if(id==='Area_Snow_Station'||id==='Area_Snow_Station_Shop')
+  return '道具屋で支度を整え、ホームの魔導列車で王都アステルへ戻ろう'; /* v294 */
  if(!f.lilithWallCleared){
   if(!f.act9IntroSeen&&!f.act9TrainTalkSeen)
    return '魔導列車の中で三人で作戦を立てよう';
@@ -26476,7 +26528,21 @@ function damageHero(h,dmg,srcX,srcY){
   }
  }
 }
+/* v294: a wipe on an Act 9 front (Lilith's wall, Celes's gate,
+   Sota's streets incl. the trapped-resident buildings, or the
+   Karna plaza fight) revives at the snow station instead of the
+   capital, so the party can re-equip at the station shop and
+   ride the train back to the front they fell on. Every other
+   wipe keeps the old capital revival (Necron included), and a
+   Karna rematch still ends the rematch as before. */
+function act9SnowRespawn(){
+ var f=G.flags;
+ return !!(f&&f.act9Started&&!f.act9Cleared&&
+  !f.defeatedKarnaKing&&!rematchActive()&&
+  (act9Map(G.mapId)||act9InteriorId(G.mapId)));
+}
 function gameOver(){
+ G._gameoverSnowStation=act9SnowRespawn(); /* v294 */
  G.mode='gameover';G.gameoverSel=0;setTrack('title');sfx('boss');
 }
 function reviveParty(full,blinkless){ /* v245: blinkless = woke from sleep */
@@ -31095,7 +31161,7 @@ function talkNpc(n,skipRematch){
     {name:'武器屋のルル',text:'武器屋のルル「スマホ？ ニホンエン？ 何の話だい。変なことを言う奴だね。ここじゃゴールドしか通らないよ」'}]);
    return;
   }
-  startDialogue(npcDialogueLines(n,capitalPeopleLines(n)||[]).concat([{name:n.name,text:n.name.split('の').pop()+'「いらっしゃい！ '+(G.weekday===2?'今日は安売りの日だよ！':G.weekday===5?'今日は特別な品が並んでるよ。':isNight()?'夜だけの特別な品もあるよ。':'武器と防具の段階強化もできるよ。先へ進むほど良い品が並ぶから、推奨Lvに合わせて更新してね。')+'」'}]),
+  startDialogue(npcDialogueLines(n,capitalPeopleLines(n)||(n.lines&&n.lines.length?n.lines:[])).concat([{name:n.name,text:n.name.split('の').pop()+'「いらっしゃい！ '+(G.weekday===2?'今日は安売りの日だよ！':G.weekday===5?'今日は特別な品が並んでるよ。':isNight()?'夜だけの特別な品もあるよ。':'武器と防具の段階強化もできるよ。先へ進むほど良い品が並ぶから、推奨Lvに合わせて更新してね。')+'」'}]),
    function(){G.mode='shop';G.shopSel=0});
   return;
  }
@@ -46459,7 +46525,7 @@ function drawShop(now){
  ctx.fillStyle='rgba(16,24,64,0.97)';rr(x,y,w,h,20);ctx.fill();
  ctx.strokeStyle='#ffd75e';ctx.lineWidth=2.4;rr(x,y,w,h,20);ctx.stroke();
  ctx.textAlign='left';ctx.fillStyle='#ffe9b8';ctx.font='bold 28px sans-serif';
- ctx.fillText((G.mapId==='port'?'道具屋ナギ':G.mapId==='snowtown'?'道具屋フロスト':'道具屋')+'（'+WEEKDAYS[G.weekday]+'曜'+(isNight()?'・夜の品揃え':'')+'）装備推奨Lv'+equipRecommended(equipStoryAct()),x+30,y+42);
+ ctx.fillText((G.mapId==='port'?'道具屋ナギ':G.mapId==='snowtown'?'道具屋フロスト':G.mapId==='Area_Snow_Station_Shop'?'道具屋ベルク':'道具屋')+'（'+WEEKDAYS[G.weekday]+'曜'+(isNight()?'・夜の品揃え':'')+'）装備推奨Lv'+equipRecommended(equipStoryAct()),x+30,y+42);
  ctx.textAlign='right';ctx.fillStyle='#ffd75e';ctx.font='bold 24px sans-serif';
  ctx.fillText(G.gold+' G',x+w-30,y+42);
  items.forEach(function(it,i){
@@ -46672,8 +46738,12 @@ function drawGameOver(now){
  ctx.fillStyle='#ff8a9e';ctx.font='bold 56px "Hiragino Mincho ProN","Yu Mincho",serif';
  ctx.fillText('全滅してしまった…',W/2,190);
  ctx.fillStyle='#e8eefc';ctx.font='20px sans-serif';
- ctx.fillText('ソータたちは王都まで運ばれた。稽古と経験値はそのままだ。',W/2,240);
- var items=['王都で目覚める（全回復）','タイトルへ戻る'];
+ ctx.fillText(G._gameoverSnowStation
+  ?'ソータたちは極北忘却駅まで運ばれた。稽古と経験値はそのままだ。'
+  :'ソータたちは王都まで運ばれた。稽古と経験値はそのままだ。',W/2,240);
+ var items=[G._gameoverSnowStation
+  ?'雪山の駅で目覚める（全回復）':'王都で目覚める（全回復）',
+  'タイトルへ戻る'];
  items.forEach(function(label,i){
   var y=292+i*62,sel=G.gameoverSel===i;
   ctx.fillStyle=sel?'rgba(255,215,94,0.95)':'rgba(255,255,255,0.10)';
@@ -46985,6 +47055,25 @@ function pauseAction(i){
 }
 function gameoverAction(i){
  if(i===0){
+  if(G._gameoverSnowStation){ /* v294: Act 9 front wipe */
+   G._gameoverSnowStation=false;
+   reviveParty(true);
+   /* the front they fell on starts fresh: wall / gate
+      durability back to full, wave and intro state re-armed
+      by enterMap / spawnEnemies on the ride back. Progress
+      flags (cleared fronts, rescued citizens, waves cleared)
+      are never rewound. */
+   if(!G.flags.lilithWallCleared)G.flags.wallHp=2000;
+   if(G.flags.lilithWallCleared&&!G.flags.celesGateCleared)
+    G.flags.gateHp=2000;
+   G._wallFail=false;G._gateFail=false;G._cut9=null;
+   G.leader=0;
+   enterMap('Area_Snow_Station',27,16);G.mode='play';
+   resetPartyPoseFront(); /* v294: front-facing idle, all three */
+   saveGame(false);
+   toast('極北忘却駅で目覚めた。道具屋で支度を整えて、列車で王都へ戻ろう');
+   return;
+  }
   if(rematchActive())finishRematch(); /* v263 */
   reviveParty(true);normalizeLeader();
   if(!G.flags.act1Cleared&&['Area_SummonRuins','Area_AncientForest',
