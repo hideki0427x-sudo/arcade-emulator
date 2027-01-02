@@ -193,7 +193,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v298-20270102</span>
+  <span class="stamp">俺の青春を返せ。 v299-20270102</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -246,7 +246,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v298-20270102',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v299-20270102',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -17821,7 +17821,8 @@ function act9Objective(){
    '/6・宿屋/道具屋/民家の中の住人も）';
  if(!f.plazaReunionSeen&&!f.karnaIntroSeen)
   return '中央広場の奥へ進もう';
- if(id==='Area_Astel_Burning'&&leader()&&leader().x<=84*T)
+ if(id==='Area_Astel_Burning'&&leader()&&leader().x<=84*T&&
+    !karnaBossEngaged()) /* v299: whole field is the arena */
   return 'カルナが上空から街を破壊している。中央広場の奥へ進もう'; /* v297 */
  return '灰燼将カルナを倒そう（詠唱中はコア集中攻撃／空中では無敵・火柱回避／救出支援あり）'; /* v148/v203 */
 }
@@ -18563,9 +18564,109 @@ function spawnKarnaBoss(){
     visible in the plaza once the party pushes deep into it
     (ensureKarnaRefight), or is already standing there. */
  var L0=leader();
- ke.karnaWaiting=!(karnaReunionDone()&&L0&&L0.x>84*T); /* v297 */
+ ke.karnaWaiting=!(karnaBossEngaged()||
+  (karnaReunionDone()&&L0&&L0.x>84*T)); /* v297/v299 */
  if(ke.karnaWaiting){ke.x=92*T+16;ke.sx=ke.x;ke.sy=ke.y;}
  return ke;
+}
+/* v299: once the party pushes deep into the plaza and the
+   boss-start dialogue has played, the WHOLE burning-streets
+   field is the boss arena until Karna falls or the party
+   wipes. G._karnaBossEngaged is that latch (session only,
+   never saved): while it stands, retreating west through the
+   streets -- even to the west end of the field -- never drops
+   back into the sky town-destruction flyover, the objective
+   stays on the boss, and Karna herself pursues across the
+   whole field (karnaAI route waypoints through the flame-wall
+   gaps). It is cleared on any map change (enterMap: wipe
+   respawn at the snow station, the king report, stepping into
+   a street building), on the wipe itself, and when she falls,
+   so a retry always runs flyover approach -> plaza dialogue
+   -> boss fight again. The first-time intro sets it too, so
+   the first fight is fixed the same way. */
+function karnaBossEngaged(){
+ return !!(G&&G._karnaBossEngaged&&
+  G.mapId==='Area_Astel_Burning'&&karnaMustExist());
+}
+function clearKarnaBossEngaged(){
+ if(G){G._karnaBossEngaged=false;G._karnaBossTalk=false;}
+}
+/* v299: steering waypoint so the pursuing boss threads the
+   two flame-wall gaps instead of grinding on the wall: the
+   x=24 wall is open to the south (rows 14-18), the x=36 wall
+   to the north (rows 5-12). The x=48 flame gate and the x=82
+   plaza barrier stand open once the party has reached her. */
+function karnaRouteTarget(e,tx,ty){
+ var walls=[{x:24.5*T,gapY:16.5*T},{x:36.5*T,gapY:8.5*T}];
+ /* the nearest wall between her and the party first --
+    steering for the far wall's gap grinds on the near one */
+ var best=null;
+ for(var i=0;i<walls.length;i++){
+  var w=walls[i];
+  if((e.x-w.x)*(tx-w.x)<0&&
+     (!best||Math.abs(w.x-e.x)<Math.abs(best.x-e.x)))best=w;
+ }
+ return best?[best.x,best.gapY]:[tx,ty];
+}
+/* v299: the refight (and any post-reunion arrival deep in the
+   plaza) opens in a fixed order: she is destroying the town
+   from the sky on the approach; once the party pushes deep
+   into the plaza she leaves the screen, descends from above
+   and LANDS in front of the trio (the same exit -> gap ->
+   descend -> land staging as the first-time intro, drawn by
+   drawKarnaFlyover -- she never simply appears on the
+   ground); only after touchdown does the short exchange
+   play, and only when the lines end does the fight start.
+   Input and enemy updates stay locked through the landing
+   and the lines, the town-destruction flyover is already
+   off via the latch, and standing illustrations follow the
+   usual rule (speaker only; Karna on the left half). */
+function startKarnaBossTalk(boss,L){
+ if(!boss||!L||G._karnaBossEngaged||G._karnaBossTalk||
+    G.dialogue||G.fade||G._cut9||G._karnaIntro)return false;
+ G._karnaBossEngaged=true;G._karnaBossTalk=true;
+ G._karnaFlyAttack=null;
+ /* landing point and camera framing as in startKarnaIntro */
+ var tx=clamp(L.x+9*T,90*T,94*T),
+     ty=clamp(L.y+72,14*T,17.5*T);
+ boss.karnaWaiting=true;boss.karnaEntering=true;
+ boss.aggro=false;boss.karnaAlt=0;boss.karnaSkyScale=1;
+ boss.karnaState='idle';boss.kT=0;boss.karnaMoving=false;
+ boss.vx=0;boss.vy=0;
+ boss.x=tx;boss.y=ty;boss.sx=tx;boss.sy=ty;
+ boss.face=Math.PI;boss.dir='left';
+ L.moving=false;L.charging=false;L.guarding=false;L.charge=0;
+ L.face=0;L.dir='right';
+ var st=karnaFlyState();
+ var flying=st.active&&st.x>-90&&st.x<W+90;
+ G._karnaIntro={phase:'exit',t:0,phaseT:0,boss:boss,
+  refight:true,tx:tx,ty:ty,dir:flying?st.dir:-1,
+  fromX:flying?st.x:W*0.70,fromY:flying?st.y:112,
+  fromScale:flying?st.scale:0.74,
+  fromFrame:flying?st.frame:12,entered:false,
+  camTX:clamp(tx-640,0,Math.max(0,M().w*T-W)),
+  camTY:clamp(ty-448,0,Math.max(0,M().h*T-H))};
+ setTrack('shitennoBossBattle');sfx('boss');
+ G.mode='dialogue'; /* lock input through the landing */
+ toast('上空のカルナが、こちらに気づいた……！');
+ return true;
+}
+/* v299: touchdown done -- the exchange, then the fight. */
+function karnaBossTalkLines(){
+ var w=G._karnaIntro;if(!w)return;
+ w.phase='bossTalk';w.phaseT=0;
+ startDialogue([
+  {name:'',text:'中央広場。炎の翼を広げたカルナが上空から舞い降り、三人の前に降り立った。燃える街の炎が、その背後で渦を巻いている。'},
+  {name:'カルナ',port:'karna',text:'カルナ「あら、ここまで来たのね。ワタクシの炎は、まだ消えていないわ」'},
+  {name:'セレス',port:'celes',text:'セレス「カルナ！ 王都を焼くのは、ここまでだ」'},
+  {name:'リリス',port:'lilith',text:'リリス「三人で止めます。……行きますよ、ソータ、セレス」'},
+  {name:'ソータ',port:'sota',text:'ソータ「ああ。アステルは、絶対に灰にさせない！」'}
+ ],function(){
+  G._karnaBossTalk=false;G._karnaIntro=null;
+  var b=karnaKing();if(b)b.aggro=true;
+  G.transCd=Math.max(G.transCd,1.5);
+  setTrack('shitennoBossBattle');
+  saveGame(false);toast(objective());});
 }
 function ensureKarnaRefight(){
  if(!G||!G.flags||G.mapId!=='Area_Astel_Burning')return null;
@@ -18584,28 +18685,30 @@ function ensureKarnaRefight(){
  if(G._karnaIntro)return boss; /* intro staging owns her */
  boss.karnaEntering=false;
  var L=leader();
- if(L&&karnaReunionDone()&&L.x>84*T){
-  /* pushed deep into the plaza: she comes down at her mark
-     and the refight starts, at any range -- drawn, targetable
-     and attacking, with no hidden / waiting flag left over */
+ if(L&&karnaReunionDone()&&(L.x>84*T||karnaBossEngaged())){
+  /* v299: pushed deep into the plaza -- the boss-start
+     dialogue plays first, then the whole field is the arena.
+     Once engaged she stays drawn, targetable and attacking
+     wherever in the field the party retreats to; only a
+     position truly outside the field is reset to her mark. */
+  if(!karnaBossEngaged()){
+   if(!startKarnaBossTalk(boss,L)){
+    /* another scene owns the screen: stay hidden this frame
+       and open the dialogue as soon as it clears */
+    boss.karnaWaiting=true;boss.aggro=false;}
+   return boss;
+  }
   var wasWaiting=boss.karnaWaiting;
-  if(boss.x<82*T||boss.x>100*T||boss.y<2*T||boss.y>22*T){
+  if(boss.x<1.5*T||boss.x>102.5*T||boss.y<2*T||boss.y>22*T){
    boss.x=92*T+16;boss.y=12*T+16;boss.sx=boss.x;boss.sy=boss.y;
    boss.vx=0;boss.vy=0;}
-  if(wasWaiting){ /* landing fresh from the sky phase */
+  if(wasWaiting){ /* never hidden once the fight has started */
    boss.karnaAlt=0;boss.karnaSkyScale=1;
    boss.karnaState='idle';boss.kT=0;boss.karnaMoving=false;}
   boss.karnaWaiting=false;
-  boss.face=Math.PI;boss.dir='left';
-  if(!boss.aggro){
+  if(!G._karnaBossTalk&&!boss.aggro){
    boss.aggro=true;setTrack('shitennoBossBattle');
    G._karnaFlyAttack=null;
-   if(wasWaiting){
-    sfx('boss');G.shake=Math.max(G.shake,9);
-    burst(boss.x,boss.y,'#ff7a2e',56,300,0.9,5,-80);
-    burst(boss.x,boss.y+6,'#d8c8b0',36,220,1.0,4.4,60);
-    toast('カルナが中央広場へ舞い降りた！');
-   }
   }
  }else{
   /* approach through the streets (before the reunion, and
@@ -18635,7 +18738,8 @@ function karnaTownDestructionActive(){
     boss is already engaged in the plaza. */
  var f=G&&G.flags;
  if(!f||G.mapId!=='Area_Astel_Burning')return false;
- if(!karnaMustExist()||G._karnaIntro)return false;
+ if(!karnaMustExist()||G._karnaIntro||
+    karnaBossEngaged())return false; /* v299: boss arena */
  var L=leader();if(!L||L.x>84*T)return false;
  if(!karnaReunionDone())return true;
  var boss=karnaKing();
@@ -18865,6 +18969,7 @@ function karnaIntroTalk2(){
   {name:'ソータ',port:'sota',text:'ソータ「アステルを灰にするなんて、絶対にさせない。セレス、リリス――行くぞ！」'}
  ],function(){
   if(boss)boss.aggro=true;
+  G._karnaBossEngaged=true; /* v299: whole field is the arena */
   G._karnaIntro=null;G.transCd=Math.max(G.transCd,1.5);
   saveGame(false);toast(objective());});
 }
@@ -18913,7 +19018,9 @@ function updateKarnaIntro(dt){
    burst(w.tx,w.ty+4,'#3a3236',28,190,1.15,6,-40);
   }
  }else if(w.phase==='land'){
-  if(w.phaseT>=0.55)karnaIntroTalk1();
+  if(w.phaseT>=0.55){
+   if(w.refight)karnaBossTalkLines(); /* v299 */
+   else karnaIntroTalk1();}
  }else if(w.phase==='rush'){
   var done=true;
   ['celes','lilith'].forEach(function(id){
@@ -18927,10 +19034,15 @@ function updateKarnaIntro(dt){
     h.face=aa;h.dir=dirName(aa);h.moving=true;h.walk+=dt*13;}
   });
   if(done){sfx('decide');karnaIntroTalk2();}
+ }else if(w.phase==='bossTalk'&&!G.dialogue&&!G.fade){
+  /* v299 watchdog: never sit in the boss-start talk */
+  G._karnaBossTalk=false;G._karnaIntro=null;
+  if(boss)boss.aggro=true;
  }else if(w.phase==='talk1'&&!G.dialogue&&!G.fade){
   startKarnaRush(); /* watchdog: never sit in talk */
  }else if(w.phase==='talk2'&&!G.dialogue&&!G.fade){
-  if(boss)boss.aggro=true;G._karnaIntro=null; /* watchdog */
+  if(boss)boss.aggro=true;G._karnaBossEngaged=true; /* v299 */
+  G._karnaIntro=null; /* watchdog */
  }
 }
 function behindFlamePillar(h){
@@ -20255,13 +20367,13 @@ function updateKarnaWaves(dt){
     }else damageHero(h,w.dmg,w.x+110,h.y);
    }
   });
-  return w.x>58*T&&w.x<103*T;
+  return w.x>1*T&&w.x<103*T; /* v299: whole field */
  });
 }
 function karnaPlantEmber(x,y,delay,dmg,r){
  G.karnaEmbers=G.karnaEmbers||[];
  if(G.karnaEmbers.length>=16)G.karnaEmbers.shift();
- G.karnaEmbers.push({x:clamp(x,84*T,99.5*T),
+ G.karnaEmbers.push({x:clamp(x,2.5*T,101.5*T), /* v299 */
   y:clamp(y,4.6*T,19.4*T),t:0,delay:delay,dmg:dmg,
   r:r||80,state:'wait',linger:0,tick:0});}
 function updateKarnaEmbers(dt){
@@ -20314,7 +20426,10 @@ function updateKarnaWall(dt){
   var q=nx*nx+ny*ny;
   if(q>1){
    var s=1/Math.sqrt(q);
-   h.x=w.cx+nx*s*w.rx*0.985;h.y=w.cy+ny*s*w.ry*0.985;
+   var wx299=w.cx+nx*s*w.rx*0.985,wy299=w.cy+ny*s*w.ry*0.985;
+   /* v299: the ring can overlap a flame wall in the streets;
+      never drop a hero inside a solid tile */
+   if(!isSolid(M(),wx299,wy299)){h.x=wx299;h.y=wy299;}
    G._karnaWallBurn[h.id]=(G._karnaWallBurn[h.id]||0)-dt;
    if(G._karnaWallBurn[h.id]<=0){
     G._karnaWallBurn[h.id]=0.8;
@@ -20342,7 +20457,7 @@ function karnaSkyAirborne(e){
 function karnaSkyStrike(x,y,delay,dmg,r,big,srcX,srcY){
  G.karnaSkyStrikes=G.karnaSkyStrikes||[];
  if(G.karnaSkyStrikes.length>=20)return;
- G.karnaSkyStrikes.push({x:clamp(x,83.6*T,99.8*T),
+ G.karnaSkyStrikes.push({x:clamp(x,2.5*T,101.5*T), /* v299 */
   y:clamp(y,4.2*T,19.8*T),t:0,delay:delay,dmg:dmg,r:r||90,
   big:!!big,state:'wait',linger:0,tick:0,
   srcX:srcX,srcY:srcY});}
@@ -20420,7 +20535,8 @@ function karnaAI(e,target,d,dt){
     the party comes back. HP is kept on a retreat; a wipe
     re-fields her at full HP via spawnEnemies on re-entry. */
  var _lead295=leader();
- if(_lead295&&_lead295.x<82*T&&!G._karnaIntro){
+ if(_lead295&&_lead295.x<82*T&&!G._karnaIntro&&
+    !karnaBossEngaged()){ /* v299: no leash once engaged */
   e.x=92*T+16;e.y=12*T+16;e.sx=e.x;e.sy=e.y;e.vx=0;e.vy=0;
   e.aggro=false;e.karnaState='idle';e.kT=0;e.kCd=1.4;
   e.karnaAlt=0;e.karnaSkyScale=1;e.karnaMoving=false;
@@ -20462,7 +20578,28 @@ function karnaAI(e,target,d,dt){
   var dx=x-e.x,dy=y-e.y,dd=Math.sqrt(dx*dx+dy*dy);
   if(dd<4){e.karnaMoving=false;return 0}
   var step=Math.min(dd,spd*dt);
+  var ox299=e.x,oy299=e.y;
   moveEntity(e,dx/dd*step,dy/dd*step,e.r*0.6);
+  /* v299: her wide feet box snags on single rubble / crate
+     tiles scattered through the streets when she pursues
+     across the whole field. If a step makes almost no
+     progress, slide perpendicular around the obstacle
+     (preferring the side toward the avenue centre) instead
+     of grinding in place until the next sky phase. */
+  if(dd>70&&dist(ox299,oy299,e.x,e.y)<step*0.3){
+   var px299=-dy/dd,py299=dx/dd;
+   var sides299=[[px299,py299],[-px299,-py299]];
+   sides299.sort(function(a,b){
+    return Math.abs(e.y+a[1]*step-12*T)-
+     Math.abs(e.y+b[1]*step-12*T);});
+   for(var si299=0;si299<2;si299++){
+    var sd299=sides299[si299];
+    if(canStand(e,e.x+sd299[0]*step,e.y+sd299[1]*step,
+       e.r*0.6,sd299[1],sd299[0])){
+     moveEntity(e,sd299[0]*step,sd299[1]*step,e.r*0.6);
+     break;}
+   }
+  }
   e.karnaWalk+=step*0.045;e.karnaMoving=true;
   return dd;}
  function justGuarded(h){
@@ -20551,7 +20688,13 @@ function karnaAI(e,target,d,dt){
   var spd=phase===1?94:phase===2?110:124;
   var wantD=phase===1?205:185;
   var tx=target.x,ty=target.y;
-  if(d>wantD+46){faceTo(tx,ty);moveToward(tx,ty,spd);}
+  if(d>wantD+46){faceTo(tx,ty);
+   /* v299: pursue across the whole field -- thread the
+      flame-wall gaps, and close a long retreat at a chase
+      pace instead of trailing far behind the party */
+   var rt299=karnaRouteTarget(e,tx,ty);
+   var chase299=d>760?330:d>460?235:spd;
+   moveToward(rt299[0],rt299[1],Math.max(spd,chase299));}
   else if(d<wantD-58){
    var ba=angTo(tx,ty,e.x,e.y);
    faceTo(tx,ty);
@@ -20687,7 +20830,10 @@ function karnaAI(e,target,d,dt){
   if(Math.random()<0.9)
    burst(e.x+rnd(-60,60),e.y-rnd(0,220),'#ff9a3c',3,130,0.55,4,-60);
   if(e.kT<=0){
-   G.karnaWall={t:16,cx:91.5*T,cy:12*T,rx:7.6*T,ry:7.2*T};
+    /* v299: the ring forms around her wherever the fight
+       has moved to in the field, same size and duration */
+    G.karnaWall={t:16,cx:clamp(e.x,9*T,95*T),
+     cy:clamp(e.y,8*T,16*T),rx:7.6*T,ry:7.2*T};
    sfx('fire');G.shake=Math.max(G.shake,10);
    floatText(e.x,e.y-300,'炎の壁が戦場を包んだ！','#ff8a7a',true);
    for(var wi=0;wi<28;wi++){
@@ -20703,7 +20849,7 @@ function karnaAI(e,target,d,dt){
    burst(e.x+rnd(-90,90),e.y-rnd(0,260),
     Math.random()<0.5?'#ff9a3c':'#5a4a44',4,150,0.7,4.6,-80);
   if(Math.random()<dt*(2+prog*5)){
-   var hx=clamp(L.x+rnd(-260,260),84*T,99*T);
+   var hx=clamp(L.x+rnd(-260,260),3*T,101*T); /* v299 */
    var hy=clamp(L.y+rnd(-170,170),5*T,19*T);
    burst(hx,hy,'#ff9a3c',10,170,0.6,4.2,-90);}
   if(e.kT<=0){
@@ -20740,7 +20886,8 @@ function karnaAI(e,target,d,dt){
    burst(e.x+rnd(-70,70),e.y-rnd(0,250),'#ff9a3c',4,190,0.7,4.6,-80);
   if(e.kT<=0){
    if(phase===2&&!G.karnaWall){
-    G.karnaWall={t:16,cx:91.5*T,cy:12*T,rx:7.6*T,ry:7.2*T};
+    G.karnaWall={t:16,cx:clamp(e.x,9*T,95*T), /* v299 */
+     cy:clamp(e.y,8*T,16*T),rx:7.6*T,ry:7.2*T};
     floatText(e.x,e.y-300,'炎の壁が戦場を包んだ！','#ff8a7a',true);}
    setState('recover',0.4);e.kCd=0.55;}
  }else if(st==='skyWind'){ /* v203: crouch, flame wings spread */
@@ -20765,8 +20912,9 @@ function karnaAI(e,target,d,dt){
   e.karnaAlt=175*re+(hover?Math.sin(G.playTime*2.3)*9:0);
   e.karnaSkyScale=1-0.30*re;
   e.karnaSkyAng=(e.karnaSkyAng||0)+dt*(phase===3?0.72:0.55);
-  var ax=clamp(L.x+Math.cos(e.karnaSkyAng)*250,85*T,98.5*T);
-  var ay=clamp(L.y+40+Math.sin(e.karnaSkyAng)*42,6*T,18.5*T);
+  var ax=clamp(L.x+Math.cos(e.karnaSkyAng)*250,
+   3.5*T,100.5*T); /* v299: hover over the fight, any street */
+  var ay=clamp(L.y+40+Math.sin(e.karnaSkyAng)*42,5.4*T,18.6*T);
   var mk=Math.min(1,dt*(hover?1.7:2.4));
   e.x+=(ax-e.x)*mk;e.y+=(ay-e.y)*mk;
   e.karnaMoving=false;
@@ -20825,13 +20973,16 @@ function karnaAI(e,target,d,dt){
      [0,185],[0,-165],[320,0],[-320,0]];
     var bestC=null,bestScore=-1;
     cands.forEach(function(c){
-     var cx=clamp(L.x+c[0],85*T,98.5*T);
-     var cy=clamp(L.y+c[1],5.6*T,18.6*T);
+     var cx=clamp(L.x+c[0],3.5*T,100.5*T); /* v299 */
+     var cy=clamp(L.y+c[1],5.4*T,18.6*T);
+     if(isSolid(M(),cx,cy))return; /* never land in a wall */
      var md=1e9;
      G.party.forEach(function(h,hi){
       if(!h.down&&!heroHidden(hi))
        md=Math.min(md,dist(cx,cy,h.x,h.y));});
      if(md>bestScore){bestScore=md;bestC=[cx,cy];}});
+    if(!bestC)bestC=[clamp(L.x+215,3.5*T,100.5*T),
+     clamp(L.y,5.4*T,18.6*T)]; /* v299 */
     e.karnaLandX=bestC[0];e.karnaLandY=bestC[1];
     e.karnaSkyFromX=e.x;e.karnaSkyFromY=e.y;
     setState('skyReturn',1.3);
@@ -20877,7 +21028,8 @@ function karnaAI(e,target,d,dt){
   if(e.kT<=0){setState('idle',0);e.kCd=0.85;}
  }else{ /* recovery states: drift back to pressure range */
   faceTo(target.x,target.y);
-  if(d>250)moveToward(target.x,target.y,132);
+  if(d>250){var rt299b=karnaRouteTarget(e,target.x,target.y);
+   moveToward(rt299b[0],rt299b[1],d>700?300:d>430?210:132);}
   else e.karnaMoving=false;
   if(e.kT<=0)setState('idle',0);
  }
@@ -20889,7 +21041,8 @@ function karnaAI(e,target,d,dt){
    karnaPlantEmber(L.x+rnd(-190,190),L.y+rnd(-130,130),
     1.25,e.atk*0.85,74);}
  }
- e.x=clamp(e.x,83.4*T,99.6*T);e.y=clamp(e.y,4.4*T,19.6*T);
+ e.x=clamp(e.x,2.8*T,101.2*T); /* v299: whole field arena */
+ e.y=clamp(e.y,4.4*T,19.6*T);
 }
 
 /* ---- Act 8 shared state / helpers ---- */
@@ -23561,6 +23714,7 @@ function finishRematch(){
  G.clearTime=r.clearTime;
  G._rematch=null;
  if(r.kind==='karna'){G._karnaDefeatFlow=false; /* v297 */
+  clearKarnaBossEngaged(); /* v299 */
   applyAct9State();}
  return r.kind;
 }
@@ -23574,6 +23728,7 @@ function astelTalkMap(){
 }
 function beginKarnaRematch(){
  G._karnaDefeatFlow=false; /* v297 */
+ clearKarnaBossEngaged(); /* v299 */
  if(!beginRematch('karna',{
   act9Started:true,act9TrainTalkSeen:true,act9ArrivalSeen:true,
   act9IntroSeen:false,lilithWallCleared:false,defeatedWyvern:false,
@@ -25398,6 +25553,7 @@ function enterMap(id,tx,ty,quiet){
  G._brokenCapsules={};G._lavaCracks=[];G._lavaEruptT=2.6; /* v241 */
  G._dragonRide=null;G._marchPan=null; /* v267 */
  G._karnaIntro=null; /* v147 */
+ clearKarnaBossEngaged(); /* v299: retry replays the approach */
  G._xenosRise=null; /* v259: re-armed by the lava intro */
  if(id!=='Scene_Sabato_SkyRoute')G._sky=null; /* v151 */
  /* v150: keep her flyover clock while Sota steps in and out
@@ -26640,6 +26796,7 @@ function onBossDown(e){
  if(e.dragonewtKing){startDragonewtFall(e);return} /* v198 */
  if(e.karnaKing){
   G._karnaDefeatFlow=true; /* v297: victory -> report, this session */
+  clearKarnaBossEngaged(); /* v299: she has fallen */
   G.flags.defeatedKarnaKing=true;G.flags.act9Cleared=true;
   G.flags.front_sota='cleared';G.karnaWaves=[];G.karnaEmbers=[];G.karnaWall=null; /* v148 */
   G.karnaSkyStrikes=[];e.karnaAlt=0;e.karnaSkyScale=1; /* v203 */
@@ -26808,6 +26965,7 @@ function act9SnowRespawn(){
   (act9Map(G.mapId)||act9InteriorId(G.mapId))); /* v297 */
 }
 function gameOver(){
+ clearKarnaBossEngaged(); /* v299: the fight is over */
  G._gameoverSnowStation=act9SnowRespawn(); /* v294 */
  G.mode='gameover';G.gameoverSel=0;setTrack('title');sfx('boss');
 }
@@ -28191,7 +28349,7 @@ function updateEnemies(dt){
   /* v295: Karna only engages once the party is inside the plaza
      (x>84T, the intro trigger line); from the streets she stays
      at her mark instead of hunting west and vanishing. */
-  if(e.boss&&d<430&&!e.karnaWaiting&&!(e.karnaKing&&(!G.flags.karnaIntroSeen||!L||L.x<=84*T))&&!(e.wyvernKing&&!G.flags.wyvernIntroSeen)&&!(e.dragonewtKing&&!e.aggro))e.aggro=true;
+  if(e.boss&&d<430&&!e.karnaWaiting&&!(e.karnaKing&&!karnaBossEngaged()&&(!G.flags.karnaIntroSeen||!L||L.x<=84*T))&&!(e.wyvernKing&&!G.flags.wyvernIntroSeen)&&!(e.dragonewtKing&&!e.aggro))e.aggro=true; /* v299 */
   var spd=e.spd*(e.slowT>0?0.45:1);
   if(e.sabatoZombie&&!e.sabatoActive){ /* v164: packs wake locally */
    var leaderD=L?dist(e.x,e.y,L.x,L.y):1e18;
@@ -47922,6 +48080,8 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  karnaRefightContext:karnaRefightContext,
  boardAct9Train:boardAct9Train,act9FrontDestination:act9FrontDestination,
  karnaTownDestructionActive:karnaTownDestructionActive,
+ karnaBossEngaged:karnaBossEngaged,
+ startKarnaBossTalk:startKarnaBossTalk,
  gameOver:gameOver,gameoverAction:gameoverAction,
  karnaSkyAirborne:karnaSkyAirborne,karnaKing:karnaKing,
  act9State:function(){
@@ -48046,6 +48206,9 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
      skyCd:+(kk.karnaSkyCd||0).toFixed(1),skyDone:!!kk.karnaSkyDone,
      alt:Math.round(kk.karnaAlt||0),
      airborne:karnaSkyAirborne(kk)}:null,
+    karnaBossEngaged:karnaBossEngaged(),
+    karnaBossTalk:!!G._karnaBossTalk,
+    karnaTownDestruction:karnaTownDestructionActive(),
     karnaSkyStrikes:(G.karnaSkyStrikes||[]).length,
     karnaEmbers:(G.karnaEmbers||[]).length,
     karnaWall:G.karnaWall?Math.round(G.karnaWall.t):0,
