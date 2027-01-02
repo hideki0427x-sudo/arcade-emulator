@@ -193,7 +193,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v296-20270102</span>
+  <span class="stamp">俺の青春を返せ。 v297-20270102</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -246,7 +246,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v296-20270102',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v297-20270102',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -12327,6 +12327,7 @@ modernReturnFieldsPass();
 
 function act10Stage(){
  var f=G.flags;
+ if(karnaMustExist())return null; /* v297: refight, not report */
  if(!f.act9Cleared&&!f.defeatedKarnaKing)return null;
  if(!f.reportedKarnaToKing||!f.wyvernPermitGranted)return 'report';
  if(!f.sabatoAirCleared)return 'barracks';
@@ -14479,6 +14480,7 @@ function startKarnaReport(){
    ],function(){
     G.flags.reportedKarnaToKing=true;
     G.flags.wyvernPermitGranted=true;
+    G._karnaDefeatFlow=false; /* v297 */
     healPartyFull();saveGame(false);
     /* v152: no warp. The party walks Astel -> Roa on the old
        road; only talking to the barracks soldier takes off. */
@@ -17721,6 +17723,7 @@ function drawSkyRoute(now){
 }
 
 function act9Objective(){
+ repairKarnaRefightFlags(); /* v297 */
  var f=G.flags,id=G.mapId;
  if(!f.act8Cleared||!f.demonCastleSeen)return null;
  if(!f.astelNoticeSeen)
@@ -17808,8 +17811,8 @@ function act9Objective(){
    '/6・宿屋/道具屋/民家の中の住人も）';
  if(!f.plazaReunionSeen&&!f.karnaIntroSeen)
   return '中央広場の奥へ進もう';
- if(id==='Area_Astel_Burning'&&leader()&&leader().x<83*T)
-  return 'カルナが上空から街を破壊している。中央広場の奥へ進もう'; /* v296 */
+ if(id==='Area_Astel_Burning'&&leader()&&leader().x<=84*T)
+  return 'カルナが上空から街を破壊している。中央広場の奥へ進もう'; /* v297 */
  return '灰燼将カルナを倒そう（詠唱中はコア集中攻撃／空中では無敵・火柱回避／救出支援あり）'; /* v148/v203 */
 }
 /* v245: sleeping at an inn / a rest-day transition must never
@@ -17959,16 +17962,20 @@ function act9Dispatch(){
  ],function(){saveGame(false);toast(objective())});
 }
 function act9FrontDestination(){
+ repairKarnaRefightFlags(); /* v297 */
  var f=G.flags;
- /* v296: a reunited party rides straight back to the streets
-    and the plaza, whatever the solo-front flags say */
- if(karnaReunionDone()&&!f.act9Cleared)
+ /* v297: while Karna still stands (story not past her), a
+    reunited party -- or one that already swept the streets
+    -- rides straight back to the burning streets and the
+    plaza, whatever the solo-front or defeat flags say */
+ if(karnaMustExist()&&(karnaReunionDone()||f.sotaStreetsCleared))
   return {to:'Area_Astel_Burning',tx:5,ty:12};
  if(!f.lilithWallCleared)return {to:'Area_Astel_Wall_AA',tx:8,ty:12};
  if(!f.celesGateCleared)return {to:'Area_Astel_CastleGate',tx:10,ty:12};
  return {to:'Area_Astel_Burning',tx:5,ty:12};
 }
 function boardAct9Train(){
+ repairKarnaRefightFlags(); /* v297 */
  var f=G.flags;
  if(G.transCd>0){toast('門の光が収まるまで少し待とう');return false}
  var guard=G.portalGuard,L=leader();
@@ -18394,39 +18401,99 @@ function wyvernKing(){
 function dragonewtKing(){
  return G.enemies.find(function(e){return e.dragonewtKing&&!e.dead})||null;
 }
-/* v296: Karna refight self-repair. Once the trio has reunited in
-   the plaza (plazaReunionSeen / karnaIntroSeen) the Karna fight
-   is the live objective until she is defeated, whatever any
-   other flag combination says. A wipe -> snow station -> train
-   ride back must therefore always re-field her at her plaza
-   mark, visible, at full HP, and stepping into the plaza must
-   start the fight -- including from an existing save already
-   left in the reunited-but-Karna-absent state. The intro
-   trigger below only fires before the reunion, so without this
-   watchdog a reunited party could return to an empty plaza
-   with no way to re-arm the fight. Defeated / cleared saves
-   (and the post-clear rematch, which resets those flags) are
-   untouched. */
+/* v297: Karna presence is decided by story progress, never by
+   the defeat flags alone. The user's real save reached the
+   burning streets by train with no Karna there, in a flag
+   state the v296 reunion-only repair did not cover (a stray
+   act9Cleared / defeatedKarnaKing, a missing act9Started, or
+   no reunion flags at all). The rule now: unless the story
+   has genuinely moved past Karna -- the report to the king
+   completed, Act 10 begun, or anything later up to the
+   ending / post-clear -- entering the burning streets always
+   fields her (town-destruction flyover on the approach, the
+   ground boss waiting at her plaza mark, the refight starting
+   once the party pushes deep into the plaza). A defeat flag
+   with no later progress behind it is an inconsistency and
+   is lifted. The one exception is the defeat in this very
+   session: onBossDown arms G._karnaDefeatFlow (never saved)
+   so the victory dialogue and the report to the king run
+   exactly as before; only a reloaded save in that state is
+   treated as the inconsistency and re-fields her. The
+   post-clear Karna rematch resets the Act 9 flags while the
+   later progress flags stay set, so it is named explicitly
+   and keeps its original flow untouched. */
+function karnaStoryPast(){
+ var f=G&&G.flags;
+ if(!f)return false;
+ return !!(f.reportedKarnaToKing||f.wyvernPermitGranted||
+  f.act10Started||f.sabatoAirCleared||f.sabatoLandingSeen||
+  f.skyDefeatedOnce||f.sabatoTownCleared||f.sabatoRoyalsRescued||
+  f.desertCleared||f.canyonCleared||f.rabatCleared||
+  f.oasisTrailFound||f.defeatedNecron||f.act10Cleared||
+  f.reportedGateToKing||(f.restDay>0)||f.act11Ready||
+  f.act11Started||f.act11Cleared||f.defeatedXenos||
+  f.reportedXenosToKing||f.gateFarewellDone||
+  f.endingCompleted||f.gameCleared||f.postEndingStarted||
+  f.modernReturnStarted||(f.modernStage>0));
+}
+function karnaMustExist(){
+ if(!G||!G.flags)return false;
+ if(rematchActive('karna'))return true; /* v263 replay */
+ if(G._karnaDefeatFlow)return false; /* just beaten: report next */
+ return !karnaStoryPast();
+}
 function karnaReunionDone(){
  var f=G&&G.flags;
  return !!(f&&(f.plazaReunionSeen||f.karnaIntroSeen));
 }
 function repairKarnaRefightFlags(){
  var f=G&&G.flags;
- if(!f||f.act9Cleared||!karnaReunionDone())return false;
- /* the reunion only happens after both solo fronts and Sota's
-    street sweep, so a reunited-but-undefeated save is repaired
-    to exactly that state; a stray defeated flag without the
-    clear (the empty-plaza save) is lifted so she re-fields */
- f.plazaReunionSeen=true;f.karnaIntroSeen=true;
- f.defeatedKarnaKing=false;
- f.lilithWallCleared=true;f.celesGateCleared=true;
- f.gateReunionSeen=true;f.act9StreetSeen=true;
- f.sotaStreetsCleared=true;
- f.streetZone1Cleared=true;f.streetZone2Cleared=true;
- f.streetZone3Cleared=true;f.streetEnemiesLeft=0;
- if(f.front_sota==='cleared')f.front_sota='active';
- return true;
+ if(!f||!karnaMustExist())return false;
+ /* only inside an Act 9 context: a pre-Act-9 save that merely
+    has no later progress yet is never rewritten */
+ var ctx=rematchActive('karna')||f.act9Started||f.act9Cleared||
+  f.defeatedKarnaKing||karnaReunionDone()||f.lilithWallCleared||
+  f.celesGateCleared||f.act9StreetSeen||f.sotaStreetsCleared||
+  act9Map(G.mapId)||act9InteriorId(G.mapId);
+ if(!ctx)return false;
+ var changed=false;
+ /* a defeat flag (or the cleared front marker the defeat
+    sets) with no story progress behind it means the party
+    was at the Karna fight and it is not over */
+ var wasAtFight=!!(f.act9Cleared||f.defeatedKarnaKing||
+  f.front_sota==='cleared');
+ if(f.act9Cleared){f.act9Cleared=false;changed=true}
+ if(f.defeatedKarnaKing){f.defeatedKarnaKing=false;changed=true}
+ if(!f.act9Started){f.act9Started=true;changed=true}
+ if(wasAtFight||karnaReunionDone()){
+  /* the reunion only happens after both solo fronts, Sota's
+     street sweep and the citizen rescue, so a reunited (or
+     stray-defeat-flag) save is repaired to exactly that
+     state: the trio rides the train straight back to the
+     streets, the plaza barrier stands open, and Karna is
+     destroying the town from the sky on the approach */
+  var keys=['plazaReunionSeen','karnaIntroSeen','lilithWallCleared',
+   'celesGateCleared','gateReunionSeen','act9StreetSeen',
+   'sotaStreetsCleared','streetZone1Cleared','streetZone2Cleared',
+   'streetZone3Cleared','front_sota','citizen1Rescued',
+   'citizen2Rescued','citizen3Rescued','citizen4Rescued',
+   'citizen5Rescued','citizen6Rescued'];
+  var before=keys.map(function(k){return f[k]}).join('|');
+  f.plazaReunionSeen=true;f.karnaIntroSeen=true;
+  f.lilithWallCleared=true;f.celesGateCleared=true;
+  f.gateReunionSeen=true;f.act9StreetSeen=true;
+  f.sotaStreetsCleared=true;
+  f.streetZone1Cleared=true;f.streetZone2Cleared=true;
+  f.streetZone3Cleared=true;f.streetEnemiesLeft=0;
+  f.citizen1Rescued=true;f.citizen2Rescued=true;
+  f.citizen3Rescued=true;f.citizen4Rescued=true;
+  f.citizen5Rescued=true;f.citizen6Rescued=true;
+  if(f.front_sota==='cleared')f.front_sota='active';
+  if(keys.map(function(k){return f[k]}).join('|')!==before)
+   changed=true;
+ }
+ if(changed)applyAct9State(); /* barrier / citizens follow */
+ return changed;
 }
 function spawnKarnaBoss(){
  var ke=makeEnemy('bossKarna',92,12,5);
@@ -18448,71 +18515,83 @@ function spawnKarnaBoss(){
     visible in the plaza once the party pushes deep into it
     (ensureKarnaRefight), or is already standing there. */
  var L0=leader();
- ke.karnaWaiting=!(G.flags&&G.flags.act9Cleared)&&
-  !(karnaReunionDone()&&L0&&L0.x>84*T);
+ ke.karnaWaiting=!(karnaReunionDone()&&L0&&L0.x>84*T); /* v297 */
  if(ke.karnaWaiting){ke.x=92*T+16;ke.sx=ke.x;ke.sy=ke.y;}
  return ke;
 }
 function ensureKarnaRefight(){
  if(!G||!G.flags||G.mapId!=='Area_Astel_Burning')return null;
- var f=G.flags;
- if(!f.act9Started||f.act9Cleared)return null;
- repairKarnaRefightFlags(); /* v296: existing-save repair */
- if(f.defeatedKarnaKing)return null;
- var boss=karnaKing();
+ repairKarnaRefightFlags(); /* v297: story-progress rule */
+ if(!karnaMustExist())return null;
+ /* exactly one live Karna, whatever state the field is in:
+    a dead or duplicated boss never blocks the refight */
+ var boss=null;
+ G.enemies=G.enemies.filter(function(e){
+  if(!e.karnaKing)return true;
+  if(e.dead||boss)return false;
+  boss=e;return true;});
  if(!boss){boss=spawnKarnaBoss();G.enemies.push(boss);}
- if(karnaReunionDone()&&!G._karnaIntro){
-  var L=leader();
-  if(L&&L.x<82*T){
-   /* v296 refight approach: Karna is up in the sky destroying
-      the town (karnaTownDestructionActive flyover, casting
-      fire down on the buildings); the ground boss stays
-      hidden at her plaza mark and never hunts the party
-      through the streets. HP is kept on a mid-fight retreat;
-      a fresh spawn after a wipe is already at full HP. */
+ if(!(boss.hp>0))boss.hp=boss.maxHp; /* v297: never a corpse */
+ boss.yielded=false;
+ if(G._karnaIntro)return boss; /* intro staging owns her */
+ boss.karnaEntering=false;
+ var L=leader();
+ if(L&&karnaReunionDone()&&L.x>84*T){
+  /* pushed deep into the plaza: she comes down at her mark
+     and the refight starts, at any range -- drawn, targetable
+     and attacking, with no hidden / waiting flag left over */
+  var wasWaiting=boss.karnaWaiting;
+  if(boss.x<82*T||boss.x>100*T||boss.y<2*T||boss.y>22*T){
    boss.x=92*T+16;boss.y=12*T+16;boss.sx=boss.x;boss.sy=boss.y;
-   boss.vx=0;boss.vy=0;boss.karnaWaiting=true;boss.aggro=false;
-   boss.karnaEntering=false;boss.karnaAlt=0;
-   boss.karnaSkyScale=1;boss.karnaState='idle';boss.kT=0;
-   boss.karnaMoving=false;boss.face=Math.PI;boss.dir='left';
-  }else if(L&&L.x>84*T){
-   /* pushed deep into the plaza: she comes down at her mark
-      and the refight starts, at any range */
-   var wasWaiting=boss.karnaWaiting;
-   if(boss.x<82*T||boss.x>100*T||boss.y<2*T||boss.y>22*T){
-    boss.x=92*T+16;boss.y=12*T+16;boss.sx=boss.x;boss.sy=boss.y;
-    boss.vx=0;boss.vy=0;boss.karnaAlt=0;boss.karnaSkyScale=1;
-    boss.karnaState='idle';boss.kT=0;boss.karnaMoving=false;
-   }
-   boss.karnaWaiting=false;boss.karnaEntering=false;
-   boss.face=Math.PI;boss.dir='left';
-   if(!boss.aggro){
-    boss.aggro=true;setTrack('shitennoBossBattle');
-    G._karnaFlyAttack=null;
-    if(wasWaiting){
-     sfx('boss');G.shake=Math.max(G.shake,9);
-     burst(boss.x,boss.y,'#ff7a2e',56,300,0.9,5,-80);
-     burst(boss.x,boss.y+6,'#d8c8b0',36,220,1.0,4.4,60);
-     toast('カルナが中央広場へ舞い降りた！');
-    }
+   boss.vx=0;boss.vy=0;}
+  if(wasWaiting){ /* landing fresh from the sky phase */
+   boss.karnaAlt=0;boss.karnaSkyScale=1;
+   boss.karnaState='idle';boss.kT=0;boss.karnaMoving=false;}
+  boss.karnaWaiting=false;
+  boss.face=Math.PI;boss.dir='left';
+  if(!boss.aggro){
+   boss.aggro=true;setTrack('shitennoBossBattle');
+   G._karnaFlyAttack=null;
+   if(wasWaiting){
+    sfx('boss');G.shake=Math.max(G.shake,9);
+    burst(boss.x,boss.y,'#ff7a2e',56,300,0.9,5,-80);
+    burst(boss.x,boss.y+6,'#d8c8b0',36,220,1.0,4.4,60);
+    toast('カルナが中央広場へ舞い降りた！');
    }
   }
+ }else{
+  /* approach through the streets (before the reunion, and
+     again on every refight ride back): Karna is up in the
+     sky destroying the town (karnaTownDestructionActive
+     flyover, casting fire down on the buildings); the ground
+     boss waits hidden at her plaza mark and never hunts the
+     party through the streets or gets stuck there. HP is
+     kept on a mid-fight retreat; a fresh spawn after a wipe
+     is already at full HP. */
+  boss.x=92*T+16;boss.y=12*T+16;boss.sx=boss.x;boss.sy=boss.y;
+  boss.vx=0;boss.vy=0;boss.karnaWaiting=true;boss.aggro=false;
+  boss.karnaAlt=0;boss.karnaSkyScale=1;
+  boss.karnaState='idle';boss.kT=0;boss.karnaMoving=false;
+  boss.face=Math.PI;boss.dir='left';
  }
  return boss;
 }
 function karnaTownDestructionActive(){
- /* v296: Karna destroying the town from the sky -- Sota's
+ /* v297: Karna destroying the town from the sky -- Sota's
     street part before the reunion, and the refight approach
-    after it, until the party pushes into the plaza. Never
-    after she is defeated, never while the ground boss is
-    already engaged in the plaza. */
+    after it, until the party pushes deep into the plaza.
+    Decided by story progress alone (karnaMustExist), so the
+    train arrival and every other street entry show her
+    figure and her fire on the buildings; never once the
+    story has moved past her, and never while the ground
+    boss is already engaged in the plaza. */
  var f=G&&G.flags;
- if(!f||G.mapId!=='Area_Astel_Burning'||!f.act9Started||
-    f.act9Cleared||f.defeatedKarnaKing)return false;
- var L=leader();if(!L||L.x>=83*T)return false;
+ if(!f||G.mapId!=='Area_Astel_Burning')return false;
+ if(!karnaMustExist()||G._karnaIntro)return false;
+ var L=leader();if(!L||L.x>84*T)return false;
  if(!karnaReunionDone())return true;
  var boss=karnaKing();
- return !!(boss&&boss.karnaWaiting&&!boss.aggro);
+ return !boss||!!(boss.karnaWaiting&&!boss.aggro);
 }
 /* v116/v143: after the gate falls silent Lilith walks in from
    off the top of the screen, across the avenue to Celes's side
@@ -19102,8 +19181,9 @@ function spawnGateWave(n){
 }
 function act9Triggers(dt){
  if(!G.party.length||G.mode!=='play'||G.fade||G._cut9)return;
+ repairKarnaRefightFlags(); /* v297: before act10 can queue */
  var f=G.flags,id=G.mapId,L=leader();
- ensureKarnaRefight(); /* v296: plaza never stays empty */
+ ensureKarnaRefight(); /* v297: plaza never stays empty */
  act10Triggers(dt); /* v151: report -> barracks -> sky -> gate */
  if(G._act10Flow||G._act10Pending||G.dialogue||G.fade)return;
  /* interlude first, wherever an Act 8-cleared save resumes */
@@ -23432,7 +23512,8 @@ function finishRematch(){
  });
  G.clearTime=r.clearTime;
  G._rematch=null;
- if(r.kind==='karna')applyAct9State();
+ if(r.kind==='karna'){G._karnaDefeatFlow=false; /* v297 */
+  applyAct9State();}
  return r.kind;
 }
 function astelTalkMap(){
@@ -23444,6 +23525,7 @@ function astelTalkMap(){
   parent.indexOf('Area_Capital_')===0;
 }
 function beginKarnaRematch(){
+ G._karnaDefeatFlow=false; /* v297 */
  if(!beginRematch('karna',{
   act9Started:true,act9TrainTalkSeen:true,act9ArrivalSeen:true,
   act9IntroSeen:false,lilithWallCleared:false,defeatedWyvern:false,
@@ -23517,6 +23599,7 @@ function beginXenosRematch(){
  startXenosThroneScene();
 }
 function talkConductor(n,skipRematch){
+ repairKarnaRefightFlags(); /* v297 */
  var f=G.flags;
  if(!skipRematch&&postClear()&&!rematchActive()){
   startDialogue([
@@ -25293,6 +25376,7 @@ function enterMap(id,tx,ty,quiet){
  if(G.mode==='play'||G.mode==='dialogue')saveGame(false);
 }
 function spawnEnemies(){
+ repairKarnaRefightFlags(); /* v297: normalize before fielding */
  var m=M();G.enemies=[];
  m.spawns.forEach(function(s){G.enemies.push(makeEnemy(s[0],s[1],s[2],m.tier))});
  var act1Map=['Area_SummonRuins','Area_AncientForest','Area_AstelOutskirts','Area_GreatPlain','Area_AstelGate','Area_AstelCity','Area_SouthGateFields','Area_GrasslandRoad','Area_FrontierWaste','Area_FortressLoa','Area_Forest_West','Area_Forest_Center','Area_Forest_North','Area_Forest_South','Area_Forest_East','Area_Train_Station_Royal','Area_Train_Car5','Area_Train_Car4','Area_Train_Car3','Area_Train_Car2','Area_Train_Car1','Area_Train_Roof','Area_Frontier_Snowfield','Area_Snow_Station','Area_Snow_Plains_Wide','Area_Ice_Maze','Area_Snow_Climb','Area_Snow_Summit','Area_Astel_Wall_AA','Area_Astel_CastleGate','Area_Astel_Burning','Scene_Sabato_SkyRoute','Area_Sabato_Gate','Area_Sabato_Landing','Area_Sabato_CastleTown','Area_Sabato_Castle','Area_Sabato_Desert','Area_Sabato_Ruins_Dungeon','Area_Sabato_Oasis','Area_Sabato_GateOfReturn','Area_Xenos_OuterWall','Area_Xenos_Corridor','Area_Xenos_Throne','Area_Xenos_LavaField','Area_Xenos_Summit','Area_Xenos_IncubationFacility','Area_Xenos_GrandCorridor','Area_Xenos_VolcanoApproach'].indexOf(G.mapId)>=0; /* v97/v111/v151: authored spawns only */
@@ -25383,11 +25467,10 @@ function spawnEnemies(){
  if(G.mapId==='Area_Astel_Burning')spawnStreetEnemies(); /* v117 */
  if(act9InteriorId(G.mapId))spawnInteriorGuards(); /* v147 */
  if(G.mapId==='Area_Astel_CastleGate')spawnGateSoldiers(); /* v140 */
- /* v296: repair a reunited-but-undefeated save before fielding
-    her, and never field her once Act 9 is cleared */
- repairKarnaRefightFlags();
- if(G.mapId==='Area_Astel_Burning'&&!G.flags.defeatedKarnaKing&&
-    !G.flags.act9Cleared){
+ /* v297: the burning streets always field Karna unless the
+    story has moved past her (report done / Act 10 onward /
+    post-clear); the post-clear rematch fields her as before */
+ if(G.mapId==='Area_Astel_Burning'&&karnaMustExist()&&!karnaKing()){
   G.enemies.push(spawnKarnaBoss());
  }
  if(G.mapId==='Area_Sabato_Landing'){
@@ -26507,6 +26590,7 @@ function onBossDown(e){
  if(e.wyvernKing){startWyvernFall(e);return} /* v138 */
  if(e.dragonewtKing){startDragonewtFall(e);return} /* v198 */
  if(e.karnaKing){
+  G._karnaDefeatFlow=true; /* v297: victory -> report, this session */
   G.flags.defeatedKarnaKing=true;G.flags.act9Cleared=true;
   G.flags.front_sota='cleared';G.karnaWaves=[];G.karnaEmbers=[];G.karnaWall=null; /* v148 */
   G.karnaSkyStrikes=[];e.karnaAlt=0;e.karnaSkyScale=1; /* v203 */
@@ -26670,9 +26754,9 @@ function damageHero(h,dmg,srcX,srcY){
    Karna rematch still ends the rematch as before. */
 function act9SnowRespawn(){
  var f=G.flags;
- return !!(f&&f.act9Started&&!f.act9Cleared&&
-  !f.defeatedKarnaKing&&!rematchActive()&&
-  (act9Map(G.mapId)||act9InteriorId(G.mapId)));
+ return !!(f&&f.act9Started&&karnaMustExist()&&
+  !rematchActive()&&
+  (act9Map(G.mapId)||act9InteriorId(G.mapId))); /* v297 */
 }
 function gameOver(){
  G._gameoverSnowStation=act9SnowRespawn(); /* v294 */
@@ -47784,6 +47868,7 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  act10State:sabatoDebugState,updateSabatoGround:updateSabatoGround,
  act9Triggers:act9Triggers,act9Objective:act9Objective,karnaFlyState:karnaFlyState,
  ensureKarnaRefight:ensureKarnaRefight,repairKarnaRefightFlags:repairKarnaRefightFlags,
+ karnaStoryPast:karnaStoryPast,karnaMustExist:karnaMustExist,
  boardAct9Train:boardAct9Train,act9FrontDestination:act9FrontDestination,
  karnaTownDestructionActive:karnaTownDestructionActive,
  gameOver:gameOver,gameoverAction:gameoverAction,
