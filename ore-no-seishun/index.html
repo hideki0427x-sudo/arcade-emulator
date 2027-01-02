@@ -193,7 +193,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v294-20270102</span>
+  <span class="stamp">俺の青春を返せ。 v295-20270102</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -246,7 +246,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v294-20270102',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v295-20270102',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -20158,6 +20158,21 @@ function karnaSupportTick(e,dt){
  sfx('heal');
 }
 function karnaAI(e,target,d,dt){
+ /* v295: plaza leash. If the party leaves the plaza westward
+    (a retreat, or a stray aggro from the streets) Karna resets
+    to her plaza mark instead of hunting through the streets
+    and getting stuck there -- the plaza is never empty when
+    the party comes back. HP is kept on a retreat; a wipe
+    re-fields her at full HP via spawnEnemies on re-entry. */
+ var _lead295=leader();
+ if(_lead295&&_lead295.x<82*T&&!G._karnaIntro){
+  e.x=92*T+16;e.y=12*T+16;e.sx=e.x;e.sy=e.y;e.vx=0;e.vy=0;
+  e.aggro=false;e.karnaState='idle';e.kT=0;e.kCd=1.4;
+  e.karnaAlt=0;e.karnaSkyScale=1;e.karnaMoving=false;
+  e.karnaEntering=false;e.face=Math.PI;e.dir='left';
+  e.karnaPhaseSeen=karnaPhaseOf(e);
+  G.karnaWaves=[];G.karnaEmbers=[];G.karnaWall=null;
+  G.karnaSkyStrikes=[];return;}
  var phase=karnaPhaseOf(e);
  e.karnaPhase=phase;
  e.karnaEnraged=phase>=3;
@@ -25250,7 +25265,16 @@ function spawnEnemies(){
   ke.karnaSkyCd=3.5;ke.karnaSkyDone=false; /* v204: first flight comes a few seconds in */
   ke.karnaAlt=0;ke.karnaSkyScale=1;
   ke.laneY=12*T;ke.face=Math.PI;ke.dir='left';
-  ke.aggro=!!G.flags.karnaIntroSeen;
+  /* v295: never aggro on spawn. After a wipe the party re-enters
+     at the west end of the streets (train destination tx=5);
+     an already-aggro Karna hunted west across the whole map,
+     left the plaza and got stuck in the streets, so the plaza
+     was empty when the party got back to it. She now waits
+     visible at her plaza mark -- fresh HP / phase / state from
+     this spawn -- and only engages once the party steps into
+     the plaza (updateEnemies), so wipe -> snow station -> train
+     back -> plaza always re-fields the fight. */
+  ke.aggro=false;
   /* v147: before her entrance she waits unseen east of the plaza;
      she walks in (startKarnaIntro) instead of already standing
      on the statue when Sota arrives */
@@ -27921,7 +27945,10 @@ function updateEnemies(dt){
   if(!target)return;
   var d=dist(e.x,e.y,target.x,target.y);
   if(!e.aggro&&d<(e.boss?0:270))e.aggro=true;
-  if(e.boss&&d<430&&!(e.karnaKing&&!G.flags.karnaIntroSeen)&&!(e.wyvernKing&&!G.flags.wyvernIntroSeen)&&!(e.dragonewtKing&&!e.aggro))e.aggro=true;
+  /* v295: Karna only engages once the party is inside the plaza
+     (x>84T, the intro trigger line); from the streets she stays
+     at her mark instead of hunting west and vanishing. */
+  if(e.boss&&d<430&&!(e.karnaKing&&(!G.flags.karnaIntroSeen||!L||L.x<=84*T))&&!(e.wyvernKing&&!G.flags.wyvernIntroSeen)&&!(e.dragonewtKing&&!e.aggro))e.aggro=true;
   var spd=e.spd*(e.slowT>0?0.45:1);
   if(e.sabatoZombie&&!e.sabatoActive){ /* v164: packs wake locally */
    var leaderD=L?dist(e.x,e.y,L.x,L.y):1e18;
