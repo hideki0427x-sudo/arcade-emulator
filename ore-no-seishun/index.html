@@ -193,7 +193,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v299-20270102</span>
+  <span class="stamp">俺の青春を返せ。 v300-20270102</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -246,7 +246,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v299-20270102',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v300-20270102',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -17987,6 +17987,10 @@ function act9FrontDestination(){
 }
 function boardAct9Train(){
  repairKarnaRefightFlags(); /* v297 */
+ if(trainMaintenance()){ /* v300 */
+  startDialogue([{name:'魔導列車',
+   text:'魔導列車はメンテナンス中だ。車掌「メンテナンス中のため、運行出来ません。」'}]);
+  return false}
  var f=G.flags;
  if(G.transCd>0){toast('門の光が収まるまで少し待とう');return false}
  var guard=G.portalGuard,L=leader();
@@ -18457,6 +18461,50 @@ function karnaAct10MainProgress(){
 }
 function karnaStoryPast(){
  return karnaAct10MainProgress(); /* v298: report alone is not past */
+}
+/* v300: after Karna falls the magic train is under
+   maintenance until the game is cleared: no boarding at the
+   royal station, the snow station, or the Act 9 fronts, and
+   the conductor says so. Before Karna (incl. the Act 9 retry
+   ride from the snow station) and after the clear (incl. the
+   train-chapter rematch) it runs as before. A stray defeat /
+   report state met in the refight context is repaired into
+   the refight first (v298), so it never reads as "Karna
+   defeated" here; a genuine report met outside that context
+   (capital, royal station, Roa road) does. The conductor
+   only stands on the snow side, so meeting him during
+   maintenance means the party is stranded there: he still
+   cannot run the train, but offers the maintenance runabout
+   back to the capital so the save can never soft-lock. */
+function trainMaintenance(){
+ var f=G&&G.flags;
+ if(!f)return false;
+ if(postClear()||rematchActive())return false; /* v300 */
+ if(karnaAct10MainProgress())return true;
+ if(G._karnaDefeatFlow)return true; /* just beaten */
+ if(!(f.defeatedKarnaKing||f.act9Cleared||
+  f.reportedKarnaToKing||f.wyvernPermitGranted))return false;
+ if(karnaRefightContext())return false; /* v298 refight */
+ return true;
+}
+function trainMaintenanceTalk(){
+ startDialogue([
+  {name:'車掌',text:'車掌「申し訳ありません。メンテナンス中のため、運行出来ません。」'},
+  {name:'車掌',text:'車掌「……ですが、皆様を雪山に取り残すわけにはいきません。整備用の小型魔導車で、王都中央魔導駅までお送りしましょう」',
+   choice:['小型魔導車で王都へ送ってもらう','休んで体を整える','まだここにいる'],
+   onChoice:function(i){
+    if(i===0){
+     sfx('whistle');
+     startDialogue([
+      {name:'',text:'小型魔導車は雪煙を上げて走り出し、やがて王都中央魔導駅のホームへ滑り込んだ。'}
+     ],function(){
+      if(G.fade)return;
+      G.transCd=Math.max(G.transCd,1.5);
+      G.fade={t:0,phase:'out',to:'Area_Train_Station_Royal',tx:24,ty:11};});
+    }else if(i===1){healPartyFull();sfx('heal');
+     toast('休んで体を整えた。全回復した')}
+   }}
+ ]);
 }
 function karnaMustExist(){
  if(!G||!G.flags)return false;
@@ -23814,6 +23862,9 @@ function talkConductor(n,skipRematch){
     }}]);
   return;
  }
+ if(trainMaintenance()&& /* v300 */
+    !(G.mapId==='Area_Snow_Station'&&!f.snowSupplies)){
+  trainMaintenanceTalk();return}
  if(G.mapId==='Area_Snow_Station'){ /* v111 Act 8 base */
   if(!f.snowSupplies){
    f.snowSupplies=true;
@@ -23915,11 +23966,15 @@ function talkStationStaff(n){
  repairKarnaRefightFlags(); /* v298 */
  var f=G.flags;
  if(G.mapId==='Area_Snow_Station'){ /* v111 */
-  startDialogue([{name:'駅員',text:karnaAct10MainProgress()?'駅員「王都が無事で、本当に良かったです」':f.astelNoticeSeen?'駅員「王都が交戦中だなんて……どうか、ご無事で」':f.act8Cleared
+  startDialogue([{name:'駅員',text:trainMaintenance()?'駅員「魔導列車はメンテナンス中のため、運行出来ません。車掌がホームで整備に当たっております」':karnaAct10MainProgress()?'駅員「王都が無事で、本当に良かったです」':f.astelNoticeSeen?'駅員「王都が交戦中だなんて……どうか、ご無事で」':f.act8Cleared
    ?'駅員「頂上の吹雪が弱まりました。集落のみんなも、ほっとしています」'
    :f.snowSupplies
    ?'駅員「東の門の先が白銀の雪原です。猛吹雪の間は視界も足も奪われます。かがり火の標石を起動しながら進んでください」'
    :'駅員「極北忘却駅です。雪原へ出る前に、ホームの車掌から防寒物資を受け取ってください」'}]);
+  return;
+ }
+ if(trainMaintenance()){ /* v300 */
+  startDialogue([{name:'駅員',text:'駅員「申し訳ありません。魔導列車はメンテナンス中のため、運行出来ません。車掌も整備に当たっております」'}]);
   return;
  }
  if(!f.lilithJoined){
@@ -30281,6 +30336,19 @@ function useGate(ex){
  if(necronFieldSeal()&&ex.to!==G.mapId){ /* v274 */
   portalLog('BLOCK necron-seal '+key);sfx('cancel');
   startDialogue([{name:'結界',text:necronSealMessage()}]);return;}
+ var trainGate300=ex.trainBoard||ex.act9Train|| /* v300 */
+  (ex.to&&ex.to.indexOf('Area_Train_Car')===0&&
+   G.mapId.indexOf('Area_Train_Car')!==0&&
+   G.mapId!=='Area_Train_Roof')||
+  (ex.to==='Area_Snow_Station'&&act9Map(G.mapId));
+ if(trainGate300){
+  repairKarnaRefightFlags(); /* v300: stray state -> refight */
+  if(trainMaintenance()){
+   portalLog('BLOCK train-maintenance '+key);sfx('cancel');
+   startDialogue([{name:'魔導列車',
+    text:'魔導列車はメンテナンス中だ。車掌「メンテナンス中のため、運行出来ません。」'}]);
+   return;}
+ }
  if(ex.trainBoard&&!G.flags.lilithJoined){ /* v97: board only as a party of three */
   startDialogue([
    {name:'駅員',text:'駅員「申し訳ありません。この列車は王室の手配で、三人そろってからの出発です」'},
@@ -48077,6 +48145,7 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  ensureKarnaRefight:ensureKarnaRefight,repairKarnaRefightFlags:repairKarnaRefightFlags,
  karnaStoryPast:karnaStoryPast,karnaMustExist:karnaMustExist,
  karnaAct10MainProgress:karnaAct10MainProgress,
+ trainMaintenance:trainMaintenance,talkConductor:talkConductor,
  karnaRefightContext:karnaRefightContext,
  boardAct9Train:boardAct9Train,act9FrontDestination:act9FrontDestination,
  karnaTownDestructionActive:karnaTownDestructionActive,
