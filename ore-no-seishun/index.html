@@ -193,7 +193,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
 <body>
 <div id="app">
  <div id="sysbar">
-  <span class="stamp">俺の青春を返せ。 v297-20270102</span>
+  <span class="stamp">俺の青春を返せ。 v298-20270102</span>
   <button class="sysbtn" id="sysPause" type="button">ポーズ</button>
   <button class="sysbtn" id="sysMap" type="button">地図</button>
   <button class="sysbtn" id="sysSave" type="button">セーブ</button>
@@ -246,7 +246,7 @@ canvas{display:block;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.65),0
    ============================================================ */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var dashBtnEl=document.getElementById('btnDash');
-var W=960,H=540,T=32,BUILD='v297-20270102',ELEV_PX=34;
+var W=960,H=540,T=32,BUILD='v298-20270102',ELEV_PX=34;
 /* v80: the downtown (Area_AstelCity) connects to the capital
    districts. Its north gate (in the north castle wall, reached
    by the lane between the weapon shop and the tavern on the
@@ -12327,7 +12327,15 @@ modernReturnFieldsPass();
 
 function act10Stage(){
  var f=G.flags;
- if(karnaMustExist())return null; /* v297: refight, not report */
+ if(rematchActive('karna'))return null; /* v298: replay, no report */
+ /* v298: standing at the snow station / on an Act 9 front with
+    stray report flags, the Karna refight comes first -- never
+    auto-queue the report. On the Astel -> Roa road (outside the
+    refight context) a genuine report proceeds to 'barracks'
+    exactly as before, and the victory session itself
+    (_karnaDefeatFlow) reports as before. */
+ if(!G._karnaDefeatFlow&&karnaRefightContext()&&karnaMustExist()&&
+    (f.reportedKarnaToKing||f.wyvernPermitGranted))return null;
  if(!f.act9Cleared&&!f.defeatedKarnaKing)return null;
  if(!f.reportedKarnaToKing||!f.wyvernPermitGranted)return 'report';
  if(!f.sabatoAirCleared)return 'barracks';
@@ -17774,7 +17782,9 @@ function act9Objective(){
    return act10GroundObjective(); /* v164 */
   }
  if(id==='Area_Snow_Station'||id==='Area_Snow_Station_Shop')
-  return '道具屋で支度を整え、ホームの魔導列車で王都アステルへ戻ろう'; /* v294 */
+  return (f.plazaReunionSeen||f.karnaIntroSeen)
+   ?'道具屋で支度を整え、列車で王都へ戻り、中央広場の奥で灰燼将カルナを倒そう'
+   :'道具屋で支度を整え、ホームの魔導列車で王都アステルへ戻ろう'; /* v294/v298 */
  if(!f.lilithWallCleared){
   if(!f.act9IntroSeen&&!f.act9TrainTalkSeen)
    return '魔導列車の中で三人で作戦を立てよう';
@@ -18401,83 +18411,119 @@ function wyvernKing(){
 function dragonewtKing(){
  return G.enemies.find(function(e){return e.dragonewtKing&&!e.dead})||null;
 }
-/* v297: Karna presence is decided by story progress, never by
-   the defeat flags alone. The user's real save reached the
-   burning streets by train with no Karna there, in a flag
-   state the v296 reunion-only repair did not cover (a stray
-   act9Cleared / defeatedKarnaKing, a missing act9Started, or
-   no reunion flags at all). The rule now: unless the story
-   has genuinely moved past Karna -- the report to the king
-   completed, Act 10 begun, or anything later up to the
-   ending / post-clear -- entering the burning streets always
-   fields her (town-destruction flyover on the approach, the
-   ground boss waiting at her plaza mark, the refight starting
-   once the party pushes deep into the plaza). A defeat flag
-   with no later progress behind it is an inconsistency and
-   is lifted. The one exception is the defeat in this very
-   session: onBossDown arms G._karnaDefeatFlow (never saved)
-   so the victory dialogue and the report to the king run
-   exactly as before; only a reloaded save in that state is
-   treated as the inconsistency and re-fields her. The
-   post-clear Karna rematch resets the Act 9 flags while the
-   later progress flags stay set, so it is named explicitly
-   and keeps its original flow untouched. */
-function karnaStoryPast(){
+/* v298: Karna presence is decided by Act 10 MAIN progress,
+   never by the defeat / report flags alone. The user's real
+   save (v297 video) had wiped at Karna yet carried
+   act9Cleared + defeatedKarnaKing + reportedKarnaToKing +
+   wyvernPermitGranted: the conductor called the capital
+   peaceful, the objective fell back to the Astel -> Roa walk,
+   and the burning streets stood empty, because v297 counted
+   the report flags as "story past Karna". They are not: only
+   genuine Act 10 main progress -- the wyvern flight (flown
+   or lost), the Sabato / Rabat ground campaign, Necron, the
+   rest days, Act 11, the ending / post-clear -- puts Karna
+   behind the party. A report flag with no main progress
+   behind it, met at the snow station or on an Act 9 front,
+   is the inconsistency: repairKarnaRefightFlags lifts the
+   defeat and report flags there and re-fields her (town-
+   destruction flyover on the approach, the ground boss at
+   her plaza mark, the refight once the party pushes deep
+   into the plaza), and beating her runs the king report
+   again as usual. On the Astel -> Roa road itself (outside
+   the refight context) nothing is rewritten, so a genuine
+   report still walks to the barracks and flies. The one
+   in-session exception is the defeat itself: onBossDown
+   arms G._karnaDefeatFlow (never saved) so the victory
+   dialogue and report run exactly as before. The post-clear
+   Karna rematch resets the Act 9 flags while the main-
+   progress flags stay set, so it is named explicitly and
+   its report flags are never touched. */
+function karnaAct10MainProgress(){
  var f=G&&G.flags;
  if(!f)return false;
- return !!(f.reportedKarnaToKing||f.wyvernPermitGranted||
-  f.act10Started||f.sabatoAirCleared||f.sabatoLandingSeen||
-  f.skyDefeatedOnce||f.sabatoTownCleared||f.sabatoRoyalsRescued||
-  f.desertCleared||f.canyonCleared||f.rabatCleared||
-  f.oasisTrailFound||f.defeatedNecron||f.act10Cleared||
-  f.reportedGateToKing||(f.restDay>0)||f.act11Ready||
-  f.act11Started||f.act11Cleared||f.defeatedXenos||
-  f.reportedXenosToKing||f.gateFarewellDone||
-  f.endingCompleted||f.gameCleared||f.postEndingStarted||
-  f.modernReturnStarted||(f.modernStage>0));
+ return !!(f.act10Started||f.sabatoAirCleared||
+  f.sabatoLandingSeen||f.skyDefeatedOnce||
+  f.sabatoLandingCleared||f.sabatoTownCleared||
+  f.sabatoRoyalsRescued||f.desertCleared||f.canyonCleared||
+  f.rabatCleared||f.oasisTrailFound||f.defeatedNecron||
+  f.act10Cleared||f.sabatoGateReturnCleared||
+  f.returnGateClueSeen||f.reportedGateToKing||(f.restDay>0)||
+  f.act11Ready||f.act11Started||f.act11Cleared||
+  f.defeatedXenos||f.reportedXenosToKing||
+  f.gateFarewellDone||f.endingCompleted||f.gameCleared||
+  f.postEndingStarted||f.modernReturnStarted||
+  (f.modernStage>0));
+}
+function karnaStoryPast(){
+ return karnaAct10MainProgress(); /* v298: report alone is not past */
 }
 function karnaMustExist(){
  if(!G||!G.flags)return false;
  if(rematchActive('karna'))return true; /* v263 replay */
  if(G._karnaDefeatFlow)return false; /* just beaten: report next */
- return !karnaStoryPast();
+ return !karnaAct10MainProgress();
 }
 function karnaReunionDone(){
  var f=G&&G.flags;
  return !!(f&&(f.plazaReunionSeen||f.karnaIntroSeen));
 }
+/* v298: the places where a stray defeat / report state is
+   repaired into the refight -- the snow station (wipe respawn,
+   conductor, train) and the Act 9 fronts themselves. Everywhere
+   else (the capital, the Astel -> Roa road, the barracks) a
+   reported save is left exactly as it is. */
+function karnaRefightContext(){
+ var id=G&&G.mapId;
+ return id==='Area_Snow_Station'||
+  id==='Area_Snow_Station_Shop'||act9Map(id)||
+  act9InteriorId(id);
+}
 function repairKarnaRefightFlags(){
  var f=G&&G.flags;
  if(!f||!karnaMustExist())return false;
+ var rematch=rematchActive('karna');
+ if(!rematch&&!karnaRefightContext())return false; /* v298 */
  /* only inside an Act 9 context: a pre-Act-9 save that merely
-    has no later progress yet is never rewritten */
- var ctx=rematchActive('karna')||f.act9Started||f.act9Cleared||
-  f.defeatedKarnaKing||karnaReunionDone()||f.lilithWallCleared||
-  f.celesGateCleared||f.act9StreetSeen||f.sotaStreetsCleared||
-  act9Map(G.mapId)||act9InteriorId(G.mapId);
+    has no main progress yet is never rewritten */
+ var ctx=rematch||f.act9Started||f.act9Cleared||
+  f.defeatedKarnaKing||f.reportedKarnaToKing||
+  f.wyvernPermitGranted||karnaReunionDone()||
+  f.lilithWallCleared||f.celesGateCleared||f.act9StreetSeen||
+  f.sotaStreetsCleared||act9Map(G.mapId)||
+  act9InteriorId(G.mapId);
  if(!ctx)return false;
  var changed=false;
- /* a defeat flag (or the cleared front marker the defeat
-    sets) with no story progress behind it means the party
-    was at the Karna fight and it is not over */
+ /* a defeat flag, a report flag, or the cleared front marker
+    the defeat sets -- with no Act 10 main progress behind it --
+    means the party was at the Karna fight and it is not over.
+    In the post-clear rematch the report flags belong to the
+    clear save and never count as having been at the fight. */
  var wasAtFight=!!(f.act9Cleared||f.defeatedKarnaKing||
-  f.front_sota==='cleared');
+  f.front_sota==='cleared'||
+  (!rematch&&(f.reportedKarnaToKing||f.wyvernPermitGranted)));
  if(f.act9Cleared){f.act9Cleared=false;changed=true}
  if(f.defeatedKarnaKing){f.defeatedKarnaKing=false;changed=true}
+ if(!rematch&&f.reportedKarnaToKing){
+  f.reportedKarnaToKing=false;changed=true}
+ if(!rematch&&f.wyvernPermitGranted){
+  f.wyvernPermitGranted=false;changed=true}
  if(!f.act9Started){f.act9Started=true;changed=true}
  if(wasAtFight||karnaReunionDone()){
   /* the reunion only happens after both solo fronts, Sota's
      street sweep and the citizen rescue, so a reunited (or
-     stray-defeat-flag) save is repaired to exactly that
-     state: the trio rides the train straight back to the
-     streets, the plaza barrier stands open, and Karna is
-     destroying the town from the sky on the approach */
+     stray-defeat/report-flag) save is repaired to exactly
+     that state: the trio rides the train straight back to
+     the streets, the plaza barrier stands open, Karna is
+     destroying the town from the sky on the approach, and
+     the objective / conductor name the fight, not a peaceful
+     capital or the Roa road */
   var keys=['plazaReunionSeen','karnaIntroSeen','lilithWallCleared',
    'celesGateCleared','gateReunionSeen','act9StreetSeen',
    'sotaStreetsCleared','streetZone1Cleared','streetZone2Cleared',
    'streetZone3Cleared','front_sota','citizen1Rescued',
    'citizen2Rescued','citizen3Rescued','citizen4Rescued',
-   'citizen5Rescued','citizen6Rescued'];
+   'citizen5Rescued','citizen6Rescued','act8Cleared',
+   'demonCastleSeen','astelNoticeSeen'];
   var before=keys.map(function(k){return f[k]}).join('|');
   f.plazaReunionSeen=true;f.karnaIntroSeen=true;
   f.lilithWallCleared=true;f.celesGateCleared=true;
@@ -18488,6 +18534,8 @@ function repairKarnaRefightFlags(){
   f.citizen1Rescued=true;f.citizen2Rescued=true;
   f.citizen3Rescued=true;f.citizen4Rescued=true;
   f.citizen5Rescued=true;f.citizen6Rescued=true;
+  f.act8Cleared=true;f.demonCastleSeen=true;
+  f.astelNoticeSeen=true;f.act8Reported=true;
   if(f.front_sota==='cleared')f.front_sota='active';
   if(keys.map(function(k){return f[k]}).join('|')!==before)
    changed=true;
@@ -23638,7 +23686,7 @@ function talkConductor(n,skipRematch){
     ]);return}
    if(f.act9Started){
     startDialogue([
-     {name:'車掌',text:f.act9Cleared?
+     {name:'車掌',text:karnaAct10MainProgress()? /* v298 */
        '車掌「王都は落ち着きを取り戻しました。いつでもお送りします」':
        '車掌「王都へ戻りますか？　魔導列車はいつでも出せます」',
       choice:['王都アステルへ戻る','待合室で休む','まだここにいる'],
@@ -23709,9 +23757,10 @@ function talkConductor(n,skipRematch){
  ]);
 }
 function talkStationStaff(n){
+ repairKarnaRefightFlags(); /* v298 */
  var f=G.flags;
  if(G.mapId==='Area_Snow_Station'){ /* v111 */
-  startDialogue([{name:'駅員',text:f.act9Cleared?'駅員「王都が無事で、本当に良かったです」':f.astelNoticeSeen?'駅員「王都が交戦中だなんて……どうか、ご無事で」':f.act8Cleared
+  startDialogue([{name:'駅員',text:karnaAct10MainProgress()?'駅員「王都が無事で、本当に良かったです」':f.astelNoticeSeen?'駅員「王都が交戦中だなんて……どうか、ご無事で」':f.act8Cleared
    ?'駅員「頂上の吹雪が弱まりました。集落のみんなも、ほっとしています」'
    :f.snowSupplies
    ?'駅員「東の門の先が白銀の雪原です。猛吹雪の間は視界も足も奪われます。かがり火の標石を起動しながら進んでください」'
@@ -47869,6 +47918,8 @@ window.__KENSEI={get G(){return G},maps:MAPS,build:BUILD,tracks:Object.keys(TRAC
  act9Triggers:act9Triggers,act9Objective:act9Objective,karnaFlyState:karnaFlyState,
  ensureKarnaRefight:ensureKarnaRefight,repairKarnaRefightFlags:repairKarnaRefightFlags,
  karnaStoryPast:karnaStoryPast,karnaMustExist:karnaMustExist,
+ karnaAct10MainProgress:karnaAct10MainProgress,
+ karnaRefightContext:karnaRefightContext,
  boardAct9Train:boardAct9Train,act9FrontDestination:act9FrontDestination,
  karnaTownDestructionActive:karnaTownDestructionActive,
  gameOver:gameOver,gameoverAction:gameoverAction,
